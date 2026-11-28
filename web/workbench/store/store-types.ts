@@ -64,6 +64,18 @@ export type LocalMessage = {
   streamId: string | null;
   operationId?: string;
   unconfirmable?: true;
+  optimistic?: OptimisticSend;
+};
+
+/**
+ * Ordinary text (not control input) the transcript shows from the click until the SDK records it. `taken` says what the
+ * send emptied in the composer, so a send that does not go out gives exactly that back.
+ */
+export type OptimisticSend = {
+  sentAt: number;
+  attachments: StoredAttachment[];
+  references: StoredReference[];
+  taken: { draft: boolean; attachments: boolean; references: boolean };
 };
 
 export type OperationEntry = {

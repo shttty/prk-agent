@@ -8,6 +8,7 @@ import { liveRunMap } from "./tools/live-run-map.ts";
 import { historicalMessages } from "./history/historical-messages.ts";
 import { appendLiveOperations } from "./live/append-live-operations.ts";
 import { mergeTurns } from "./turns/merge-turns.ts";
+import { pendingUserMessages } from "./messages/pending-user-messages.ts";
 import { readPreview } from "./tools/read-preview.ts";
 import { isPayload } from "../payload/is-payload.ts";
 import type { ConversationState, TranscriptMessage } from "./conversation-types.ts";
@@ -38,12 +39,13 @@ export function projectConversation(state: ConversationState): TranscriptMessage
   }
   const historical = historicalMessages(state, runs, sessionId);
   const output = historical.output;
-  // User messages come only from SDK history; local requests are transport status, not history.
+  // User messages come from SDK history; a send shows ahead of it only until the SDK records it (pendingUserMessages).
   for (const [index, feedback] of state.session.nativeFeedback.entries()) {
     output.push(makeNativeFeedbackMessage(feedback, `native-feedback-${feedback.requestId || index}`, new Date()));
   }
   appendLiveOperations(output, state, runs, historical.placedTools);
   output.push(...historical.afterLive);
+  if (state.session.localMessages) output.push(...pendingUserMessages(state.session.localMessages, state.session.snapshot));
   const merged = mergeTurns(output);
   const last = merged.at(-1);
   if ((state.running ?? isBusy(state)) && last?.role === "assistant" && last.metadata.custom.toolUse

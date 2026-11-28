@@ -85,6 +85,7 @@ export function MessageView({ message }: { message: TranscriptMessage }) {
       data-message-id={message.id}
       data-text-buffered={!showText ? true : undefined}
       data-entry-id={message.role === "user" ? custom.entryId : undefined}
+      data-pending={custom.pending ? true : undefined}
       aria-label={custom.nativeFeedback ? "原生操作结果" : peer ? "同伴消息" : message.role === "user" ? "你" : message.role === "assistant" ? "助手" : "系统记录"}
     >
       <Box className="message-body pi-message-body">
@@ -101,7 +102,7 @@ export function MessageView({ message }: { message: TranscriptMessage }) {
         </> : null}
         {status ? <Text className={`message-status pi-message-status${status.includes("未知") || completionFailed ? " is-error" : ""}`} size="xs">{status}</Text> : null}
       </Box>
-      {actions && (message.role === "user" || (message.role === "assistant" && showText && !custom.nativeFeedback)) ? <MessageActions role={message.role} custom={custom} content={message.content} actions={actions} /> : null}
+      {actions && !custom.pending && (message.role === "user" || (message.role === "assistant" && showText && !custom.nativeFeedback)) ? <MessageActions role={message.role} custom={custom} content={message.content} actions={actions} /> : null}
     </MessagePrimitive.Root>
   );
 }

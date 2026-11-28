@@ -21,6 +21,7 @@ import { getJson } from "../requests/get-json.ts";
 import { ingestSnapshot } from "../session-stream/ingest-snapshot.ts";
 import { issueLabel } from "../../../instances/configuration-issue/issue-label.js";
 import { confirmUnknownSends } from "./confirm-unknown-sends.ts";
+import { returnedComposer } from "./returned-composer.ts";
 
 const COMPLETED_OR_RUNNING = ["completed", "running"];
 const REJECTED_HEADLINES = { wake: "会话唤醒失败，消息未发送。", runtime: "无法启动会话，消息未发送。", kernel: "无法恢复执行环境，消息未发送。" };
@@ -57,10 +58,15 @@ export async function admitMessage(ctx: StoreContext, message: string, queue: Se
     return false;
   }
   // The stream this send went out on tells the Gateway whether its record can settle an unknown result.
-  const local: LocalMessage = { status: "sending", text: message, streamId: ctx.state.session.streamId };
-  patchSession(ctx, {
-    localMessages: new Map(ctx.state.session.localMessages).set(id, local),
-    transcriptRevision: ctx.state.session.transcriptRevision + 1,
+  const local: LocalMessage = { status: "sending", text: message, streamId: ctx.state.session.streamId, ...(isControlInput(message, mode) ? {} : { optimistic: {
+    sentAt: Date.now(), attachments, references,
+    taken: { draft: ctx.draftRevision === capturedDraft && ctx.state.draft === message, attachments: attachments.length > 0 && ctx.state.attachments === attachments, references: references.length > 0 && ctx.state.references === references },
+  } }) };
+  // Ordinary text moves from the composer into the transcript at once; control input stays until its result.
+  const { taken } = local.optimistic ?? { taken: null };
+  patch(ctx, {
+    ...(taken?.draft ? { draft: "" } : {}), ...(taken?.attachments ? { attachments: [] } : {}), ...(taken?.references ? { references: [] } : {}),
+    session: { ...ctx.state.session, localMessages: new Map(ctx.state.session.localMessages).set(id, local), transcriptRevision: ctx.state.session.transcriptRevision + 1 },
   });
   persistCurrentSession(ctx);
   const isCurrent = sessionRequestCurrent(ctx);
@@ -107,11 +113,11 @@ export async function admitMessage(ctx: StoreContext, message: string, queue: Se
       return true;
     }
     if (reply.plainSendAvailable === true) {
-      patchSession(ctx, { localMessages: new Map([...ctx.state.session.localMessages].filter(([key]) => key !== id)), banner: { text: safeText(reply.error) || "未知命令；可作为普通文本发送。", tone: "warning", kind: "send-rejected", plainSendAvailable: true }, transcriptRevision: ctx.state.session.transcriptRevision + 1 });
+      patchSession(ctx, { localMessages: withoutSend(ctx, id), banner: { text: safeText(reply.error) || "未知命令；可作为普通文本发送。", tone: "warning", kind: "send-rejected", plainSendAvailable: true }, transcriptRevision: ctx.state.session.transcriptRevision + 1 });
       persistCurrentSession(ctx);
       return false;
     }
-    patchSession(ctx, { localMessages: mergeEntry(ctx.state.session.localMessages, id, { status: "rejected" }), transcriptRevision: ctx.state.session.transcriptRevision + 1 });
+    patch(ctx, { ...returnedComposer(ctx, local), session: { ...ctx.state.session, localMessages: withoutSend(ctx, id), transcriptRevision: ctx.state.session.transcriptRevision + 1 } });
     addActivity(ctx, { title: "请求被拒绝 · 未执行", time: new Date().toISOString(), meta: safeText(reply.error) || "服务拒绝了请求。", tone: "error" });
     setNotice(ctx, safeText(reply.error) || "请求被拒绝；草稿和来源已保留。", "error");
     persistCurrentSession(ctx);
@@ -125,7 +131,7 @@ export async function admitMessage(ctx: StoreContext, message: string, queue: Se
       return true;
     }
     // The Gateway refused before admitting the message (no runtime could be started, or the session could not
-    // wake): it was definitely not sent. Say why; keep the draft.
+    // wake): it was definitely not sent. Say why; the composer gets its text back.
     if (error instanceof RequestError && error.details?.submitted === false) {
       // An instance still missing its command or interpreter refuses with `details.configurationIssue`.
       const issue = isRecord(error.details.configurationIssue) ? { code: safeText(error.details.configurationIssue.code) } : null;
@@ -134,8 +140,9 @@ export async function admitMessage(ctx: StoreContext, message: string, queue: Se
       // A failed environment deployment gets one sentence; its reason folds under the banner's details.
       const deployment = error.code === "DEPLOYMENT_FAILED";
       const headline = issue ? "消息未发送。" : deployment ? "环境准备失败，消息未发送。" : REJECTED_HEADLINES[stage];
+      patch(ctx, returnedComposer(ctx, local));
       patchSession(ctx, {
-        localMessages: mergeEntry(ctx.state.session.localMessages, id, { status: "rejected" }),
+        localMessages: withoutSend(ctx, id),
         banner: { text: reason && !deployment ? `${headline} ${reason}` : headline, tone: "error", kind: "send-rejected", stage, submitted: false,
           ...(issue && typeof issue.code === "string" ? { code: issue.code } : deployment && error.code ? { code: error.code, detail: reason } : {}) },
         transcriptRevision: ctx.state.session.transcriptRevision + 1,
@@ -147,13 +154,24 @@ export async function admitMessage(ctx: StoreContext, message: string, queue: Se
       return false;
     }
     // Reported once, by the composer status line (SendStatus); the Gateway's record of this requestId settles it.
-    patchSession(ctx, {
-      localMessages: new Map(ctx.state.session.localMessages).set(id, { ...local, status: "unknown" }),
+    // Until then the text waits in the composer, not in the transcript.
+    patch(ctx, { ...returnedComposer(ctx, local), session: {
+      ...ctx.state.session,
+      localMessages: new Map(ctx.state.session.localMessages).set(id, { status: "unknown", text: message, streamId: local.streamId }),
       transcriptRevision: ctx.state.session.transcriptRevision + 1,
-    });
+    } });
     addActivity(ctx, { title: "发送结果未知 · 未自动重发", time: new Date().toISOString(), meta: error instanceof Error ? error.message : "连接失败", tone: "error" });
     persistCurrentSession(ctx);
     confirmUnknownSends(ctx);
     return false;
   }
+}
+
+/** Control input (`/name`) runs as a command, not a message, so the transcript gets no copy of it. Matches the Gateway's parseSlash. */
+function isControlInput(message: string, mode: "plain" | "auto") {
+  return mode === "auto" && message.trimStart().startsWith("/");
+}
+
+function withoutSend(ctx: StoreContext, id: string) {
+  return new Map([...ctx.state.session.localMessages].filter(([key]) => key !== id));
 }

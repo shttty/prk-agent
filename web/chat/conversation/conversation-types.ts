@@ -1,6 +1,6 @@
 import type { HostedExtensionUiSnapshot, HostedNode, KernelCellDelivery, PeerMessage, SessionHostSnapshot, ToolContent, ToolContentPreview } from "../../../src/gateway/wire/web-types.ts";
 import type { ToolRun } from "../../workbench/payloads/tool-runs/tool-run-types.ts";
-import type { NativeFeedback, StreamSegment } from "../../workbench/store/store-types.ts";
+import type { LocalMessage, NativeFeedback, StreamSegment } from "../../workbench/store/store-types.ts";
 import type { ExtensionRender } from "../../workbench/store/extension-ui/extension-render-types.ts";
 import type { MemoryNoticeDetails } from "../memory-notice/MemoryNotice.tsx";
 import type { Payload } from "../payload/is-payload.ts";
@@ -60,6 +60,8 @@ export type MessageCustom = {
   operationId?: string;
   completionStatus?: string;
   nativeFeedback?: boolean;
+  /** The user's send, shown before the SDK records it. */
+  pending?: boolean;
   requestId?: string;
   status?: string;
   action?: string;
@@ -99,7 +101,7 @@ export type ToolCall = {
 export type ToolRecord = { call: ToolCall; result?: Payload; run?: Partial<ToolRun> };
 
 
-export type ConversationSnapshot = Partial<Pick<SessionHostSnapshot, "sessionId" | "state" | "operation" | "messageEntryIds" | "compactions" | "historyBefore" | "historyForkBefore">> & { messages?: readonly unknown[] };
+export type ConversationSnapshot = Partial<Pick<SessionHostSnapshot, "sessionId" | "state" | "operation" | "receivingUserText" | "messageEntryIds" | "compactions" | "historyBefore" | "historyForkBefore">> & { messages?: readonly unknown[] };
 
 /** The slice of the workbench state the projection reads (Chat selects exactly these fields). */
 export type ConversationState = {
@@ -115,6 +117,7 @@ export type ConversationState = {
     streams: Map<string, StreamSegment[]>;
     operations: Map<string, { completion?: unknown }>;
     nativeFeedback: NativeFeedback[];
+    localMessages?: ReadonlyMap<string, LocalMessage>;
   };
 };
 

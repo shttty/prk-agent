@@ -19,6 +19,8 @@
 
 .pi-send-status { min-height: 1lh; margin: .3rem .6rem 0; color: var(--pi-muted); }
 
+@media (max-width: 700px) { .pi-send-status { margin-top: .2rem; font-size: var(--mantine-font-size-xs); line-height: 1.4; } }
+
 .pi-send-status.is-unknown { color: var(--pi-warn); }
 
 .pi-send-status.is-restored { color: var(--pi-ink-2); }

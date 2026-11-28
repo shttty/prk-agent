@@ -23,4 +23,6 @@ export type ComposerModel = {
   resumable: boolean; sleeping: boolean; selectedSessionId: string; uiLoading: boolean;
   handleInputKeyDown: (event: KeyboardEvent<HTMLTextAreaElement>) => void; setComposerValue: (value: unknown) => void;
   findCurrentPage: () => void; setShortcutsOpen: Setter<boolean>; hasDraft: boolean; submitting: boolean; otherQueue: QueueMode;
+  /** The large multi-line editor: Enter inserts a line break, only the send button sends. */
+  expanded: boolean; setExpanded: (expanded: boolean) => void;
 };

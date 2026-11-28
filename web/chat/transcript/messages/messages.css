@@ -56,6 +56,9 @@
   background: var(--pi-bubble-user);
 }
 
+/* Sent but not yet in the SDK history: same bubble, quieter text. */
+.pi-message-user[data-pending] .pi-message-body { color: var(--pi-ink-2); }
+
 .pi-message-user .pi-markdown {
   font-size: 1rem;
   line-height: 1.7;

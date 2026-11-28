@@ -1,0 +1,28 @@
+import { makeTextMessage } from "./make-text-message.ts";
+import { operationPromptRecorded } from "./operation-prompt-recorded.ts";
+import type { LocalMessage } from "../../../workbench/store/store-types.ts";
+import type { ConversationSnapshot, TranscriptMessage } from "../conversation-types.ts";
+
+/**
+ * The user's own ordinary sends the SDK has not recorded yet, shown at the end of the transcript from the click on.
+ * Settled by request identity, never by text (the Gateway may rewrite the text): once the Gateway names the send's
+ * operation, a queued send belongs to the SDK queue (PendingQueue), and the send that opened the operation gives way
+ * when that operation's opening prompt is in the history.
+ */
+export function pendingUserMessages(localMessages: ReadonlyMap<string, LocalMessage>, snapshot: ConversationSnapshot | null | undefined): TranscriptMessage[] {
+  const output: TranscriptMessage[] = [];
+  for (const [requestId, local] of localMessages) {
+    if (!local.optimistic || !awaitingRecord(requestId, local, snapshot)) continue;
+    const { sentAt, attachments, references } = local.optimistic;
+    output.push(makeTextMessage(local.text, `pending-${requestId}`, new Date(sentAt), "user", { pending: true, requestId, attachments, references, copyText: local.text }));
+  }
+  return output;
+}
+
+function awaitingRecord(requestId: string, local: LocalMessage, snapshot: ConversationSnapshot | null | undefined) {
+  if (local.status === "sending") return true;
+  if (local.status !== "accepted") return false;
+  const operation = snapshot?.operation;
+  if (!operation || operation.operationId !== local.operationId) return true;
+  return operation.requestIds[0] === requestId && !operationPromptRecorded(snapshot);
+}

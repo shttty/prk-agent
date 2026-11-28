@@ -142,6 +142,17 @@
 
 .pi-composer-input[data-sending] { color: var(--pi-muted); }
 
+/* The large editor: most of the visible height. dvh follows the on-screen keyboard because the page asks for
+   interactive-widget=resizes-content (index.html). */
+.pi-composer[data-expanded] .pi-composer-input,
+.pi-composer[data-expanded] .pi-composer-input textarea { max-height: none; }
+
+.pi-composer[data-expanded] .pi-composer-input textarea { field-sizing: fixed; height: 65dvh; }
+
+.pi-composer .pi-composer-grip { flex: 0 0 auto; color: var(--pi-faint); touch-action: none; cursor: ns-resize; }
+
+.pi-composer .pi-composer-grip:hover { color: var(--pi-muted); background: var(--pi-hover); }
+
 .pi-composer-input textarea::placeholder { color: var(--pi-faint); }
 
 .pi-composer-input textarea:focus,
@@ -185,5 +196,7 @@
 /* ── "/" command menu: name, one-to-two line summary, corner button for details. ── */
 
 @media (max-width: 700px) {
-  .pi-composer-wrap { --pi-composer-inset: .6rem; }
+  /* The status line under the composer already spaces it from the edge; only the part of the safe area it does not
+     cover is added. */
+  .pi-composer-wrap { --pi-composer-inset: .6rem; padding-bottom: max(.25rem, calc(env(safe-area-inset-bottom) - .75rem)); }
 }

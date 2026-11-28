@@ -5,10 +5,16 @@ import { Button } from "@mantine/core";
 import { IconArrowBackUp } from "@tabler/icons-react";
 import type { ChatActions } from "../thread/chat-actions-types.ts";
 import { useWorkbench } from "../../workbench/subscription/use-workbench.ts";
+import { operationPromptRecorded } from "../conversation/messages/operation-prompt-recorded.ts";
 const QUEUE_GROUPS = [["steering", "补充当前任务"], ["followUp", "排到下一轮"]] as const;
 export const PendingQueue = memo(function PendingQueue({ actions }: { actions: ChatActions }) {
   const queuedMessages = useWorkbench((state) => state.session.snapshot?.queuedMessages);
-  const receiving = useWorkbench((state) => state.session.snapshot?.receivingUserText);
+  // The user's own opening prompt is already on show in the conversation (pendingUserMessages) until it is recorded.
+  const receiving = useWorkbench((state) => {
+    const { snapshot, localMessages } = state.session;
+    const opening = snapshot?.operation?.requestIds[0];
+    return opening && localMessages.get(opening)?.optimistic && !operationPromptRecorded(snapshot) ? null : snapshot?.receivingUserText;
+  });
   const disabled = useWorkbench((state) => state.session.connection !== "connected" || state.session.pending.has("nativeActionPending"));
   const queuedGroups = QUEUE_GROUPS.map(([key, label]) => ({ key, label, texts: queuedMessages?.[key] ?? [] }));
   const hasQueuedMessages = queuedGroups.some((group) => group.texts.length > 0);

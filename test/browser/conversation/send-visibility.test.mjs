@@ -11,7 +11,7 @@ const transcript = "#messages .pi-message-user";
 const lostReply = "Admitted, reply lost";
 const resent = "Resent once";
 
-test("a sent message stays visible in the locked draft, the SDK queue or the conversation", async (t) => {
+test("a sent message shows in the conversation at once, then in the SDK queue or history, never twice", async (t) => {
   const release = Promise.withResolvers();
   // Turns that stay running until the unknown-send checks release them.
   const holds = new Map([lostReply].map((message) => [message, Promise.withResolvers()]));
@@ -106,10 +106,10 @@ async function submit(f, id, label, mode) {
   assert.equal(reply.request().postDataJSON().queue, mode);
   await f.page.waitForFunction(({ message, input }) => document.querySelector(input)?.value !== message, { message, input });
   const { startTime, responseEnd } = reply.request().timing();
-  return { message, receipt, responseAt: responseEnd >= 0 ? startTime + responseEnd : null };
+  return { message, receipt, initial: !mode, responseAt: responseEnd >= 0 ? startTime + responseEnd : null };
 }
 
-async function assertHandoff(f, { message, responseAt }) {
+async function assertHandoff(f, { message, initial, responseAt }) {
   await f.page.locator(transcript).filter({ hasText: message }).waitFor();
   await f.page.waitForFunction((message) => window.sendMeasures[message]?.samples.at(-1)?.body === 1, message);
   const { samples, start } = await f.page.evaluate((message) => window.sendMeasures[message], message);
@@ -122,6 +122,8 @@ async function assertHandoff(f, { message, responseAt }) {
     // SDK stream and HTTP send receipt travel independently. The locked original draft may briefly coexist
     // with the SDK projection until this client applies the receipt; the projection itself must never duplicate.
     assert(sample.queue + sample.body <= 1, `SDK projection duplicated at ${JSON.stringify(sample)}`);
+    // A send that opens a turn leaves the composer for the conversation from the first frame, and stays there once.
+    if (initial) assert(!sample.draft && sample.body === 1 && !sample.queue, `not in the conversation at once: ${JSON.stringify(sample)}`);
   }
   const overlap = samples.filter((sample) => sample.draft && (sample.queue || sample.body));
   if (overlap.length) {

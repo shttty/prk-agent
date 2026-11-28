@@ -26,6 +26,9 @@ function Chat({ actions, onViewTerminal }: ChatProps) {
   const streamId = useWorkbench((state) => state.session.streamId);
   const conversationMessages = useWorkbench((state) => state.session.snapshot?.messages);
   const conversationSessionId = useWorkbench((state) => state.session.snapshot?.sessionId);
+  const conversationOperation = useWorkbench((state) => state.session.snapshot?.operation);
+  const conversationReceiving = useWorkbench((state) => state.session.snapshot?.receivingUserText);
+  const localMessages = useWorkbench((state) => state.session.localMessages);
   const conversationEntryIds = useWorkbench((state) => state.session.snapshot?.messageEntryIds);
   const conversationCompactions = useWorkbench((state) => state.session.snapshot?.compactions);
   const conversationHistoryBefore = useWorkbench((state) => state.session.snapshot?.historyBefore);
@@ -52,7 +55,7 @@ function Chat({ actions, onViewTerminal }: ChatProps) {
     running,
     session: {
       streamId,
-      snapshot: { messages: conversationMessages, sessionId: conversationSessionId, messageEntryIds: conversationEntryIds, compactions: conversationCompactions, historyBefore: conversationHistoryBefore, historyForkBefore: conversationHistoryForkBefore },
+      snapshot: { messages: conversationMessages, sessionId: conversationSessionId, operation: conversationOperation, receivingUserText: conversationReceiving, messageEntryIds: conversationEntryIds, compactions: conversationCompactions, historyBefore: conversationHistoryBefore, historyForkBefore: conversationHistoryForkBefore },
       extensionUi: { notifications: conversationNotifications, hiddenThinkingLabel: conversationHiddenThinkingLabel },
       extensionUiRender: { entries: conversationRenderEntries, messages: conversationRenderMessages, streaming: conversationRenderStreaming, hiddenThinkingLabel: conversationRenderHiddenThinkingLabel },
       toolRuns,
@@ -60,12 +63,15 @@ function Chat({ actions, onViewTerminal }: ChatProps) {
       streams,
       operations,
       nativeFeedback,
+      localMessages,
     },
-  })), [selectedSessionId, running, streamId, conversationMessages, conversationSessionId, conversationEntryIds, conversationCompactions, conversationHistoryBefore, conversationHistoryForkBefore, conversationNotifications, conversationHiddenThinkingLabel, conversationRenderEntries, conversationRenderMessages, conversationRenderStreaming, conversationRenderHiddenThinkingLabel, toolRuns, toolContents, streams, operations, nativeFeedback]);
+  })), [conversationOperation, conversationReceiving, localMessages, selectedSessionId, running, streamId, conversationMessages, conversationSessionId, conversationEntryIds, conversationCompactions, conversationHistoryBefore, conversationHistoryForkBefore, conversationNotifications, conversationHiddenThinkingLabel, conversationRenderEntries, conversationRenderMessages, conversationRenderStreaming, conversationRenderHiddenThinkingLabel, toolRuns, toolContents, streams, operations, nativeFeedback]);
   const adapter = useMemo(() => ({
     messages: threadMessages(messages),
     isRunning: running,
-    isDisabled: readOnly || !selectedSessionId || uiLoading,
+    // assistant-ui disables the composer input with the thread. A woken session's plugin UI initializes after the wake;
+    // disabling then would drop the focus (and a phone's keyboard), so only sending waits for it.
+    isDisabled: readOnly || !selectedSessionId,
     isSendDisabled: readOnly || sending || !selectedSessionId || uiLoading,
     // Only the form submits from this UI; Input's native send shortcuts are off. Reads the store when called.
     onNew: async (message: AppendMessage) => {

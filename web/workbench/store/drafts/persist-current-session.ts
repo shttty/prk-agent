@@ -9,10 +9,11 @@ export function persistCurrentSession(ctx: StoreContext) {
   for (const [operationId, { restoredQueueCount = 0 }] of ctx.state.session.operations) {
     if (restoredQueueCount > 0) restoredQueueCounts.push([operationId, restoredQueueCount]);
   }
-  // Kept across reloads until the Gateway's record settles them; a reload alone proves nothing about delivery.
+  // Kept across reloads until the Gateway's record settles them; a reload alone proves nothing about delivery. A send
+  // still in flight is saved the same way: its text already left the composer, and only that record can say where it went.
   const unknownSends: UnknownSendEntry[] = [];
   for (const [requestId, { status, text, streamId, unconfirmable }] of ctx.state.session.localMessages) {
-    if (status === "unknown" && streamId !== null) unknownSends.push([requestId, { text, streamId, ...(unconfirmable ? { unconfirmable } : {}) }]);
+    if ((status === "unknown" || status === "sending") && streamId !== null) unknownSends.push([requestId, { text, streamId, ...(unconfirmable ? { unconfirmable } : {}) }]);
   }
   ctx.storage.persistSession(sessionId, {
     draft: ctx.state.draft,

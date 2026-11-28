@@ -25,6 +25,7 @@ import { QUEUE_LABELS } from "./composer-constants.ts";
 import { QUEUE_SHORT } from "./composer-constants.ts";
 import { ExtensionCompletionMenu } from "./extension-completion/ExtensionCompletionMenu.tsx";
 import { ReferenceMenu } from "./references/ReferenceMenu.tsx";
+import { ComposerExpandGrip } from "./ComposerExpandGrip.tsx";
 import { useWorkbench } from "../../workbench/subscription/use-workbench.ts";
 import { useStopTarget } from "../../workbench/subscription/use-stop-target.js";
 import { useElementSize } from "@mantine/hooks";
@@ -36,7 +37,7 @@ import type { ComposerTier } from "./meta/composer-tier.ts";
 import type { KeyboardEvent } from "react";
 /** The composer form; ComposerDock owns its state and passes it as `model`. */
 export function Composer({ actions, model }: { actions: ChatActions; model: ComposerModel }) {
-  const { submitDraft, busy, commandMenuOpen, candidateOptions, candidateIndex, selectCandidate, setCandidateIndex, setHelpCommand, referenceMenuOpen, references, referenceCandidates, referenceIndex, plainSuggested, commandElsewhere, unknownControl, normalizedComposerText, plainMode, setPlainMode, replaceReference, attach, attachments, attachedReferences, catalogAttachments, status, connected, queueMode, composerText, inputChanged, setExtensionCursor, composingRef, setComposition, uploadFiles, resumable, sleeping, selectedSessionId, uiLoading, handleInputKeyDown, setComposerValue, findCurrentPage, setShortcutsOpen, cancelling, hasDraft, submitting, otherQueue, compacting } = model;
+  const { submitDraft, busy, commandMenuOpen, candidateOptions, candidateIndex, selectCandidate, setCandidateIndex, setHelpCommand, referenceMenuOpen, references, referenceCandidates, referenceIndex, plainSuggested, commandElsewhere, unknownControl, normalizedComposerText, plainMode, setPlainMode, replaceReference, attach, attachments, attachedReferences, catalogAttachments, status, connected, queueMode, composerText, inputChanged, setExtensionCursor, composingRef, setComposition, uploadFiles, resumable, sleeping, selectedSessionId, uiLoading, handleInputKeyDown, setComposerValue, findCurrentPage, setShortcutsOpen, cancelling, hasDraft, submitting, otherQueue, compacting, expanded, setExpanded } = model;
   const stopTarget = useStopTarget();
   const maxBytes = catalogAttachments?.maxAugmentedMessageBytes;
   const stopping = useWorkbench((state) => state.session.pending.has("stopping"));
@@ -58,7 +59,7 @@ export function Composer({ actions, model }: { actions: ChatActions; model: Comp
     }
   };
   return (
-    <ComposerPrimitive.Root id="composer-form" className="pi-composer composer" onSubmit={submitDraft} data-busy={busy ? "true" : undefined}>
+    <ComposerPrimitive.Root id="composer-form" className="pi-composer composer" onSubmit={submitDraft} data-busy={busy ? "true" : undefined} data-expanded={expanded ? "true" : undefined}>
               <ExtensionCompletionMenu model={model} />
               {commandMenuOpen ? <CommandMenu candidates={candidateOptions} activeIndex={candidateIndex} onSelect={selectCandidate} onHover={setCandidateIndex} onHelp={setHelpCommand} /> : null}
               <ReferenceMenu model={model} />
@@ -69,6 +70,7 @@ export function Composer({ actions, model }: { actions: ChatActions; model: Comp
               {attachedReferences?.length ? <Group className="pi-reference-list" gap={4}>{attachedReferences.map((reference, index) => <Badge key={`${reference.type}-${index}`} variant="light" title={`${reference.source || "引用"} · ${reference.target || ""} · ${reference.sessionId || ""} · ${reference.path || reference.name || ""}`} rightSection={<Group gap={0}><ActionIcon size="xs" variant="subtle" onClick={() => replaceReference(reference, index)} aria-label={`替换引用 ${reference.name || reference.path || index + 1}`} title="替换引用">替</ActionIcon><ActionIcon size="xs" variant="subtle" data-action="remove-reference" onClick={() => actions.setReferences(attachedReferences.filter((_, itemIndex) => itemIndex !== index))} aria-label={`移除引用 ${reference.name || reference.path || index + 1}`} title="移除引用"><IconX size={11} /></ActionIcon></Group>}>{reference.source || "引用"}: {reference.name || reference.path || reference.text?.slice(0, 32) || reference.type}</Badge>)}</Group> : null}
               <AttachmentChips attachments={attachments} title={maxBytes !== undefined && Number.isSafeInteger(maxBytes) ? `正文、文本附件和引用合计上限 ${Math.floor(maxBytes / 1024)} KiB，图片另计。` : undefined} onReplace={attach.open} onRemove={(index) => actions.setAttachments(attachments.filter((_, itemIndex) => itemIndex !== index))} />
               {attach.error ? <InlineAlert className="pi-upload-error">{attach.error}</InlineAlert> : null}
+              <Group align="flex-start" gap={4} wrap="nowrap">
               <ComposerPrimitive.Input
                 asChild
                 id="composer"
@@ -89,8 +91,9 @@ export function Composer({ actions, model }: { actions: ChatActions; model: Comp
                 onDrop={(event) => { event.preventDefault(); void uploadFiles(event.dataTransfer?.files || []); }}
                 onDragOver={(event) => event.preventDefault()}
                 maxLength={MAX_TEXT}
-                placeholder={resumable ? "发消息即恢复执行环境" : sleeping ? "会话休眠中，输入时自动唤醒" : compacting ? "压缩中，结束后可发送" : busy ? `运行中，发送会${QUEUE_LABELS[queueMode]}` : "发消息，/ 调出命令，@ 引用文件"}
-                disabled={!selectedSessionId || uiLoading}
+                placeholder={expanded ? "回车换行，点发送按钮发送" : resumable ? "发消息即恢复执行环境" : sleeping ? "会话休眠中，输入时自动唤醒" : compacting ? "压缩中，结束后可发送" : busy ? `运行中，发送会${QUEUE_LABELS[queueMode]}` : "发消息，/ 调出命令，@ 引用文件"}
+                // Stays enabled while plugin UI initializes, like the thread's isDisabled (Chat.tsx); only sending waits for it.
+                disabled={!selectedSessionId}
                 submitMode="none"
                 spellCheck={false}
                 cancelOnEscape={false}
@@ -101,8 +104,10 @@ export function Composer({ actions, model }: { actions: ChatActions; model: Comp
                 aria-activedescendant={referenceMenuOpen && !referenceCandidates.loading && !referenceCandidates.error && references[referenceIndex] ? `native-reference-option-${referenceIndex}` : undefined}
                 aria-expanded={commandMenuOpen || referenceMenuOpen}
               >
-                <Textarea rows={1} className="pi-composer-input" />
+                <Textarea rows={1} className="pi-composer-input" flex={1} />
               </ComposerPrimitive.Input>
+              <ComposerExpandGrip expanded={expanded} onExpandedChange={setExpanded} />
+              </Group>
               <Group ref={footer.ref} className="pi-composer-footer composer-footer" gap={6} wrap="nowrap">
                 <VisuallyHidden id="input-count">{composerText.length} / {MAX_TEXT}</VisuallyHidden>
                 <input {...attach.inputProps} />

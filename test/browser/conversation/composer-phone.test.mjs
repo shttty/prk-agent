@@ -1,0 +1,101 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { fauxAssistantMessage } from "@earendil-works/pi-ai";
+import { browserFixture } from "../../fixtures/browser/open-workbench.mjs";
+import { until } from "../../fixtures/until.mjs";
+
+const input = "#composer";
+const form = "#composer-form";
+const grip = "#composer-expand";
+const pending = "#messages .pi-message-user[data-pending]";
+
+const phone = { width: 390, height: 844 };
+
+test("phone composer: tight bottom, drag-to-expand editor, optimistic send", async (t) => {
+  const f = await browserFixture(t, { viewport: phone, answer: async () => fauxAssistantMessage("Controlled response") });
+  const id = await f.create("Phone composer");
+  const page = f.page;
+  await f.open(id);
+  await page.locator(`${input}[data-status="idle"]`).waitFor();
+  const bottomGap = await page.evaluate((form) => innerHeight - document.querySelector(form).getBoundingClientRect().bottom, form);
+  assert(bottomGap <= 30, `space under the phone composer: ${bottomGap}px`);
+
+  const sends = [];
+  page.on("request", (request) => { if (request.method() === "POST" && new URL(request.url()).pathname === `/api/sessions/${id}/send`) sends.push(request.postDataJSON().message); });
+  const box = async (selector) => page.locator(selector).boundingBox();
+  const drag = async (dx, dy) => {
+    const { x, y, width, height } = await box(grip);
+    await page.mouse.move(x + width / 2, y + height / 2);
+    await page.mouse.down();
+    await page.mouse.move(x + width / 2 + dx, y + height / 2 + dy, { steps: 6 });
+    await page.mouse.up();
+  };
+  const collapsedHeight = (await box(form)).height;
+  assert.equal(await page.locator(grip).getAttribute("aria-expanded"), "false");
+  assert(await page.locator(grip).getAttribute("aria-label"));
+  await page.locator(input).fill("Line one");
+  await drag(0, -80);
+  await page.locator(`${form}[data-expanded]`).waitFor();
+  assert.equal(await page.locator(grip).getAttribute("aria-expanded"), "true");
+  // The form, not the textarea: an ancestor that keeps its collapsed max-height would clip the field.
+  assert((await box(form)).height > 844 * 0.6, `expanded editor height ${(await box(form)).height}`);
+  await page.locator(input).press("End");
+  await page.locator(input).press("Enter");
+  await page.keyboard.type("Line two");
+  assert.equal(await page.locator(input).inputValue(), "Line one\nLine two");
+  await drag(0, 80);
+  await page.locator(`${form}:not([data-expanded])`).waitFor();
+  assert(Math.abs((await box(form)).height - collapsedHeight) < 40, "collapsed editor returns to its size");
+  // A tap or the keyboard toggles it as well.
+  await page.locator(grip).focus();
+  await page.keyboard.press("Enter");
+  await page.locator(`${form}[data-expanded]`).waitFor();
+  assert.deepEqual(sends, [], "Enter in the expanded editor inserts a line break, it never sends");
+
+  // Send from the expanded editor: it folds back, the message shows at once and is never doubled by the SDK record.
+  await page.locator("#send-message").click();
+  await page.locator(`${form}:not([data-expanded])`).waitFor();
+  await page.locator(`#messages .pi-message-user`).filter({ hasText: "Line two" }).waitFor();
+  await page.getByText("Controlled response").waitFor();
+  assert.equal(await page.locator("#messages .pi-message-user").filter({ hasText: "Line two" }).count(), 1);
+  assert.equal(await page.locator(pending).count(), 0);
+  await page.locator(input).fill("Back to one line");
+  await page.locator(input).press("Enter");
+  await until(() => sends.length === 2, "collapsed Enter sends");
+
+  // A refused send leaves the conversation and returns its text to the composer.
+  const gate = Promise.withResolvers();
+  await page.route(`**/api/sessions/${id}/send`, async (route) => {
+    await gate.promise;
+    await route.fulfill({ json: { accepted: false, requestId: route.request().postDataJSON().requestId, error: "Refused in test" } });
+  }, { times: 1 });
+  await page.locator(input).fill("Refused text");
+  await page.locator("#send-message").click();
+  await page.locator(pending).filter({ hasText: "Refused text" }).waitFor();
+  assert.equal(await page.locator(input).inputValue(), "");
+  gate.resolve();
+  await page.locator(".workbench-notice").filter({ hasText: "Refused in test" }).waitFor();
+  await page.locator(pending).waitFor({ state: "detached" });
+  assert.equal(await page.locator(input).inputValue(), "Refused text");
+  assert.equal(await page.locator("#messages .pi-message-user").filter({ hasText: "Refused text" }).count(), 0);
+});
+
+test("focusing a sleeping session's composer wakes it and keeps the focus", async (t) => {
+  const f = await browserFixture(t, { viewport: phone, config: { session: { idleTimeoutMs: 1_500 } }, answer: async () => fauxAssistantMessage("Controlled response") });
+  const sleeping = await f.create("Phone wake");
+  const page = f.page;
+  // Focusing a sleeping session's composer wakes it; the field keeps focus (a phone keeps its keyboard).
+  await until(async () => (await f.request("state", { sessionId: sleeping })).state === "sleeping", "fixture session sleeping");
+  await f.open(sleeping);
+  await page.locator(`${input}[data-status="sleeping"]`).waitFor();
+  await page.evaluate((input) => {
+    window.composerBlurs = 0;
+    document.addEventListener("focusout", (event) => { if (event.target.id === input.slice(1)) window.composerBlurs += 1; }, true);
+  }, input);
+  await page.locator(input).click();
+  await page.locator(`${input}:not([data-status="sleeping"])`).waitFor();
+  await page.locator(`${input}[data-status="idle"]`).waitFor();
+  assert.equal(await page.evaluate(() => [document.activeElement?.id, window.composerBlurs].join()), "composer,0");
+  await page.keyboard.type("Typed after wake");
+  assert.equal(await page.locator(input).inputValue(), "Typed after wake");
+});
