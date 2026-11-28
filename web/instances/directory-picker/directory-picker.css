@@ -10,8 +10,8 @@
   font-size: 12px;
 }
 .management-directory-list {
-  min-height: 100px;
-  max-height: min(400px, 46dvh);
+  /* A fixed height, not a max: loading text and short listings would otherwise collapse the box and the dialog around it. */
+  height: min(400px, 46dvh);
   flex: 1 1 auto;
   overflow: auto;
   overscroll-behavior: contain;
@@ -32,7 +32,7 @@
 .management-directory-footer { flex: 0 0 auto; padding-top: 2px; border-top: 1px solid var(--pi-line); }
 @media (max-width: 700px) {
   .management-directory-picker { max-height: min(78dvh, 620px); }
-  .management-directory-list { max-height: min(300px, 36dvh); }
+  .management-directory-list { height: min(300px, 36dvh); }
   .management-directory-entries .pi-files-row { min-height: 2.5rem; }
   .management-directory-footer { padding-top: 6px; }
 }

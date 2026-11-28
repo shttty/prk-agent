@@ -53,11 +53,11 @@ export function DirectoryPicker({ directory, onBrowse, onBack, onSelect, selectD
       <div className="management-directory-list" aria-busy={navigationDisabled}>
         {directory.loading ? (
           <Center mih={94} p="md"><Text size="sm" c="dimmed" ta="center">正在读取目录…</Text></Center>
-        ) : directory.error ? null : (
+        ) : directory.error ? null : (<>
           <PickerEntries entries={directory.entries} showHidden={showHidden} query={query} fileMode={fileMode} onOpen={browse} onPick={onSelect} />
-        )}
+          {directory.truncated ? <Text size="sm" c="dimmed" p="xs" data-state="truncated">目录过大，只列出部分条目。</Text> : null}
+        </>)}
       </div>
-      {directory.truncated && !directory.loading && !directory.error ? <Center mih={94} p="md" data-state="truncated"><Text size="sm" c="dimmed" ta="center">目录过大，只列出部分条目。</Text></Center> : null}
       <Group justify="flex-end" gap={8} className="management-directory-footer">
         <Button variant="default" onClick={onBack}>取消</Button>
         {fileMode ? null : <Button data-action="directory-select" disabled={selectionDisabled} onClick={() => onSelect(path)}>选择此目录</Button>}
