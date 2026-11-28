@@ -1,23 +1,35 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { fauxAssistantMessage } from "@earendil-works/pi-ai";
+import { fauxAssistantMessage, fauxToolCall } from "@earendil-works/pi-ai";
 import { browserFixture } from "../../fixtures/browser/open-workbench.mjs";
 import { text } from "../../fixtures/gateway/assemble-gateway.mjs";
 
-test("fork button opens a new conversation while the source is running", async (t) => {
+const replyTo = (f, prompt) => f.page.locator("#messages .pi-message-assistant[data-message-id]").filter({ hasText: `Reply to ${prompt}` });
+
+test("fork button opens a new conversation after a turn ends without a reload and while the source is running", async (t) => {
   const release = Promise.withResolvers();
   const f = await browserFixture(t, { async answer(context) {
-    const prompt = text(context.messages.at(-1));
+    const last = context.messages.at(-1);
+    const prompt = text(last);
     if (prompt === "Hold source") await release.promise;
-    return fauxAssistantMessage(`Reply to ${prompt}`);
+    if (prompt === "Wake later") return fauxAssistantMessage(fauxToolCall("kernel_code", { code: "import asyncio\nawait asyncio.sleep(1)", yield_s: 0 }), { stopReason: "toolUse" });
+    if (last.role === "toolResult") return fauxAssistantMessage("Cell started.");
+    return fauxAssistantMessage(`Reply to ${prompt.startsWith("Cell ") ? "finished cell" : prompt}`);
   } });
   const id = await f.create();
+  await f.open(id);
   await f.complete(id, await f.send(id, "Saved prompt"));
+  await f.complete(id, await f.send(id, "Wake later"));
+  // Both the requested turn and the turn the finished cell wakes become forkable on the open page, without a reload.
+  for (const prompt of ["Saved prompt", "finished cell"]) {
+    await replyTo(f, prompt).hover();
+    await replyTo(f, prompt).locator('[data-action="fork-message"]:not(:disabled)').waitFor();
+  }
   try {
     const running = await f.send(id, "Hold source");
     await f.open(id);
     await f.page.locator("#composer-form[data-busy]").waitFor();
-    const message = f.page.locator("#messages .pi-message-assistant[data-message-id]").filter({ hasText: "Reply to Saved prompt" });
+    const message = replyTo(f, "Saved prompt");
     await message.hover();
     const button = message.locator('[data-action="fork-message"]');
     assert.equal(await button.isEnabled(), true);
