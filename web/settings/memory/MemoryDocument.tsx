@@ -52,7 +52,7 @@ type MemoryEditorProps = { editor: MemoryEditorState; busy: boolean; setEditor: 
 
 function MemoryEditor({ editor, busy, setEditor, onSave }: MemoryEditorProps) {
   return <Stack gap="xs" className="memory-editor">
-    <Textarea id="memory-content" aria-label={editor.old_text === undefined ? "新增条目" : "编辑条目"} placeholder={editor.old_text === undefined ? "新条目" : undefined} value={editor.content} onChange={(event) => setEditor({ ...editor, content: event.currentTarget.value })} autosize minRows={2} maxRows={10} autoFocus />
+    <Textarea id="memory-content" aria-label={editor.old_text === undefined ? "新增条目" : "编辑条目"} placeholder={editor.old_text === undefined ? "新条目" : undefined} value={editor.content} onChange={(event) => setEditor({ ...editor, content: event.currentTarget.value })} autosize minRows={2} autoFocus />
     <Group justify="flex-end" gap="xs">
       <Button id="memory-cancel-edit" variant="default" size="xs" disabled={busy} onClick={() => setEditor(null)}>取消</Button>
       <Button id="memory-save" size="xs" loading={busy} disabled={!editor.content.trim()} onClick={onSave}>保存</Button>
