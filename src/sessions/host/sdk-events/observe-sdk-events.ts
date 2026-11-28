@@ -5,6 +5,7 @@ import { sdkExecutionDetails } from "./format-tool-event.ts";
 import { clearFailure } from "../attention/clear-failure.ts";
 import { receivingUserText } from "../snapshots/read-receiving-user-text.ts";
 import { emit } from "../subscriptions/publish-event.ts";
+import { setState } from "../operations/set-host-state.ts";
 
 function unknownPythonOutcome(event: Extract<AgentSessionEvent, { type: "tool_execution_end" }>): boolean {
   if (event.toolName !== "kernel_code") return false;
@@ -40,6 +41,9 @@ export function observeSdkEvents(ctx: HostContext, event: AgentSessionEvent): vo
   if (event.type === "tool_execution_start" && event.toolName === "kernel_code" && ctx.active) ctx.active.pythonStarted = true;
   if (event.type === "tool_execution_end" && unknownPythonOutcome(event) && ctx.active) ctx.active.unknown = true;
   if (event.type === "agent_start") emit(ctx, "operation_started", { operationId: ctx.active?.id });
+  // A turn Pi starts itself (a kernel or terminal event's triggerTurn) has no operation, yet the session is running until it settles.
+  if (event.type === "agent_start" && !ctx.active && ctx.state === "idle") setState(ctx, "running");
+  if (event.type === "agent_settled" && !ctx.active && ctx.state === "running") setState(ctx, "idle", !event.aborted);
   if (event.type === "message_update" && event.assistantMessageEvent.type === "text_delta") {
     emit(ctx, "message", { operationId: ctx.active?.id, text: event.assistantMessageEvent.delta });
   } else if (event.type === "message_update" && event.assistantMessageEvent.type === "thinking_delta") {
