@@ -47,4 +47,12 @@ test("on a phone, swiping over an open memory notice scrolls the conversation", 
   if (evidence) await f.page.screenshot({ path: `${evidence}/memory-notice-swiped.png`, animations: "disabled" });
   assert.equal(await preview.evaluate((node) => node.scrollTop), 0, "the preview shows its whole content and never scrolls itself");
   assert(await transcript.evaluate((node) => node.scrollTop) - before > 150, "the conversation moves under the finger");
+  // A one-sided change (an add has only the new text) spans the whole row instead of half of it.
+  const added = f.page.locator('#transcript [data-memory-notice="control"]').first();
+  await added.locator('[data-action="toggle-note"]').click();
+  const diff = added.locator('[data-memory-change="add"] .pi-memory-diff');
+  await diff.waitFor();
+  if (evidence) await f.page.screenshot({ path: `${evidence}/memory-notice-add.png`, animations: "disabled" });
+  const [row, side] = await diff.evaluate((node) => [node.closest(".message-row").clientWidth, node.querySelector('[data-side="after"]').offsetWidth]);
+  assert.equal(side, row, "the only side fills the message row");
 });
