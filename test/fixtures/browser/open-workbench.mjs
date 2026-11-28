@@ -7,7 +7,8 @@ import { gatewayFixture } from "../gateway/assemble-gateway.mjs";
 const web = new URL("../../../web/", import.meta.url);
 const require = createRequire(new URL("package.json", web));
 
-export async function browserFixture(t, { viewport = { width: 1440, height: 1000 }, device = {}, init, ...options } = {}) {
+// `phone`: a touch phone (390x844, mobile viewport emulation) instead of `viewport`.
+export async function browserFixture(t, { viewport = { width: 1440, height: 1000 }, phone = false, init, ...options } = {}) {
   const f = await gatewayFixture(t, { ...options, web: true });
   await f.stageArtifacts();
   const { createServer } = await import(pathToFileURL(require.resolve("vite")));
@@ -28,7 +29,8 @@ export async function browserFixture(t, { viewport = { width: 1440, height: 1000
   const { chromium } = await import(pathToFileURL(process.env.PI_TEST_PLAYWRIGHT));
   const browser = await chromium.launch({ executablePath: process.env.PI_TEST_CHROMIUM, args: ["--no-sandbox"] });
   f.onCleanup(() => browser.close());
-  const page = await browser.newPage({ viewport, ...device, acceptDownloads: true, reducedMotion: "no-preference" });
+  const device = phone ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true } : { viewport };
+  const page = await browser.newPage({ ...device, acceptDownloads: true, reducedMotion: "no-preference" });
   page.setDefaultTimeout(15_000);
   const errors = [];
   page.on("pageerror", (error) => errors.push(error.message));

@@ -11,8 +11,11 @@ import { DiffTab } from "../../workspace/diff-view/DiffTab.tsx";
 import { TerminalTab } from "../../workspace/terminal/TerminalTab.tsx";
 import { CHAT_COMPONENT } from "./grid/stage-constants.ts";
 
-// xterm stays out of the stage chunk; it loads when a shell's tab first renders.
-const TerminalDockPanel = lazy(() => import("../../workspace/terminal/TerminalDockPanel.tsx"));
+// xterm stays out of the stage chunk, which the chat waits for, and is fetched right after it so a workspace opened for
+// the first time does not wait for the network before its shell shows.
+const loadTerminal = () => import("../../workspace/terminal/TerminalDockPanel.tsx");
+void loadTerminal();
+const TerminalDockPanel = lazy(loadTerminal);
 
 /** The chat column the page built for the stage's chat panel (dockview-react portals keep React context). */
 export const StageChat = createContext<ReactNode>(null);

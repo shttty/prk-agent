@@ -32,11 +32,13 @@ export default class PanelMotion extends Component<PanelMotionProps, unknown, Gh
   }
 
   componentDidUpdate(previous: PanelMotionProps, _state: unknown, ghost: Ghost | null) {
+    // Other updates (the page re-renders while a lazy panel mounts) must not cancel the wait for the panel.
+    if (previous.shown === this.props.shown) return;
     cancelAnimationFrame(this.frame);
     if (prefersReducedMotion()) return;
     const { edge, distance, fade } = this.props;
     if (ghost) { playGhost(ghost, edge, distance); return; }
-    if (previous.shown || !this.props.shown) return;
+    if (!this.props.shown) return;
     let waited = 0;
     const arrive = () => {
       const node = this.props.find();

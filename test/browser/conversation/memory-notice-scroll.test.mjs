@@ -4,7 +4,6 @@ import { fauxAssistantMessage, fauxToolCall } from "@earendil-works/pi-ai";
 import { browserFixture } from "../../fixtures/browser/open-workbench.mjs";
 import { text } from "../../fixtures/gateway/assemble-gateway.mjs";
 
-const phone = { viewport: { width: 390, height: 844 }, device: { isMobile: true, hasTouch: true } };
 const rule = Array.from({ length: 40 }, (_, index) => `Long rule line ${index + 1} with enough words to wrap`).join("\n");
 const add = 'gateway.memory(operations=[{"action": "add", "target": "control", "content": "Short rule"}])';
 const replace = `gateway.memory(operations=[{"action": "replace", "target": "control", "old_text": "Short rule", "content": ${JSON.stringify(rule)}}])`;
@@ -12,7 +11,7 @@ const replace = `gateway.memory(operations=[{"action": "replace", "target": "con
 // A finger on an open memory notice must move the conversation: the change preview is part of the page, not a
 // second scroll container that keeps the gesture.
 test("on a phone, swiping over an open memory notice scrolls the conversation", async (t) => {
-  const f = await browserFixture(t, { ...phone, answer({ messages }) {
+  const f = await browserFixture(t, { phone: true, answer({ messages }) {
     const last = messages.at(-1);
     if (last.role === "toolResult") return fauxAssistantMessage("Rule saved.");
     const code = { "Add rule": add, "Rewrite rule": replace }[text(last)];

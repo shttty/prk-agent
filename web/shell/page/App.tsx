@@ -3,6 +3,7 @@ import type { PublicExecutionTarget } from "../../../src/gateway/wire/web-types.
 import type { CssVars, DialogState, PageStore, WorkbenchState } from "./page-types.ts";
 import type { StageShape } from "../stage/stage-types.ts";
 import type { DiffRequest, TerminalRequest } from "../../workspace/session-workspace/workspace-types.ts";
+import type WorkspacePaneView from "../../workspace/pane/WorkspacePane.tsx";
 import "./page.css";
 import { lazy } from "react";
 import { useWorkbench } from "../../workbench/subscription/use-workbench.js";
@@ -48,7 +49,6 @@ import { Text } from "@mantine/core";
 import { AppDialogs } from "./dialogs/AppDialogs.tsx";
 import { selectedListedRow } from "../../workbench/payloads/selected-listed-row.ts";
 import { findSessionRow } from "../../workbench/payloads/find-session-row.js";
-export const WorkspacePane = lazy(() => import("../../workspace/pane/WorkspacePane.tsx"));
 // Desktop: chat and workspace share one dockview grid (dockview, the panels' code) loaded with the first session.
 const DesktopStage = lazy(() => import("../stage/DesktopStage.tsx"));
 
@@ -87,8 +87,12 @@ export default function App({ store }: { store: PageStore }) {
   // Desktop: the chat's place in the stage grid as last laid out (see measureShape); null until the stage measured it.
   const [stageShape, setStageShape] = useState<StageShape | null>(null);
   // Phone: worker whose workspace was opened at least once: it stays mounted (hidden) afterwards so unsaved tabs, the
-  // editor layout and the terminal's xterm connections survive collapsing.
+  // editor layout and the terminal's xterm connections survive collapsing. Recorded after the fact: opening mounts the pane
+  // in the same render that hides the top bar's toggle.
   const [seenWorkspace, setSeenWorkspace] = useState<string | null>(null);
+  // Phone: the overlay's code, fetched once a session shows rather than on the tap that first mounts it, so that tap renders
+  // it at once and PanelMotion slides it in (a lazy component would first suspend and show nothing).
+  const [WorkspacePane, setWorkspacePane] = useState<typeof WorkspacePaneView | null>(null);
   const sessionRequest = useRef(0);
   // Bumped when a dialog opens so its form state starts fresh; only the content remounts,
   // the modal itself stays mounted so closing returns focus to whatever opened the first dialog.
@@ -104,6 +108,7 @@ export default function App({ store }: { store: PageStore }) {
   const workspaceAvailable = Boolean(workspaceSessionId || terminalSessionId);
   useTerminalShortcut({ enabled: workspaceAvailable });
   useEffect(() => { if (workspaceOpen && workspaceSessionId) setSeenWorkspace(workspaceSessionId); }, [workspaceOpen, workspaceSessionId]);
+  useEffect(() => { if (mobile && workspaceSessionId) void import("../../workspace/pane/WorkspacePane.tsx").then((module) => setWorkspacePane(() => module.default)); }, [mobile, workspaceSessionId]);
   useEffect(() => { void store.start(); return () => store.dispose(); }, [store]);
   useEffect(() => {
     if (dialog?.sessionId && dialog.sessionId !== selectedSessionId) setDialog(null);
@@ -184,7 +189,7 @@ export default function App({ store }: { store: PageStore }) {
       {sessionRow ? <div className="chat-container">{mobile && monitorPanel}<div className="pi-stage">
         {mobile ? <div className="pi-columns">
           {chatColumn}
-          {workspaceSessionId && seenWorkspace === workspaceSessionId ? <Suspense fallback={null}><WorkspacePane key={workspaceSessionId} api={actions.api} sessionId={workspaceSessionId} target={sessionRow.target ?? ""} cwd={sessionRow.cwd ?? ""} hidden={!workspaceOpen} controls={workspaceOpen ? closeWorkspace : null} place={monitorPlace} refreshKey={terminalRefreshKey} terminalEnabled={Boolean(terminalSessionId)} onEditorOpen={onEditorOpen} diffRequest={diffRequest} onDiffServed={clearDiffRequest} terminalRequest={terminalRequest} onTerminalServed={clearTerminalRequest} onQuote={quoteToComposer} /></Suspense> : null}
+          {workspaceSessionId && (workspaceOpen || seenWorkspace === workspaceSessionId) && WorkspacePane ? <WorkspacePane key={workspaceSessionId} api={actions.api} sessionId={workspaceSessionId} target={sessionRow.target ?? ""} cwd={sessionRow.cwd ?? ""} hidden={!workspaceOpen} controls={workspaceOpen ? closeWorkspace : null} place={monitorPlace} refreshKey={terminalRefreshKey} terminalEnabled={Boolean(terminalSessionId)} onEditorOpen={onEditorOpen} diffRequest={diffRequest} onDiffServed={clearDiffRequest} terminalRequest={terminalRequest} onTerminalServed={clearTerminalRequest} onQuote={quoteToComposer} /> : null}
         </div> : <Suspense fallback={null}><DesktopStage key={workspaceSessionId} api={actions.api} sessionId={workspaceSessionId ?? ""} target={sessionRow.target ?? ""} cwd={sessionRow.cwd ?? ""} place={monitorPlace} refreshKey={terminalRefreshKey}
           terminalEnabled={Boolean(terminalSessionId)} workspaceAvailable={workspaceAvailable} recoverButton={recoverButton} chat={chatColumn} onShape={setStageShape} onEditorOpen={onEditorOpen} diffRequest={diffRequest} onDiffServed={clearDiffRequest} terminalRequest={terminalRequest} onTerminalServed={clearTerminalRequest} onQuote={quoteToComposer} /></Suspense>}
       </div></div> : <section className="empty-view" id="empty-view">

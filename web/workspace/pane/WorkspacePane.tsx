@@ -8,7 +8,6 @@ import { useState } from "react";
 import { useRef } from "react";
 import { useCallback } from "react";
 import { useEffect } from "react";
-import { lazy } from "react";
 import { useLayout } from "../../shell/layout/use-layout.ts";
 import { editorLayoutKey } from "../editor-layout/editor-layout-key.ts";
 import FileTree from "../file-tree/FileTree.tsx";
@@ -24,15 +23,13 @@ import { FileTab } from "../file-editor/FileTab.tsx";
 import { DiffPanel } from "../diff-view/DiffPanel.tsx";
 import { DiffTab } from "../diff-view/DiffTab.tsx";
 import { TerminalTab } from "../terminal/TerminalTab.tsx";
+import TerminalDockPanel from "../terminal/TerminalDockPanel.tsx";
 import { nextShellName } from "../terminal/next-shell-name.ts";
 import { DebugToolsMenu } from "../debug-tools/DebugToolsMenu.tsx";
 import { useSessionWorkspace } from "../session-workspace/use-session-workspace.ts";
 import { WorkspaceDialogs } from "../session-workspace/WorkspaceDialogs.tsx";
 import "./pane.css";
 import "../file-tree/file-tree.css";
-
-// xterm stays out of the first workspace chunk; the dock loads the terminal when a shell's tab first renders.
-const TerminalDockPanel = lazy(() => import("../terminal/TerminalDockPanel.tsx"));
 
 type WorkspacePaneProps = {
   api: PageApi; sessionId: string; target: string; cwd: string; hidden: boolean; controls: ReactNode; place: string; refreshKey: string; terminalEnabled: boolean;
@@ -41,7 +38,8 @@ type WorkspacePaneProps = {
 
 /** Phone: the session's workspace as a full-screen overlay. A bar on top (directory sheet, new shell, `controls` = its
  * close button), the dock with one tab row (no drag or split), the directory as a sheet over it. The desktop shows the
- * same tabs in its stage grid (shell/stage). */
+ * same tabs in its stage grid (shell/stage). The terminal (xterm) is in this chunk, not split off: the page fetches the
+ * chunk before the first open, and a lazy part would still hold the shell back for React's Suspense reveal throttle. */
 export default function WorkspacePane({ api, sessionId, target, cwd, hidden, controls, place, refreshKey, terminalEnabled, onEditorOpen, diffRequest, onDiffServed, terminalRequest, onTerminalServed, onQuote }: WorkspacePaneProps) {
   const [engine, setEngine] = useState<Engine | null>(null);
   const [activePath, setActivePath] = useState<string | null>(null);

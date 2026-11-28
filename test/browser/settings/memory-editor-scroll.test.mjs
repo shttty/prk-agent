@@ -2,13 +2,12 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { browserFixture } from "../../fixtures/browser/open-workbench.mjs";
 
-const phone = { viewport: { width: 390, height: 844 }, device: { isMobile: true, hasTouch: true } };
 const long = Array.from({ length: 40 }, (_, index) => `Long entry line ${index + 1}`).join("\n");
 
 // A finger on the open entry editor must move the memory page: the editor grows to its content instead of becoming
 // a second scroll container that keeps the gesture.
 test("on a phone, swiping over the memory entry editor scrolls the memory page", async (t) => {
-  const f = await browserFixture(t, phone);
+  const f = await browserFixture(t, { phone: true });
   await f.request("memoryChange", { operations: [
     { action: "add", target: "user", content: long },
     ...Array.from({ length: 12 }, (_, index) => ({ action: "add", target: "user", content: `Filler entry ${index + 1}` })),
