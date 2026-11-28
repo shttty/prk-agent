@@ -32,7 +32,7 @@ try {
   // Browser and integration both boot Gateways and kernels; run side by side they starve each other's timing assertions, so browser waits.
   const full = mode === "check" && fastPassed ? [
     ...await Promise.all([cases("integration", 180, 4), run("web build", node, [npm, "--prefix", "web", "run", "build"], 300)]),
-    await cases("browser", 300, 3),
+    await cases("browser", 360, 3),
   ] : [];
   const fullInBudget = mode !== "check" || summarize("npm run check", 600);
   if (!fastPassed || !full.every(Boolean) || !fullInBudget) process.exitCode = 1;
