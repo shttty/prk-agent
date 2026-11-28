@@ -90,8 +90,8 @@ test("Gateway metrics: a normal turn is quiet, a blocking plugin hook is attribu
     || /^nodejs_eventloop_lag_(max|p99)/.test(line))].join("\n"));
 });
 
-test("the endpoint binds 127.0.0.1 only and serves nothing but GET /metrics", async (t) => {
-  const listener = await startMetricsListener(0);
+test("a listener on 127.0.0.1 is unreachable from other interfaces and serves nothing but GET /metrics", async (t) => {
+  const listener = await startMetricsListener("127.0.0.1", 0);
   t.after(() => listener.close());
   assert.equal(listener.address, "127.0.0.1");
   const base = `http://127.0.0.1:${listener.port}`;
