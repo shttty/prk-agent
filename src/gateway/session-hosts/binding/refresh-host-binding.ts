@@ -22,8 +22,8 @@ export function refresh(ctx: HostBindingContext, publishSnapshot = false): void 
       if (event.type === "session_event" && event.details?.sdkType === "tool_execution_end" && REFRESH_TOOLS.includes(String(event.details.toolName))) ctx.parent.monitoring.monitor.refresh(ctx.sessionId);
       if (event.type === "snapshot") emitSnapshot(ctx);
       else emit(ctx, projectToolEvent(projectKernelCellEvent(ctx, event), ctx.parent.host.config.toolContent));
-      // Persisted messages and entry IDs are available to pull at this operation boundary; a turn a kernel event woke has no operation.
-      if (event.type === "operation_completed" || (event.type === "session_event" && event.details?.sdkType === "agent_settled" && !event.operationId)) emitSnapshot(ctx);
+      // Persisted messages and entry IDs are available to pull at this operation boundary.
+      if (event.type === "operation_completed") emitSnapshot(ctx);
     }).unsubscribe;
   }
   emitSnapshot(ctx);

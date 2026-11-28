@@ -49,16 +49,14 @@ export function finish(ctx: HostContext, operation: Operation): void {
   };
   if (status === "failed" && !operation.aborted) reportProviderFailure(ctx, operation.error ?? "SDK operation failed.");
   ctx.active = undefined;
-  if (completion.requestIds.length) {
-    ctx.recent = [...ctx.recent, completion].slice(-ctx.sessionOptions.recentOperationsMax);
-    // A failed or unknown outcome belongs to this operation; the session stays usable for the next input.
-    setState(ctx, "idle", status === "completed");
-    emit(ctx, "operation_completed", { operationId: operation.id, details: { ...completion } });
-    ctx.options.onOperationCompletion?.(completion, {
-      ...(operation.cancelReason === undefined ? {} : { reason: operation.cancelReason }),
-      ...(operation.cancelInitiatorSessionId === undefined ? {} : { initiatorSessionId: operation.cancelInitiatorSessionId }),
-    });
-  }
+  ctx.recent = [...ctx.recent, completion].slice(-ctx.sessionOptions.recentOperationsMax);
+  // A failed or unknown outcome belongs to this operation; the session stays usable for the next input.
+  setState(ctx, "idle", status === "completed");
+  emit(ctx, "operation_completed", { operationId: operation.id, details: { ...completion } });
+  ctx.options.onOperationCompletion?.(completion, {
+    ...(operation.cancelReason === undefined ? {} : { reason: operation.cancelReason }),
+    ...(operation.cancelInitiatorSessionId === undefined ? {} : { initiatorSessionId: operation.cancelInitiatorSessionId }),
+  });
   operation.completion.resolve(structuredClone(completion));
   if (ctx.inbox.length && !ctx.closing) void flushPeerInbox(ctx);
 }
