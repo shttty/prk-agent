@@ -191,7 +191,7 @@ export default function App({ store }: { store: PageStore }) {
         monitorSheet={monitorSheet} onToggleMonitor={toggleMonitor} workspaceAvailable={workspaceAvailable} workspaceOpen={workspaceOpen} onToggleWorkspace={() => { if (!workspaceOpen) setMonitorSheet(false); toggleWorkspace(); }} />
       {notice && <Notification className="workbench-notice" role="status" aria-live="polite" color={notice.tone === "warning" ? "yellow" : "blue"} onClose={actions.clearNotice} closeButtonProps={{ "aria-label": "关闭提示" }}>{notice.text}</Notification>}
       {sessionRow ? <div className="chat-container">
-        {mobile && monitorPanel && <><Overlay component="button" type="button" fixed bd={0} bg="var(--pi-scrim)" zIndex="var(--pi-z-monitor)"
+        {mobile && monitorPanel && <><Overlay component="button" type="button" fixed bd={0} bg="transparent" zIndex="var(--pi-z-monitor)"
           aria-label="关闭监控" data-action="close-monitor-sheet" onClick={closeMonitorSheet} />{monitorPanel}</>}
         <div className="pi-stage">
         {mobile ? <div className="pi-columns">
