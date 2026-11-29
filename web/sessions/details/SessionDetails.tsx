@@ -50,6 +50,7 @@ function SessionDetailsBody({ actions, sessionId, opened }: Omit<SessionDetailsP
     <dl className="session-facts">
       <dt>会话</dt><dd id="session-name">{sessionRow?.label || sessionRow?.sessionId || "—"}</dd>
       <dt>执行位置</dt><dd>{target?.label || "已删除实例"}</dd>
+      <dt>工作目录</dt><dd id="session-cwd">{sessionRow?.cwd || "—"}</dd>
       <dt>Python</dt>
       {/* The instance's interpreter (no per-session one): unavailable without the instance, its pending mark without an interpreter. */}
       <dd id="kernel-state" data-python={target?.python || undefined} data-configuration-issue={sessionRow?.configurationIssue?.code}>{!target ? "不可用" : target.python || issueLabel(target.configurationIssue)} · {kernel?.lastOutcome === "unknown" ? "结果未知" : label(kernel?.state || "not_started")}{kernel?.connectionStatus ? ` · ${label(kernel.connectionStatus)}` : ""}</dd>

@@ -5,6 +5,7 @@ import { WireError } from "../wire/create-error.ts";
 
 export function setSessionRoot(ctx: HostContext, { sessionId }: { readonly sessionId: string }): SessionControl {
   const entry = ctx.methods.storedSession(sessionId);
+  if (entry.projectId !== undefined) throw new WireError("INVALID_REQUEST", "Root must be outside any project.");
   if (!ctx.instances.targets.some((target) => target.id === entry.target && target.local === true)) {
     throw new WireError("INVALID_REQUEST", "Root must be a local, non-archived session.");
   }

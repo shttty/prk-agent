@@ -27,12 +27,13 @@ export function SessionMenu({ sessionRow, rows, roles, local, onSessionAction }:
         {sessionRow.derivation && <Menu.Item id="manage-derived-session" disabled={rows.sessionManaging} onClick={act("derivation")}>派生会话管理</Menu.Item>}
         {(closed || unavailable) && <Menu.Item id="recover-kernel" disabled={rows.recovering} onClick={act("recover")}>恢复执行环境</Menu.Item>}
         {(closed || sleeping || unavailable) && <Menu.Item id="retarget-session" disabled={rows.recovering} onClick={act("retarget")}>换到新的执行环境…</Menu.Item>}
+        <Menu.Item id="switch-session-cwd" disabled={!(state === "idle" || closed || sleeping) || sessionRow.compacting || rows.nativeActionPending || rows.recovering} onClick={act("switch-cwd")}>切换工作目录…</Menu.Item>
         <Menu.Divider />
         <Menu.Item id="clone-session" disabled={!CLONEABLE_STATES.has(state) || rows.nativeActionPending} onClick={act("clone")}>复制为新会话</Menu.Item>
         <Menu.Item id="export-html" disabled={closed || unavailable || sleeping || rows.nativeActionPending} onClick={act("export-html")}>导出为 HTML</Menu.Item>
         <Menu.Item id="export-jsonl" disabled={closed || unavailable || sleeping || rows.nativeActionPending} onClick={act("export-jsonl")}>导出为 JSONL</Menu.Item>
         <Menu.Item id="project-session" disabled={rows.projectMutating} onClick={act("project")}>所属项目</Menu.Item>
-        <Menu.Item id="set-root-session" disabled={roles.root || !local} onClick={act("root")}>设为 root…</Menu.Item>
+        <Menu.Item id="set-root-session" disabled={roles.root || !local || Boolean(sessionRow.projectId)} onClick={act("root")}>设为 root…</Menu.Item>
         <Menu.Item id="set-project-supervisor" disabled={roles.supervisor || !sessionRow.projectId} onClick={act("supervisor")}>设为项目 supervisor…</Menu.Item>
         <Menu.Divider />
         <Menu.Item id="archive-session" disabled={rows.archiving} onClick={act("archive")}>归档…</Menu.Item>

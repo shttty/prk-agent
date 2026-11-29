@@ -35,6 +35,7 @@ function SessionDialogs({ actions, dialog, mobile, onClose, contentKey }: Sessio
       case "archive-project": return <ArchiveProjectConfirmation actions={actions} onClose={onClose} project={dialog.project} />;
       case "project-memory": return <ProjectMemoryDialog actions={actions} project={dialog.project} />;
       case "retarget": return <RetargetDialog {...common} />;
+      case "switch-cwd": return <RetargetDialog {...common} cwdOnly />;
       case "root":
       case "supervisor": return <RoleDialog {...common} role={dialog.type} />;
     }

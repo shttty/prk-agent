@@ -33,7 +33,7 @@
 - `WEB-25` delegation 原生操作必须只修改所选会话，按 {level} 校验并保存到原生会话状态，设置快照必须返回同名字段。
 - `WEB-26` 懒加载设置必须使用独立 lazy 命名空间，并按会话、实例、全局顺序解析；同层单工具值必须优先于插件分组值。
 - `WEB-27` 能力目录必须返回懒加载状态、继承默认与可用性；懒加载设置不得要求会话重载或更改工具 exposure。
-- `WEB-28` root 与 supervisor 设置必须由 Gateway 持久化唯一原生会话身份；root 必须只接受 local 会话，销毁或归档必须清空且不得自动接任，休眠必须保留。
+- `WEB-28` Gateway须持久化唯一原生角色ID；root限项目外local会话、不得加入项目，休眠保留、归档或销毁须清空且不接任；supervisor须在项目内。
 - `WEB-29` 单个会话不可读不得使工作台整体失败；快照必须报告其文件、位置、原因及可用原生身份，schema 错误必须含字段路径。
 - `WEB-30` 不可读会话必须在原列表位置保留警告行，位置未知时单列；点击只能显示原因，不得为其打开聊天或发起唤醒，也不得另加重复的顶部提示。
 - `WEB-31` 原生身份缺失时不得伪造 sessionId；坏会话定向操作必须保留原因并拒绝，不得修复或兼容数据。
@@ -168,7 +168,7 @@
 - `REQ-11` shutdown 应答不得代替对进程退出与端点移除的观察。
 - `REQ-12` 进度与流式增量不得累加成最终结果；思考增量必须带 `details.part:"thinking"` 发布，客户端不得并入正文。
 - `REQ-13` 观察不得唤醒、分配 kernel、启动采集或调用模型。休眠输入框聚焦或输入须发 wake，在途或已确认不得重复，失败须可见。
-- `REQ-14` 换target/cwd必须用`recoverSession:new`并给target；Python REPL与模型终端共用实例Python≥3.9或托管venv。
+- `REQ-14` 换target/cwd必须`recoverSession:new`带target；忙报BUSY；关终端、重建、通知。REPL/模型终端共用实例Python≥3.9/托管venv。
 - `REQ-15` `recoverSession`的`auto`不得更换target/cwd；待补配置执行必须以submitted:false及configurationIssue拒绝。
 - `REQ-16` 远程扩展调用、事件与反向回调不得在超时、断线或进程退出后自动重放。
 - `REQ-17` 工具/命令/事件不得设固定期限；必须在原宿主执行handler并回传上下文/结果，UI沿原通道；同步能力按包结构化拒绝，不得双载、绕schema或重放。

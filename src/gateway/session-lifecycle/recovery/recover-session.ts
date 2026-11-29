@@ -8,6 +8,7 @@ import { ABSOLUTE_CWD_MESSAGE } from "../../instances/cwd-constants.ts";
 import { describeError } from "../../../diagnostics/session-errors/describe-error.ts";
 import { configurationIssue } from "../../../config/execution-target/configuration-issue.ts";
 import { boundedError } from "../../../diagnostics/session-errors/truncate-error-detail.ts";
+import { appendNativeSessionState } from "../../../sessions/history/append-native-session-state.ts";
 
 export async function recoverSession(ctx: HostContext, sessionId: Parameters<GatewaySessionHost["recoverSession"]>[0], request: Parameters<GatewaySessionHost["recoverSession"]>[1]): Promise<CreatedSession> {
    if (request.mode !== "auto" && request.mode !== "new") throw new WireError("INVALID_REQUEST", "Recovery mode must be auto or new.");
@@ -20,13 +21,11 @@ export async function recoverSession(ctx: HostContext, sessionId: Parameters<Gat
         let entry = session;
         const live = ctx.host.collection.snapshot().find((session) => session.sessionId === sessionId);
         const runtime = ctx.host.collection.get(sessionId);
-        // A live session whose kernel can no longer execute gets a new kernel like a closed one (same history).
-        const rebuilding = live?.state === "idle" && runtime !== undefined && ctx.methods.kernelUnusable(runtime);
-        if (live && live.state !== "closed" && !rebuilding) {
-          throw new WireError("BUSY", "Only a closed session, or an idle session whose kernel can no longer execute, can be recovered.");
-        }
-        if (rebuilding && ctx.methods.unsettled(runtime)) throw new WireError("BUSY", "Session runtime must settle before recovery.");
-        const retargeting = request.mode === "new";
+         const retargeting = request.mode === "new";
+         const rebuilding = live?.state === "idle" && runtime !== undefined && (retargeting || ctx.methods.kernelUnusable(runtime));
+         if ((live && live.state !== "closed" && !rebuilding) || (rebuilding && ctx.methods.unsettled(runtime))) {
+           throw new WireError("BUSY", "Recovery requires a closed or settled idle session; an idle session with a working kernel requires mode new.");
+         }
         const target = ctx.instances.targets.find((candidate) => candidate.id === (retargeting ? request.target : entry.target));
         if (!target) {
           if (retargeting) throw new WireError("NOT_FOUND", "The selected execution target is not configured.");
@@ -36,11 +35,12 @@ export async function recoverSession(ctx: HostContext, sessionId: Parameters<Gat
         const nextCwd = retargeting ? request.cwd ?? target.kernel.cwd : entry.cwd;
         if (retargeting && (!validSessionCwd(nextCwd, ctx.host.config.limits) || !isAbsoluteCwd(nextCwd))) throw new WireError("INVALID_REQUEST", ABSOLUTE_CWD_MESSAGE);
         if (retargeting) {
-          await ctx.methods.closeModelTerminals(sessionId);
-          if (rebuilding) {
-            await ctx.workspace.terminals.closeSession(sessionId);
-            await ctx.host.collection.reset(sessionId);
-          }
+           await ctx.methods.closeModelTerminals(sessionId);
+           await ctx.workspace.terminals.closeSession(sessionId);
+           if (rebuilding) {
+             appendNativeSessionState({ manager: runtime.session.sessionManager }, runtime.session);
+             await ctx.host.collection.reset(sessionId);
+           }
           // Release the old runtime before durably changing its execution target.
           ctx.host.collection.forget(sessionId);
           ctx.host.history.retarget(sessionId, { target: target.id, cwd: nextCwd });
@@ -53,10 +53,11 @@ export async function recoverSession(ctx: HostContext, sessionId: Parameters<Gat
           ctx.methods.publish("session_recovered", pending);
           return ctx.methods.historicalResult(pending, { status: "unavailable", message: issue.message });
         }
-        const recoveryMessage = retargeting
-          ? `The user moved this session to a new execution environment: target ${previous.target} -> ${target.id}, working directory ${previous.cwd} -> ${nextCwd}. `
-            + "Files from the previous working directory are not available unless they also exist at the new location; previous Python variables are absent."
-          : "";
+         const recoveryMessage = !retargeting ? ""
+           : previous.target === target.id && previous.cwd !== nextCwd
+             ? `The user changed this session's working directory: ${previous.cwd} -> ${nextCwd}. Files were not moved; previous Python variables are gone.`
+             : `The user moved this session to a new execution environment: target ${previous.target} -> ${target.id}, working directory ${previous.cwd} -> ${nextCwd}. `
+               + "Files from the previous working directory are not available unless they also exist at the new location; previous Python variables are absent.";
         try {
           if (rebuilding && !retargeting) {
             await ctx.methods.closeModelTerminals(sessionId);

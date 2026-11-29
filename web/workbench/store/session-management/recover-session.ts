@@ -16,7 +16,9 @@ import { issueLabel } from "../../../instances/configuration-issue/issue-label.j
 export async function recoverSession(ctx: StoreContext, mode: "new" | "auto", selection?: RecoverySelection): Promise<boolean> {
   const name = ctx.state.selectedSessionId;
   const sessionRow = name ? ctx.state.sessions.get(name) : null;
-  if (!name || !sessionRow || !["closed", "sleeping", "unavailable"].includes(sessionRow.state) || ctx.state.session.pending.has("recovering")) return false;
+  if (!name || !sessionRow || ctx.state.session.pending.has("recovering")) return false;
+  const settledIdle = mode === "new" && sessionRow.state === "idle" && !sessionRow.compacting && !ctx.state.session.pending.has("nativeActionPending");
+  if (!settledIdle && !["closed", "sleeping", "unavailable"].includes(sessionRow.state)) return false;
   if (selection && (mode !== "new" || !selection.target)) return false;
   patchSession(ctx, { error: null, pending: withPending(ctx.state.session.pending, "recovering", true) });
   const stage = sessionRow.state === "sleeping" ? "wake" : "kernel";

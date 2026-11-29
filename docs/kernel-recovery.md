@@ -11,6 +11,7 @@ Unavailable recovery returns `recovery:{status:"unavailable",message,code?}`; co
 ## Explicit choices
 
 The Gateway request is `recoverSession {sessionId, mode, target?, cwd?}`; HTTP uses `POST /api/sessions/:sessionId/recover`. Only `auto` and `new` are supported. `auto` preserves target/cwd; `new` requires target and may set cwd. Neither accepts session-level Python or kernel selection.
+`new` also accepts a settled live or sleeping session. Changing directory keeps the session ID and history, closes the owned terminals, starts a fresh runtime, and adds an old → new directory notice to the session. It does not move files.
 
 | Mode / result | Contract |
 | --- | --- |

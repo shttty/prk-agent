@@ -7,7 +7,7 @@ import type { HostContext } from "../host/host-state.ts";
 export function refreshSessionControl(ctx: HostContext): boolean {
   const sessions = ctx.host.history.listAll();
   const root = sessions.find((entry) => entry.sessionId === ctx.control.value.rootSessionId);
-  const rootSessionId = root && ctx.instances.targets.some((target) => target.id === root.target && target.local === true)
+  const rootSessionId = root && root.projectId === undefined && ctx.instances.targets.some((target) => target.id === root.target && target.local === true)
     ? root.sessionId : null;
   const projects = new Map<string, SupervisorCandidate[]>();
   for (const entry of sessions) {
