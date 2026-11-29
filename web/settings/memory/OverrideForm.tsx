@@ -8,7 +8,6 @@ import { Stack } from "@mantine/core";
 import { Text } from "@mantine/core";
 import { PrkSwitch } from "../../design-system/switch/PrkSwitch.tsx";
 import LayerCard from "./LayerCard.tsx";
-import { layerLabel } from "./layer-label.ts";
 
 const FOLLOW = "follow";
 const reviewChoice = [{ value: FOLLOW, label: "跟随公共" }, { value: "on", label: "允许" }, { value: "off", label: "不允许" }];
@@ -46,7 +45,7 @@ export default function OverrideForm({ document, shared, onChange }: OverrideFor
     {sharedLayers.map((layer) => {
       const patch = patchOf(layer.name);
       return <section className="memory-layer-card" key={layer.name} data-override-layer={layer.name}>
-        <Group justify="space-between" wrap="nowrap"><Text size="sm" fw={600}>{layerLabel(layer.name ?? "")}</Text>
+        <Group justify="space-between" wrap="nowrap"><Text size="sm" fw={600}>{layer.name}</Text>
           <PrkSwitch checked={patch.enabled !== false} aria-label={`${layer.name} 启用`} data-field="enabled" onChange={(event) => setField(layer.name, "enabled", event.currentTarget.checked ? undefined : false)} /></Group>
         <Group gap="md" wrap="wrap">
           <NumberInput size="xs" w={140} label="容量（字符）" min={1} max={32000} allowDecimal={false} placeholder={String(layer.capacityCharacters ?? "")} data-field="capacityCharacters"

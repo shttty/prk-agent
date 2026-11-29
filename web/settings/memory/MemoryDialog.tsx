@@ -10,7 +10,6 @@ import { ListRow } from "../list-page/ListRow.tsx";
 import MemoryDocuments from "./MemoryDocuments.tsx";
 import MemoryDeleteDialog from "./MemoryDeleteDialog.tsx";
 import LayerConfig from "./LayerConfig.tsx";
-import { layerLabel } from "./layer-label.ts";
 import { useMemoryListing } from "./use-memory-listing.ts";
 import "./memory.css";
 
@@ -26,7 +25,7 @@ export default function MemoryDialog({ actions, mobile }: { actions: PageActions
   const layers = listing.layers.filter((layer) => layer.scope !== "project");
   const documentsOf = (name: string) => listing.memories.filter((document) => document.target === name);
   const items: { id: string; label: string; count?: number }[] = [
-    ...layers.map((layer) => ({ id: layer.name, label: layerLabel(layer.name), count: documentsOf(layer.name).reduce((sum, document) => sum + document.entries.length, 0) })),
+    ...layers.map((layer) => ({ id: layer.name, label: layer.name, count: documentsOf(layer.name).reduce((sum, document) => sum + document.entries.length, 0) })),
     { id: CONFIG, label: "配置" },
   ];
   const active = selected ?? items[0]?.id ?? CONFIG;
