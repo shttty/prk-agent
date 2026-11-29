@@ -25,7 +25,7 @@ import { QUEUE_LABELS } from "./composer-constants.ts";
 import { QUEUE_SHORT } from "./composer-constants.ts";
 import { ExtensionCompletionMenu } from "./extension-completion/ExtensionCompletionMenu.tsx";
 import { ReferenceMenu } from "./references/ReferenceMenu.tsx";
-import { ComposerExpandGrip } from "./ComposerExpandGrip.tsx";
+import { ComposerExpandButton } from "./ComposerExpandButton.tsx";
 import { useWorkbench } from "../../workbench/subscription/use-workbench.ts";
 import { useStopTarget } from "../../workbench/subscription/use-stop-target.js";
 import { useElementSize } from "@mantine/hooks";
@@ -105,7 +105,7 @@ export function Composer({ actions, model }: { actions: ChatActions; model: Comp
               >
                 <Textarea rows={1} className="pi-composer-input" flex={1} />
               </ComposerPrimitive.Input>
-              <ComposerExpandGrip expanded={expanded} onExpandedChange={setExpanded} />
+              <ComposerExpandButton expanded={expanded} onExpandedChange={setExpanded} />
               </Group>
               <Group ref={footer.ref} className="pi-composer-footer composer-footer" gap={6} wrap="nowrap">
                 <VisuallyHidden id="input-count">{composerText.length} / {MAX_TEXT}</VisuallyHidden>

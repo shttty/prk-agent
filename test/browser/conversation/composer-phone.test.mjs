@@ -6,12 +6,12 @@ import { until } from "../../fixtures/until.mjs";
 
 const input = "#composer";
 const form = "#composer-form";
-const grip = "#composer-expand";
+const expand = "#composer-expand";
 const pending = "#messages .pi-message-user[data-pending]";
 
 const phone = { width: 390, height: 844 };
 
-test("phone composer: tight bottom, drag-to-expand editor, optimistic send", async (t) => {
+test("phone composer: tight bottom, click-to-expand editor, optimistic send", async (t) => {
   const f = await browserFixture(t, { viewport: phone, answer: async () => fauxAssistantMessage("Controlled response") });
   const id = await f.create("Phone composer");
   const page = f.page;
@@ -19,35 +19,36 @@ test("phone composer: tight bottom, drag-to-expand editor, optimistic send", asy
   await page.locator(`${input}[data-status="idle"]`).waitFor();
   const bottomGap = await page.evaluate((form) => innerHeight - document.querySelector(form).getBoundingClientRect().bottom, form);
   assert(bottomGap <= 30, `space under the phone composer: ${bottomGap}px`);
+  const evidence = process.env.PI_TEST_WEB_EVIDENCE;
+  if (evidence) {
+    await page.emulateMedia({ colorScheme: "light" });
+    await page.locator(form).screenshot({ path: `${evidence}/composer-full.png`, animations: "disabled" });
+  }
 
   const sends = [];
   page.on("request", (request) => { if (request.method() === "POST" && new URL(request.url()).pathname === `/api/sessions/${id}/send`) sends.push(request.postDataJSON().message); });
   const box = async (selector) => page.locator(selector).boundingBox();
-  const drag = async (dx, dy) => {
-    const { x, y, width, height } = await box(grip);
-    await page.mouse.move(x + width / 2, y + height / 2);
-    await page.mouse.down();
-    await page.mouse.move(x + width / 2 + dx, y + height / 2 + dy, { steps: 6 });
-    await page.mouse.up();
-  };
+  const button = page.locator(expand);
   const collapsedHeight = (await box(form)).height;
-  assert.equal(await page.locator(grip).getAttribute("aria-expanded"), "false");
-  assert(await page.locator(grip).getAttribute("aria-label"));
+  assert.equal(await button.getAttribute("aria-expanded"), "false");
+  assert(await button.getAttribute("aria-label"));
   await page.locator(input).fill("Line one");
-  await drag(0, -80);
+  await button.click();
   await page.locator(`${form}[data-expanded]`).waitFor();
-  assert.equal(await page.locator(grip).getAttribute("aria-expanded"), "true");
+  assert.equal(await button.getAttribute("aria-expanded"), "true");
+  assert(await page.locator(input).evaluate((node) => node === document.activeElement), "expanding keeps the input focused");
   // The form, not the textarea: an ancestor that keeps its collapsed max-height would clip the field.
   assert((await box(form)).height > 844 * 0.6, `expanded editor height ${(await box(form)).height}`);
   await page.locator(input).press("End");
   await page.locator(input).press("Enter");
   await page.keyboard.type("Line two");
   assert.equal(await page.locator(input).inputValue(), "Line one\nLine two");
-  await drag(0, 80);
+  await button.click();
   await page.locator(`${form}:not([data-expanded])`).waitFor();
+  assert.equal(await button.getAttribute("aria-expanded"), "false");
   assert(Math.abs((await box(form)).height - collapsedHeight) < 40, "collapsed editor returns to its size");
-  // A tap or the keyboard toggles it as well.
-  await page.locator(grip).focus();
+  // The same button toggles from the keyboard.
+  await button.focus();
   await page.keyboard.press("Enter");
   await page.locator(`${form}[data-expanded]`).waitFor();
   assert.deepEqual(sends, [], "Enter in the expanded editor inserts a line break, it never sends");

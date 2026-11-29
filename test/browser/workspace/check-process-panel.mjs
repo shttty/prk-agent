@@ -3,6 +3,17 @@ import assert from "node:assert/strict";
 export async function checkProcessPanel(f, id) {
   const { page } = f;
   const section = page.locator("#monitor-processes");
+  const sheet = page.locator(".pi-monitor-panel[data-mobile]");
+  const assertComposerClearance = async (mode) => {
+    const { bottom, top, height } = await sheet.evaluate(async (node) => {
+      await Promise.all(node.getAnimations().map((animation) => animation.finished));
+      const { bottom, height } = node.getBoundingClientRect();
+      const top = document.querySelector(".pi-composer-overlays").getBoundingClientRect().top;
+      return { bottom, top, height };
+    });
+    assert(height > 0 && bottom <= top, `${mode}: monitor ${bottom}px, composer overlays ${top}px, sheet height ${height}px`);
+    return { bottom, top, height };
+  };
   const code = `import subprocess
 processes = [subprocess.Popen(["sleep", "60"]) for _ in range(24)]`;
   const receipt = await f.send(id, `TOOL ${JSON.stringify({ name: "kernel_code", args: { code } })}`);
@@ -24,6 +35,7 @@ processes = [subprocess.Popen(["sleep", "60"]) for _ in range(24)]`;
     await page.setViewportSize({ width, height: width === 390 ? 844 : 1000 });
     if (width === 390) {
       await page.locator("#theme-toggle").waitFor();
+      await page.locator("#composer").fill("第一行草稿\n第二行草稿\n第三行草稿\n第四行草稿");
       await page.locator("#toggle-monitor").click();
     }
     for (const colorScheme of ["light", "dark"]) {
@@ -33,11 +45,14 @@ processes = [subprocess.Popen(["sleep", "60"]) for _ in range(24)]`;
       assert(await processRow.isVisible());
       assert(await section.evaluate((node) => node.scrollWidth === node.clientWidth), `monitor fits ${width}px ${colorScheme}`);
       const evidence = process.env.PI_TEST_WEB_EVIDENCE;
-      if (evidence && width === 390 && colorScheme === "light") await page.screenshot({ path: `${evidence}/monitor-sheet.png`, animations: "disabled" });
+      if (width === 390 && colorScheme === "light") {
+        if (evidence) await page.screenshot({ path: `${evidence}/monitor-sheet.png`, animations: "disabled" });
+        const bounds = await assertComposerClearance("collapsed editor");
+        if (evidence) console.log("collapsed monitor bounds", bounds);
+      }
       assert(await section.locator(".pi-monitor-summary").evaluate((node) => node.getClientRects().length === 1 && node.offsetHeight < 2 * parseFloat(getComputedStyle(node).lineHeight)), `summary is one line at ${width}px`);
     }
   }
-  const sheet = page.locator(".pi-monitor-panel[data-mobile]");
   const backdrop = page.locator('[data-action="close-monitor-sheet"]');
   assert(await backdrop.isVisible(), "the open phone monitor has a backdrop");
   await section.locator('[data-action="toggle-monitor-fold"]').click();
@@ -53,14 +68,20 @@ processes = [subprocess.Popen(["sleep", "60"]) for _ in range(24)]`;
   await page.waitForFunction(() => !history.state?.piOverlay);
   await page.mouse.click(point.x, point.y);
   assert(await composer.evaluate((node) => node === document.activeElement), "a second tap reaches the composer");
+  await page.locator("#composer-expand").click();
+  await page.locator("#composer-form[data-expanded]").waitFor();
   const sessionUrl = page.url();
   await page.locator("#toggle-monitor").click();
   await backdrop.waitFor();
+  const expandedBounds = await assertComposerClearance("expanded editor");
+  if (process.env.PI_TEST_WEB_EVIDENCE) console.log("expanded monitor bounds", expandedBounds);
   await page.waitForFunction(() => history.state?.piOverlay === true);
   await page.evaluate(() => history.back());
   await sheet.waitFor({ state: "hidden" });
   await backdrop.waitFor({ state: "hidden" });
   assert.equal(page.url(), sessionUrl, "Back closes the monitor without leaving the selected session");
+  await page.locator("#composer-expand").click();
+  await composer.fill("");
   const stop = await f.send(id, `TOOL ${JSON.stringify({ name: "kernel_code", args: { code: "for child in processes:\n    child.terminate()\n    child.wait()" } })}`);
   assert.equal((await f.complete(id, stop)).status, "completed");
 }

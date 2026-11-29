@@ -12,13 +12,16 @@ export function followTranscript({ pin, viewportRef, messagesRef, composerOverla
   const viewport = viewportRef.current;
   const messages = messagesRef.current;
   if (!viewport) return undefined;
+  const chatContainer = viewport.closest<HTMLElement>(".chat-container");
   const sync = (entries: ResizeObserverEntry[] = []) => {
     if (!viewport.isConnected) return;
-    // Update the tail before pinning to the new scroll extent, in the same observer delivery.
-    if (composerOverlays && (!entries.length || entries.some(({ target }) => target === composerOverlays))) {
-      // Exception to "no measured CSS variables": the overlay strip floats over the transcript (composer.css), so its
-      // height is the transcript's bottom padding and has to follow it frame by frame.
-      viewport.style.setProperty("--pi-composer-overlay-height", `${composerOverlays.getBoundingClientRect().height}px`);
+    // Sync the transcript tail before pinning. The strip floats above the composer, so neither the transcript
+    // padding nor the monitor sheet's clearance can follow it through normal flow.
+    if (composerOverlays && (!entries.length || entries.some(({ target }) => target !== messages))) {
+      const { height, top } = composerOverlays.getBoundingClientRect();
+      const clearance = chatContainer && chatContainer.getBoundingClientRect().bottom - top;
+      (chatContainer ?? viewport).style.setProperty("--pi-composer-overlay-height", `${height}px`);
+      if (clearance !== null) chatContainer?.style.setProperty("--pi-composer-clearance", `${clearance}px`);
     }
     if (disclosureRef.current) return;
     if (followRef.current && !searchOpen) {
@@ -35,6 +38,7 @@ export function followTranscript({ pin, viewportRef, messagesRef, composerOverla
   sync();
   const observer = new ResizeObserver(sync);
   observer.observe(viewport);
+  if (chatContainer) observer.observe(chatContainer);
   if (messages) observer.observe(messages);
   if (composerOverlays) observer.observe(composerOverlays, { box: "border-box" });
   return () => observer.disconnect();

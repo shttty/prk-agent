@@ -78,7 +78,7 @@
 }
 /* Phone sheet: hangs from the top bar's bottom edge (the top of the chat container), opaque, so nothing of the
    conversation shows above or through it. */
-.chat-container > .pi-monitor-panel[data-mobile] { position: absolute; z-index: var(--pi-z-monitor); top: 0; right: 8px; left: 8px; max-height: calc(100% - 96px); border-top: 0; border-radius: 0 0 22px 22px; background: var(--pi-surface); -webkit-backdrop-filter: none; backdrop-filter: none; }
+.chat-container > .pi-monitor-panel[data-mobile] { position: absolute; z-index: var(--pi-z-monitor); top: 0; right: 8px; left: 8px; max-height: calc(100% - var(--pi-composer-clearance, 100%) - .5rem); border-top: 0; border-radius: 0 0 22px 22px; background: var(--pi-surface); -webkit-backdrop-filter: none; backdrop-filter: none; }
 /* Quiet icon groups: neutral grey, no borders, hover tint only. */
 .pi-controls, .pi-pane-controls { display: flex; align-items: center; gap: 2px; }
 .pi-controls .mantine-ActionIcon-root, .pi-pane-controls .mantine-ActionIcon-root, .pi-quiet-icon.mantine-ActionIcon-root { border: 0; background: transparent; color: var(--pi-muted); }

@@ -149,10 +149,6 @@
 
 .pi-composer[data-expanded] .pi-composer-input textarea { field-sizing: fixed; height: 65dvh; }
 
-.pi-composer .pi-composer-grip { flex: 0 0 auto; color: var(--pi-faint); touch-action: none; cursor: ns-resize; }
-
-.pi-composer .pi-composer-grip:hover { color: var(--pi-muted); background: var(--pi-hover); }
-
 .pi-composer-input textarea::placeholder { color: var(--pi-faint); }
 
 .pi-composer-input textarea:focus,
