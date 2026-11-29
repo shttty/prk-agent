@@ -18,13 +18,9 @@ export async function uploadFile({ gateway, http, limits }: RequestContext, requ
     if (request.headers["content-encoding"] !== undefined && request.headers["content-encoding"] !== "identity") {
       throw new HttpError(415, "Compressed request bodies are not supported.");
     }
-    const overwrite = query.get("overwrite");
-    if (query.size !== (overwrite === null ? 2 : 3) || !query.has("target") || !query.has("path") || (overwrite !== null && overwrite !== "true")) {
-      throw new HttpError(400, "Upload requires one target and path, with optional overwrite=true.");
-    }
-    const params = nativeRequest(limits, { target: query.get("target"), path: query.get("path"), overwrite: overwrite === "true" }, "filesUpload", sessionId);
-    await gateway.uploadFile({ ...params, sessionId }, abort.signal, readUploadBody(request, http.uploadIdleTimeoutMs));
-    responseJson(http, response, 200, { uploaded: true });
+    const params = nativeRequest(limits, uploadParams(query), "filesUpload", sessionId);
+    const result = await gateway.uploadFile({ ...params, sessionId }, abort.signal, readUploadBody(request, http.uploadIdleTimeoutMs));
+    responseJson(http, response, 200, { uploaded: true, ...(result ? { path: result.path } : {}) });
   } catch (error) {
     // IncomingMessage can be destroyed after a normal EOF; the response is still writable.
     if (abort.signal.aborted || response.destroyed) return;
@@ -32,4 +28,14 @@ export async function uploadFile({ gateway, http, limits }: RequestContext, requ
   } finally {
     response.off("close", stop);
   }
+}
+
+/** `target` with `path` (and optional `overwrite=true`), or `target` with `attachment` (a file name for the upload library). */
+function uploadParams(query: URLSearchParams): Record<string, unknown> {
+  const overwrite = query.get("overwrite");
+  if (query.size === 2 && query.has("target") && query.has("attachment")) return { target: query.get("target"), attachment: query.get("attachment") };
+  if (query.size !== (overwrite === null ? 2 : 3) || !query.has("target") || !query.has("path") || (overwrite !== null && overwrite !== "true")) {
+    throw new HttpError(400, "Upload requires one target and either a path, with optional overwrite=true, or an attachment name.");
+  }
+  return { target: query.get("target"), path: query.get("path"), overwrite: overwrite === "true" };
 }

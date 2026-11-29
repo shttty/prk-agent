@@ -10,6 +10,9 @@ import { create } from "./create.ts";
 import { rename } from "./rename.ts";
 import { copy } from "./copy.ts";
 import { deleteFile } from "./delete.ts";
+import { uploadAttachment } from "./upload-attachment.ts";
+import { copyUploads } from "./copy-uploads.ts";
+import { releaseUploads } from "./release-uploads.ts";
 import { listCandidates } from "../target-paths/list-candidates.ts";
 import { readReference } from "../target-paths/read-reference.ts";
 
@@ -18,6 +21,9 @@ export function assembleFiles(options: TargetFilesOptions): TargetFiles {
   return {
     list: (context: TargetFileContext, path = context.cwd) => withOperation(state, context, (op) => list(op, path)),
     upload: (context, path, overwrite, wireChunkBytes) => streamUpload(state, context, path, overwrite, wireChunkBytes),
+    uploadAttachment: (context, name, wireChunkBytes) => uploadAttachment(state, context, name, wireChunkBytes),
+    copyUploads: (context, toSessionId) => withOperation(state, context, (op) => copyUploads(op, context.sessionId, toSessionId)),
+    releaseUploads: (context) => withOperation(state, context, (op) => releaseUploads(op, context.sessionId)),
     download: (context, path, wireChunkBytes, inlineImage) => download(state, context, path, wireChunkBytes, inlineImage),
     read: (context: TargetFileContext, path: string, format?: WorkspaceFileFormat) => withOperation(state, context, (op) => read(op, path, format)),
     write: (context: TargetFileContext, request: Parameters<typeof write>[1]) => withOperation(state, context, (op) => write(op, request)),

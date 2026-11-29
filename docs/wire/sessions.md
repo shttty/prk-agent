@@ -32,7 +32,7 @@ Tool / skill / kernel / workspace 方法按 [HTTP topic index](http.md#topical-e
 | `history` | `{sessionId}` | `{session,snapshot,readOnly:true}`；该会话的已保存记录 |
 | `sessionPrompt` | `{sessionId}` | `{sessionId,latest,previousAt,diff}`，见 [prompt](#prompt)；只读，不唤醒 |
 | `sessionPromptPart` | `{sessionId,part:"tools"\|"messages"\|"raw",offset?,limit?}` | 最近一次请求的完整一部分，见 [prompt](#prompt)；只读，不唤醒，没有记录时 `NOT_FOUND` |
-| `send` | `{sessionId,requestId,message,queue?,mode?,attachments?,references?}` | admission / native result |
+| `send` | `{sessionId,requestId,message,queue?,mode?,references?}` | admission / native result |
 | `sendStatus` | `{sessionId,requestId,streamId}` | `{requestId,status:"accepted",operationId}` \| `{requestId,status:"handled"\|"refused"\|"unknown"}`，见 [send status](#send-status) |
 | `cancel` | `{sessionId,operationId,cell?:{kernelId,cellId}}` | `{operationId,status:"requested"\|"already_complete"\|"not_found",returnedMessages}` |
 | `kernelInterrupt` | `{sessionId,kernelId,cellId,cellOnly?}` | `{kernelId,cellId,status:"requested"\|"not_found",returnedMessages}`；`cellOnly:true` 不停止模型轮次或清除输入队列 |
@@ -105,11 +105,17 @@ Web 在发送回执丢失时只在输入框状态行提示一次，并把 `{requ
 `mode:"auto"` 经 native slash dispatch；`mode:"plain"` 作为普通文本。
 运行时启动拒绝包含 `UNAVAILABLE` 与 `details:{submitted:false,stage:"runtime"|"kernel"|"wake",reason}`。唤醒时实例环境自动下发失败改用 `DEPLOYMENT_FAILED`，`reason` 只是一句不带堆栈的原因（见 [实例环境下发](targets.md#实例环境下发p6)）。
 
-Attachments：`{name,type,size,data,source}`。
-References：`{type,source,target,sessionId,path,...}`。
-Python MIME 为 `text/x-python`，JavaScript MIME 为 `application/javascript`。
-Decoded limits 为单附件 384 KiB、总计 640 KiB；encoded request/framing 仍受 1 MiB 限制。
-Catalog 还给出 `maxEncodedRequestBytes` 和组合文本/reference expansion 的 `maxAugmentedMessageBytes`（320 KiB）。
+References：`{type,source,target,sessionId,path,...}`。Target-file reference 的 Python MIME 为 `text/x-python`，JavaScript MIME 为 `application/javascript`；正文加 reference 展开受 `limits.augmentedMessageBytes`（320 KiB）限制，encoded request/framing 受 1 MiB 限制。
+
+### 附件引用
+
+`send` 没有附件字段，正文不能为空。输入框附件先经 [上传库](workspace.md#上传库) 存到会话所在目标机，发送时正文只带路径引用：每个附件独立一行
+
+```
+[prk-attachment path="/home/u/.cache/prk/uploads/files/<uploadId>/<文件名>"]
+```
+
+`path` 是 `JSON.stringify` 编码的绝对路径，行首尾没有其他字符。Web 把正文追加一个空行后逐行写入这些标记；模型需要时自己 `read(path)`。Web 只把整行完全符合该格式（含 JSON 解析成功、绝对路径）的 user 消息行识别为附件：扩展名为 png/jpeg/jpg/gif/webp 的显示缩略图，经 `files/image` 读取并在灯箱里打开；其他显示文件名徽章。不按文本内容猜测其他路径。格式定义在 `shared/attachment-references/`，Gateway 不解析这些行。
 
 ## Recovery and runtime
 

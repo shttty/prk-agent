@@ -158,9 +158,9 @@
 
 ### 6.2 候选的 Web 引用对象
 
-- 引用对象包含 target-file、浏览器图片/文本附件、文本引用；target-file 使用 target、原生sessionId、目标绝对path及source:"session-target"，浏览器来源为source:"browser"。
+- 引用对象包含 target-file 与文本引用（输入框附件不是引用，见 [附件引用](wire/sessions.md#附件引用)）；target-file 使用 target、原生sessionId、目标绝对path及source:"session-target"，浏览器来源为source:"browser"。
 - 草稿badge、候选、读取与发送边界见 [native](wire/native.md#约定)；target/session/path 校验见 [WEB-8](contract.md) 与 [targets](wire/targets.md#约定)。
-- 附件参考限额为每项 384 KiB、总计 640 KiB；图片使用 SDK `ImageContent`，文本／文件内容使用包围格式进入 SDK message。字段与输入限制以 wire/config 参考为准。
+- 输入框附件先流式上传到目标机上传库，不限大小，正文只带路径行，模型按需 `read`；不经 SDK `ImageContent`。字段与输入限制以 wire/config 参考为准。
 - @ 输入可写会话cwd相对路径或目标绝对路径；后端只解析一次，引用保存目标绝对路径。使用同一目标daemon文件模块，不再推导Contents根或调用resolvePath；错误原因和限额见 [targets](wire/targets.md)。
 - Browser 验证需实际 candidate、inspect、remove/replace、file upload 与 SDK message 展示；不要求永久 source 回执重建。旧 browser child 在后续条款前失败，保留其未运行事实；当前前端集成由 Root 按最终 ledger 验证。
 
@@ -373,7 +373,7 @@ extension 可注册任意 `KeyId`。原生会诊断与 builtin/其他 extension 
 
 ### V1. 统一能力目录与控制命令入口 — 已实现
 
-- Gateway 目录形状包括 builtin/hidden/dynamic resource metadata、参数、来源、availability/reason、prefix/reference/attachment limits；其当前生成／分派规则见 [模块约定](wire/native.md#约定)。
+- Gateway 目录形状包括 builtin/hidden/dynamic resource metadata、参数、来源、availability/reason、prefix/reference limits；其当前生成／分派规则见 [模块约定](wire/native.md#约定)。
 - 当时最终的受控浏览器运行通过其实际 catalog/selection/availability 断言；初始 browser child 失败保留在历史 ledger，不覆盖最终运行结果，也不把目录中的每项能力等同于已执行的外部副作用。
 
 ### V2. session controls — 历史受控集成证据
@@ -392,8 +392,8 @@ extension 可注册任意 `KeyId`。原生会诊断与 builtin/其他 extension 
 
 ### V4. 结构化引用与图片端到端 — 受控浏览器验证通过
 
-- 有界浏览器附件与 worker target-file 引用通过真实 Gateway/SDK 输入路径；每个 worker 都有 target namespace。当前 source inspection/remove/replace/upload 属 UI 验证范围，不以静态映射宣称通过，也不要求旧 source metadata 回执的 restart 重建。
-- 输入来源／准入／native result 的持久化边界为 [模块约定](wire/native.md#约定)。参考数值为附件 384 KiB/item、640 KiB decoded total、1 MiB encoded envelope、320 KiB 文本／引用展开；Python/JavaScript MIME 形状见 catalog/wire/decoder。
+- 上传库附件与 worker target-file 引用通过真实 Gateway/SDK 输入路径；每个 worker 都有 target namespace。当前 source inspection/remove/replace/upload 属 UI 验证范围，不以静态映射宣称通过，也不要求旧 source metadata 回执的 restart 重建。
+- 输入来源／准入／native result 的持久化边界为 [模块约定](wire/native.md#约定)。参考数值为 1 MiB encoded envelope、320 KiB 文本／引用展开；Python/JavaScript MIME 形状见 target-file reference 读取。
 
 ### V5. 动态 resources 的真实可用性 — 部分映射
 

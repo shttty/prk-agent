@@ -1,7 +1,7 @@
 import type { ChangeEvent, FormEvent, KeyboardEvent, RefObject } from "react";
 import type { StoredAttachment, StoredReference } from "../../workbench/session-storage/session-storage-types.ts";
 import type { useAttachmentInput } from "./attachments/use-attachment-input.ts";
-import type { AttachmentLimits, ComposerCommand, ExtensionCompletion, ExtensionCompletionItem, QueueMode, ReferenceCandidateView, Setter } from "./composer-types.ts";
+import type { ComposerCommand, ExtensionCompletion, ExtensionCompletionItem, QueueMode, ReferenceCandidateView, Setter } from "./composer-types.ts";
 
 /** What ComposerDock hands the composer form and its menus: draft state, menu state and the handlers that change them. */
 export type ComposerModel = {
@@ -16,7 +16,7 @@ export type ComposerModel = {
   setCandidateIndex: Setter<number>; setHelpCommand: Setter<ComposerCommand | null>;
   plainSuggested: boolean; commandElsewhere: string | null; unknownControl: boolean; normalizedComposerText: string; plainMode: boolean; setPlainMode: Setter<boolean>;
   replaceReference: (reference: StoredReference, index: number) => void;
-  attach: ReturnType<typeof useAttachmentInput>; attachments: StoredAttachment[]; attachedReferences: StoredReference[]; catalogAttachments: AttachmentLimits | undefined;
+  attach: ReturnType<typeof useAttachmentInput>; attachments: StoredAttachment[]; attachedReferences: StoredReference[];
   status: string | undefined; connected: boolean; queueMode: QueueMode; composerText: string;
   inputChanged: (event: ChangeEvent<HTMLTextAreaElement>) => void; setExtensionCursor: Setter<number>; composingRef: RefObject<boolean>; setComposition: Setter<boolean>;
   uploadFiles: (files: Iterable<File> | ArrayLike<File>) => Promise<void>;

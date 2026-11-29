@@ -14,7 +14,11 @@
 
 `wheels/` is reserved for the unimplemented kernel-module wheel-distribution design; declaring Python wheel dependencies still fails explicitly. It is not populated by the managed Python setup.
 
-### Offline cache-root migration
+### `targetUploadsRoot` (top-level)
+
+`targetUploadsRoot = "~/.cache/prk/uploads"` is the composer's upload library **on each target**: `files/<uploadId>/<name>` holds each uploaded file and `sessions/<sessionId>/<uploadId>` hard-links it per session (see [the upload library](../wire/workspace.md#上传库)). Same path rules as `targetCacheRoot`. Keep it on a persistent filesystem (not tmpfs); `files/` and `sessions/` must share one filesystem for hard links.
+
+## Offline cache-root migration
 
 `codemode.binCacheDir` has been removed. Gateway refuses it with migration guidance; startup never reads both keys or rewrites configuration. Stop Gateway and run on an owned, backed-up PRK home:
 

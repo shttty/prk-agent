@@ -28,6 +28,7 @@ export interface PrkConfig {
   readonly instances: readonly ExecutionTarget[];
   readonly pythonIndexUrl?: string;
   readonly targetCacheRoot: string;
+  readonly targetUploadsRoot: string;
   readonly derivation: DerivationConfig;
   readonly session: SessionOptions;
   readonly trace: TraceOptions;

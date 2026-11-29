@@ -1,4 +1,4 @@
-import type { DownloadMetadata } from "../../workspace/target-files/files-types.ts";
+import type { DownloadMetadata, UploadResult } from "../../workspace/target-files/files-types.ts";
 import type { Method } from "../../gateway/wire/wire-types.ts";
 import type { RecoveryMode } from "../../gateway/wire/wire-types.ts";
 import type { GatewayOptions } from "../../config/gateway/gateway-options.ts";
@@ -37,7 +37,7 @@ export interface WebTerminalSession {
 export interface WebGatewayClient {
   available(): boolean;
   call(method: Method, params: Record<string, unknown>): Promise<unknown>;
-  uploadFile(params: Record<string, unknown>, signal: AbortSignal, source: AsyncIterable<Buffer>): Promise<void>;
+  uploadFile(params: Record<string, unknown>, signal: AbortSignal, source: AsyncIterable<Buffer>): Promise<UploadResult | undefined>;
   downloadFile(params: Record<string, unknown>, signal: AbortSignal, sink: WebDownloadSink): Promise<void>;
   observe(sessionId: string, sink: WebObserverSink): Promise<() => void>;
   observeSessions(sink: WebObserverSink): Promise<() => void>;

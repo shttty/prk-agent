@@ -3,7 +3,8 @@ import type { StoredAttachment } from "../../session-storage/session-storage-typ
 import { patch } from "../updates/patch.ts";
 import { persistCurrentSession } from "./persist-current-session.ts";
 
-export function setAttachments(ctx: StoreContext, value: StoredAttachment[]) {
-  patch(ctx, { attachments: value });
+/** Replaces the composer's attachments; an updater sees the current list, so uploads started together all land. */
+export function setAttachments(ctx: StoreContext, value: StoredAttachment[] | ((current: StoredAttachment[]) => StoredAttachment[])) {
+  patch(ctx, { attachments: typeof value === "function" ? value(ctx.state.attachments) : value });
   persistCurrentSession(ctx);
 }

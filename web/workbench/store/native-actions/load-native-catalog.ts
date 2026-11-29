@@ -20,8 +20,7 @@ export async function loadNativeCatalog(ctx: StoreContext, name = ctx.state.sele
   }
 }
 
-/** The catalog is the Gateway's; the parts the store itself reads (commands, attachment limits) are checked here once. */
+/** The catalog is the Gateway's; the part the store itself reads (commands) is checked here once. */
 function isNativeCatalog(value: unknown): value is NativeCatalog {
-  return isRecord(value) && Array.isArray(value.commands) && isRecord(value.attachments)
-    && Number.isSafeInteger(value.attachments.maxItems) && Number.isSafeInteger(value.attachments.maxEncodedRequestBytes);
+  return isRecord(value) && Array.isArray(value.commands);
 }

@@ -1,6 +1,5 @@
 import type { SessionAttention } from "./attention/read-attention.ts";
 import type { AgentSession, ContextUsage } from "@earendil-works/pi-coding-agent";
-import type { ImageContent } from "@earendil-works/pi-ai";
 import type { KernelLanguage, KernelObservationSource, KernelSnapshot, PythonToolClient } from "../../kernel/kernel-types.ts";
 import type { BranchHistoryPage, PersistedThinkingLevel } from "../history/history-types.ts";
 import type { SessionOptions, ToolMode } from "../../config/session/session-options.ts";
@@ -88,7 +87,6 @@ export interface SubmitMessageRequest {
   readonly requestId: string;
   readonly message: string;
   readonly queue?: "steer" | "followUp";
-  readonly images?: readonly ImageContent[];
   /** Server-owned notification metadata; never inferred from ordinary message text. */
   readonly internalNotification?: Readonly<Record<string, unknown>>;
 }

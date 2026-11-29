@@ -1,5 +1,8 @@
-/** A browser file kept with the draft (the composer reads it into base64 `data`). */
-export type StoredAttachment = { name: string; type: string; size: number; data?: string; source: "browser" };
+/**
+ * A composer file streamed to the session target's upload library. `loaded` counts uploaded bytes; `path` is set once the
+ * target stored it, `error` when the upload failed. Only uploaded entries are kept across reloads.
+ */
+export type StoredAttachment = { id: string; name: string; type: string; size: number; loaded: number; path?: string; error?: string };
 
 /** One `@` reference of the composer: a target file or session mention, strings only. */
 export type StoredReference = { type: string; source: string; target?: string; targetIdentity?: string; sessionId?: string; path?: string; name?: string; text?: string };

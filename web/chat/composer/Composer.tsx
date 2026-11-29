@@ -37,9 +37,8 @@ import type { ComposerTier } from "./meta/composer-tier.ts";
 import type { KeyboardEvent } from "react";
 /** The composer form; ComposerDock owns its state and passes it as `model`. */
 export function Composer({ actions, model }: { actions: ChatActions; model: ComposerModel }) {
-  const { submitDraft, busy, commandMenuOpen, candidateOptions, candidateIndex, selectCandidate, setCandidateIndex, setHelpCommand, referenceMenuOpen, references, referenceCandidates, referenceIndex, plainSuggested, commandElsewhere, unknownControl, normalizedComposerText, plainMode, setPlainMode, replaceReference, attach, attachments, attachedReferences, catalogAttachments, status, connected, queueMode, composerText, inputChanged, setExtensionCursor, composingRef, setComposition, uploadFiles, resumable, sleeping, selectedSessionId, uiLoading, handleInputKeyDown, setComposerValue, findCurrentPage, setShortcutsOpen, cancelling, hasDraft, submitting, otherQueue, compacting, expanded, setExpanded } = model;
+  const { submitDraft, busy, commandMenuOpen, candidateOptions, candidateIndex, selectCandidate, setCandidateIndex, setHelpCommand, referenceMenuOpen, references, referenceCandidates, referenceIndex, plainSuggested, commandElsewhere, unknownControl, normalizedComposerText, plainMode, setPlainMode, replaceReference, attach, attachments, attachedReferences, status, connected, queueMode, composerText, inputChanged, setExtensionCursor, composingRef, setComposition, uploadFiles, resumable, sleeping, selectedSessionId, uiLoading, handleInputKeyDown, setComposerValue, findCurrentPage, setShortcutsOpen, cancelling, hasDraft, submitting, otherQueue, compacting, expanded, setExpanded } = model;
   const stopTarget = useStopTarget();
-  const maxBytes = catalogAttachments?.maxAugmentedMessageBytes;
   const stopping = useWorkbench((state) => state.session.pending.has("stopping"));
   const canStop = Boolean(stopTarget && connected && !cancelling && !stopping);
   const footer = useElementSize();
@@ -68,7 +67,7 @@ export function Composer({ actions, model }: { actions: ChatActions; model: Comp
                 <Button id="send-as-plain" type="button" variant={plainMode ? "filled" : "subtle"} size="compact-xs" onClick={() => setPlainMode((value) => !value)} aria-pressed={plainMode}>按普通文本发送</Button>
               </Group> : null}
               {attachedReferences?.length ? <Group className="pi-reference-list" gap={4}>{attachedReferences.map((reference, index) => <Badge key={`${reference.type}-${index}`} variant="light" title={`${reference.source || "引用"} · ${reference.target || ""} · ${reference.sessionId || ""} · ${reference.path || reference.name || ""}`} rightSection={<Group gap={0}><ActionIcon size="xs" variant="subtle" onClick={() => replaceReference(reference, index)} aria-label={`替换引用 ${reference.name || reference.path || index + 1}`} title="替换引用">替</ActionIcon><ActionIcon size="xs" variant="subtle" data-action="remove-reference" onClick={() => actions.setReferences(attachedReferences.filter((_, itemIndex) => itemIndex !== index))} aria-label={`移除引用 ${reference.name || reference.path || index + 1}`} title="移除引用"><IconX size={11} /></ActionIcon></Group>}>{reference.source || "引用"}: {reference.name || reference.path || reference.text?.slice(0, 32) || reference.type}</Badge>)}</Group> : null}
-              <AttachmentChips attachments={attachments} title={maxBytes !== undefined && Number.isSafeInteger(maxBytes) ? `正文、文本附件和引用合计上限 ${Math.floor(maxBytes / 1024)} KiB，图片另计。` : undefined} onReplace={attach.open} onRemove={(index) => actions.setAttachments(attachments.filter((_, itemIndex) => itemIndex !== index))} />
+              <AttachmentChips attachments={attachments} onRemove={(id) => actions.setAttachments((current) => current.filter((attachment) => attachment.id !== id))} />
               {attach.error ? <InlineAlert className="pi-upload-error">{attach.error}</InlineAlert> : null}
               <Group align="flex-start" gap={4} wrap="nowrap">
               <ComposerPrimitive.Input
@@ -117,7 +116,7 @@ export function Composer({ actions, model }: { actions: ChatActions; model: Comp
                     <ActionIcon className="pi-composer-add" type="button" variant="subtle" radius="xl" size={34} disabled={!selectedSessionId} aria-label="添加"><IconPlus size={18} stroke={1.8} /></ActionIcon>
                   </Menu.Target>
                   <Menu.Dropdown>
-                    <Menu.Item id="upload-attachment" leftSection={<IconPaperclip size={16} stroke={1.7} />} disabled={catalogAttachments?.enabled === false} onClick={() => attach.open()}>添加图片或文件</Menu.Item>
+                    <Menu.Item id="upload-attachment" leftSection={<IconPaperclip size={16} stroke={1.7} />} onClick={() => attach.open()}>添加图片或文件</Menu.Item>
                     <Menu.Item leftSection={<IconSlash size={16} stroke={1.7} />} onClick={() => { setComposerValue("/"); window.setTimeout(() => document.getElementById("composer")?.focus(), 0); }}>命令</Menu.Item>
                     <Menu.Item id="find-current-page" leftSection={<IconSearch size={16} stroke={1.7} />} onClick={findCurrentPage}>查找当前页</Menu.Item>
                     <Menu.Item id="open-shortcuts" leftSection={<IconKeyboard size={16} stroke={1.7} />} onClick={() => setShortcutsOpen(true)}>快捷键</Menu.Item>

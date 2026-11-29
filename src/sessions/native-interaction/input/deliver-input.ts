@@ -17,7 +17,7 @@ export async function send(ctx: NativeContext, target: NativeTarget, request: Ex
   if (request.sessionId !== target.sessionId) throw new WireError("INVALID_REQUEST", "Send routing identity does not match the selected Gateway session.");
   const mode: SendMode = request.mode ?? sessionOptions.defaultSendMode;
   const parsed = mode === "auto" ? parseSlash(request.message) : { kind: "text" as const };
-  const hasStructuredInput = (request.attachments?.length ?? 0) > 0 || (request.references?.length ?? 0) > 0;
+  const hasStructuredInput = (request.references?.length ?? 0) > 0;
   if (mode === "auto" && parsed.kind !== "text" && parsed.name === "new" && request.source === "web") {
     return { accepted: false, requestId: request.requestId, error: "Web does not execute /new; create a session or send it as plain text.", executed: false, ...(hasStructuredInput ? {} : { plainSendAvailable: true }) };
   }
@@ -34,7 +34,7 @@ export async function send(ctx: NativeContext, target: NativeTarget, request: Ex
         return { accepted: false, requestId: request.requestId, error: "Session is closed or read-only; input was not replayed." };
       }
       const prepared = await prepareInput(current, request, limits, referencesOptions);
-      const submission = await host.submit({ requestId: request.requestId, message: prepared.message, ...(request.queue === undefined ? {} : { queue: request.queue }), images: prepared.images });
+      const submission = await host.submit({ requestId: request.requestId, message: prepared.message, ...(request.queue === undefined ? {} : { queue: request.queue }) });
       if (submission.accepted) {
         void submission.completion.then(() => activeRequests.delete(requestKey), () => activeRequests.delete(requestKey));
       } else {
@@ -52,11 +52,11 @@ export async function send(ctx: NativeContext, target: NativeTarget, request: Ex
       const commands = catalog(ctx, current).commands;
       const command = parsed.name === undefined ? undefined : commands.findLast((entry) => entry.name === parsed.name);
       if (parsed.kind === "unknown" || !parsed.name || !command) {
-        const error = hasStructuredInput ? "Control input with attachments or references was rejected without decoding or execution." : `Unknown control input ${JSON.stringify(request.message)} was not executed; choose plain send to send it as ordinary text.`;
+        const error = hasStructuredInput ? "Control input with references was rejected without reading or execution." : `Unknown control input ${JSON.stringify(request.message)} was not executed; choose plain send to send it as ordinary text.`;
         return { accepted: false, requestId: request.requestId, error, executed: false, ...(hasStructuredInput ? {} : { plainSendAvailable: true }) };
       }
       const isStaticCommand = staticCommands.some((entry) => entry.name === command.name) && !current.session?.extensionRunner.getCommand(command.name);
-      if (isStaticCommand && hasStructuredInput) return { accepted: false, requestId: request.requestId, error: "Control input cannot include attachments or references; nothing was decoded or executed." };
+      if (isStaticCommand && hasStructuredInput) return { accepted: false, requestId: request.requestId, error: "Control input cannot include references; nothing was read or executed." };
       if (isStaticCommand) {
         const nativeRequest = { sessionId: current.sessionId, requestId: request.requestId, action: parsed.name, args: actionArguments(parsed.name, parsed.args) };
         // Only this resolved builtin turns external message text into a session label.

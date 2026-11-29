@@ -26,7 +26,8 @@ export type MessagePart = TextPart | ReasoningPart | ToolCallPart;
 export type MessageStatus = { type: "running" } | { type: "complete"; reason: "stop" } | { type: "incomplete"; reason?: string };
 export type MessageRole = "user" | "assistant" | "system";
 
-export type Attachment = { name?: string; type?: string; data?: string; size?: number; source?: string };
+/** A `[prk-attachment path=…]` line of a user message: a file in the target's upload library. */
+export type Attachment = { name: string; path: string; image: boolean };
 export type Reference = { type?: string; target?: string; sessionId?: string; source?: string; name?: string; path?: string; text?: string };
 export type Compaction = NonNullable<SessionHostSnapshot["compactions"]>[number];
 export type TerminalEvent = { kind: string; quiet_ms?: number; result: { name: string; status?: string; exit_code?: number } };

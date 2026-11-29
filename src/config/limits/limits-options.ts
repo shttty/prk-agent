@@ -16,10 +16,6 @@ export interface LimitsOptions {
   readonly operationIdChars: number;
   readonly actionChars: number;
   readonly attachmentNameChars: number;
-  readonly mimeTypeChars: number;
-  readonly attachmentsMax: number;
-  readonly attachmentBytes: number;
-  readonly attachmentTotalBytes: number;
   readonly referencesMax: number;
   readonly referenceTextChars: number;
   readonly referenceFieldChars: number;
@@ -53,10 +49,6 @@ export const DEFAULT_LIMITS_OPTIONS: LimitsOptions = Object.freeze({
   operationIdChars: 512,
   actionChars: 128,
   attachmentNameChars: 256,
-  mimeTypeChars: 128,
-  attachmentsMax: 4,
-  attachmentBytes: 384 * 1024,
-  attachmentTotalBytes: 640 * 1024,
   referencesMax: 32,
   referenceTextChars: 262144,
   referenceFieldChars: 4096,

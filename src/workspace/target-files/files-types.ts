@@ -16,6 +16,8 @@ export interface TargetFilesOptions {
   readonly workspace: WorkspaceOptions;
   readonly references: ReferencesOptions;
   readonly targetConnection: TargetConnectionOptions;
+  /** Configured upload library root (`targetUploadsRoot`); `~/` expands to the target's home. */
+  readonly uploadsRoot: string;
 }
 export interface FilesState {
   readonly options: TargetFilesOptions;
@@ -25,6 +27,7 @@ export interface FileOperation {
   readonly options: TargetFilesOptions;
   readonly connection: Connection;
   readonly requestOptions: RequestOptions;
+  readonly home: string;
 }
 export type FileRead = WorkspaceFileMetadata & { content: string; format: WorkspaceFileFormat };
 export type FileListing = { path: string; entries: WorkspaceFileMetadata[]; truncated: boolean };
@@ -34,10 +37,17 @@ export type DownloadChunk = { data: string };
 export type FileDownload = AsyncGenerator<DownloadMetadata | DownloadChunk, DownloadChunk | undefined, void>;
 
 export type UploadMetadata = { chunkBytes: number };
-export type FileUpload = AsyncGenerator<UploadMetadata | undefined, undefined, Buffer | undefined>;
+/** An attachment upload ends with the library path it was stored at; a plain upload with nothing. */
+export type UploadResult = { path: string };
+export type FileUpload = AsyncGenerator<UploadMetadata | undefined, UploadResult | undefined, Buffer | undefined>;
 
 export interface TargetFiles {
   upload(context: TargetFileContext, path: string, overwrite: boolean, wireChunkBytes: number): FileUpload;
+  uploadAttachment(context: TargetFileContext, name: string, wireChunkBytes: number): FileUpload;
+  /** Gives `toSessionId` a link to every upload `context.sessionId` references (fork and clone copy history). */
+  copyUploads(context: TargetFileContext, toSessionId: string): Promise<void>;
+  /** Drops the session's upload links and deletes the files no other session links. */
+  releaseUploads(context: TargetFileContext): Promise<void>;
   download(context: TargetFileContext, path: string, wireChunkBytes: number, inlineImage?: boolean): FileDownload;
   list(context: TargetFileContext, path?: string): Promise<FileListing>;
   read(context: TargetFileContext, path: string, format?: WorkspaceFileFormat): Promise<FileRead>;

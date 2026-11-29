@@ -28,12 +28,13 @@ import { parseProcessWindowLimits } from "../../target-environment/process-windo
 import { DEFAULT_REFERENCES_OPTIONS } from "../references/references-options.ts";
 import { DEFAULT_TARGET_CONNECTION_OPTIONS } from "../target-connection/target-connection-options.ts";
 import { isPythonIndexUrl } from "../python-index/is-python-index-url.ts";
-import { DEFAULT_TARGET_CACHE_ROOT } from "../target-cache/target-cache-options.ts";
+import { DEFAULT_TARGET_CACHE_ROOT, DEFAULT_TARGET_UPLOADS_ROOT } from "../target-cache/target-cache-options.ts";
+import { parseTargetRoot } from "../target-cache/parse-target-root.ts";
 
 export function parsePrkConfig(value: unknown, instanceDocument: unknown = { instances: [] }): PrkConfig {
   if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("Invalid PRK configuration: root must be an object.");
   const document = value as Record<string, unknown>;
-  const fields = ["derivation", "session", "codemode", "trace", "kernel", "namespace", "gateway", "http", "limits", "tools", "skills", "learning", "memory", "extensions", "workspace", "terminal", "monitor", "metrics", "artifacts", "remoteHost", "toolContent", "kernelTools", "processWindow", "references", "targetConnection", "pythonIndexUrl", "targetCacheRoot"];
+  const fields = ["derivation", "session", "codemode", "trace", "kernel", "namespace", "gateway", "http", "limits", "tools", "skills", "learning", "memory", "extensions", "workspace", "terminal", "monitor", "metrics", "artifacts", "remoteHost", "toolContent", "kernelTools", "processWindow", "references", "targetConnection", "pythonIndexUrl", "targetCacheRoot", "targetUploadsRoot"];
   if (Object.keys(document).some((key) => !fields.includes(key))) throw new Error("Invalid PRK configuration: root contains an unsupported field.");
   if (document.pythonIndexUrl !== undefined && !isPythonIndexUrl(document.pythonIndexUrl)) {
     throw new Error("Invalid PRK configuration: pythonIndexUrl must be an HTTP(S) URL without credentials, query or fragment.");
@@ -63,13 +64,12 @@ export function parsePrkConfig(value: unknown, instanceDocument: unknown = { ins
     throw new Error("Invalid PRK configuration: codemode.binCacheDir was removed; stop Gateway and run node scripts/migrate-config-toml.mjs --home /absolute/prk-home to migrate it to targetCacheRoot offline.");
   }
   const codemode = groupOptions("codemode", document.codemode, DEFAULT_CODEMODE_OPTIONS);
-  const targetCacheRoot = document.targetCacheRoot === undefined ? DEFAULT_TARGET_CACHE_ROOT : document.targetCacheRoot;
-  if (typeof targetCacheRoot !== "string" || (!targetCacheRoot.startsWith("/") && !targetCacheRoot.startsWith("~/")) || /\p{Cc}/u.test(targetCacheRoot)) {
-    throw new Error("Invalid PRK configuration: targetCacheRoot must be an absolute target path or ~/ path without control characters.");
-  }
+  const targetCacheRoot = parseTargetRoot("targetCacheRoot", document.targetCacheRoot, DEFAULT_TARGET_CACHE_ROOT);
+  const targetUploadsRoot = parseTargetRoot("targetUploadsRoot", document.targetUploadsRoot, DEFAULT_TARGET_UPLOADS_ROOT);
   return {
     ...(document.pythonIndexUrl === undefined ? {} : { pythonIndexUrl: document.pythonIndexUrl }),
     targetCacheRoot,
+    targetUploadsRoot,
     instances: parseInstanceConfig(instanceValues, limits, kernel),
     derivation: parseDerivationConfig(document),
     session,

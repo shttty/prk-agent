@@ -37,7 +37,7 @@ export function ImageViewerProvider({ children, identity }: { children: ReactNod
   const resolve = useCallback(async (item: ImageItem): Promise<string | undefined> => {
     if (!context?.sessionId || !context.target) return undefined;
     if (item.src) return item.src;
-    if (item.kind === "markdown" || item.kind === "artifact") return targetImageUrl(context.actions.api, context.sessionId, context.target, item.path);
+    if (item.kind === "markdown" || item.kind === "artifact" || item.kind === "attachment") return targetImageUrl(context.actions.api, context.sessionId, context.target, item.path);
     if (item.kind === "kernel") return context.loadKernelImage?.({ ...item.cell, sessionId: context.sessionId }, item.index + 1);
     if (item.kind !== "tool") return undefined;
     const { result } = await context.actions.loadToolContent(item.toolCallId, item.metadata, { sessionId: context.sessionId });

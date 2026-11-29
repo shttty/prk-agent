@@ -25,8 +25,9 @@ export const MessageActions = memo(function MessageActions({ role, custom, conte
   const setFeedback = (text: string) => { mount("feedback"); setFeedbackText(text); };
   const message = { role, metadata: { custom } };
   const reply = role === "assistant" && !custom.nativeFeedback;
+  // Attachment lines are part of rerunText; references are not.
   const rerunnable = role === "user" && !custom.peerMessage && typeof custom.entryId === "string" && typeof custom.rerunText === "string"
-    && !(Array.isArray(custom.attachments) && custom.attachments.length) && !(Array.isArray(custom.references) && custom.references.length);
+    && !(Array.isArray(custom.references) && custom.references.length);
   const composerText = useAuiState((value) => value.composer.text);
   const text = typeof custom.copyText === "string" ? custom.copyText : contentText(content.filter((part) => part.type === "text"));
   const quote = () => {

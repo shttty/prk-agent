@@ -7,7 +7,7 @@ import { assembleFiles } from "../../../workspace/target-files/assemble-files.ts
 export async function browseTarget(ctx: HostContext, { connection, path }: { connection: TargetConnection; path: string }): Promise<AbsoluteListing> {
   const input = discoveryConnection(connection, ctx.host.config.limits);
   const files = assembleFiles({ environments: createTargetEnvironments({ resolve: () => input, targetCacheRoot: ctx.host.config.targetCacheRoot }),
-    workspace: ctx.host.config.workspace, references: ctx.host.config.references, targetConnection: ctx.host.config.targetConnection });
+    workspace: ctx.host.config.workspace, references: ctx.host.config.references, targetConnection: ctx.host.config.targetConnection, uploadsRoot: ctx.host.config.targetUploadsRoot });
   const result = await files.browse({ target: "draft", sessionId: "", cwd: connection.cwd ?? "/" }, path);
   return { path: result.path, atRoot: result.atRoot, truncated: result.truncated,
     entries: result.entries.filter((entry) => entry.type === "file" || entry.type === "directory")

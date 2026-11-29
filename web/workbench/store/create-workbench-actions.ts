@@ -22,6 +22,7 @@ import { cancelNativeAction } from "./native-actions/cancel-native-action.ts";
 import { loadReferenceCandidates } from "./references/load-reference-candidates.ts";
 import { clearReferenceCandidates } from "./references/clear-reference-candidates.ts";
 import { setAttachments } from "./drafts/set-attachments.ts";
+import { updateAttachment } from "./drafts/update-attachment.ts";
 import { setReferences } from "./drafts/set-references.ts";
 import { setDraft } from "./drafts/set-draft.ts";
 import { setQueue } from "./drafts/set-queue.ts";
@@ -77,6 +78,7 @@ export function createWorkbenchActions(ctx: StoreContext) {
     loadReferenceCandidates: bind(loadReferenceCandidates),
     clearReferenceCandidates: bind(clearReferenceCandidates),
     setAttachments: bind(setAttachments),
+    updateAttachment: bind(updateAttachment),
     setReferences: bind(setReferences),
     setDraft: bind(setDraft),
     setQueue: bind(setQueue),

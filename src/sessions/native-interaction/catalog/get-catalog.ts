@@ -1,6 +1,6 @@
 import { getSupportedThinkingLevels } from "@earendil-works/pi-ai";
 import type { NativeContext, NativeCatalog, NativeCommand, NativeInputPrefix, NativeTarget } from "../native-types.ts";
-import { IMAGE_TYPES, TEXT_TYPES, THINKING_LEVELS } from "../native-constants.ts";
+import { THINKING_LEVELS } from "../native-constants.ts";
 import { dynamicResources } from "./read-sdk-resources.ts";
 import { staticCommands, replyForkAction } from "./command-metadata.ts";
 import { commandAvailability } from "./command-availability.ts";
@@ -84,6 +84,5 @@ export function catalog(ctx: NativeContext, target: NativeTarget): NativeCatalog
         : { enabled: false, reason: "An explicit target and a writable session are required for target-file references.", candidates: [] },
       browserUpload: { enabled: !target.readOnly, ...(target.readOnly ? { reason: "Read-only history cannot accept new browser input." } : {}) },
     },
-    attachments: { maxItems: limits.attachmentsMax, maxDecodedBytesPerItem: limits.attachmentBytes, maxDecodedBytesTotal: limits.attachmentTotalBytes, maxAugmentedMessageBytes: limits.augmentedMessageBytes, maxEncodedRequestBytes: limits.inputBytes, imageMimeTypes: [...IMAGE_TYPES], textMimeTypes: [...TEXT_TYPES] },
   });
 }

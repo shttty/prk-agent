@@ -119,15 +119,6 @@ export interface NativeCatalog {
     readonly targetFile: { readonly enabled: boolean; readonly reason: string; readonly candidates: readonly NativeReferenceCandidate[] };
     readonly browserUpload: { readonly enabled: boolean; readonly reason?: string };
   };
-  readonly attachments: {
-    readonly maxItems: number;
-    readonly maxDecodedBytesPerItem: number;
-    readonly maxDecodedBytesTotal: number;
-    readonly maxAugmentedMessageBytes: number;
-    readonly maxEncodedRequestBytes: number;
-    readonly imageMimeTypes: readonly string[];
-    readonly textMimeTypes: readonly string[];
-  };
 }
 export type NativeInputAdmission = (deliver: (target: NativeTarget) => Promise<unknown>) => Promise<unknown>;
 

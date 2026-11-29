@@ -1,4 +1,5 @@
 import { makeTextMessage } from "./make-text-message.ts";
+import { attachmentView } from "./attachment-view.ts";
 import { operationPromptRecorded } from "./operation-prompt-recorded.ts";
 import type { LocalMessage } from "../../../workbench/store/store-types.ts";
 import type { ConversationSnapshot, TranscriptMessage } from "../conversation-types.ts";
@@ -14,7 +15,8 @@ export function pendingUserMessages(localMessages: ReadonlyMap<string, LocalMess
   for (const [requestId, local] of localMessages) {
     if (!local.optimistic || !awaitingRecord(requestId, local, snapshot)) continue;
     const { sentAt, attachments, references } = local.optimistic;
-    output.push(makeTextMessage(local.text, `pending-${requestId}`, new Date(sentAt), "user", { pending: true, requestId, attachments, references, copyText: local.text }));
+    const views = attachments.flatMap(({ path }) => path === undefined ? [] : [attachmentView(path)]);
+    output.push(makeTextMessage(local.text, `pending-${requestId}`, new Date(sentAt), "user", { pending: true, requestId, attachments: views, references, copyText: local.text }));
   }
   return output;
 }

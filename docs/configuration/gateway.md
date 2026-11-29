@@ -68,11 +68,7 @@ Changes to `config.toml` made by hand, and to `stallThresholdMs` and `eventLoopW
 | `requestIdChars` | 256 | Integer 90..9007199254740991; fits the longest current generated request ID, `derived-transfer:<child-uuid>:<uuid>`. |
 | `operationIdChars` | 512 | Integer 73..9007199254740991; fits generated `<SDK-session-uuid>:<uuid>` operation IDs. |
 | `actionChars` | 128 | **positive**; native action/name bound. |
-| `attachmentNameChars` | 256 | **positive**; attachment filename bound. |
-| `mimeTypeChars` | 128 | **positive**; MIME field bound. |
-| `attachmentsMax` | 4 | **positive**; attachments per send. |
-| `attachmentBytes` | 393216 | **positive**; individual decoded attachment cap; base64 cap derived from it. |
-| `attachmentTotalBytes` | 655360 | **positive**; aggregate decoded attachment cap. |
+| `attachmentNameChars` | 256 | **positive**; file name bound of an upload-library attachment. |
 | `referencesMax` | 32 | **positive**; text references per send. |
 | `referenceTextChars` | 262144 | **positive**; one reference text bound. |
 | `referenceFieldChars` | 4096 | **positive**; reference metadata field bound. |

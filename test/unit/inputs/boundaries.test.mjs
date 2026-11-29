@@ -14,14 +14,16 @@ test("instance routing identity is id; the legacy name and mixed form are reject
   }
 });
 
-test("an image alone is a draft and a valid send, but an empty message is neither", () => {
-  const image = { name: "pixel.png", type: "image/png", size: 1, data: "AA==", source: "browser" };
+test("an uploaded attachment alone is a draft, one still uploading is not, and a blank send is invalid", () => {
+  const uploaded = { id: "a", name: "pixel.png", type: "image/png", size: 1, loaded: 1, path: "/u/files/x/pixel.png" };
   const input = { normalizedComposerText: "", candidateOptions: [], composerText: "", queue: "followUp" };
-  const send = { v: 1, id: 1, method: "send", params: { sessionId: "s", requestId: "r", message: "" } };
   assert.equal(composerMode({ ...input, attachments: [] }).hasDraft, false);
+  assert.equal(composerMode({ ...input, attachments: [uploaded] }).hasDraft, true);
+  assert.equal(composerMode({ ...input, composerText: "look", attachments: [uploaded, { ...uploaded, id: "b", loaded: 0, path: undefined }] }).hasDraft, false);
+  const send = { v: 1, id: 1, method: "send", params: { sessionId: "s", requestId: "r", message: "" } };
   assert.throws(() => validateRequest(send), /invalid/i);
-  assert.equal(composerMode({ ...input, attachments: [image] }).hasDraft, true);
-  const valid = { ...send, params: { ...send.params, attachments: [image] } };
+  assert.throws(() => validateRequest({ ...send, params: { ...send.params, message: "x", attachments: [] } }), /invalid/i);
+  const valid = { ...send, params: { ...send.params, message: '[prk-attachment path="/u/files/x/pixel.png"]' } };
   assert.deepEqual(validateRequest(valid), valid);
 });
 
@@ -30,12 +32,10 @@ test("model terminal uses the first nonempty command line without splitting Unic
   assert.equal(commandLine(`${"x".repeat(158)}🙂tail`), `${"x".repeat(158)}…`);
 });
 
-test("the live user message_end keeps its images; other live messages drop them", () => {
+test("live messages drop their images", () => {
   const options = { maxBytes: 8192, maxLines: 40 };
   const content = [{ type: "text", text: "Look" }, { type: "image", data: "AA==", mimeType: "image/png" }];
-  const user = { role: "user", content };
-  assert.deepEqual(projectToolDetails({ sdkType: "message_end", message: user }, options).message.content, content);
-  assert.deepEqual(projectToolDetails({ sdkType: "message_start", message: user }, options).message.content, [content[0]]);
-  const notice = { role: "custom", customType: "kernel-event", content, details: {} };
-  assert.deepEqual(projectToolDetails({ sdkType: "message_end", message: notice }, options).message.content, [content[0]]);
+  for (const message of [{ role: "user", content }, { role: "custom", customType: "kernel-event", content, details: {} }]) {
+    assert.deepEqual(projectToolDetails({ sdkType: "message_end", message }, options).message.content, [content[0]]);
+  }
 });

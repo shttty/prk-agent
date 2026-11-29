@@ -43,9 +43,9 @@ Every `files*` request except `filesDownloadNext`, `filesUploadChunk` and `files
 | `filesRead` | `{sessionId,path,format?:"text"\|"base64"}` | `WorkspaceFileMetadata & {content:string,format:"text"\|"base64"}` |
 | `filesDownload` | `{sessionId,path,inlineImage?:true}` | `{done:false,value:{name,size}}` |
 | `filesDownloadNext` | `{}` | `{done,value:{data}}`; `data` is one base64 chunk |
-| `filesUpload` | `{sessionId,path,overwrite:boolean}` | `{done:false,value:{chunkBytes}}` |
+| `filesUpload` | `{sessionId,path,overwrite:boolean}` or `{sessionId,attachment:string}` | `{done:false,value:{chunkBytes}}` |
 | `filesUploadChunk` | `{data:string}` (one nonempty base64 chunk) | `{done:false}` after the target acknowledges the write |
-| `filesUploadFinish` | `{}` | `{done:true}` after the target publishes the file |
+| `filesUploadFinish` | `{}` | `{done:true}` after the target publishes the file; an attachment upload ends `{done:true,value:{path}}` |
 | `filesWrite` | `{sessionId,path,content:string,format:"text",expectedLastModified?:string}` | `WorkspaceFileMetadata` |
 | `filesCreate` | `{sessionId,path,type:"file"\|"directory",content?:string,format?:"text"}` | `WorkspaceFileMetadata` |
 | `filesRename` | `{sessionId,path,newPath}` | `WorkspaceFileMetadata` |
@@ -73,6 +73,16 @@ File create 默认 empty text；directory create 的参数不含 content / forma
 Metadata 中 size / MIME 可为 null。
 
 Timestamp conflict：`{code:"CONFLICT",message,details:{last_modified:<current timestamp>}}`。
+
+### 上传库
+
+输入框附件走同一条流式上传，没有大小上限。`filesUpload {attachment}` 只给文件名（≤`limits.attachmentNameChars`，不含 `/`、`\`、控制字符，不是 `.`/`..`）；Gateway 在会话目标机的 [`targetUploadsRoot`](../configuration/execution.md#targetuploadsroot-top-level) 下生成新的 `uploadId`，把文件按普通上传的暂存与改名写到 `files/<uploadId>/<文件名>`，再建硬链接 `sessions/<sessionId>/<uploadId>`，最后返回文件路径。上传失败删除 `files/<uploadId>/`。消息里只写 `files/` 下的路径，fork 前后不变。
+
+硬链接数就是引用计数，没有数据库、清单或扫描。会话生命周期都在会话目标机上用固定脚本执行（`exec`，路径只放 argv，不回传文件内容）：
+
+- fork-reply 与 clone 复制历史：新会话创建前，把源会话 `sessions/<源>/` 下每个链接再链接到 `sessions/<新>/`；失败则撤回已建的链接，fork/clone 失败，不留新会话。new 与派生子会话不复制历史，不建链接。
+- 彻底删除（归档组 purge）：先对每个成员删除 `sessions/<id>/` 下的链接，对应 `files/<uploadId>/` 中的文件链接数降到 1 就删除整个 `files/<uploadId>/`，再删除会话历史。任一成员释放失败则不删任何历史，重试 purge 会继续（释放可重复执行）。会话目标已不在配置里时跳过释放并记录日志。
+- 归档（含临时子会话交付后的自动归档）保留历史，不动上传库。
 版本字符串为 `mtime:<mtimeMs>`，mtimeMs 保留 pi-env stat 的 JavaScript number 小数；客户端原样传回，不用 Date.parse。
 时间戳/存在性检查不是 CAS；写失败可能已有部分副作用，不自动重放。冲突必须重读后再决定覆盖。
 直接目录按小页累计条目数和 JSON 字节，停止时明确 truncated；隐藏开关仍在客户端。
@@ -150,7 +160,7 @@ Web row hook：`.pi-terminal-event[data-kind]`。
 | --- | --- | --- |
 | `POST /api/sessions/:sessionId/files/list` | `{path?}` | `filesList` |
 | `POST /api/sessions/:sessionId/files/read` | `{path,format?}` | `filesRead` |
-| `POST /api/sessions/:sessionId/files/upload?target=…&path=…[&overwrite=true]` | `application/octet-stream` 原始请求体 | `filesUpload` / `filesUploadChunk` / `filesUploadFinish`，成功后返回 `{uploaded:true}` |
+| `POST /api/sessions/:sessionId/files/upload?target=…&path=…[&overwrite=true]` 或 `?target=…&attachment=<文件名>` | `application/octet-stream` 原始请求体 | `filesUpload` / `filesUploadChunk` / `filesUploadFinish`，成功后返回 `{uploaded:true}`；附件上传返回 `{uploaded:true,path}` |
 | `POST /api/sessions/:sessionId/files/download` | URL 编码表单 `{target,path}` | `filesDownload` / `filesDownloadNext`，返回二进制附件 |
 | `GET /api/sessions/:sessionId/files/image` | 查询参数各一个：`target`、`path` | 同源、只读；用同一文件下载流返回 inline 图像 |
 | `POST /api/sessions/:sessionId/files/write` | `{path,content,format,expectedLastModified?}` | `filesWrite` |

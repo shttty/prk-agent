@@ -27,8 +27,7 @@ export function admit(ctx: HostContext, request: SubmitMessageRequest, peerPrefl
   // completed turns. settle() still waits for the SDK's authoritative idle state.
   let invocation: Promise<unknown>;
   try {
-    const images = request.images === undefined || request.images.length === 0 ? undefined : [...request.images];
-    const dispatchInput = (): Promise<unknown> => dispatch(ctx, operation, request, peerPreflight, queued, images);
+    const dispatchInput = (): Promise<unknown> => dispatch(ctx, operation, request, peerPreflight, queued);
     const invokeInput = (): Promise<unknown> => invoke(ctx, queued, dispatchInput);
     invocation = ctx.options.extensionHandlers ? ctx.options.extensionHandlers.run(invokeInput) : invokeInput();
   } catch (error) {

@@ -8,13 +8,6 @@ import type { methods } from "./method-parameters/method-constants.ts";
 export type RecoveryMode = "new" | "auto";
 export type { SessionManagementRequest } from "../../sessions/derivation/derivation-types.ts";
 export type SendMode = "auto" | "plain";
-export interface WireAttachment {
-  readonly name: string;
-  readonly type: string;
-  readonly size: number;
-  readonly data: string;
-  readonly source?: "browser";
-}
 export interface WireReference {
   readonly type: "target-file" | "browser-upload" | "text";
   readonly source: "session-target" | "browser" | "user";
@@ -32,7 +25,6 @@ export interface ExtendedSendRequest {
   readonly queue?: "steer" | "followUp";
   readonly mode?: SendMode;
   readonly source?: "web";
-  readonly attachments?: readonly WireAttachment[];
   readonly references?: readonly WireReference[];
 }
 export interface NativeActionRequest {

@@ -3,7 +3,7 @@
 ## Methods: exact parameters and results
 
 规则：[WEB-5](../contract.md)、[WEB-6](../contract.md)、[WEB-7](../contract.md)、[模块约定](native.md#约定)。
-- `nativeCapabilities {sessionId}` → versioned command/action/resource/prefix/reference/attachment metadata。
+- `nativeCapabilities {sessionId}` → versioned command/action/resource/prefix/reference metadata。
 - `nativeAction {sessionId,requestId,action,args}` → transient native result，`status:completed|running|cancelled|failed|unavailable|unknown`。
 
 `new` 返回独立新会话的 `session`、`snapshot` 与 `selected:true`；来源会话保留，项目归属沿用。准入与发送规则见 [WEB-48](../contract.md)。
@@ -33,7 +33,7 @@ type ProviderPolicyError = {
 
 `action:"name",args:{name}` → `data:{name}`，返回 trim 后的名称；HTTP 与 socket 入站各校验非空、长度及控制字符，并拒绝额外参数。执行复用 Gateway `renameSession`；忙碌与无活动运行时的受管会话均可改名，集合事件与结果顺序见 [WEB-46](../contract.md)。
 
-`send` 的 HTTP／wire 入站只收到 `message`，尚没有 label。Gateway 按自身 `defaultSendMode` 经现有 slash parser 和真实 SDK 命令归属分派；只有确认内建 `/name` 后，才在文本转 label 的输入解析边界校验一次。扩展覆盖 `/name` 与 plain 文本不受 label 规则约束；结构化附件／引用仍先按控制输入规则拒绝。非法内建名称保留 `status:"failed",data:{executed:false}`；直接 nativeAction 的非法参数在进程入口拒绝。见 [WEB-47](../contract.md)。
+`send` 的 HTTP／wire 入站只收到 `message`，尚没有 label。Gateway 按自身 `defaultSendMode` 经现有 slash parser 和真实 SDK 命令归属分派；只有确认内建 `/name` 后，才在文本转 label 的输入解析边界校验一次。扩展覆盖 `/name` 与 plain 文本不受 label 规则约束；引用仍先按控制输入规则拒绝；附件只是正文里的路径行（见 [附件引用](sessions.md#附件引用)），随正文一起解析。非法内建名称保留 `status:"failed",data:{executed:false}`；直接 nativeAction 的非法参数在进程入口拒绝。见 [WEB-47](../contract.md)。
 
 ## Model and thinking
 

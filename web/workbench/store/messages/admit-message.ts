@@ -22,6 +22,7 @@ import { ingestSnapshot } from "../session-stream/ingest-snapshot.ts";
 import { issueLabel } from "../../../instances/configuration-issue/issue-label.js";
 import { confirmUnknownSends } from "./confirm-unknown-sends.ts";
 import { returnedComposer } from "./returned-composer.ts";
+import { formatAttachmentReferences } from "../../../../shared/attachment-references/format-attachment-references.ts";
 
 const COMPLETED_OR_RUNNING = ["completed", "running"];
 const REJECTED_HEADLINES = { wake: "会话唤醒失败，消息未发送。", runtime: "无法启动会话，消息未发送。", kernel: "无法恢复执行环境，消息未发送。" };
@@ -30,7 +31,10 @@ const REJECTED_HEADLINES = { wake: "会话唤醒失败，消息未发送。", ru
 export async function admitMessage(ctx: StoreContext, message: string, queue: SendQueue, sendOptions: ResolvedSendOptions, matches: () => boolean, capturedDraft: number): Promise<boolean> {
   const name = ctx.state.selectedSessionId;
   if (!name) return false;
-  if (message.length > 262144) {
+  const { attachments, references } = sendOptions;
+  // Attachments travel as path lines of the message; the model reads the files on the target when it needs them.
+  const body = formatAttachmentReferences(message, attachments.flatMap(({ path }) => path === undefined ? [] : [path]));
+  if (body.length > 262144) {
     setNotice(ctx, "超过单次发送上限，请分开发送。", "error");
     return false;
   }
@@ -41,22 +45,12 @@ export async function admitMessage(ctx: StoreContext, message: string, queue: Se
   }
   const id = requestId();
   const busy = Boolean(activeOperation(ctx)) || ["running", "cancel_requested"].includes(hostState(ctx));
-  const catalogAttachments = ctx.state.session.nativeCatalog.value?.attachments;
-  const attachmentLimit = catalogAttachments?.maxItems ?? 4;
-  const { attachments, references } = sendOptions;
-  if (attachments.length > attachmentLimit || references.length > 32) {
-    setNotice(ctx, `附件最多 ${attachmentLimit} 个、引用最多 32 个。`, "error");
+  if (references.length > 32) {
+    setNotice(ctx, "引用最多 32 个。", "error");
     return false;
   }
   const mode = sendOptions.mode === "plain" ? "plain" : "auto";
-  const payload = { requestId: id, message, mode, ...(attachments.length ? { attachments } : {}), ...(references.length ? { references } : {}), ...(busy ? { queue: queue === "followUp" ? "followUp" : "steer" } : {}) };
-  const envelope = { v: 1, id: Number.MAX_SAFE_INTEGER, method: "send", params: { sessionId: name, ...payload } };
-  const encodedPayloadBytes = new TextEncoder().encode(JSON.stringify(envelope)).byteLength + 1;
-  const maxEncodedRequestBytes = catalogAttachments?.maxEncodedRequestBytes ?? 1_048_576;
-  if (encodedPayloadBytes > maxEncodedRequestBytes) {
-    setNotice(ctx, "消息加附件超过传输上限。", "error");
-    return false;
-  }
+  const payload = { requestId: id, message: body, mode, ...(references.length ? { references } : {}), ...(busy ? { queue: queue === "followUp" ? "followUp" : "steer" } : {}) };
   // The stream this send went out on tells the Gateway whether its record can settle an unknown result.
   const local: LocalMessage = { status: "sending", text: message, streamId: ctx.state.session.streamId, ...(isControlInput(message, mode) ? {} : { optimistic: {
     sentAt: Date.now(), attachments, references,

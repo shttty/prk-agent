@@ -20,9 +20,8 @@ export function collectTranscriptImages(messages: readonly TranscriptMessage[], 
     const custom = metadata?.custom;
     if (custom?.extensionNode) continue;
     if (role === "user") {
-      for (const [index, attachment] of (custom?.attachments ?? []).entries()) {
-        const src = resultImageSource({ type: "image", mimeType: attachment.type, data: attachment.data });
-        if (src) images.push({ key: imageKey("attachment", messageId, index), kind: "attachment", messageId, messageNumber: messageIndex + 1, index, src, label: attachment.name || "上传图片" });
+      for (const [index, { name, path, image }] of (custom?.attachments ?? []).entries()) {
+        if (image) images.push({ key: imageKey("attachment", messageId, index), kind: "attachment", messageId, messageNumber: messageIndex + 1, path, label: name });
       }
       if (custom?.peerMessage) {
         const report = projectPeerBody(custom.copyText);

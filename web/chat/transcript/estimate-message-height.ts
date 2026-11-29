@@ -21,7 +21,7 @@ export function estimateMessageHeight(message: TranscriptMessage | undefined, wi
   const lines = text.split("\n").reduce((count, line) => count + Math.max(1, Math.ceil(line.replace(/[^\x00-\x7f]/g, "ww").length / columns)), 0);
   const textHeight = text ? lines * LINE_HEIGHT : 0;
   if (user) {
-    const attachments = custom?.attachments?.some(({ type }) => type?.startsWith("image/")) ? 160 : custom?.attachments?.length ? 30 : 0;
+    const attachments = custom?.attachments?.some(({ image }) => image) ? 160 : custom?.attachments?.length ? 30 : 0;
     return 54 + Math.min(textHeight, custom?.peerMessage ? 76 : 240) + attachments + (custom?.references?.length ? 26 : 0);
   }
   const foldHeight = (groups ?? []).filter(({ groupKey }) => groupKey !== undefined).length * 38;

@@ -8,6 +8,7 @@ import { admitMessage } from "./admit-message.ts";
 import { closeEventSource } from "../session-stream/close-event-source.ts";
 import { selectSession } from "../selection/select-session.ts";
 import { setError } from "../notices/set-error.ts";
+import { setNotice } from "../notices/set-notice.ts";
 
 /** Send `text` to the selected session; the second argument is the queue mode or the whole option set. */
 export async function sendMessage(ctx: StoreContext, text: string, queueOrOptions: SendQueue | SendOptions = ctx.state.queue, options: SendOptions = {}): Promise<boolean> {
@@ -18,6 +19,10 @@ export async function sendMessage(ctx: StoreContext, text: string, queueOrOption
   const captured = typeof queueOrOptions === "string" ? options : queueOrOptions;
   const sendOptions = { ...captured, attachments: captured.attachments || ctx.state.attachments, references: captured.references || ctx.state.references };
   if (!text.trim() && !sendOptions.attachments.length) return false;
+  if (sendOptions.attachments.some(({ path }) => path === undefined)) {
+    setNotice(ctx, "附件上传完成后才能发送。", "warning");
+    return false;
+  }
   const queue = typeof queueOrOptions === "string" ? queueOrOptions : captured.queue || ctx.state.queue;
   const matches = () => !ctx.disposed && token === ctx.selectionToken && ctx.state.selectedSessionId === name;
   // No runtime (closed sessionRow, or an unavailable session), or a sessionRow whose kernel can no longer execute: the

@@ -7,7 +7,8 @@ import { dateValue } from "../messages/date-value.ts";
 import { messageId } from "../messages/message-id.ts";
 import { sdkTimestamp } from "../messages/sdk-timestamp.ts";
 import { makeTextMessage } from "../messages/make-text-message.ts";
-import { messageCustom } from "../messages/message-custom.ts";
+import { attachmentView } from "../messages/attachment-view.ts";
+import { splitAttachmentReferences } from "../../../../shared/attachment-references/split-attachment-references.ts";
 import { extensionMessageRenderer } from "../messages/extension-message-renderer.ts";
 import { makeAssistantMessage } from "../messages/make-assistant-message.ts";
 import { toolPart } from "../tools/tool-part.ts";
@@ -16,7 +17,7 @@ import { hiddenThinkingLabel } from "../messages/hidden-thinking-label.ts";
 import { isKernelEvent } from "../messages/is-kernel-event.ts";
 import { isMemoryNotice } from "../messages/is-memory-notice.ts";
 import { isTerminalEvent } from "../messages/is-terminal-event.ts";
-import type { ConversationState, MessagePart, ToolRecord, TranscriptMessage } from "../conversation-types.ts";
+import type { ConversationState, MessageCustom, MessagePart, ToolRecord, TranscriptMessage } from "../conversation-types.ts";
 import { historyEntries } from "./history-entries.ts";
 export function historicalMessages(state: ConversationState, runs: Map<string, ToolRecord>, sessionId: string) {
   const messages = state.session.snapshot?.messages || [];
@@ -48,18 +49,20 @@ export function historicalMessages(state: ConversationState, runs: Map<string, T
       const text = contentText(message.content);
       const renderer = extensionMessageRenderer(state, index);
       const displayedText = renderer?.node ? "" : typeof renderer?.text === "string" ? renderer.text : text;
-      const sdkCustom = messageCustom(message);
+      const sdkCustom: MessageCustom = {};
       if (renderer?.node) sdkCustom.extensionNode = renderer.node;
       const peers = parsePeerMessages(text);
+      const shown = splitAttachmentReferences(displayedText);
+      if (!peers && shown.paths.length) sdkCustom.attachments = shown.paths.map(attachmentView);
       if (typeof entryId === "string") Object.assign(sdkCustom, { entryId, entrySessionId: state.session.snapshot?.sessionId });
       if (!peers && typeof entryId === "string") {
         Object.assign(sdkCustom, { rerunText: text, ...(lastReplyEntryId ? { forkBeforeEntryId: lastReplyEntryId } : {}) });
       }
       // One SDK envelope projects to the existing peer row for each member, without visual grouping.
-      const members = peers ? peers.map(({ body, ...peerMessage }) => ({ body, peerMessage })) : [{ body: displayedText, peerMessage: undefined }];
+      const members = peers ? peers.map(({ body, ...peerMessage }) => ({ body, peerMessage })) : [{ body: shown.text, peerMessage: undefined }];
       for (const [position, { body, peerMessage }] of members.entries()) {
         const peerId = position === 0 ? id : `${id}:${position}`;
-        output.push(makeTextMessage(trimDisplay(body), peerId, dateValue(message.createdAt, index), "user", { ...sdkCustom, copyText: peers ? body : text, ...(peerMessage ? { peerMessage } : {}), ...sdkTimestamp(message) }));
+        output.push(makeTextMessage(trimDisplay(body), peerId, dateValue(message.createdAt, index), "user", { ...sdkCustom, copyText: peers ? body : shown.text, ...(peerMessage ? { peerMessage } : {}), ...sdkTimestamp(message) }));
       }
       continue;
     }
@@ -112,7 +115,7 @@ export function historicalMessages(state: ConversationState, runs: Map<string, T
         }
       }
     }
-    const sdkCustom = messageCustom(message);
+    const sdkCustom: MessageCustom = {};
     if (renderer?.node) sdkCustom.extensionNode = renderer.node;
     const copyText = contentText(content.filter((part) => part.type === "text"));
     if (copyText) sdkCustom.copyText = copyText;

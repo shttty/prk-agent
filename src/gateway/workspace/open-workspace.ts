@@ -8,7 +8,7 @@ import { pythonIndexEnvironment } from "../../target-environment/python/python-i
 
 export function openWorkspace(ctx: HostContext): void {
   ctx.workspace.files = assembleFiles({ environments: ctx.host.environments, workspace: ctx.host.config.workspace,
-    references: ctx.host.config.references, targetConnection: ctx.host.config.targetConnection });
+    references: ctx.host.config.references, targetConnection: ctx.host.config.targetConnection, uploadsRoot: ctx.host.config.targetUploadsRoot });
   ctx.workspace.terminals = createPtyTerminals({ workspace: ctx.host.config.workspace,
     acquire: (id) => ctx.host.environments.acquire(id),
     onCleanupUnknown: (error, sessionId, name) => console.error("Terminal cleanup unconfirmed", sessionId, name, error),

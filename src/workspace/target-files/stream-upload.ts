@@ -62,6 +62,7 @@ export async function* streamUpload(state: FilesState, context: TargetFileContex
   } finally {
     await scope.release();
   }
+  return undefined;
 }
 
 async function uploadDestination(op: FileOperation, path: string, overwrite: boolean): Promise<string> {

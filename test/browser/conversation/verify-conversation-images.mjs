@@ -19,7 +19,7 @@ export async function verifyConversationImages(t) {
   const external = "https://image.invalid/tracker.png";
   const f = await browserFixture(t, { async answer(context) {
     const last = context.messages.at(-1);
-    if (received || last?.role !== "user" || !last.content.some(({ type }) => type === "image")) return fauxAssistantMessage("Cell completed.");
+    if (received || last?.role !== "user" || !text(last).includes("[prk-attachment ")) return fauxAssistantMessage("Cell completed.");
     received = last;
     await replying.promise;
     return fauxAssistantMessage(`![Target chart](./reply%20chart.png)\n\n![External chart](${external})\n\n![Missing chart](./missing.png)`);
@@ -36,15 +36,27 @@ async function verifyImages(f, provided, replying, external) {
   await writeFile(join(f.cwd, "reply chart.png"), await chartPng(f.page));
   const externalRequests = [];
   f.page.on("request", (request) => { if (request.url() === external) externalRequests.push(request.url()); });
-  await f.page.locator('input[type="file"][accept*="image"]').setInputFiles({ name: "pixel.png", mimeType: "image/png", buffer: pixel });
+  // Hold the finished upload's reply so the chip can be seen while it is still uploading.
+  const held = Promise.withResolvers();
+  const release = Promise.withResolvers();
+  await f.page.route("**/files/upload?*", async (route) => { held.resolve(); await release.promise; await route.continue(); });
+  await f.page.locator('#composer-form input[type="file"]').setInputFiles({ name: "pixel.png", mimeType: "image/png", buffer: pixel });
+  await held.promise;
+  const chip = f.page.locator('#composer-form [data-attachment-state="uploading"]');
+  await chip.waitFor();
+  assert.equal(await f.page.locator(send).isDisabled(), true, "send waits for the upload");
+  if (process.env.PI_TEST_WEB_EVIDENCE) await f.page.locator("#composer-form").screenshot({ path: `${process.env.PI_TEST_WEB_EVIDENCE}/composer-uploading.png`, animations: "disabled" });
+  release.resolve();
+  await f.page.locator('#composer-form [data-attachment-state="uploaded"]').waitFor();
+  if (process.env.PI_TEST_WEB_EVIDENCE) await f.page.locator("#composer-form").screenshot({ path: `${process.env.PI_TEST_WEB_EVIDENCE}/composer-attachment.png`, animations: "disabled" });
   assert.equal(await f.page.locator(input).inputValue(), "");
   const response = f.page.waitForResponse((res) => res.request().method() === "POST" && new URL(res.url()).pathname === `/api/sessions/${id}/send`);
   await f.page.locator(send).click();
   const receipt = await (await response).json();
   assert.equal(receipt.accepted, true, JSON.stringify(receipt));
   const received = await until(provided, "provider input");
-  assert.equal(text(received), "");
-  assert.equal(received.content.find((item) => item.type === "image")?.data, pixel.toString("base64"));
+  assert.match(text(received), /^\[prk-attachment path="\/[^"]*\/files\/[^"/]+\/pixel\.png"\]$/u);
+  assert(!received.content.some((item) => item.type === "image"), "the model gets the path, not the image");
   // The live SDK user message already carries the image while the reply is still pending.
   const image = f.page.locator("#messages .pi-message-user .pi-message-attachment img");
   await image.waitFor();

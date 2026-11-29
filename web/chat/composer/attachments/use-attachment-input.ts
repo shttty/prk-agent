@@ -2,42 +2,46 @@ import { useRef } from "react";
 import { useState } from "react";
 import { useCallback } from "react";
 import type { ChangeEvent } from "react";
-import { addAttachments } from "./add-attachments.ts";
-import { attachmentAccept } from "./attachment-accept.ts";
-import type { AttachmentLimits, StoredAttachment } from "../composer-types.ts";
+import type { ChatActions } from "../../thread/chat-actions-types.ts";
+import type { StoredAttachment } from "../composer-types.ts";
+import { uploadFile } from "../../../workspace/file-actions/upload-file.ts";
+import { isRecord } from "../../../workbench/payloads/is-record.ts";
+import { requestId } from "../../../workbench/store/requests/request-id.ts";
 
-type AttachmentInput = { attachments: StoredAttachment[]; onChange: (attachments: StoredAttachment[]) => void; limits: AttachmentLimits | undefined };
+type AttachmentInput = { actions: ChatActions; sessionId: string; target: string | undefined };
 
 /**
- * `attachments` is the list this field owns and `onChange` receives its next value. Returns `add(files, replaceAt)`
- * for paste/drop, `open(replaceAt)` to raise the file picker, `inputProps` for the hidden `<input>` and `error` (the
- * last refusal, "" when fine).
+ * Each picked, pasted or dropped file streams at once to the session target's upload library (the file tree's upload
+ * route), its chip showing the bytes sent; the send waits until every chip has its library path. Returns `add(files)`,
+ * `open()` to raise the file picker, `inputProps` for the hidden `<input>` and `error` (the last refusal, "" when fine).
  */
-export function useAttachmentInput({ attachments, onChange, limits }: AttachmentInput) {
+export function useAttachmentInput({ actions, sessionId, target }: AttachmentInput) {
   const inputRef = useRef<HTMLInputElement>(null);
-  const [replaceIndex, setReplaceIndex] = useState<number | null>(null);
   const [error, setError] = useState("");
-  const add = useCallback(async (files: Iterable<File> | ArrayLike<File>, replaceAt: number | null = null) => {
-    if (!Array.from(files).length) return;
-    try {
-      onChange(await addAttachments(attachments, files, limits, { replaceAt }));
-      setError("");
-    } catch (cause) { setError(cause instanceof Error ? cause.message : "附件读取失败。"); }
-  }, [attachments, limits, onChange]);
-  const open = (index: number | null = null) => {
-    setReplaceIndex(index);
-    inputRef.current?.click();
-  };
+  const add = useCallback(async (files: Iterable<File> | ArrayLike<File>) => {
+    const picked = Array.from(files);
+    if (!picked.length) return;
+    if (!sessionId || !target) { setError("会话没有执行目标，不能添加附件。"); return; }
+    setError("");
+    const uploads = picked.map((file) => ({ file, attachment: { id: requestId(), name: file.name, type: file.type, size: file.size, loaded: 0 } satisfies StoredAttachment }));
+    actions.setAttachments((current) => [...current, ...uploads.map(({ attachment }) => attachment)]);
+    await Promise.all(uploads.map(async ({ file, attachment: { id } }) => {
+      const url = `${actions.api.root}/sessions/${encodeURIComponent(sessionId)}/files/upload?${new URLSearchParams({ target, attachment: file.name })}`;
+      try {
+        const reply = await uploadFile(url, file, (loaded) => actions.updateAttachment(id, { loaded }));
+        if (!isRecord(reply) || typeof reply.path !== "string") throw new Error("上传没有返回文件路径。");
+        actions.updateAttachment(id, { loaded: file.size, path: reply.path });
+      } catch (cause) { actions.updateAttachment(id, { loaded: 0, error: cause instanceof Error ? cause.message : "上传失败。" }); }
+    }));
+  }, [actions, sessionId, target]);
+  const open = () => inputRef.current?.click();
   const inputProps = {
     ref: inputRef,
     type: "file",
     hidden: true,
     multiple: true,
-    accept: attachmentAccept(limits),
     onChange: (event: ChangeEvent<HTMLInputElement>) => {
-      const replaceAt = replaceIndex;
-      setReplaceIndex(null);
-      void add(event.target.files ?? [], replaceAt);
+      void add(event.target.files ?? []);
       event.target.value = "";
     },
   };
