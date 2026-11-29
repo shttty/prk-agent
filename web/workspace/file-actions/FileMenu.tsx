@@ -1,6 +1,6 @@
 import type { FileMenuState } from "../file-tree/tree-types.ts";
 import type { FileActionId } from "./file-action-types.ts";
-import { useBackToClose } from "./use-back-to-close.ts";
+import { useBackToClose } from "../../design-system/overlay/use-back-to-close.ts";
 import { Menu } from "@mantine/core";
 import { Drawer } from "@mantine/core";
 import { Text } from "@mantine/core";
