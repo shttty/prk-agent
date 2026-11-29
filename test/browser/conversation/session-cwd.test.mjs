@@ -2,10 +2,15 @@ import assert from "node:assert/strict";
 import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
 import test from "node:test";
+import { fauxAssistantMessage } from "@earendil-works/pi-ai";
 import { browserFixture } from "../../fixtures/browser/open-workbench.mjs";
 
-test("the session menu switches cwd on its own instance and enforces project roles", async (t) => {
-  const f = await browserFixture(t, { viewport: { width: 1120, height: 820 } });
+test("the session menu switches cwd on its own instance and only offers applicable actions", async (t) => {
+  const release = Promise.withResolvers();
+  const f = await browserFixture(t, { viewport: { width: 1120, height: 820 }, answer: async () => {
+    await release.promise;
+    return fauxAssistantMessage("Settled");
+  } });
   const { page } = f;
   const loose = await f.create("Loose session");
   const member = await f.create("Project session");
@@ -32,11 +37,12 @@ test("the session menu switches cwd on its own instance and enforces project rol
   };
   await openMenu(loose);
   assert.equal(await page.locator('#set-root-session').isEnabled(), true);
-  assert.equal(await page.locator('#set-project-supervisor').isDisabled(), true);
+  assert.equal(await page.locator('#set-project-supervisor').count(), 0);
   await capture("non-project-menu");
   await page.keyboard.press("Escape");
+  await row(member).locator('[data-role="supervisor"]').waitFor();
   await openMenu(member);
-  assert.equal(await page.locator('#set-root-session').isDisabled(), true);
+  assert.equal(await page.locator('#set-root-session, #set-project-supervisor').count(), 0);
   await capture("project-menu");
   await page.locator('#switch-session-cwd').click();
   const dialog = page.locator('#management-dialog[data-kind="switch-cwd"] [role="dialog"]');
@@ -65,9 +71,21 @@ test("the session menu switches cwd on its own instance and enforces project rol
   await page.locator('#session-details').click();
   await page.locator('#session-cwd').filter({ hasText: cwd }).waitFor();
   await page.locator('#close-session-details').click();
+  const receipt = await f.send(member, "Hold the turn open");
+  try {
+    await row(member).and(page.locator('[data-status="running"]')).waitFor();
+    await openMenu(member);
+    assert.equal(await page.locator('#switch-session-cwd, #reload-session, #clone-session').count(), 0);
+    await page.keyboard.press("Escape");
+  } finally {
+    release.resolve();
+  }
+  assert.equal((await f.complete(member, receipt)).status, "completed");
 
   await f.request("setSessionRoot", { sessionId: loose });
+  await row(loose).locator('[data-role="root"]').waitFor();
   await openMenu(loose);
+  assert.equal(await page.locator('#set-root-session').count(), 0);
   await page.locator('#project-session').click();
   const projectDialog = page.locator('#management-dialog[data-kind="project"] [role="dialog"]');
   await projectDialog.locator('#project-choice-select').click();
