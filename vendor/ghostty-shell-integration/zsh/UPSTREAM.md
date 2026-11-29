@@ -1,0 +1,1 @@
+[Ghostty v1.4.0](https://github.com/ghostty-org/ghostty/tree/v1.4.0/src/shell-integration/zsh), commit `83fb95624b0439ee660c2679b43b38c8b63769cd`, unmodified; this directory is GPL-3.0-or-later, and PRK's own code is MIT.

@@ -19,14 +19,7 @@ export function routePath(limits: LimitsOptions, request: IncomingMessage, origi
   }
   if (parsed.origin !== origin) throw new HttpError(403, "Request URL origin is not allowed.");
   if (parsed.search.length > 0) {
-    if (request.method === "GET" && terminalSocketRoute(parsed.pathname)) {
-      const generation = parsed.searchParams.get("generation");
-      if ([...parsed.searchParams.keys()].length !== 1 || parsed.searchParams.getAll("generation").length !== 1
-        || !generation || generation.length > limits.identityChars || /[\x00-\x1f\x7f]/u.test(generation)) {
-        throw new HttpError(400, "Terminal route requires a single nonempty generation query.");
-      }
-      return parsed;
-    }
+    if (request.method === "GET" && terminalSocketRoute(parsed.pathname)) return parsed;
     if (request.method === "POST" && (parsed.pathname === "/api/artifacts/upload"
       || workspaceHttpRoute(parsed.pathname)?.method === "filesUpload")) return parsed;
     if (request.method === "GET" && parsed.pathname === "/api/capabilities"

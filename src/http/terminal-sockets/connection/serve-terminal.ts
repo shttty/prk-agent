@@ -1,4 +1,5 @@
 import type { SocketContext } from "../socket-state.ts";
+import type { WebTerminalShells } from "../../gateway-connection/client-types.ts";
 import type { WebSocket } from "ws";
 import type { SocketConnectionContext } from "../socket-state.ts";
 import { parse } from "../protocol/parse-message.ts";
@@ -12,7 +13,7 @@ import { WireError } from "../../../gateway/wire/create-error.ts";
 import { TERMINAL_SOCKET_FINAL } from "../protocol/terminal-protocol.ts";
 import { setTimeout as sleep } from "node:timers/promises";
 
-export async function serveTerminal(owner: SocketContext, socket: WebSocket, sessionId: string, name: string, generation?: string): Promise<void> {
+export async function serveTerminal(owner: SocketContext, socket: WebSocket, sessionId: string, name: string, generation?: string, shells?: WebTerminalShells): Promise<void> {
 
     const ctx: SocketConnectionContext = { gateway: owner.gateway, http: owner.http, socket, sessionId, name, session: undefined, ended: false, alive: true, beat: undefined };
     ;
@@ -38,7 +39,7 @@ export async function serveTerminal(owner: SocketContext, socket: WebSocket, ses
     const sink: WebTerminalSink = { snapshot: (value) => terminalSnapshot(ctx, value), event: (value) => terminalEvent(ctx, value), failure: (error) => terminalFailure(ctx, error), end: () => terminalEnd(ctx) };
     for (let attempt = 0; ; attempt++) {
       try {
-        ctx.session = await ctx.gateway.terminalSession(ctx.sessionId, ctx.name, sink, generation);
+        ctx.session = await ctx.gateway.terminalSession(ctx.sessionId, ctx.name, sink, generation, shells);
         break;
       } catch (error: unknown) {
         if (ctx.ended) return;

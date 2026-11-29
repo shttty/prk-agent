@@ -5,6 +5,8 @@ import { validateRequest } from "../../../src/gateway/wire/validate-request.ts";
 import { composerMode } from "../../../web/chat/composer/composer-mode.js";
 import { commandLine } from "../../../src/workspace/model-terminals/commands/command-line.ts";
 import { projectToolDetails } from "../../../src/gateway/tool-content/format-details.ts";
+import { DEFAULT_LIMITS_OPTIONS } from "../../../src/config/limits/limits-options.ts";
+import { parseShellCwd } from "../../../src/workspace/model-terminals/output/parse-shell-cwd.ts";
 
 test("instance routing identity is id; the legacy name and mixed form are rejected", () => {
   const fields = { local: true, label: "Workbench", cwd: "/work" };
@@ -25,6 +27,29 @@ test("an uploaded attachment alone is a draft, one still uploading is not, and a
   assert.throws(() => validateRequest({ ...send, params: { ...send.params, message: "x", attachments: [] } }), /invalid/i);
   const valid = { ...send, params: { ...send.params, message: '[prk-attachment path="/u/files/x/pixel.png"]' } };
   assert.deepEqual(validateRequest(valid), valid);
+});
+
+test("terminalOpen accepts only a bounded absolute shell path", () => {
+  const request = { v: 1, id: 1, method: "terminalOpen", params: { sessionId: "s", name: "shell" } };
+  const withShell = (shell) => ({ ...request, params: { ...request.params, shell } });
+  assert.deepEqual(validateRequest(request), request);
+  const valid = withShell("/opt/my shells/zsh");
+  assert.deepEqual(validateRequest(valid), valid);
+  const fallback = { ...request, params: { ...request.params, fallbackShell: "/bin/zsh" } };
+  assert.deepEqual(validateRequest(fallback), fallback);
+  assert.throws(() => validateRequest({ ...fallback, params: { ...fallback.params, fallbackShell: "zsh" } }), { code: "INVALID_REQUEST" });
+  for (const invalid of ["", "bash", "~/bin/bash", "/bin/ba\0sh", "/bin/ba\nsh", "/bin/ba\rsh", "/" + "x".repeat(DEFAULT_LIMITS_OPTIONS.cwdChars), null, 123]) {
+    assert.throws(() => validateRequest(withShell(invalid)), { code: "INVALID_REQUEST" });
+  }
+  assert.throws(() => validateRequest({ ...valid, method: "subscribeTerminal" }), { code: "INVALID_REQUEST" });
+});
+
+test("model terminal decodes file OSC cwd but preserves raw Kitty paths", () => {
+  assert.equal(parseShellCwd("file://target/%E7%BB%88%E7%AB%AF%20space"), "/终端 space");
+  assert.equal(parseShellCwd("kitty-shell-cwd://target/终端 space%20"), "/终端 space%20");
+  assert.equal(parseShellCwd("file://localhost/raw%path"), "/raw%path");
+  assert.equal(parseShellCwd("file://target"), undefined);
+  assert.equal(parseShellCwd("http://target/wrong"), undefined);
 });
 
 test("model terminal uses the first nonempty command line without splitting Unicode", () => {

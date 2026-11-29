@@ -5,6 +5,9 @@ import { requireConfigured } from "../../config/execution-target/require-configu
 import { WireError } from "../wire/create-error.ts";
 import { resolvePythonRuntime } from "../../target-environment/python/resolve-python-runtime.ts";
 import { pythonIndexEnvironment } from "../../target-environment/python/python-index-environment.ts";
+import { planShellIntegration } from "../instance-environments/shell-integration/plan-shell-integration.ts";
+import { ARCH } from "../../codemode/binary-delivery/binary-platforms.ts";
+import { install } from "../../remote-extensions/deployment/install-artifact.ts";
 
 export function openWorkspace(ctx: HostContext): void {
   ctx.workspace.files = assembleFiles({ environments: ctx.host.environments, workspace: ctx.host.config.workspace,
@@ -15,6 +18,21 @@ export function openWorkspace(ctx: HostContext): void {
     ownerTarget(sessionId) {
       const owner = ctx.host.history.get(sessionId);
       return owner && !owner.archived ? owner.target : undefined;
+    },
+    async integrationDirectory(name, environment) {
+      const platform = ARCH[environment.info.arch];
+      if (!platform) return undefined;
+      try {
+        const artifact = await planShellIntegration(ctx.host.artifactStore, platform, false);
+        const lease = ctx.host.channels.acquire(name);
+        try {
+          return await install({ lease, storeDir: ctx.host.artifactStore.directory,
+            target: { system: "Linux", machine: platform }, binChunkBytes: ctx.host.config.codemode.binChunkBytes }, artifact, "tar");
+        } finally { await lease.release(); }
+      } catch (error) {
+        if (!(error instanceof WireError) || error.code !== "ENVIRONMENT_REQUIRED") throw error;
+        return undefined;
+      }
     },
     runtime(name, environment) {
       const target = ctx.instances.targets.find((candidate) => candidate.id === name);

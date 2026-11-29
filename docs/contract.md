@@ -142,7 +142,7 @@
 - `TGT-46` 隔离交付前必须校验父 checkout 的 HEAD、tracked 及 untracked 内容；任何变化（含父会话并发修改）必须拒绝结果。
 - `TGT-47` 隔离工具进程必须设置 GIT_CEILING_DIRECTORIES，子会话提示词必须禁止改动父 checkout。
 - `TGT-48` `terminal_textsend` 必须拒绝非 `\t`/`\n` 控制字符与 DEL，按实时 `?2004` 或提示符 base64 送达全文并保留原 `command`。
-- `TGT-49` 人工终端必须经公开 PTY argv/env 启动 /bin/bash 并在登录环境后安装标记；不得落盘或经 PTY 键入 rc。
+- `TGT-49` 网页仅新开可传首选和备用 shell；目标须跳过不可执行项并显示提示，最后用内置 Bash。zsh 集成必须随实例制品下发。
 - `TGT-50` 人工终端无就绪标记时，列表与工具结果必须标注命令级跟踪不可用，硬超时输入必须在执行前拒绝。
 - `TGT-51` 正常关闭或重启人工终端必须由用户明确要求；工具必须声明此规则，不得检测用户意图；硬超时重建除外。
 - `TGT-52` prk_ssh 必须用 --rcfile 在内存加载发起端 base64 rc 并支持多跳；已开始命令收到 B 必须以 null 退出码结束，不得改普通 ssh。

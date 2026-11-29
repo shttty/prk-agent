@@ -1,4 +1,5 @@
 import type { ClientContext } from "../gateway-connection/client-state.ts";
+import type { WebTerminalShells } from "../gateway-connection/client-types.ts";
 import type { WebTerminalSink } from "../gateway-connection/client-types.ts";
 import type { WebTerminalSession } from "../gateway-connection/client-types.ts";
 import { acquireStream } from "../gateway-connection/acquire-stream.ts";
@@ -9,7 +10,7 @@ import { resizeTerminal } from "./input/resize-terminal.ts";
 import { closeTerminalSession } from "./connection/close-terminal-session.ts";
 import { WireError } from "../../gateway/wire/create-error.ts";
 
-export async function openTerminalSession(owner: ClientContext, sessionId: string, name: string, sink: WebTerminalSink, generation?: string): Promise<WebTerminalSession> {
+export async function openTerminalSession(owner: ClientContext, sessionId: string, name: string, sink: WebTerminalSink, generation?: string, shells?: WebTerminalShells): Promise<WebTerminalSession> {
     const client = await acquireStream(owner, sink);
     const ctx: TerminalSessionContext = { owner, client, sessionId, name, sink, released: false, inFlightMax: 0, inFlight: 0, queue: [], stopEvents: undefined, stopLifecycle: undefined };
     ;
@@ -23,7 +24,7 @@ export async function openTerminalSession(owner: ClientContext, sessionId: strin
       if (!ctx.released && event.sessionId === ctx.sessionId && ["session_closed", "session_archived"].includes(event.type)) releaseTerminal(ctx, "Gateway session route closed.");
     });
     try {
-      if (generation === undefined) await ctx.client.request("terminalOpen", { sessionId: ctx.sessionId, name: ctx.name });
+      if (generation === undefined) await ctx.client.request("terminalOpen", { sessionId: ctx.sessionId, name: ctx.name, ...shells });
       const snapshot = await ctx.client.request("subscribeTerminal", { sessionId: ctx.sessionId, name: ctx.name });
       if (generation !== undefined && (!snapshot || typeof snapshot !== "object" || !("generation" in snapshot) || snapshot.generation !== generation)) {
         throw new WireError("UNAVAILABLE", "Terminal generation no longer exists.");

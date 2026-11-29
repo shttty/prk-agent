@@ -14,7 +14,10 @@ export function validateWorkspaceRequest(method: string, p: Record<string, unkno
     catch { return false; }
   }
   if (!identifier(p.name, limits.identityChars)) return false;
-  if (["terminalOpen", "terminalClose", "subscribeTerminal"].includes(method)) return keys(p, ["sessionId", "name"]);
+  if (method === "terminalOpen") return keys(p, ["sessionId", "name", "shell", "fallbackShell"])
+    && [p.shell, p.fallbackShell].every((shell) => shell === undefined
+      || typeof shell === "string" && shell.length <= limits.cwdChars && shell.startsWith("/") && !/[\p{Cc}\p{Zl}\p{Zp}]/u.test(shell));
+  if (["terminalClose", "subscribeTerminal"].includes(method)) return keys(p, ["sessionId", "name"]);
   if (method === "terminalInterrupt") return keys(p, ["sessionId", "name", "generation", "commandId"])
     && identifier(p.generation, limits.identityChars) && identifier(p.commandId, limits.identityChars);
   if (method === "terminalInput") return keys(p, ["sessionId", "name", "data"]) && typeof p.data === "string";

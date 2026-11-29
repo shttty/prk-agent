@@ -1,12 +1,12 @@
 import { randomUUID } from "node:crypto";
 import { WireError } from "../../gateway/wire/create-error.ts";
 import { TerminalReplay } from "../terminal-replay/create-replay.ts";
-import type { ModelTerminalStartup, TerminalSnapshot } from "../terminals/terminals-types.ts";
+import type { TerminalStartup, TerminalSnapshot } from "../terminals/terminals-types.ts";
 import type { PtyContext, PtyEntry } from "./terminal-state.ts";
 import { startTerminal } from "./start-terminal.ts";
 import { snapshotTerminal } from "./snapshot-terminal.ts";
 
-export async function openOwnedTerminal(ctx: PtyContext, sessionId: string, context: { cwd: string }, name: string, startup?: ModelTerminalStartup): Promise<TerminalSnapshot> {
+export async function openOwnedTerminal(ctx: PtyContext, sessionId: string, context: { cwd: string }, name: string, startup?: TerminalStartup): Promise<TerminalSnapshot> {
   if (ctx.stopped || ctx.closingSessions.has(sessionId)) throw new WireError("BUSY", "Session terminals are closing.");
   let terminals = ctx.sessions.get(sessionId);
   let entry = terminals?.get(name);
@@ -21,7 +21,8 @@ export async function openOwnedTerminal(ctx: PtyContext, sessionId: string, cont
     const handshake = Promise.withResolvers<void>();
     void handshake.promise.catch(() => {});
     entry = {
-      sessionId, name, target, startup, generation: randomUUID(), rows: 24, cols: 80,
+      sessionId, name, target, generation: randomUUID(), rows: 24, cols: 80,
+      ...(startup && ("shells" in startup ? { shells: startup.shells } : { startup })),
       replay: new TerminalReplay(ctx.options.workspace.terminalReplayBytes), listeners: new Set(),
       closed: false, integration: "unavailable", integrationReady: ready.promise,
       finishIntegration() { clearTimeout(timer); ready.resolve(); },

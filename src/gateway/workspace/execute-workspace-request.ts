@@ -39,7 +39,10 @@ export function workspace(ctx: HostContext, method: Parameters<GatewaySessionHos
           case "filesRename": return ctx.workspace.files.rename(context, p.path as string, p.newPath as string);
           case "filesCopy": return ctx.workspace.files.copy(context, p.path as string, p.toDir as string);
           case "filesDelete": return ctx.workspace.files.delete(context, p.path as string);
-          case "terminalOpen": return ctx.workspace.terminals.open(sessionId, context, p.name as string);
+          case "terminalOpen": {
+            const shells = [p.shell as string | undefined, p.fallbackShell as string | undefined].filter((shell) => shell !== undefined);
+            return ctx.workspace.terminals.open(sessionId, context, p.name as string, shells.length ? { shells } : undefined);
+          }
           default: throw new Error("Terminal subscriptions require an observation connection.");
         }
       });

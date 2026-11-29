@@ -9,6 +9,7 @@ export interface PtyTerminalOptions {
   workspace: WorkspaceOptions;
   acquire(instanceId: string): Promise<TargetEnvironmentLease>;
   runtime(instanceId: string, environment: TargetEnvironmentLease): Promise<PythonRuntime>;
+  integrationDirectory(instanceId: string, environment: TargetEnvironmentLease): Promise<string | undefined>;
   ownerTarget(sessionId: string): string | undefined;
   onCleanupUnknown(error: unknown, sessionId: string, name: string): void;
 }
@@ -18,6 +19,7 @@ export interface PtyEntry {
   target: string;
   generation: string;
   startup?: ModelTerminalStartup;
+  shells?: string[];
   rows: number;
   cols: number;
   replay: TerminalReplay;

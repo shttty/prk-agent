@@ -15,10 +15,14 @@ export function handleUpgrade(ctx: ListenerContext, request: IncomingMessage, so
       validateBrowserRequest(ctx, request, true);
       const route = request.method === "GET" ? terminalSocketRoute(url.pathname) : undefined;
       if (!route) throw new HttpError(404, "Endpoint not found.");
-      if ([...url.searchParams.keys()].some((key) => key !== "generation") || url.searchParams.getAll("generation").length > 1) throw new HttpError(400, "Invalid terminal query.");
-      const generation = url.searchParams.get("generation");
+      const query = url.searchParams;
+      const generation = query.get("generation");
+      const keys = [...query.keys()];
+      if (keys.some((key) => key !== "generation" && key !== "shell" && key !== "fallbackShell") || new Set(keys).size !== keys.length
+        || (generation !== null && keys.length !== 1)) throw new HttpError(400, "Invalid terminal query.");
       if (generation !== null && (!generation || generation.length > ctx.limits.identityChars || /[\x00-\x1f\x7f]/u.test(generation))) throw new HttpError(400, "Invalid terminal generation.");
-      ctx.terminalSockets!.upgrade(request, socket, head, decodeRouteIdentity(ctx.limits, route.sessionId), decodeRouteIdentity(ctx.limits, route.name), generation ?? undefined);
+      ctx.terminalSockets!.upgrade(request, socket, head, decodeRouteIdentity(ctx.limits, route.sessionId), decodeRouteIdentity(ctx.limits, route.name), generation ?? undefined,
+        { shell: query.get("shell") ?? undefined, fallbackShell: query.get("fallbackShell") ?? undefined });
     } catch (error: unknown) {
       const status = error instanceof HttpError ? error.status : 400;
       socket.end(`HTTP/1.1 ${status} ${STATUS_CODES[status] ?? "Error"}\r\nConnection: close\r\nContent-Length: 0\r\n\r\n`);

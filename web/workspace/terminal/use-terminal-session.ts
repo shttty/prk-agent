@@ -20,6 +20,7 @@ import { terminalSocketUrl } from "./terminal-socket-url.ts";
 import { loadTerminalAddons } from "./addons/load-terminal-addons.ts";
 import { useNoAnimation } from "../../design-system/motion/use-no-animation.ts";
 import { useTerminalCursorBlink } from "./use-terminal-cursor-blink.ts";
+import { useTerminalShell } from "./use-terminal-shell.ts";
 import { useTerminalFontSize } from "./font-size/use-terminal-font-size.ts";
 import { zoomFontSize } from "./font-size/zoom-font-size.ts";
 type TerminalSessionOptions = {
@@ -49,6 +50,9 @@ export function useTerminalSession({ api, sessionId, name, active, generation: k
   const clipboard = useTerminalClipboard(term, host);
   const [fontSize, setFontSize] = useTerminalFontSize();
   const [blinkPreference] = useTerminalCursorBlink();
+  const [shell] = useTerminalShell("pi-terminal-shell");
+  const [fallbackShell] = useTerminalShell("pi-terminal-fallback-shell");
+  const readShells = useEffectEvent(() => ({ shell, fallbackShell }));
   const cursorBlink = !useNoAnimation() && blinkPreference;
   const search = useRef<SearchAddon | null>(null);
   const [searching, setSearching] = useState(false);
@@ -121,7 +125,7 @@ export function useTerminalSession({ api, sessionId, name, active, generation: k
 
     const connect = () => {
       retryTimer = 0;
-      const current = new WebSocket(terminalSocketUrl(api, sessionId, name, generation));
+      const current = new WebSocket(terminalSocketUrl(api, sessionId, name, generation, readShells()));
       socket = current;
       current.onmessage = (event) => {
         const frame: TerminalFrame = JSON.parse(event.data);

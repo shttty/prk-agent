@@ -4,6 +4,7 @@ import type { DeploymentArtifact, DeploymentContext } from "../../remote-extensi
 import { buildNativeToolHost } from "../../remote-extensions/bundle/build-native-tool-host.ts";
 import { readArtifact } from "../../remote-extensions/deployment/read-artifact.ts";
 import { planHostPackage } from "./plan-host-package.ts";
+import { planShellIntegration } from "./shell-integration/plan-shell-integration.ts";
 import { listBinaries } from "../../codemode/binary-delivery/list-binaries.ts";
 import { discoverKernelToolCatalog } from "../../codemode/module-catalog/discover-kernel-tool-catalog.ts";
 import { WireError } from "../wire/create-error.ts";
@@ -20,6 +21,7 @@ export async function planEnvironment(ctx: HostContext, targetName: string, leas
   required.set(ctx.host.config.remoteHost.runtime === "bun" ? "bun" : native.node, ctx.host.config.remoteHost.runtime === "bun" ? "tool" : "binary");
   if (target.bunPackages) required.set("bun", "tool");
   required.set(native.bundle, "tar");
+  required.set(await planShellIntegration(ctx.host.artifactStore, architecture, allowBuild), "tar");
   for (const pkg of ctx.methods.remoteConfiguration(targetName).packages) {
     if (!pkg.enabled || pkg.location !== "host" || target.local) continue;
     const bundle = await planHostPackage(ctx, targetName, pkg, allowBuild);

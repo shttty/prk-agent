@@ -16,6 +16,8 @@ export interface WebObserverSink {
 }
 
 /** Sink for one browser terminal socket. `failure` reports an input/resize the Gateway did not accept (nothing is resent). */
+export type WebTerminalShells = { shell?: string; fallbackShell?: string };
+
 export interface WebTerminalSink extends WebObserverSink {
   failure(error: unknown): void;
 }
@@ -41,7 +43,7 @@ export interface WebGatewayClient {
   downloadFile(params: Record<string, unknown>, signal: AbortSignal, sink: WebDownloadSink): Promise<void>;
   observe(sessionId: string, sink: WebObserverSink): Promise<() => void>;
   observeSessions(sink: WebObserverSink): Promise<() => void>;
-  terminalSession(sessionId: string, name: string, sink: WebTerminalSink, generation?: string): Promise<WebTerminalSession>;
+  terminalSession(sessionId: string, name: string, sink: WebTerminalSink, generation?: string, shells?: WebTerminalShells): Promise<WebTerminalSession>;
   close(): Promise<void>;
 }
 

@@ -1,5 +1,6 @@
 import { LOGIN_PROFILES } from "./login-profiles.ts";
 import { withSsh } from "./with-ssh.ts";
+import { INHERITED_TERMINAL_IDENTITY, TERMINAL_IDENTITY } from "./terminal-identity-constants.ts";
 
 // Both terminal owners use the same profiles, user hooks and shell markers.
 export function createBashRc(modelSettings = ""): string {
@@ -8,14 +9,12 @@ unset __prk_rcfile
 shopt -s huponexit
 __prk_debug_declaration=$(trap -p DEBUG)
 trap - DEBUG
-export COLORTERM=truecolor
+export COLORTERM=${TERMINAL_IDENTITY.COLORTERM}
 # The PTY is PRK's xterm.js, whatever terminal started the Gateway or the target daemon (a local daemon inherits the
 # Gateway's environment): drop inherited emulator and multiplexer identity so programs probe this terminal instead of
 # assuming another one (tmux refusing to nest, tmux passthrough or kitty-only image paths).
-unset TERM_PROGRAM_VERSION TMUX TMUX_PANE STY KITTY_WINDOW_ID KITTY_PID KITTY_LISTEN_ON WEZTERM_PANE WEZTERM_UNIX_SOCKET \
-  ITERM_SESSION_ID LC_TERMINAL LC_TERMINAL_VERSION VTE_VERSION KONSOLE_VERSION KONSOLE_DBUS_SESSION WT_SESSION \
-  ALACRITTY_WINDOW_ID GHOSTTY_RESOURCES_DIR TERMINAL_EMULATOR
-export TERM_PROGRAM=prk
+unset ${INHERITED_TERMINAL_IDENTITY.join(" \\\n  ")}
+export TERM_PROGRAM=${TERMINAL_IDENTITY.TERM_PROGRAM}
 __prk_user_debug=''
 if [[ -n $__prk_debug_declaration ]]; then
   __prk_debug_declaration=${"$"}{__prk_debug_declaration%" DEBUG"}
@@ -41,7 +40,16 @@ __prk_prompt_begin() {
 }
 __prk_prompt_end() {
   local __prk_status=$?
-  printf '\033]7;file://localhost%s\007' "$PWD"
+  # Encode bytes, not locale characters, and write the whole OSC in one printf.
+  local LC_ALL=C __prk_i __prk_byte __prk_escape __prk_encoded=''
+  for ((__prk_i = 0; __prk_i < ${"$"}{#PWD}; __prk_i++)); do
+    __prk_byte=${"$"}{PWD:__prk_i:1}
+    case "$__prk_byte" in
+      [a-zA-Z0-9/._~-]) __prk_encoded+="$__prk_byte" ;;
+      *) printf -v __prk_escape '%%%02X' "'$__prk_byte"; __prk_encoded+="$__prk_escape" ;;
+    esac
+  done
+  printf '\033]7;file://localhost%s\007' "$__prk_encoded"
   printf '\033]133;A\007'
   if [[ ${"$"}{PS1-} != *'\e]133;B\a'* && ${"$"}{PS1-} != *$'\033]133;B\007'* ]]; then
     PS1+='\[\e]133;B\a\]'

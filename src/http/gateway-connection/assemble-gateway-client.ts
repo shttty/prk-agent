@@ -16,7 +16,7 @@ export function assembleGatewayClient(ctx: ClientContext): WebGatewayConnection 
     call: (method, params) => call(ctx, method, params),
     uploadFile: (params, signal, source) => uploadFile(ctx, params, signal, source),
     downloadFile: (params, signal, sink) => downloadFile(ctx, params, signal, sink),
-    terminalSession: (sessionId, name, sink, generation) => openTerminalSession(ctx, sessionId, name, sink, generation),
+    terminalSession: (sessionId, name, sink, generation, shells) => openTerminalSession(ctx, sessionId, name, sink, generation, shells),
     observeSessions: (sink) => observeStream(ctx, undefined, sink),
     observe: (sessionId, sink) => observeStream(ctx, sessionId, sink),
     close: () => closeClient(ctx),

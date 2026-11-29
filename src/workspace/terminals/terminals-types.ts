@@ -21,11 +21,13 @@ export interface ModelTerminalStartup {
   shellCommand: readonly string[];
 }
 
+export type TerminalStartup = ModelTerminalStartup | { shells: string[] };
+
 export type ShellIntegrationStatus = "ready" | "unavailable";
 
 export interface WorkspaceTerminals {
   has(sessionId: string, name: string): boolean;
-  open(sessionId: string, context: { cwd: string }, name: string, startup?: ModelTerminalStartup): Promise<TerminalSnapshot>;
+  open(sessionId: string, context: { cwd: string }, name: string, startup?: TerminalStartup): Promise<TerminalSnapshot>;
   list(sessionId: string): { terminals: TerminalSummary[] };
   modelShellPid(sessionId: string, name: string): number | undefined;
   integration(sessionId: string, name: string): Promise<ShellIntegrationStatus>;

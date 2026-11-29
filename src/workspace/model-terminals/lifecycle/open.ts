@@ -2,6 +2,7 @@ import { validateWorkspaceRequest } from "../../requests/validate-workspace-requ
 import { WireError } from "../../../gateway/wire/create-error.ts";
 import xterm from "@xterm/headless";
 import { preserveScrollback } from "../output/preserve-scrollback.ts";
+import { parseShellCwd } from "../output/parse-shell-cwd.ts";
 import { osc } from "../commands/handle-shell-marker.ts";
 import { enqueue } from "../stream/enqueue-terminal-event.ts";
 import { dispose } from "./dispose.ts";
@@ -50,9 +51,10 @@ export async function open(ctx: ModelTerminalsContext, name: string, replacing =
       terminal.parser.registerCsiHandler({ final: "J" }, (params) => params[0] === 3);
       terminal.parser.registerOscHandler(133, (data) => osc(ctx, entry, data));
       terminal.parser.registerOscHandler(7, (data) => {
-        if (data.startsWith("file://")) {
-          const slash = data.indexOf("/", 7);
-          if (slash >= 0) { entry.cwd = data.slice(slash); if (entry.current?.status === "running") entry.current.cwd = entry.cwd; }
+        const cwd = parseShellCwd(data);
+        if (cwd !== undefined) {
+          entry.cwd = cwd;
+          if (entry.current?.status === "running") entry.current.cwd = cwd;
         }
         return true;
       });

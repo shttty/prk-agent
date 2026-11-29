@@ -52,7 +52,7 @@ Every `files*` request except `filesDownloadNext`, `filesUploadChunk` and `files
 | `filesCopy` | `{sessionId,path,toDir}` | metadata of the new copy |
 | `filesDelete` | `{sessionId,path}` | `{path}` |
 | `terminalsList` | `{sessionId}` | `{terminals:[{name,generation,connectionStatus,owner?,label?,cleanup?,runningCommand?:{id,text,startedAt}}]}` |
-| `terminalOpen` | `{sessionId,name}` | `TerminalSnapshot` |
+| `terminalOpen` | `{sessionId,name,shell?:string,fallbackShell?:string}` | `TerminalSnapshot` |
 | `terminalInterrupt` | `{sessionId,name,generation,commandId}` | `{requested:boolean}` |
 | `terminalInput` | `{sessionId,name,data:string}` | `{sent:true}` |
 | `terminalResize` | `{sessionId,name,rows,cols}` | `{resized:true}` |
@@ -88,14 +88,14 @@ Timestamp conflict：`{code:"CONFLICT",message,details:{last_modified:<current t
 直接目录按小页累计条目数和 JSON 字节，停止时明确 truncated；隐藏开关仍在客户端。
 同名 copy 生成 `name-CopyN.ext`；cp -R -P 在目标复制（保留 symlink），rename 在目标完成；非空目录由 rmdir 拒绝删除。
 文件操作达到在途数上限立即 BUSY；超时经目标连接 owner 退休共享代次，所有旧消费者失效，未确认副作用报 UNKNOWN。
-Terminal names scoped to session，bound 为 `limits.identityChars`。
+Terminal names scoped to session，bound 为 `limits.identityChars`。可选 `shell`、`fallbackShell` 是不含控制字符、长度 ≤ `limits.cwdChars` 的绝对 POSIX 路径，原样发往所属目标；目标按 `shell`、`fallbackShell`、内置 Bash 选择第一个可执行文件；缺省项不尝试，跳过已配置项必须在 PTY 输出提示。已存在的同名终端不换 shell。
 Rows / columns 为 positive safe integers。
 Replay cap 为 `workspace.terminalReplayBytes` UTF-8 bytes，按完整 code points eviction。
 PTY 创建只使用 pi-env 1.6.0 原版 `openTerminal`；输入与尺寸使用其公开 handle。
 原版 handle 不公开 request id/session，不能合法关联 `ptyWrite` 入队应答；按 D6 不另造确认机制。
 每次输入限制字节，同终端同步 write 按调用顺序执行；Gateway 不缓存、排队或重发输入。
 D6 接受 daemon 不消费输入时无界队列增长；write 返回不证明入队或消费，不以 echo/OSC/限速冒充确认。
-启动走内存Python wrapper，实例解释器由`python(targetId)`注入。wrapper不读取或转发用户输入；nonce身份首帧仅关联本次wrapper/shell PID，不是D6消费确认，也不进入replay。
+启动走内存Python wrapper，实例解释器由`python(targetId)`注入。wrapper不读取或转发用户输入；nonce 身份帧仅关联本次 wrapper/shell PID，不是 D6 消费确认，也不进入 replay。自定义 shell 的身份帧在目标确认 exec 后发送；选定可执行文件后的 exec 失败返回 `UNAVAILABLE` 和原因，不订阅、不再尝试下一个 shell。
 
 ## Lifetime
 
@@ -135,13 +135,13 @@ type ModelTerminalResult = {
 `exit_code:null` 表示无可报告的命令退出码，`command_id:null` 表示尚无 command。
 Normal output 的 compact bounds / markers 见 [模块约定](kernel.md#约定)、[REQ-12](../contract.md) 与 [terminal configuration](../configuration.md#terminal)。
 Retained command pages 使用 command ID + UTF-8 byte offset；未超限时保留全文。超限后 `truncated:true`，只保留配置的 UTF-8 头尾与 `…[discarded N bytes]…`；N 是实际丢弃的归一化 xterm 文本 UTF-8 字节数，不含 PTY 控制序列和标记本身。标记即使 N 为 0 也保留，头尾上限按完整码点截取。丢弃中段永久不可通过命令分页取回，分页和 `total_bytes` 仅针对保留的头／标记／尾；`raw:true` 仍是当前 visible screen，不是完整输出存档。
-OSC 133 标记 command boundaries；收到 C 后为已开始命令，收到 D 以该退出码结束，执行中收到 B（嵌套 shell 的提示符）则以 `exit_code:null` 结束。尚未收到 C 时，单独的 B 是 readline 提示符重绘，不结束待执行输入。新的 PROMPT_COMMAND 标记 A（不含上一条命令 D 随后的 A）说明 shell 已回到提示符且未报告开始，待执行输入以 `status:"killed", exit_code:null` 及说明结算。无结束／提示标记的 REPL 或普通 ssh 继续属于当前 running 命令。
+OSC 133 标记 command boundaries；收到 C 后为已开始命令，收到 D 以该退出码结束，执行中收到 B（嵌套 shell 的提示符）则以 `exit_code:null` 结束。尚未收到 C 时，单独的 B 是 readline 提示符重绘，不结束待执行输入。新的 PROMPT_COMMAND 标记 A（不含上一条命令 D 随后的 A）说明 shell 已回到提示符且未报告开始，待执行输入以 `status:"killed", exit_code:null` 及说明结算。无结束／提示标记的 REPL 或普通 ssh 继续属于当前 running 命令。 OSC 7 的 `file://` 路径按百分号解码（Bash 与原生 fish），`kitty-shell-cwd://` 保留原路径（Ghostty zsh）。
 Text reply（如 `y`）延续 current command ID。
 
-人工终端使用人类版 bash rc；10 秒内未见 B 时，`terminal_list` 及 read/textsend/keysend/set 明确给出“命令级跟踪不可用”，read/textsend/keysend 返回 `status:"unavailable"` 和屏幕，不推断 running/done。无法跟踪时，显式或配置的非零硬超时在发送输入前拒绝，不能静默忽略；人类自己输入的命令超限时仅做同样的头尾保留，不发 Ctrl-C，也不触发任何模型通知。
+人工 Bash 使用人类版 rc，网页指定 Bash 路径时保留原 profile 行为。zsh 通过目标上的 Ghostty 制品 ZDOTDIR 加载标记，并恢复用户启动配置。fish 与其他 shell 直接 exec；fish 4.x 自带标记，PRK 不注入。10 秒内未见 B 时，`terminal_list` 及 read/textsend/keysend/set 明确给出“命令级跟踪不可用”，read/textsend/keysend 返回 `status:"unavailable"` 和屏幕，不推断 running/done。无法跟踪时，显式或配置的非零硬超时在发送输入前拒绝，不能静默忽略；人类自己输入的命令超限时仅做同样的头尾保留，不发 Ctrl-C，也不触发任何模型通知。
 硬超时先 Ctrl-C，三秒后仍未结束则确认旧 PTY 清理后重建；人类终端保留 owner/name 并重新加载人类 rc，工具结果和完成事件带 `note:"人类终端已因硬超时重建"`。清理无法确认时报告失败，不创建替代。
 输出阈值 `terminal.commandOutputLimitBytes` 默认 16 MiB，累计 OSC 133 C 后、D 前的原始 UTF-8 PTY 字节，不计 OSC 133 边界帧，计入 OSC 7 等其他控制字节。`output_brake` 初值取 `terminal.outputBrakeDefault`（默认 true）。模型发出的命令超限后，开启时只发一次 Ctrl-C，并在结果 note 明示超过阈值被自动中断；status 按真实结束结算，不因发出 Ctrl-C 伪造 killed，三秒后仍不结束则复用已有确认关闭／重建路径。关闭时不发 Ctrl-C，而是每条命令发一次 warning，明确超限后只保留头尾。
-人工和模型终端均提供 `prk_ssh [ssh options] <destination>`（只用于交互登录）；`ssh -t` 将发起端同份 rc 的 base64 交给远端 Bash，在内存 process substitution 中加载，支持多跳且不落盘 rc。远端只需 bash/base64，加载目标 profile 和用户钩子；模型历史路径在目标机展开。远端 exit 的完成码来自返回上一层 Bash 的 D；远端非 Bash／REPL 使用 `terminal_read(raw=true)` 看屏幕。
+人工和模型 Bash 均提供 `prk_ssh [ssh options] <destination>`（只用于交互登录）；`ssh -t` 将发起端同份 rc 的 base64 交给远端 Bash，在内存 process substitution 中加载，支持多跳且不落盘 rc。远端只需 bash/base64，加载目标 profile 和用户钩子；模型历史路径在目标机展开。远端 exit 的完成码来自返回上一层 Bash 的 D；远端非 Bash／REPL 使用 `terminal_read(raw=true)` 看屏幕。
 终端颜色环境遵循 [TGT-53](../contract.md)；rc 的位置与 profile 顺序见 [环境说明](../design-notes/workspace.md#模型终端的展示与运行说明)。
 
 Background custom message：
@@ -185,8 +185,8 @@ Error：`{error:string,code?:string,details?:object}`。
 
 ## Terminal WebSocket
 
-Route：`GET /api/sessions/:sessionId/terminals/:terminal/ws`，唯一可选 query 为 `generation`（非空、仅一次）。
-不带 generation 仅用于显式新开，先 terminalOpen 再 subscribeTerminal；带 generation 只订阅，并严格匹配 snapshot.generation，缺失或异代以4000结束，不重开。
+Route：`GET /api/sessions/:sessionId/terminals/:terminal/ws`，可选 query 为 `generation` 或 `shell`、`fallbackShell`（`generation` 不与 shell 字段混用，每项至多一次）。
+不带 generation 仅用于显式新开，先 terminalOpen（原样传可选 shell 和 fallbackShell）再 subscribeTerminal；带非空 generation 只订阅，并严格匹配 snapshot.generation，缺失或异代以4000结束，不重开。
 一 terminal 对应一 WebSocket；Gateway request pipeline 上限为 `gateway.pendingMax - 1`。Web 待发队列项数不超过 `gateway.pendingMax`，文本总量不超过 `limits.inputBytes`；相邻 input 可在预算内 merge，满时拒绝且不补发。
 
 | Direction | Frame |
