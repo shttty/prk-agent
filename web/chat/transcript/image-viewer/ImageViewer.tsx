@@ -24,6 +24,8 @@ const ZOOM = { scrollToZoom: true, maxZoomPixelRatio: 8 };
 const STYLES: LightboxProps["styles"] = {
   container: {
     "--yarl__container_background_color": "rgb(0 0 0 / 72%)",
+    // Blur keeps the page recognisable behind the veil without its text competing with the floating controls.
+    backdropFilter: "blur(8px)",
     "--yarl__navigation_button_padding": "20px 6px",
     "--yarl__counter_top": "var(--pi-image-viewer-inset-y)",
     "--yarl__counter_left": "var(--pi-image-viewer-inset-x)",
