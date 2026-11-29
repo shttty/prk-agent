@@ -5,13 +5,14 @@
 规则：[KER-1](../contract.md)、[KER-2](../contract.md)、[模块约定](kernel.md#约定)、[REQ-12](../contract.md)、[模块约定](kernel.md#约定)、[模块约定](native.md#约定)、[KER-4](../contract.md)、[KER-5](../contract.md)。
 ### Execution and callbacks
 
-Python 执行工具 `kernel_code {code,title?,reset?,yield_s?,mode?,inputs?,outputs?}` 在 `code` / `direct` 两个工具档共用实现。`mode` 如提供，只接受 `thread`、`async`、`isolated` 字符串；`null`、布尔值和旧布尔字段均拒绝。`inputs` 是主 namespace 中要复制的变量名列表，`outputs` 是成功后可选的单个绑定名，工具入口将 `inputs:[]`、`outputs:""` 视为未提供（Bun 同样接受这两个空值）；非空值仅在实际选中 `isolated` 时接受，不改变选路。是否 yield 由全局 `kernel.asyncExecution` 独立决定；关闭时忽略 `yield_s`。
-Bun 的 `kernel_code` 只接受 `{code,title?,reset?,yield_s?}`。切换语言用独立的 model-only 工具 `kernel_language {language:"python"|"bun"}`，不能经 `gateway.*` 调用；它与 [native action](native.md#kernel-language) 共用内核准入和持久化。下一次模型请求使用所选语言的 schema、说明和提示词。
+Python 执行工具 `kernel_code {code,title?,reset?,mode?,inputs?,outputs?}` 在 `code` / `direct` 两个工具档共用实现。`mode` 如提供，只接受 `thread`、`async`、`isolated` 字符串；`null`、布尔值和旧布尔字段均拒绝。`inputs` 是主 namespace 中要复制的变量名列表，`outputs` 是成功后可选的单个绑定名，工具入口将 `inputs:[]`、`outputs:""` 视为未提供（Bun 同样接受这两个空值）；非空值仅在实际选中 `isolated` 时接受，不改变选路。全局 `kernel.asyncExecution` 关闭时，`kernel_code` 等待结果，不转入后台。
+Bun 的 `kernel_code` 只接受 `{code,title?,reset?}`。切换语言用独立的 model-only 工具 `kernel_language {language:"python"|"bun"}`，不能经 `gateway.*` 调用；它与 [native action](native.md#kernel-language) 共用内核准入和持久化。下一次模型请求使用所选语言的 schema、说明和提示词。
+异步前台等待由部署配置 `terminal.yieldMs` 决定（默认 10000 ms），让短命令直接返回结果，省掉后台完成通知；模型不能调整等待时间，以免阻塞自己的回合。
 异步前台等待先到期时，模型正文为 JSON `{status:"running",cell_id,output,truncated,image_count,note}`，`details` 为 `{toolCallId,kernelId,startedAt,language}`（时间为 epoch ms）。预览只含有界普通输出；不占用变量摘要，不附图块。`cell_end` 先到则仍等图片规范化并返回原终态形状。yield、read、ask 和停止中均不释放执行位；该项结果冻结后才可补位，无需等待通知送达。
 `reset:true` 可在满位时请求：先退休旧代并等待清理确认与结果冻结、落账，再重载当前语言的 prelude / library；`code:""` 只重启，否则只在新代执行一次。成功工具结果的 `details.reset`（若有旧代）给出旧 `kernelId`、`reason`、`cause` 及 `affectedCells`；若新代码 yield，首个 running 结果也携带该回执。清理未确认时不执行代码。
 Mode 与独立 `localTools` switch 的 action / catalog 字段见 [native](native.md#tool-mode-and-local-tools)。
 
-`kernel_read {cell_id,yield_s?,image_index?}` 与 `kernel_interrupt {cell_id,restart?:"auto"|"never"|"now"}` 为异步模式的 model-only 工具，不能由 `gateway.*` 调用。read 省略 `yield_s` 立即看有界快照；等待不暂停通知。`image_index` 从 1 开始，仅取一张已保留的图。终态读取所属 SDK 分支的冻结结果。中断只接受本会话当前代已 yield 的活项；旧 ID 不能停止新代。
+`kernel_read {cell_id,image_index?}` 与 `kernel_interrupt {cell_id,restart?:"auto"|"never"|"now"}` 为异步模式的 model-only 工具，不能由 `gateway.*` 调用。`kernel_read` 只读当前有界快照，不等 cell 结束。`image_index` 从 1 开始，仅取一张已保留的图。终态读取所属 SDK 分支的冻结结果。中断只接受本会话当前代已 yield 的活项；旧 ID 不能停止新代。
 
 中断省略 `restart` 时沿用首次请求的策略；首次省略取全局配置。`auto` 回 `{status:"requested",cell_id,restart:"auto",grace_ms,peers}`，宽限从 Gateway 首次受理的单调钟开始，超期仍无终帧即退休本代。`never` 最多等剩余宽限，能确认完成即返回该项结果，否则返回 `{status:"stopping",cell_id,restart,blockedAt,observedAt,peers}`，后续 `never` 立即回同一投影；read 的正文和 `details.stopping` 也携带该快照（无观测时 `[]` / `null`）。`peers` 每项 `{cell_id,title,state}`。重复请求只允许在退休前改变策略，不会重复发取消或重计宽限。`now` 不等定向取消，直接退休同代，清理确认后回 `{status:"retired",cell_id,restart:"now",kernelId,reason,cause,initiatorCellId?,affectedCells}`。这不会后台创建新代。
 

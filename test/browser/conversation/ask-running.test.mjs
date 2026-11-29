@@ -5,13 +5,13 @@ import { browserFixture } from "../../fixtures/browser/open-workbench.mjs";
 
 const questions = [{ id: "choice", question: "Pick one", options: [{ label: "First" }, { label: "Second" }] }];
 // The cell yields before it asks, so the answer finishes it and its completion wakes a turn without an operation.
-const call = { name: "kernel_code", args: { title: "Ask later", yield_s: 0,
+const call = { name: "kernel_code", args: { title: "Ask later",
   code: `import time\ntime.sleep(1)\nprint(gateway.ask(questions=${JSON.stringify(questions)}))` } };
 
 test("the running strip stays after an answered ask while the turn it wakes runs, and goes when it settles", async (t) => {
   const release = Promise.withResolvers();
   let answered = false;
-  const f = await browserFixture(t, { viewport: { width: 390, height: 844 }, answer: async () => {
+  const f = await browserFixture(t, { config: { terminal: { yieldMs: 0 } }, viewport: { width: 390, height: 844 }, answer: async () => {
     if (answered) await release.promise;
     return fauxAssistantMessage("Reply");
   } });

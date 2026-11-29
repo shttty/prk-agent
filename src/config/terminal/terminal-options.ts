@@ -1,7 +1,6 @@
 export interface TerminalOptions {
   readonly modelHistoryFile: string;
   readonly yieldMs: number;
-  readonly maxYieldMs: number;
   readonly foregroundQuietMs: number;
   readonly timeoutMs: number;
   readonly quietNotifyDefault: boolean;
@@ -23,7 +22,6 @@ export interface TerminalOptions {
 export const DEFAULT_TERMINAL_OPTIONS: TerminalOptions = Object.freeze({
   modelHistoryFile: "~/.bash_history.prk-model",
   yieldMs: 10_000,
-  maxYieldMs: 300_000,
   foregroundQuietMs: 30_000,
   timeoutMs: 0,
   quietNotifyDefault: false,

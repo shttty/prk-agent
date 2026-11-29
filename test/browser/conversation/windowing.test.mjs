@@ -54,7 +54,7 @@ function misplacedRows(page) {
 }
 
 test("long transcript preserves prepend and restore anchors, reveals off-window rows, and follows streaming output", async (t) => {
-  const f = await browserFixture(t, { rate: 40, answer: ({ messages }) => fauxAssistantMessage(
+  const f = await browserFixture(t, { config: { terminal: { yieldMs: 0 } }, rate: 40, answer: ({ messages }) => fauxAssistantMessage(
     text(messages.at(-1)) === "Observe pinned streaming" ? "Pinned frame evidence. **Visible** text across several lines.\n\n".repeat(18) : "Fixture reply.",
   ) });
   const id = await f.create();
@@ -99,7 +99,7 @@ test("long transcript preserves prepend and restore anchors, reveals off-window 
   await row("32").waitFor();
   assert(Math.abs(await offset() - saved) <= 2, "session switch restores the saved message offset");
 
-  const opened = await f.send(id, `TOOL ${JSON.stringify({ name: "kernel_code", args: { code: "import asyncio\nawait asyncio.sleep(60)", yield_s: 0 } })}`);
+  const opened = await f.send(id, `TOOL ${JSON.stringify({ name: "kernel_code", args: { code: "import asyncio\nawait asyncio.sleep(60)" } })}`);
   assert.equal((await f.complete(id, opened)).status, "completed");
   const task = page.locator('#background-task-list [data-task-kind="kernel"]');
   await page.locator("#background-tasks-toggle").click();

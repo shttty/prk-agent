@@ -3,8 +3,7 @@ import type { ConfigSection } from "../capability-types.ts";
 
 // PRK's own terminal timings, rendered with the same form (values from /api/capabilities `terminal`).
 export const TERMINAL_SECTIONS: ConfigSection[] = [{ title: "终端", fields: [
-  { key: "yieldMs", label: "yield 间隔", type: "number", scale: 1000, unit: "秒", min: 0 },
-  { key: "maxYieldMs", label: "yield 上限", type: "number", scale: 1000, unit: "秒", min: 0 },
+  { key: "yieldMs", label: "前台等待上限", type: "number", scale: 1000, unit: "秒", min: 0 },
   { key: "foregroundQuietMs", label: "前台安静判定", type: "number", scale: 1000, unit: "秒", min: 0 },
   { key: "timeoutMs", label: "命令超时", type: "number", scale: 1000, unit: "秒", min: 0, description: "0 = 不限" },
   { key: "quietNotifyDefault", label: "默认开启安静提醒", type: "boolean" },

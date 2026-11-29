@@ -3,7 +3,6 @@ import type { ModelTerminals } from "../../../workspace/model-terminals/model-te
 import { defineTool } from "@earendil-works/pi-coding-agent";
 import type { ToolDefinition } from "@earendil-works/pi-coding-agent";
 import { name } from "./terminal-tools-constants.ts";
-import { yieldSeconds } from "./terminal-tools-constants.ts";
 import { resultSchema } from "./terminal-tools-constants.ts";
 import { listResultSchema } from "./terminal-tools-constants.ts";
 import { TERMINAL_TOOL_METADATA } from "./terminal-tools-constants.ts";
@@ -29,7 +28,6 @@ export function createTerminalTools(terminals: () => ModelTerminals): ToolDefini
       parameters: Type.Object({
         text: Type.String(),
         name,
-        yield_s: yieldSeconds,
         timeout_s: Type.Optional(Type.Number({ exclusiveMinimum: 0, description: "Hard limit: Ctrl-C then rebuild" })),
         restart: Type.Optional(Type.Boolean({ description: "Recreate (human: user request only)" })),
       }, { additionalProperties: false }),
@@ -38,13 +36,13 @@ export function createTerminalTools(terminals: () => ModelTerminals): ToolDefini
     }),
     defineTool({
       ...TERMINAL_TOOL_METADATA.terminal_keysend, label: "Terminal keysend",
-      parameters: Type.Object({ keys: Type.String({ minLength: 1, description: "C-c C-d C-z Up Down Tab Esc Enter q" }), name, yield_s: yieldSeconds }, { additionalProperties: false }),
+      parameters: Type.Object({ keys: Type.String({ minLength: 1, description: "C-c C-d C-z Up Down Tab Esc Enter q" }), name }, { additionalProperties: false }),
       outputSchema: resultSchema,
       execute: sendKey(ctx),
     }),
     defineTool({
       ...TERMINAL_TOOL_METADATA.terminal_read, label: "Terminal read",
-      parameters: Type.Object({ name, raw: Type.Optional(Type.Boolean()), command: Type.Optional(Type.String()), offset: Type.Optional(Type.Integer({ minimum: 0 })), yield_s: yieldSeconds }, { additionalProperties: false }),
+      parameters: Type.Object({ name, raw: Type.Optional(Type.Boolean()), command: Type.Optional(Type.String()), offset: Type.Optional(Type.Integer({ minimum: 0 })) }, { additionalProperties: false }),
       outputSchema: resultSchema,
       execute: readOutput(ctx),
     }),

@@ -28,7 +28,6 @@ export function parseTerminalOptions(value: unknown): TerminalOptions {
       Object.assign(options, { [key]: option });
     }
   }
-  if (options.yieldMs > options.maxYieldMs) throw new Error("Invalid PRK configuration: terminal.yieldMs must not exceed terminal.maxYieldMs.");
   // A page must be able to carry one complete UTF-8 code point.
   if (options.outputBytes < 4) throw new Error("Invalid PRK configuration: terminal.outputBytes must be at least 4.");
   return options;

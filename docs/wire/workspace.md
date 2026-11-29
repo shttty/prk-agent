@@ -115,13 +115,13 @@ Linux wrapper的shell在fork后设置父死SIGHUP并校验父PID，再以独立P
 | Tool | Parameters | Operation |
 | --- | --- | --- |
 | `terminal_list` | `{}` | List session terminals; returns `{terminals:[{name,owner:"model"\|"human",label,integration:"ready"\|"unavailable",note?}]}`. |
-| `terminal_textsend` | `{text,name="main",yield_s?,timeout_s?,restart=false}` | Send text plus Enter to a model or human terminal; only a new name opens clean model bash. Rejects C0/DEL except `\t`/`\n`; wraps `?2004` paste or uses prompt `eval`+`base64` for multi-line/tab text. Restart recreates with the same owner/name; human close/restart is allowed only on explicit user request (description rule, no intent detection). For interactive Linux logins use `prk_ssh <ssh args>` at every hop; reserve plain `ssh` for hosts without Bash and inspect them with `terminal_read(raw=true)`. |
-| `terminal_keysend` | `{keys,name="main",yield_s?}` | Send raw shortcut bytes without Enter (`C-c`, `C-d`, `C-z`, `Up`, `Down`, `Tab`, `Esc`, `Enter`, `q`, space-separated in order). |
-| `terminal_read` | `{name="main",raw=false,command?,offset=0,yield_s?}` | Read latest command output, visible screen (`raw=true`), or retained page (`command` + UTF-8 byte `offset`; head/marker/tail only past limit). Explicit `yield_s` waits in the foreground. |
+| `terminal_textsend` | `{text,name="main",timeout_s?,restart=false}` | Send text plus Enter to a model or human terminal; only a new name opens clean model bash. Rejects C0/DEL except `\t`/`\n`; wraps `?2004` paste or uses prompt `eval`+`base64` for multi-line/tab text. Restart recreates with the same owner/name; human close/restart is allowed only on explicit user request (description rule, no intent detection). For interactive Linux logins use `prk_ssh <ssh args>` at every hop; reserve plain `ssh` for hosts without Bash and inspect them with `terminal_read(raw=true)`. |
+| `terminal_keysend` | `{keys,name="main"}` | Send raw shortcut bytes without Enter (`C-c`, `C-d`, `C-z`, `Up`, `Down`, `Tab`, `Esc`, `Enter`, `q`, space-separated in order). |
+| `terminal_read` | `{name="main",raw=false,command?,offset=0}` | Snapshot the latest command output, visible screen (`raw=true`), or retained page (`command` + UTF-8 byte `offset`; head/marker/tail only past limit), without waiting for command completion. |
 | `terminal_set` | `{name="main",quiet_notify?,output_brake?}` | Set `quiet_notify` / `output_brake` on an open terminal without input (omitted unchanged); returns `{name,quiet_notify,output_brake,note?}`. Enabling `quiet_notify` restarts the quiet ladder from level 0; `output_brake=false` exempts from auto Ctrl-C, not bounded retention. |
 | `terminal_close` | `{name}` | Close the terminal and its processes; returns `{name,closed:true}`. Close human tabs only on explicit user request. |
 
-Direct tools 与 code-mode `gateway.<name>(...)` 共用实现；code mode 收到 structured Python dictionary。
+Direct tools 与 code-mode `gateway.<name>(...)` 共用实现；code mode 收到 structured Python dictionary。发送文字或按键时，前台等待上限由部署配置 `terminal.yieldMs` 决定（默认 10000 ms）；等待不会延长命令硬超时。
 
 ```ts
 type ModelTerminalResult = {

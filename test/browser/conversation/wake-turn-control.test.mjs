@@ -6,12 +6,12 @@ import { text } from "../../fixtures/gateway/assemble-gateway.mjs";
 import { until } from "../../fixtures/until.mjs";
 
 // The yielded cell finishes after the tool call returns; its completion wakes a turn no request started.
-const cell = `TOOL ${JSON.stringify({ name: "kernel_code", args: { title: "Wake later", yield_s: 0, code: "import time\ntime.sleep(1)" } })}`;
+const cell = `TOOL ${JSON.stringify({ name: "kernel_code", args: { title: "Wake later", code: "import time\ntime.sleep(1)" } })}`;
 
 test("a turn a finished cell wakes stops from the page and takes a message sent while it runs", async (t) => {
   const release = Promise.withResolvers();
   let wakes = 0;
-  const f = await browserFixture(t, { viewport: { width: 390, height: 844 }, async answer(context, options) {
+  const f = await browserFixture(t, { config: { terminal: { yieldMs: 0 } }, viewport: { width: 390, height: 844 }, async answer(context, options) {
     const last = context.messages.at(-1);
     if (last.role === "toolResult") return fauxAssistantMessage("Cell started.");
     const prompt = text(last);

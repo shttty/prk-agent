@@ -8,11 +8,11 @@ const replyTo = (f, prompt) => f.page.locator("#messages .pi-message-assistant[d
 
 test("fork button opens a new conversation after a turn ends without a reload and while the source is running", async (t) => {
   const release = Promise.withResolvers();
-  const f = await browserFixture(t, { async answer(context) {
+  const f = await browserFixture(t, { config: { terminal: { yieldMs: 0 } }, async answer(context) {
     const last = context.messages.at(-1);
     const prompt = text(last);
     if (prompt === "Hold source") await release.promise;
-    if (prompt === "Wake later") return fauxAssistantMessage(fauxToolCall("kernel_code", { code: "import asyncio\nawait asyncio.sleep(1)", yield_s: 0 }), { stopReason: "toolUse" });
+    if (prompt === "Wake later") return fauxAssistantMessage(fauxToolCall("kernel_code", { code: "import asyncio\nawait asyncio.sleep(1)" }), { stopReason: "toolUse" });
     if (last.role === "toolResult") return fauxAssistantMessage("Cell started.");
     return fauxAssistantMessage(`Reply to ${prompt.startsWith("Cell ") ? "finished cell" : prompt}`);
   } });

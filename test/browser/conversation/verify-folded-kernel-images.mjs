@@ -12,7 +12,7 @@ export async function verifyFoldedKernelImages(f, id) {
   assert.equal((await f.complete(id, foreground)).status, "completed");
   await page.locator('[data-kind="kernel-image-gallery"]:not([data-cell-id]) img').nth(1).waitFor();
   assert.equal(requests.length, 0, "foreground images use the versioned tool content path");
-  const receipt = await f.send(id, `TOOL ${JSON.stringify({ name: "kernel_code", args: { code: `import asyncio\nawait asyncio.sleep(.15)\n${code}`, yield_s: 0 } })}`);
+  const receipt = await f.send(id, `TOOL ${JSON.stringify({ name: "kernel_code", args: { code: `import asyncio\nawait asyncio.sleep(1)\n${code}` } })}`);
   assert.equal((await f.complete(id, receipt)).status, "completed");
   await page.locator('#composer-form:not([data-busy])').waitFor();
 

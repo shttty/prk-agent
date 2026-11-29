@@ -143,7 +143,7 @@ export interface PythonToolClient {
   executeOwned(owner: KernelExecutionOwner, ...args: Parameters<PythonToolClient["tool"]["execute"]>): Promise<KernelToolResult>;
   asyncExecution(): boolean;
   previewCell(cellId: string): KernelCellPreview | undefined;
-  readCell(cellId: string, yieldSeconds?: number, imageIndex?: number, signal?: AbortSignal): Promise<KernelToolResult | undefined>;
+  readCell(cellId: string, imageIndex?: number, signal?: AbortSignal): Promise<KernelToolResult | undefined>;
   interruptCell(kernelId: string, cellId: string, reason: KernelInterruptSource): boolean;
   requestCellInterrupt(cellId: string, restart?: KernelRestartPolicy): Promise<KernelToolResult | KernelInterruptReceipt>;
   subscribeFinished(listener: (cell: KernelFinishedCell) => void): () => void;

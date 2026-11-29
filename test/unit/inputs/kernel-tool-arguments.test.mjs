@@ -3,6 +3,7 @@ import test from "node:test";
 import { validateToolArguments } from "@earendil-works/pi-ai";
 import { createPythonTool } from "../../../src/kernel/assemble-kernel.ts";
 import { createKernelToolDefinition } from "../../../src/plugins/kernel/create-kernel-tool-definition.ts";
+import { registerCellTools } from "../../../src/plugins/kernel/register-cell-tools.ts";
 
 const emptyBindings = { inputs: [], outputs: "" };
 const prepare = (tool, args) => validateToolArguments(tool, { name: tool.name, arguments: tool.prepareArguments(args) });
@@ -29,5 +30,22 @@ test("kernel_code in Bun drops only empty Python bindings", () => {
   assert.deepEqual(prepare(tool, { ...fields, ...emptyBindings }), fields);
   for (const nonempty of [{ inputs: ["x"] }, { outputs: "x" }, { mode: "thread" }]) {
     assert.throws(() => prepare(tool, { ...fields, ...emptyBindings, ...nonempty }), { code: "INVALID_REQUEST" });
+  }
+});
+
+test("kernel code and snapshot tools reject a model-supplied yield_s", () => {
+  const tools = new Map();
+  registerCellTools({ registerTool: (tool) => tools.set(tool.name, tool) }, undefined, () => undefined);
+  const cases = [
+    [createKernelToolDefinition("target", true), { code: "print(42)" }],
+    [createKernelToolDefinition("target", true, undefined, "bun"), { code: "return 42" }],
+    [tools.get("kernel_read"), { cell_id: "cell" }],
+  ];
+  for (const [tool, args] of cases) {
+    const validate = (input) => validateToolArguments(tool, { name: tool.name, arguments: tool.prepareArguments?.(input) ?? input });
+    assert.equal(Object.hasOwn(tool.parameters.properties, "yield_s"), false);
+    assert.equal(tool.parameters.additionalProperties, false);
+    assert.deepEqual(validate(args), args);
+    assert.throws(() => validate({ ...args, yield_s: 0 }), /Validation failed.*\n[^\n]*yield_s/);
   }
 });

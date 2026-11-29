@@ -1,7 +1,6 @@
 import { Type } from "typebox";
 
 export const name = Type.Optional(Type.String({ minLength: 1 }));
-export const yieldSeconds = Type.Optional(Type.Number({ minimum: 0 }));
 const integrationSchema = Type.Union([Type.Literal("ready"), Type.Literal("unavailable")]);
 export const listResultSchema = Type.Object({
   terminals: Type.Array(Type.Object({
@@ -32,7 +31,7 @@ export const TERMINAL_TOOL_METADATA = {
   },
   terminal_read: {
     name: "terminal_read",
-    description: "Read latest command output, visible screen (raw=true for REPLs/untracked shells), or retained page (command+offset; over-limit keeps head+tail) without input.",
+    description: "Snapshot latest command output, visible screen (raw=true for REPLs/untracked shells), or retained page (command+offset; over-limit keeps head+tail) without waiting for completion.",
   },
   terminal_set: {
     name: "terminal_set",

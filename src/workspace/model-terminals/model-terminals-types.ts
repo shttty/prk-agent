@@ -21,9 +21,9 @@ export type TerminalResult = {
   total_bytes: number;
 };
 export type TerminalNotice = { kind: "done" | "quiet" | "exit" | "warning"; quiet_ms?: number; result: TerminalResult };
-export interface TerminalSend { text: string; name?: string; yield_s?: number; timeout_s?: number; restart?: boolean }
-export interface TerminalKey { keys: string; name?: string; yield_s?: number }
-export interface TerminalRead { name?: string; raw?: boolean; command?: string; offset?: number; yield_s?: number }
+export interface TerminalSend { text: string; name?: string; timeout_s?: number; restart?: boolean }
+export interface TerminalKey { keys: string; name?: string }
+export interface TerminalRead { name?: string; raw?: boolean; command?: string; offset?: number }
 export interface TerminalSet { name?: string; quiet_notify?: boolean; output_brake?: boolean }
 export type TerminalSetResult = { name: string; quiet_notify: boolean; output_brake: boolean; note?: string };
 export type TerminalListEntry = { name: string; owner: "model" | "human"; label: string; integration: ShellIntegrationStatus; note?: string };

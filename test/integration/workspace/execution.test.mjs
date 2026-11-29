@@ -11,7 +11,7 @@ import { verifyFileHelpers } from "../../fixtures/kernel/verify-file-helpers.mjs
 const call = (f, id, name, args) => f.send(id, `TOOL ${JSON.stringify({ name, args })}`);
 
 test("awake /reload preserves the Python namespace, cells still interrupt by identity, and file helpers work on every kernel path", async (t) => {
-  const f = await gatewayFixture(t);
+  const f = await gatewayFixture(t, { config: { terminal: { yieldMs: 500 } } });
   await f.stageArtifacts();
   const id = await f.create();
   await verifyFileHelpers(f, id, "first-cell.txt");
@@ -29,7 +29,7 @@ test("awake /reload preserves the Python namespace, cells still interrupt by ide
   assert.equal(apiReload.status, "completed", JSON.stringify(apiReload));
   assert.equal(f.state(id).kernel?.kernelId, awake.kernel.kernelId);
   const started = join(f.cwd, "started");
-  const receipt = await call(f, id, "kernel_code", { code: `import asyncio\nfrom pathlib import Path\nPath(${JSON.stringify(started)}).touch()\nawait asyncio.sleep(60)\nprint('should not complete')`, yield_s: 0 });
+  const receipt = await call(f, id, "kernel_code", { code: `import asyncio\nfrom pathlib import Path\nPath(${JSON.stringify(started)}).touch()\nawait asyncio.sleep(60)\nprint('should not complete')` });
   await until(() => access(started).then(() => true, () => false), "Python cell entered");
   const { kernelId, cellId } = await until(() => f.state(id).kernel.activeCells[0], "yielded cell identity");
   const interrupted = await f.request("kernelInterrupt", { sessionId: id, kernelId, cellId, cellOnly: true });
@@ -54,7 +54,10 @@ test("awake /reload preserves the Python namespace, cells still interrupt by ide
 });
 
 test("model terminal foreground command settles with exit status, output and managed process attention", async (t) => {
-  const f = await gatewayFixture(t, { config: { monitor: { enabled: true, fastIntervalMs: 500, slowIntervalMs: 500 }, session: { workerTools: "direct", capabilities: { "lazy:group:tools:package:<inline:terminals>": false } } } });
+  const f = await gatewayFixture(t, { config: {
+    terminal: { yieldMs: 500 }, monitor: { enabled: true, fastIntervalMs: 500, slowIntervalMs: 500 },
+    session: { workerTools: "direct", capabilities: { "lazy:group:tools:package:<inline:terminals>": false } },
+  } });
   await f.stageArtifacts();
   const id = await f.create();
   assert.equal((await f.complete(id, await call(f, id, "terminal_textsend", { text: "" }))).status, "completed");
@@ -63,7 +66,7 @@ test("model terminal foreground command settles with exit status, output and man
   const switched = f.state(id).messages.findLast((message) => message.role === "toolResult");
   assert.equal(switched.isError, false, text(switched));
   assert.deepEqual(JSON.parse(text(switched)), { name: "main", quiet_notify: false, output_brake: false });
-  const receipt = await call(f, id, "terminal_textsend", { text: "printf 'verification-output\\n'; false", yield_s: 3 });
+  const receipt = await call(f, id, "terminal_textsend", { text: "printf 'verification-output\\n'; false" });
   assert.equal((await f.complete(id, receipt)).status, "completed");
   const result = f.state(id).messages.findLast((message) => message.role === "toolResult");
   assert.equal(result.isError, false, text(result));
@@ -71,7 +74,7 @@ test("model terminal foreground command settles with exit status, output and man
   assert.deepEqual([settled.status, settled.exit_code, settled.output.trim()], ["done", 1, "verification-output"]);
   assert.equal(f.state(id).terminals.some((terminal) => terminal.runningCommand), false);
 
-  const long = await call(f, id, "terminal_textsend", { text: "sleep 20", yield_s: 0 });
+  const long = await call(f, id, "terminal_textsend", { text: "sleep 20" });
   assert.equal((await f.complete(id, long)).status, "completed");
   const terminal = f.state(id).terminals.find((candidate) => candidate.runningCommand);
   assert(terminal);
@@ -81,6 +84,10 @@ test("model terminal foreground command settles with exit status, output and man
       && row.monitor?.processes.some((proc) => proc.command === "sleep 20" && proc.ownership === "managed");
   }, "foreground PTY process and managed background attention", 5000);
   const { name, generation, runningCommand } = terminal;
+  const read = await call(f, id, "terminal_read", { name });
+  assert.equal((await f.complete(id, read)).status, "completed");
+  const snapshot = JSON.parse(text(f.state(id).messages.findLast((message) => message.role === "toolResult")));
+  assert.deepEqual([snapshot.command_id, snapshot.status], [runningCommand.id, "running"]);
   assert.equal((await f.request("terminalInterrupt", { sessionId: id, name, generation, commandId: runningCommand.id })).requested, true);
 });
 

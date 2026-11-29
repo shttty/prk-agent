@@ -35,8 +35,7 @@ S3 的新 PTY 模块仅经原版 `openTerminal` 创建，显式设置 `TERM=xter
 | Key | Default | Range / meaning |
 | --- | --- | --- |
 | `modelHistoryFile` | `~/.bash_history.prk-model` | Nonempty Bash history path, without NUL or newlines. Model terminals on the same target share the file; each prompt appends new history. A leading `~` expands to the target shell's `$HOME`, including on `prk_ssh` hops. Human Bash history is unchanged. |
-| `yieldMs` | 10000 | Nonnegative foreground wait; must not exceed `maxYieldMs`. |
-| `maxYieldMs` | 300000 | Positive maximum `yield_s` converted to milliseconds. |
+| `yieldMs` | 10000 | Nonnegative foreground wait limit for terminal input and asynchronous kernel execution. `0` skips the wait. |
 | `foregroundQuietMs` | 30000 | Positive output-silence interval that releases a foreground wait early. |
 | `timeoutMs` | 0 | Nonnegative default hard timeout; 0 disables it. A command can override with positive `timeout_s`. |
 | `quietNotifyDefault` | `false` | Boolean default for each terminal's `quiet_notify` switch; overridden per terminal by `terminal_set(name, quiet_notify)`. |
@@ -63,7 +62,7 @@ quietLadderMs = [10000, 60000, 300000, 1800000]
 ```
 
 Timer values are safe integer milliseconds up to 2147483647; terminal count/character fields also have that upper bound. Byte fields permit positive safe integers (`outputBytes` must be at least 4).
-`yield_s` and `timeout_s` use seconds; wait, timeout and notification semantics: [TGT-14](../contract.md)、[TGT-15](../contract.md)、[TGT-16](../contract.md)、[模块约定](../wire/workspace.md#约定).
+`timeout_s` uses seconds; wait, timeout and notification semantics: [TGT-14](../contract.md)、[TGT-15](../contract.md)、[TGT-16](../contract.md)、[模块约定](../wire/workspace.md#约定).
 Presentation-only output markers have the form ` …[+N chars, terminal_read(command="<id>", offset=B)]… ` and refer only to retained text.
 Retained-output paging: `terminal_read(command=<id>, offset=<UTF-8 bytes>)`; `total_bytes` is the retained text's UTF-8 size; `raw:true` selects the current screen.
 `commandOutputLimitBytes` counts raw UTF-8 PTY bytes after OSC 133 C and before D, excluding the OSC 133 boundary framing; OSC 7 and other control bytes count. Below the threshold, complete output and paging are unchanged. Above it, all commands retain only the configured head and tail with `…[discarded N bytes]…`; N counts normalized xterm-text UTF-8 bytes actually discarded, not raw PTY bytes or the marker. The marker is present even when N is 0; retained head/tail caps never split a code point. The discarded middle is permanently unavailable, and paging/`total_bytes` address only the retained head/marker/tail text.

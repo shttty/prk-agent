@@ -5,12 +5,12 @@ import type { ModelTerminal } from "../model-terminals-types.ts";
 import type { ModelTerminalsContext } from "../terminal-state.ts";
 import { timer } from "../timing/start-timer.ts";
 
-export async function foreground(ctx: ModelTerminalsContext, entry: ModelTerminal, command: Command | undefined, yieldMs: number, signal?: AbortSignal): Promise<void> {
+export async function foreground(ctx: ModelTerminalsContext, entry: ModelTerminal, command: Command | undefined, signal?: AbortSignal): Promise<void> {
     if (!command || command.status !== "running") return;
     command.background = false;
     clearTimeout(command.quietTimer);
     const started = Date.now();
-    const until = started + yieldMs;
+    const until = started + ctx.options.yieldMs;
     await new Promise<void>((resolve) => {
       let handle: Timer | undefined;
       const finishWait = () => { clearTimeout(handle); command.waiters.delete(check); signal?.removeEventListener("abort", finishWait); resolve(); };

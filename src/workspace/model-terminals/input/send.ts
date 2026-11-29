@@ -8,16 +8,17 @@ import { resetQuiet } from "../notifications/reset-quiet.ts";
 import { hardTimeout } from "../timing/hard-timeout.ts";
 import { foreground } from "../waiting/foreground.ts";
 import { checkSignal } from "../waiting/check-signal.ts";
-import { yieldTime } from "../waiting/parse-yield-time.ts";
 import type { TerminalResult } from "../model-terminals-types.ts";
 import type { TerminalSend } from "../model-terminals-types.ts";
 import type { ModelTerminalsContext } from "../terminal-state.ts";
-import { milliseconds } from "../timing/parse-duration.ts";
 import { textBytes } from "./encode-text-bytes.ts";
 
 export async function send(ctx: ModelTerminalsContext, input: TerminalSend, signal?: AbortSignal): Promise<TerminalResult> {
-      const yieldMs = yieldTime(ctx, input.yield_s);
-      const timeoutMs = milliseconds(input.timeout_s, ctx.options.timeoutMs, 2_147_483_647, "timeout_s");
+      const seconds = input.timeout_s;
+      if (seconds !== undefined && (!Number.isFinite(seconds) || seconds < 0 || seconds * 1000 > 2_147_483_647)) {
+        throw new WireError("INVALID_REQUEST", "timeout_s must be between 0 and 2147483.647 seconds.");
+      }
+      const timeoutMs = seconds === undefined ? ctx.options.timeoutMs : Math.round(seconds * 1000);
       checkSignal(signal);
       const name = input.name ?? "main";
       const previous = ctx.terminals.list(ctx.sessionId).terminals.find((candidate) => candidate.name === name);
@@ -46,7 +47,7 @@ export async function send(ctx: ModelTerminalsContext, input: TerminalSend, sign
       }
       resetQuiet(ctx, entry);
       ctx.terminals.input(ctx.sessionId, name, bytes);
-      await foreground(ctx, entry, command, yieldMs, signal);
+      await foreground(ctx, entry, command, signal);
       await ctx.restartTasks.get(name);
       return withSshGuidance(result(ctx, entry, command), entry.owner);
     }

@@ -17,14 +17,14 @@ const interruptParameters = Type.Object({ cell_id: cellId, restart: Type.Optiona
 
 export function registerCellTools(pi: ExtensionAPI, client: PythonToolClient, session: () => AgentSession | undefined): void {
   pi.registerTool({ name: "kernel_read", label: "Read Python cell", exposure: "model-only",
-    description: "Read a yielded cell's bounded output (omit yield_s for snapshot; image_index is 1-based). Completion and checkpoints wake you automatically.",
+    description: "Read bounded output from a yielded cell without waiting for completion (image_index is 1-based). Completion and checkpoints wake you automatically.",
     annotations: { readOnlyHint: true },
-    parameters: Type.Object({ cell_id: cellId, yield_s: Type.Optional(Type.Number()), image_index: Type.Optional(Type.Integer({ minimum: 1 })) }, { additionalProperties: false }),
+    parameters: Type.Object({ cell_id: cellId, image_index: Type.Optional(Type.Integer({ minimum: 1 })) }, { additionalProperties: false }),
     async execute(_id, args, signal): Promise<AgentToolResult<KernelToolResult["details"] | KernelCellDelivery>> {
       if (!client.asyncExecution() && !client.getSnapshot().activeCells.some(({ cellId }) => cellId === args.cell_id)) {
         throw new WireError("NOT_FOUND", `No readable active cell ${args.cell_id} in this session.`);
       }
-      const current = await client.readCell(args.cell_id, args.yield_s, args.image_index, signal);
+      const current = await client.readCell(args.cell_id, args.image_index, signal);
       if (current) return current;
       if (client.asyncExecution()) {
         const manager = session()?.sessionManager;

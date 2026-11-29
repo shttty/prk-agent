@@ -17,7 +17,7 @@ export async function verifyConversationImages(t) {
   let received;
   const replying = Promise.withResolvers();
   const external = "https://image.invalid/tracker.png";
-  const f = await browserFixture(t, { viewport: { width: 1440, height: 900 }, async answer(context) {
+  const f = await browserFixture(t, { config: { terminal: { yieldMs: 500 } }, viewport: { width: 1440, height: 900 }, async answer(context) {
     const last = context.messages.at(-1);
     if (received || last?.role !== "user" || !text(last).includes("[prk-attachment ")) return fauxAssistantMessage("Cell completed.");
     received = last;

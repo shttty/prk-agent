@@ -9,7 +9,6 @@ import { run } from "./run.ts";
 import { createCell } from "./create-cell.ts";
 import { DEFAULT_KERNEL_EXECUTION_POLICY, DEFAULT_SYNC_EXECUTION_TIMEOUT_MS } from "../kernel-options.ts";
 import { DEFAULT_TERMINAL_OPTIONS } from "../../config/terminal/terminal-options.ts";
-import { milliseconds } from "../../workspace/model-terminals/timing/parse-duration.ts";
 import { runningCellResult } from "../output/format-running-cell.ts";
 import { normalizeCellImages } from "../output/normalize-cell-images.ts";
 import { releaseCellImages } from "../output/capture-image.ts";
@@ -43,7 +42,7 @@ export async function execute(ctx: KernelContext, foregroundOnly: boolean, owner
   const policy = ctx.hooks.executionPolicy?.() ?? DEFAULT_KERNEL_EXECUTION_POLICY;
   const asynchronous = !foregroundOnly && policy.asyncExecution;
   const outputOptions = ctx.hooks.outputOptions ?? DEFAULT_TERMINAL_OPTIONS;
-  const yieldMs = asynchronous ? milliseconds(args.yield_s, outputOptions.yieldMs, outputOptions.maxYieldMs, "yield_s") : undefined;
+  const yieldMs = asynchronous ? outputOptions.yieldMs : undefined;
   const timing = { timeoutMs: ctx.options.executionTimeoutMs || (asynchronous ? 0 : DEFAULT_SYNC_EXECUTION_TIMEOUT_MS),
     reminderLadderMs: asynchronous ? policy.reminderLadderMs : [] };
   const { defaultCellMode } = policy;

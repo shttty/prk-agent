@@ -114,7 +114,7 @@ Per-instance kernel inheritance and saved overrides: [模块约定](../configura
 | `interruptTimeoutMs` | 10000 | Global only. Interrupt completion budget, integer 1..2147483647 ms. |
 | `closeTimeoutMs` | 3000 | Owned REPL cleanup budget in milliseconds. |
 | `executionTimeoutMs` | omitted | Active execution budget in milliseconds (integer 0..2147483647), starting at matching runner admission and paused during `ask`. The instance's top-level value wins, then its `kernel` override, then this value. Omitted or `0` means no hard deadline with foreground yielding enabled and 300000 ms when disabled. |
-| `asyncExecution` | `true` | Global only; independent of cell mode. When enabled, foreground waits default to `terminal.yieldMs`. When disabled, waits for the result and has no running reminders. Read at admission. |
+| `asyncExecution` | `true` | Global only; independent of cell mode. When enabled, `terminal.yieldMs` sets the foreground wait limit. When disabled, waits for the result and has no running reminders. Read at admission. |
 | `reminderLadderMs` | `[60000, 300000, 900000, 1800000]` | Global only. Nonempty, strictly increasing active-time checkpoints, integer 1..2147483647. The last value repeats as the interval; time waiting for `ask` does not count. |
 | `defaultCellMode` | `"thread"` | Global only. `"thread"`, `"async"` or `"isolated"`; snapshotted at admission and sent to the runner without choosing an execution path. |
 | `maxActiveCells` | 4 | Global only. Positive safe integer; fixed at generation startup and passed to the bundled Python runner. Runner and Gateway use the same ceiling, subject to the process window; a lower runner-specific ceiling can apply. |
