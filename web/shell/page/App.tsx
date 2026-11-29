@@ -40,7 +40,7 @@ import { resetLayout as resetPageLayout } from "./chrome/reset-layout.ts";
 import { layoutContext as pageLayoutContext } from "./chrome/layout-context.ts";
 import { SessionBanners } from "./banners/SessionBanners.tsx";
 import { CARD_GAP } from "../layout/layout-table.ts";
-import { Drawer } from "@mantine/core";
+import { Drawer, Overlay } from "@mantine/core";
 import { Group } from "@mantine/core";
 import { Title } from "@mantine/core";
 import { Notification } from "@mantine/core";
@@ -49,6 +49,7 @@ import { Text } from "@mantine/core";
 import { AppDialogs } from "./dialogs/AppDialogs.tsx";
 import { selectedListedRow } from "../../workbench/payloads/selected-listed-row.ts";
 import { findSessionRow } from "../../workbench/payloads/find-session-row.js";
+import { useBackToClose } from "../../design-system/overlay/use-back-to-close.ts";
 // Desktop: chat and workspace share one dockview grid (dockview, the panels' code) loaded with the first session.
 const DesktopStage = lazy(() => import("../stage/DesktopStage.tsx"));
 
@@ -121,15 +122,7 @@ export default function App({ store }: { store: PageStore }) {
   const dialogSessionId = dialog?.sessionId;
   const { dialogActions } = useDialogActions({ actions, store, dialogSessionId });
   const sidebar = <Sidebar actions={actions} onCollapse={mobile ? undefined : collapseSessionBar} themeToggle={!mobile} onOpen={open} onSettings={openSettings} onSessionAction={sessionAction} onSelected={selectSession} />;
-  // A file clicked in the monitor card: open the workspace and let it open that file's diff tab (served once, then cleared).
   const [diffRequest, setDiffRequest] = useState<DiffRequest | null>(null);
-  const openMonitorDiff = useCallback((path: string) => {
-    if (mobile) setMonitorSheet(false);
-    if (!workspaceSessionId) return;
-    setWorkspaceOpen(true);
-    setDiffRequest({ sessionId: workspaceSessionId, path });
-  }, [mobile, workspaceSessionId]);
-  const selectMonitorChild = useCallback((name: string) => { if (mobile) setMonitorSheet(false); selectSession(name); }, [mobile, selectSession]);
   const clearDiffRequest = useCallback(() => setDiffRequest(null), []);
   const [terminalRequest, setTerminalRequest] = useState<TerminalRequest | null>(null);
   const viewTerminal = useCallback((sessionId: string, { name, generation }: { name: string; generation: string }) => {
@@ -161,6 +154,17 @@ export default function App({ store }: { store: PageStore }) {
   // Monitor panel: desktop at the right of the chat column, unfolded from the pill at its top corner (folded is saved
   // layout), phone a sheet on demand.
   const { monitorNarrow, monitorUnfolded, toggleMonitor } = useMonitorFold({ mobile, fit: mobile ? null : { chat: chatWidth }, chrome, monitorPeek, sessionRow, monitorSheet, sidebarOpen, setMonitorPeek, workspaceOpen: workspaceShown, setMonitorSheet });
+  const closeMonitorSheet = useCallback(() => setMonitorSheet(false), []);
+  const afterMonitorClose = useBackToClose(mobile && monitorUnfolded, closeMonitorSheet);
+  // Open a destination after the phone sheet's history entry is gone, so Back can't undo the selection.
+  const openMonitorDiff = useCallback((path: string) => {
+    if (!workspaceSessionId) return;
+    afterMonitorClose(() => {
+      setWorkspaceOpen(true);
+      setDiffRequest({ sessionId: workspaceSessionId, path });
+    });
+  }, [afterMonitorClose, workspaceSessionId]);
+  const selectMonitorChild = useCallback((name: string) => afterMonitorClose(() => selectSession(name)), [afterMonitorClose, selectSession]);
   const monitorPlace = !sessionRow ? "" : targetLabel || sessionRow.target || "";
   // Keyed per session: its chart history (samples received while shown) starts over for another session.
   const monitorPanel = monitorUnfolded && sessionRow ? <Suspense fallback={null}><MonitorPanel key={sessionRow.sessionId} actions={actions} sessionRow={sessionRow} mobile={mobile} place={monitorPlace} onOpenDiff={openMonitorDiff} onSelectSession={selectMonitorChild} /></Suspense> : null;
@@ -186,7 +190,10 @@ export default function App({ store }: { store: PageStore }) {
       <Topbar mobile={mobile} sessionRow={sessionRow} status={status} place={monitorPlace} sidebarOpen={sidebarOpen} onOpenSidebar={() => setSidebarOpen(true)} recoverButton={recoverButton}
         monitorSheet={monitorSheet} onToggleMonitor={toggleMonitor} workspaceAvailable={workspaceAvailable} workspaceOpen={workspaceOpen} onToggleWorkspace={() => { if (!workspaceOpen) setMonitorSheet(false); toggleWorkspace(); }} />
       {notice && <Notification className="workbench-notice" role="status" aria-live="polite" color={notice.tone === "warning" ? "yellow" : "blue"} onClose={actions.clearNotice} closeButtonProps={{ "aria-label": "关闭提示" }}>{notice.text}</Notification>}
-      {sessionRow ? <div className="chat-container">{mobile && monitorPanel}<div className="pi-stage">
+      {sessionRow ? <div className="chat-container">
+        {mobile && monitorPanel && <><Overlay component="button" type="button" fixed bd={0} bg="var(--pi-scrim)" zIndex="var(--pi-z-monitor)"
+          aria-label="关闭监控" data-action="close-monitor-sheet" onClick={closeMonitorSheet} />{monitorPanel}</>}
+        <div className="pi-stage">
         {mobile ? <div className="pi-columns">
           {chatColumn}
           {workspaceSessionId && (workspaceOpen || seenWorkspace === workspaceSessionId) && WorkspacePane ? <WorkspacePane key={workspaceSessionId} api={actions.api} sessionId={workspaceSessionId} target={sessionRow.target ?? ""} cwd={sessionRow.cwd ?? ""} hidden={!workspaceOpen} controls={workspaceOpen ? closeWorkspace : null} place={monitorPlace} refreshKey={terminalRefreshKey} terminalEnabled={Boolean(terminalSessionId)} onEditorOpen={onEditorOpen} diffRequest={diffRequest} onDiffServed={clearDiffRequest} terminalRequest={terminalRequest} onTerminalServed={clearTerminalRequest} onQuote={quoteToComposer} /> : null}
