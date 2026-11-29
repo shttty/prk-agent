@@ -1,27 +1,30 @@
 import assert from "node:assert/strict";
 
 export async function verifyMessageImageViewer(page, attachment) {
-  await page.locator('html[data-mantine-color-scheme="light"]').waitFor({ state: "attached" });
+  const lightTheme = page.locator('html[data-mantine-color-scheme="light"]');
+  await lightTheme.waitFor({ state: "attached" });
   const opener = attachment.locator("..");
-  const dialog = page.locator('#message-image-viewer[role="dialog"][aria-modal="true"]');
-  await opener.click();
-  await dialog.locator('[data-image-index="1"][data-image-total="3"]').waitFor();
-  await dialog.locator('[data-image-source="attachment"]').waitFor();
-  await page.keyboard.press("ArrowRight");
-  await dialog.locator('[data-image-index="2"][data-image-total="3"]').waitFor();
-  await dialog.locator('[data-image-source="markdown"]').waitFor();
+  const url = page.url();
+  const dialog = page.locator('#message-image-viewer.yarl__portal[role="dialog"][aria-modal="true"]');
   const stage = dialog.locator(".yarl__slide_current");
-  const picture = dialog.locator('img[alt="Target chart"]');
-  await picture.waitFor();
-  assert.equal(await dialog.getAttribute("data-full-screen"), null);
-  const desktop = await dialog.boundingBox();
-  assert(desktop.x > 0 && desktop.y > 0 && desktop.width < 1440 && desktop.height < 900, "desktop lightbox leaves a mask around the dialog");
+  const picture = stage.locator('img[alt="Target chart"]:not(.yarl__slide_image_loading)');
+  const counter = dialog.locator(".yarl__counter");
+  const zoomOut = dialog.getByRole("button", { name: "缩小" });
+  await opener.click();
+  await counter.filter({ hasText: /^1 \/ 3$/u }).waitFor();
+  await stage.locator('.yarl__slide_description [data-image-source="attachment"]').waitFor();
+  await page.keyboard.press("ArrowRight");
+  await counter.filter({ hasText: /^2 \/ 3$/u }).waitFor();
+  await stage.locator('.yarl__slide_description [data-image-source="markdown"]').waitFor();
+  await verifyFloatingImage(dialog, picture, 1440, 900);
   const [popup] = await Promise.all([page.waitForEvent("popup"), dialog.locator('[data-action="open-original-image"]').click()]);
   await popup.waitForFunction(() => document.querySelector("img")?.naturalWidth === 400);
   await popup.close();
   await stage.hover();
+  await dialog.getByRole("button", { name: "放大" }).and(page.locator(":enabled")).waitFor();
+  assert.equal(await zoomOut.isDisabled(), true);
   await page.mouse.wheel(0, -380);
-  await dialog.locator('[data-zoom]:not([data-zoom="1"])').waitFor();
+  await zoomOut.and(page.locator(":enabled")).waitFor();
   // Panning is bounded by the zoomed image, so zoom until it overflows the viewer.
   for (let step = 0; step < 4; step++) await page.mouse.wheel(0, -380);
   await page.waitForFunction(() => {
@@ -39,28 +42,24 @@ export async function verifyMessageImageViewer(page, attachment) {
   await page.keyboard.press("Escape");
   await dialog.waitFor({ state: "detached" });
   await opener.and(page.locator(":focus")).waitFor();
+  await page.waitForFunction(() => !history.state?.piOverlay);
   const markdownOpener = page.locator('#messages .pi-message-assistant img[alt="Target chart"]').locator("..");
   await markdownOpener.click();
-  await dialog.locator('[data-image-index="2"][data-image-total="3"]').waitFor();
+  await counter.filter({ hasText: /^2 \/ 3$/u }).waitFor();
   if (process.env.PI_TEST_WEB_EVIDENCE) {
-    await stage.locator('img[alt="Target chart"]:not(.yarl__slide_image_loading)').waitFor();
+    await picture.evaluate((img) => img.decode());
     await page.screenshot({ path: `${process.env.PI_TEST_WEB_EVIDENCE}/lightbox-desktop.png`, animations: "disabled" });
   }
-  await page.locator('[data-action="dismiss-image-viewer"]').click({ position: { x: 8, y: 8 } });
+  await page.mouse.click(8, 8);
   await dialog.waitFor({ state: "detached" });
   await markdownOpener.and(page.locator(":focus")).waitFor();
-  const url = page.url();
+  await page.waitForFunction(() => !history.state?.piOverlay);
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.emulateMedia({ colorScheme: "dark" });
-  await page.locator('html[data-mantine-color-scheme="dark"]').waitFor({ state: "attached" });
   await markdownOpener.click();
-  const mobile = dialog.and(page.locator('[data-full-screen="true"]'));
-  await mobile.waitFor();
-  await mobile.evaluate((element) => Promise.all(element.getAnimations().map((animation) => animation.finished)));
-  assert.deepEqual(await mobile.boundingBox(), { x: 0, y: 0, width: 390, height: 844 });
-  await picture.waitFor();
-  await stage.locator('img[alt="Target chart"]:not(.yarl__slide_image_loading)').waitFor();
-  if (process.env.PI_TEST_WEB_EVIDENCE) await page.screenshot({ path: `${process.env.PI_TEST_WEB_EVIDENCE}/lightbox-phone.png`, animations: "disabled" });
+  await verifyFloatingImage(dialog, picture, 390, 844);
+  if (process.env.PI_TEST_WEB_EVIDENCE) {
+    await page.screenshot({ path: `${process.env.PI_TEST_WEB_EVIDENCE}/lightbox-phone.png`, animations: "disabled" });
+  }
   const touch = await page.context().newCDPSession(page);
   await touch.send("Emulation.setTouchEmulationEnabled", { enabled: true, maxTouchPoints: 2 });
   await touch.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: 105, y: 420 }] });
@@ -68,7 +67,7 @@ export async function verifyMessageImageViewer(page, attachment) {
     await touch.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x, y: 420 }] });
   }
   await touch.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
-  await dialog.locator('[data-image-index="1"]').waitFor();
+  await counter.filter({ hasText: /^1 \/ 3$/u }).waitFor();
   await touch.send("Emulation.setTouchEmulationEnabled", { enabled: false });
   await touch.detach();
   await page.waitForFunction(() => history.state?.piOverlay === true);
@@ -77,5 +76,47 @@ export async function verifyMessageImageViewer(page, attachment) {
   await markdownOpener.and(page.locator(":focus")).waitFor();
   assert.equal(page.url(), url, "back closes the image without navigating away from the session");
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.emulateMedia({ colorScheme: "light" });
+}
+
+async function verifyFloatingImage(dialog, picture, width, height) {
+  assert.deepEqual(await dialog.boundingBox(), { x: 0, y: 0, width, height });
+  await dialog.locator(".yarl__carousel").evaluate((element) => Promise.all(element.getAnimations().map((animation) => animation.finished)));
+  await picture.evaluate((img) => img.decode());
+  const { palette, controls } = await dialog.evaluate((element) => {
+    const nodes = {
+      mask: ".yarl__container",
+      toolbar: ".yarl__toolbar",
+      counter: ".yarl__counter",
+      source: ".yarl__slide_current .yarl__slide_description_container",
+      original: '[data-action="open-original-image"]',
+      previous: ".yarl__navigation_prev",
+      next: ".yarl__navigation_next",
+      close: ".yarl__toolbar button:last-child",
+    };
+    const edges = (node) => {
+      const { top, left, right, bottom } = node.getBoundingClientRect();
+      return { top, left, right, bottom };
+    };
+    const pairs = Object.entries(nodes).map(([key, selector]) => [key, element.querySelector(selector)]);
+    return {
+      palette: Object.fromEntries(pairs.map(([key, node]) => [key, getComputedStyle(node).backgroundColor])),
+      controls: Object.fromEntries(pairs.map(([key, node]) => [key, edges(node)])),
+    };
+  });
+  const transparent = "rgba(0, 0, 0, 0)";
+  assert.deepEqual(palette, { mask: "rgba(0, 0, 0, 0.72)", toolbar: transparent, counter: transparent, source: transparent,
+    original: transparent, previous: transparent, next: transparent, close: transparent });
+  const x = Math.max(8, (width - 1120) / 2);
+  const y = Math.max(8, (height - 816) / 2);
+  assert.deepEqual([controls.counter.left, controls.previous.left, controls.source.left], [x, x, x]);
+  assert.deepEqual([controls.toolbar.right, controls.next.right, controls.source.right], [width - x, width - x, width - x]);
+  assert.deepEqual([controls.counter.top, controls.toolbar.top, controls.source.bottom], [y, y, height - y]);
+
+  const natural = await picture.evaluate((image) => ({ width: image.naturalWidth, height: image.naturalHeight }));
+  const rect = await picture.boundingBox();
+  assert(rect.x >= controls.previous.right - 1 && rect.y >= controls.toolbar.bottom - 1 &&
+    rect.x + rect.width <= controls.next.left + 1 && rect.y + rect.height <= controls.source.top + 1,
+  `image stays inside the floating controls: ${JSON.stringify({ rect, controls })}`);
+  assert(Math.abs(rect.x * 2 + rect.width - width) <= 1 && Math.abs(rect.y * 2 + rect.height - height) <= 1, "the image is centred");
+  assert(rect.width <= natural.width && rect.height <= natural.height, "contain never upscales the initial image");
 }

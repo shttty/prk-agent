@@ -40,26 +40,16 @@ export async function verifyFoldedKernelImages(f, id) {
   const opener = images.first().locator("..");
   await opener.click();
   const viewer = page.locator("#message-image-viewer");
-  await viewer.locator('[data-image-source="kernel"]').waitFor();
-  const counter = viewer.locator('[data-image-index]');
-  const index = Number(await counter.getAttribute("data-image-index"));
-  const total = Number(await counter.getAttribute("data-image-total"));
-  if (total !== 7) {
-    const tail = [];
-    for (let i = index + 1; i <= total; i++) {
-      await page.keyboard.press("ArrowRight");
-      await viewer.locator(`[data-image-index="${i}"]`).waitFor();
-      tail.push(await viewer.locator("[data-image-source]").getAttribute("title"));
-    }
-    assert.fail(`Expected 7, got ${total}; sources after ${index}: ${JSON.stringify(tail)}`);
-  }
-  assert.equal(index, 6);
+  const slide = viewer.locator(".yarl__slide_current");
+  const counter = viewer.locator(".yarl__counter");
+  await slide.locator('[data-image-source="kernel"]').waitFor();
+  assert.equal(await counter.textContent(), "6 / 7");
   await page.keyboard.press("ArrowLeft");
-  await viewer.locator('[data-image-source="tool"]').waitFor();
-  await viewer.locator('[data-image-index="5"]').waitFor();
+  await slide.locator('[data-image-source="tool"]').waitFor();
+  await counter.filter({ hasText: /^5 \/ 7$/u }).waitFor();
   await viewer.getByRole("button", { name: "下一张" }).click();
-  await viewer.locator('[data-image-index="6"]').waitFor();
-  await viewer.locator('img[alt="执行图片 1"]').waitFor();
+  await counter.filter({ hasText: /^6 \/ 7$/u }).waitFor();
+  await slide.locator('img[alt="执行图片 1"]').waitFor();
   assert.equal(requests.length, 2, "opening the original reuses the loaded image");
   await page.keyboard.press("Escape");
   await viewer.waitFor({ state: "detached" });
@@ -94,19 +84,21 @@ export async function verifyFoldedKernelImages(f, id) {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.locator('html[data-mantine-color-scheme="dark"]').waitFor({ state: "attached" });
   await images.first().click();
-  await viewer.locator('img[alt="执行图片 1"]').waitFor();
+  await slide.locator('img[alt="执行图片 1"]:not(.yarl__slide_image_loading)').evaluate((img) => img.decode());
+  await viewer.getByRole("button", { name: "放大" }).and(page.locator(":enabled")).waitFor();
+  const zoomOut = viewer.getByRole("button", { name: "缩小" });
+  assert.equal(await zoomOut.isDisabled(), true);
   const mobile = await viewer.boundingBox();
   assert(mobile.x >= 0 && mobile.x + mobile.width <= 390);
   const cdp = await page.context().newCDPSession(page);
   await cdp.send("Emulation.setTouchEmulationEnabled", { enabled: true, maxTouchPoints: 2 });
-  const stage = viewer.locator(".yarl__slide_current");
-  const frame = await stage.boundingBox();
+  const frame = await slide.boundingBox();
   const x = frame.x + frame.width / 2, y = frame.y + frame.height / 2;
   const points = (spread) => [{ id: 0, x: x - spread, y }, { id: 1, x: x + spread, y }];
   await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: points(28) });
   await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: points(70) });
   await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
-  await viewer.locator('[data-zoom]:not([data-zoom="1"])').waitFor();
+  await zoomOut.and(page.locator(":enabled")).waitFor();
   if (process.env.PI_TEST_WEB_EVIDENCE) await page.screenshot({ path: `${process.env.PI_TEST_WEB_EVIDENCE}/lightbox-mobile-dark.png`, animations: "disabled" });
   await viewer.getByRole("button", { name: "关闭图片预览" }).click();
   await viewer.waitFor({ state: "detached" });
