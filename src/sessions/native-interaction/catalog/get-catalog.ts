@@ -1,10 +1,9 @@
 import { getSupportedThinkingLevels } from "@earendil-works/pi-ai";
-import type { NativeContext, NativeCandidate, NativeCatalog, NativeCommand, NativeInputPrefix, NativeTarget } from "../native-types.ts";
+import type { NativeContext, NativeCatalog, NativeCommand, NativeInputPrefix, NativeTarget } from "../native-types.ts";
 import { IMAGE_TYPES, TEXT_TYPES, THINKING_LEVELS } from "../native-constants.ts";
 import { dynamicResources } from "./read-sdk-resources.ts";
 import { staticCommands, replyForkAction } from "./command-metadata.ts";
 import { commandAvailability } from "./command-availability.ts";
-import { visit } from "./visit.ts";
 import { readNativeSessionState } from "../../history/read-native-session-state.ts";
 
 export function catalog(ctx: NativeContext, target: NativeTarget): NativeCatalog {
@@ -26,15 +25,12 @@ export function catalog(ctx: NativeContext, target: NativeTarget): NativeCatalog
     ? (getSupportedThinkingLevels(activeModel) as readonly string[]).map((level) => ({ value: level, label: level, available: true }))
     : [...THINKING_LEVELS].map((level) => ({ value: level, label: level, available: false, reason: "No active model." }));
   const scopedCandidates = modelCandidates.filter((entry) => entry.available !== false);
-  const treeCandidates: NativeCandidate[] = [];
-  if (target.session) visit(treeCandidates, target.manager.getTree());
   const commands = staticCommands.map((command): NativeCommand => {
     const argumentsList = command.arguments?.map((argument) => argument.name === "model"
       ? { ...argument, candidates: modelCandidates }
       : argument.name === "level" ? { ...argument, candidates: thinkingCandidates }
         : argument.name === "models" ? { ...argument, candidates: scopedCandidates }
-          : argument.name === "entryId" ? { ...argument, candidates: treeCandidates }
-              : argument);
+          : argument);
     return { ...command, ...(argumentsList === undefined ? {} : { arguments: argumentsList }), availability: commandAvailability(command, target) };
   });
   const extensionNames = new Set(dynamic.commands.filter((command) => command.source === "extension").map((command) => command.name));

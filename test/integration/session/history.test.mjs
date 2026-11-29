@@ -27,6 +27,12 @@ test("Gateway pushes an anchored light observation and serves the prior page wit
   assert.deepEqual(older.messages.filter((item) => item.role === "user").map(text), ["Question 0", "Question 1"]);
   assert.equal(older.historyBefore, null);
   assert(!older.messageEntryIds.some((item) => latest.messageEntryIds.includes(item)));
+  // The catalog no longer carries the conversation tree; tree-read stays the way to fetch it.
+  const catalog = await f.request("nativeCapabilities", { sessionId: id });
+  assert.equal(catalog.commands.find((command) => command.name === "tree")?.arguments?.[0].candidates, undefined);
+  const tree = await f.request("nativeAction", { sessionId: id, requestId: crypto.randomUUID(), action: "tree-read", args: {} });
+  assert.equal(tree.status, "completed", JSON.stringify(tree));
+  assert(tree.data.tree.length > 0);
 });
 
 test("sleeping /compact wakes, acknowledges before the model, and persists a compaction marker", async (t) => {
