@@ -167,7 +167,7 @@
 - `REQ-10` 需醒态的命令必须与普通输入共用唤醒准入，再按实态执行；启动失败必须以 `submitted:false` 拒绝并给原因，保留会话可读。 `reload` 不得唤醒或创建运行时。
 - `REQ-11` shutdown 应答不得代替对进程退出与端点移除的观察。
 - `REQ-12` 进度与流式增量不得累加成最终结果；思考增量必须带 `details.part:"thinking"` 发布，客户端不得并入正文。
-- `REQ-13` 观察不得唤醒、分配 kernel、启动采集或调用模型。休眠输入框聚焦或输入须发 wake，在途或已确认不得重复，失败须可见。
+- `REQ-13` 观察不得唤醒、分配 kernel、启动采集或调用模型。休眠输入框聚焦或输入须发 wake，在途或已确认不得重复，失败须可见；Hook 必须显式授权唤醒。
 - `REQ-14` 换target/cwd必须`recoverSession:new`带target；忙报BUSY；关终端、重建、通知。REPL/模型终端共用实例Python≥3.9/托管venv。
 - `REQ-15` `recoverSession`的`auto`不得更换target/cwd；待补配置执行必须以submitted:false及configurationIssue拒绝。
 - `REQ-16` 远程扩展调用、事件与反向回调不得在超时、断线或进程退出后自动重放。

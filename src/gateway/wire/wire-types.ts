@@ -27,6 +27,13 @@ export interface ExtendedSendRequest {
   readonly source?: "web";
   readonly references?: readonly WireReference[];
 }
+export type TriggerRequest = ({ readonly sessionId: string; readonly root?: never }
+  | { readonly sessionId?: never; readonly root: true }) & {
+  readonly source: string;
+  readonly event: string;
+  readonly message: string;
+  readonly wake?: boolean;
+};
 export interface NativeActionRequest {
   readonly sessionId: string;
   readonly requestId: string;

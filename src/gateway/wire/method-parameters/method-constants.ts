@@ -21,7 +21,7 @@ export const methods = [
   ...workspaceMethods,
   "getTargetEnvironment", "deployTargetEnvironment",
   "workbench", "createSession", "reloadTargets", "getTarget", "addTarget", "editTarget", "deleteTarget", "inspectTarget", "browseTarget", "assignProject", "history", "historyPage", "toolContent", "sessionPrompt", "sessionPromptPart", "renameSession", "archiveSession", "archivePreview", "unarchive", "purgeArchive", "recoverSession", "manageSession", "nativeCapabilities", "nativeAction", "state", "messages", "subscribe", "unsubscribe",
-  "subscribeSessions", "unsubscribeSessions", "send", "sendStatus", "cancel", "reload", "closeSession", "shutdown", "wakeSession",
+  "subscribeSessions", "unsubscribeSessions", "send", "trigger", "sendStatus", "cancel", "reload", "closeSession", "shutdown", "wakeSession",
   "kernelClear", "kernelRestart", "monitorFocus", "monitorHistory", "monitorDiff",
 ] as const;
 export const sessionScoped: readonly string[] = ["state", "messages", "sessionPrompt", "subscribe", "reload", "closeSession", "wakeSession", "archivePreview", "kernelClear", "kernelRestart", "kernelVariables", "monitorHistory"];

@@ -13,6 +13,7 @@ import { validTarget } from "./instance-parameters/validate-instance-params.ts";
 import { validConnection } from "./instance-parameters/valid-connection.ts";
 import { validAbsolutePath } from "./instance-parameters/is-absolute-target-path.ts";
 import { validateMessageParams } from "./message-parameters/validate-message-params.ts";
+import { validateTriggerParams } from "./method-parameters/validate-trigger-params.ts";
 import { methods } from "./method-parameters/method-constants.ts";
 import { invalid } from "./method-parameters/reject-invalid-request.ts";
 import { validatePackageParams } from "./method-parameters/validate-package-params.ts";
@@ -52,6 +53,8 @@ export function validateRequest(value: unknown, limits: LimitsOptions = DEFAULT_
       if (!isToolTitleSettings(p)) return invalid();
     } else if (value.method === "send") {
       validateMessageParams(p, limits);
+    } else if (value.method === "trigger") {
+      validateTriggerParams(p, limits);
     } else if (value.method === "sendStatus") {
       if (!keys(p, ["sessionId", "requestId", "streamId"]) || !routingIdentifier(p.sessionId, limits)
         || !text(p.requestId, limits.requestIdChars) || !text(p.streamId, limits.identityChars)) return invalid();

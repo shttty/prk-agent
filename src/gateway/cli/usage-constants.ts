@@ -5,6 +5,8 @@ export const usage = `Usage:
       [workbench|create|reload-targets|state|messages|prompt|watch|watch-sessions|send|cancel|reload|close-session|shutdown]
       [--session ID] [--target NAME] [--label LABEL] [--cwd PATH] [--message TEXT] [--request-id ID]
       [--queue steer|followUp] [--operation-id ID]
+  node src/main.ts attach [--home DIR] [--socket PATH] trigger
+      (--session ID | --root) --source SOURCE --event EVENT --message TEXT [--wake]
   node src/main.ts web [--home DIR] [--socket PATH] [--host PRIVATE_IP] [--port PORT]
 
 The gateway command is the Agent host: it embeds the Pi SDK and owns every
@@ -16,7 +18,8 @@ attach without an action subscribes to --session and accepts input lines; ordina
 create --target INSTANCE_ID [--label LABEL] [--cwd PATH] allocates a session and prints its routing identity. Python is configured on the instance. watch streams one session's snapshot/events; watch-sessions streams collection lifecycle changes.
 prompt --session ID prints the last provider request of that running session (system text and sections, declared tools, message counts) and what changed since the one before; it is empty until the session has sent a request and never wakes a sleeping session.
 Reconnect by attaching again: state includes messages and retained outcomes.
-Never automatically retry a send after connection loss (outcome may be unknown).
+trigger submits a hidden external Hook as a follow-up. A sleeping session rejects it unless --wake is given.
+Never automatically retry a send or trigger after connection loss (outcome may be unknown).
 Private local Unix socket; application v1 protocol, NOT official stdio JSONL RPC.
 Shutdown acknowledgement means the Gateway host closed, not proof of subsequent
 socket cleanup. Check the gateway process exit when that matters.

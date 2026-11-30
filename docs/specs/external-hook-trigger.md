@@ -1,6 +1,6 @@
 # Spec：外部 Hook 与定时任务触发会话入口
 
-状态：2026-11-27 草案（由 `trade` 会话整理现状与需求，交 PRK 项目会话入口审定并实现）。
+状态：2026-11-27 由 `trade` 会话起草；最小版本的定案见下文及 [线协议](../wire/native.md#external-hook-trigger)。
 
 ## 背景与目标
 
@@ -18,9 +18,9 @@ PRK 不自建 cron 调度器（保持 `GEN-1` 边界，不另造定时任务状�
    - 但 `internalNotification` 目前未对外部 `attach` / socket `send` 或专用触发接口开放，外部注入只能当普通用户消息发送。
 3. **当前本地 IM 对话身份已有持久化真源**
    - `src/gateway/session-control/session-control.ts` 维护唯一 `rootSessionId`（[WEB-28](../contract.md)，`docs/design-notes/sessions.md` 规定 `root` 是唯一 local IM 会话身份）。
-   - 不应要求外部触发脚本去读取 `pi-qq-agent-prk` 私有的 `current-session.json` 文件。
+   - 不应要求外部触发脚本去读取 `pi-qq-agent-prk` 私有的 `current-session.json` 文件。QQ 桥当前不会同步 Gateway root；使用 `--root` 联动 QQ 前，先把 Gateway root 设为 QQ 正在订阅的 local 会话，切换 QQ 会话后也需重新对齐。
 4. **QQ 桥已兼容无入站锚点的主动投递**
-   - `pi-qq-agent-prk`（`src/pi_qq_agent/app.py` 与 `turns.py:149-169`）已处理 `unowned_activity`：外部触发产生的 `AssistantMessageCompleted`（`anchor = None`）会自动作为主动 C2C 消息投递给用户，工具执行进度也会正常转发。
+   - `pi-qq-agent-prk` 已处理 `unowned_activity`：在桥当前订阅的会话上，空闲时外部触发的独立运行没有 QQ 入站锚点，助手正文可作为主动 C2C 消息投递。若 Hook 作为 follow-up 排入一个正在运行的、由 QQ 入站消息拥有的 SDK 操作，桥仍按该操作原有的回复关联处理，不保证另发一条主动消息。
 
 ## 需要 PRK 侧设计并补齐的最小能力
 
@@ -29,14 +29,13 @@ PRK 不自建 cron 调度器（保持 `GEN-1` 边界，不另造定时任务状�
 优先通过 Gateway Unix socket 与 `attach` CLI 提供入口（复用同用户 OS 权限隔离，避免引入未鉴权 HTTP 面和额外的跨站校验）：
 
 - **路由目标**：支持显式 `--session ID`，以及 `--root`（由 Gateway 服务端读取当前 `rootSessionId`；若尚未设置 `root` 则显式报错拒绝，不伪造隐式默认会话）。
-- **两类触发模式**：
-  - `wake` / `trigger`（默认）：映射内部 `sendCustomMessage` 路径（携带结构化 `source` / `hook` 元信息与紧凑数据正文，`display: false`、`triggerTurn: true`、`deliverAs: "followUp"`），不冒充人工用户输入；支持与普通用户消息区分渲染或仅在模型侧可见。
-  - `post`（可选，零 token）：只写入一条助手侧可见消息并发布到订阅端（QQ/Web），不触发模型推理（供纯确定性脚本统一复用 PRK 投递管道，而非在各个脚本里重复维护 QQ Bot 发信代码）。
+- **触发**：`attach trigger` / socket `trigger` 走内部 `sendCustomMessage` 路径（结构化 `source` / `event` 与正文，`display: false`、`triggerTurn: true`、`deliverAs: "followUp"`），不冒充人工用户输入。
+- **暂不做 `post`**：不在最小版本引入零 token 的直接投递模式。
 
-### 2. 边界校验与休眠处理（需会话入口拍板）
+### 2. 边界校验与休眠处理
 
 - **入口校验（`GEN-2` / `GEN-3`）**：校验载荷长度上限、必填 `source` / `event` 标识、只允许白名单字段，未知字段直接拒绝。
-- **休眠会话处理**：目标会话处于 `sleeping` 时，默认按 `--wake`（复用既有 `ensureRuntime` 唤醒并执行一轮）还是默认 `--no-wake`（只报错/拒收，避免低价值通知频繁冷启动 runtime 浪费缓存）需明确契约。
+- **休眠会话处理**：默认拒收；调用方显式 `--wake` / `wake:true` 才走既有输入唤醒路径。
 - **空打扰抑制（可选）**：若允许模型在外部数据“无异常”时输出特定静默标记跳过投递，需在 Gateway 规范与 `pi-qq-agent-prk` 之间约定统一信号（否则前置过滤继续完全由外部脚本负责）。
 - **契约同步**：新增 socket method 或扩展 `send` 参数时，按 `AGENTS.md` 要求同步更新 `docs/contract.md` 与 `docs/wire/`。
 

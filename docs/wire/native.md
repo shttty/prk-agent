@@ -13,6 +13,20 @@ Gateway 不发布 `resume` 动作，已有会话直接通过其路由选择。
 `cancel-native` 使用 `args.requestId` 指原操作；ack data 为 `{acknowledged:true,outcomePending:true}`。
 tree 的原控制调用返回实际结果。手动压缩结构化调用立即返回 `status:"running",data:{operationId}`，斜线输入返回普通 `send` 接纳回执；两者均以匹配 `operation_completed` 为终态，可用普通 `cancel` 或 `cancel-native` 请求取消。`args.instructions` 和 `/compact` 后缀都是给模型的可选摘要指令。
 
+## External hook trigger
+
+本地 `attach trigger (--session ID | --root) --source SOURCE --event EVENT --message TEXT [--wake]` 调用 Unix socket 方法 `trigger`。没有 HTTP 路由。规则见 [GEN-7](../contract.md)、[REQ-1](../contract.md)、[REQ-8](../contract.md) 和 [REQ-13](../contract.md)。
+
+```json
+{"v":1,"id":1,"method":"trigger","params":{"root":true,"source":"etf-radar","event":"premium-alert","message":"159941 溢价达到阈值"}}
+```
+
+参数仅允许 `sessionId` 与 `root:true` 二选一、必填的 `source`、`event`、`message`，以及可选布尔值 `wake`。`source` 和 `event` 为无控制字符的非空标识，受 `limits.identityChars` 限制；正文须非空且不超过 16 KiB UTF-8，仍受整个请求帧的上限约束。`root:true` 由 Gateway 在收到请求时解析；未设置 root 返回 `NOT_FOUND`。休眠默认返回 `UNAVAILABLE`（`details.submitted:false`）；`wake:true` 才沿普通输入的唤醒准入继续。唤醒失败也不提交 Hook。
+
+Hook 进入 Pi 的 `gateway-internal-notification` 自定义消息，`details` 为 `{source,event}`，`display:false`，正文原样，交给 SDK 的 `followUp`；它不经普通用户输入或斜线命令分派。SDK 转换 provider 消息时可用 user 角色承载正文，SDK 原生会话记录仍是 custom。已有操作执行中则用 SDK follow-up 排队。
+
+`{accepted:true,sessionId,requestId,operationId}` 只确认准入；`requestId` 由 Gateway 生成，`operationId` 可属于已经运行的操作。宿主拒绝准入时返回 `{accepted:false,requestId,error}`。进度、助手消息和操作结算继续走原订阅。超时或断线不能断定未执行，也不能自动重试；`sendStatus` 不追踪 Hook。
+
 ## Provider ownership diagnostics
 
 `nativeCapabilities.resources[]` 的 extension 条目可附 `providers:string[]`，值来自 Gateway 识别结果。策略错误条目附 `code:"PROVIDER_POLICY"`、`providerId`、`operation:"register"|"unregister"` 与 `reason`；`loaded` 仍反映插件实际加载状态，策略拒绝不等于插件被禁用。网页在会话详情的资源列表显示 provider ID 与原因。

@@ -23,6 +23,7 @@ UTF-8 JSON 对象以换行分帧。
 
 `id` 是连接内请求关联用的 positive safe integer；并发响应可乱序返回。
 Pi sessionId 是唯一会话路由身份；host operation、task/result 和 client request 各有独立身份。
+外部脚本可调用只在 Unix socket 暴露的 [`trigger`](native.md#external-hook-trigger)，显式指定会话或让 Gateway 解析当前 root。
 
 错误码：`INVALID_REQUEST`、`UNSUPPORTED_METHOD`、`DUPLICATE_ID`、`BUSY`、`UNAVAILABLE`、`HOST_ERROR`、`TOO_LARGE`、`NOT_FOUND`。
 `NOT_FOUND` 表示未管理的会话或工具、未配置的 target。
