@@ -55,7 +55,7 @@ export function openEventSource(ctx: StoreContext, name: string, token: number) 
     if (event instanceof MessageEvent && typeof event.data === "string") {
       const body = parseEvent(event);
       closeEventSource(ctx);
-      patchSession(ctx, { connection: "disconnected", error: errorMessage(body, 503), banner: { text: "读取会话失败，请重试。", tone: "error", ...(isRecord(body) && typeof body.code === "string" ? { code: body.code } : {}) }, pending: withPending(ctx.state.session.pending, "reconnecting", false) });
+      patchSession(ctx, { cachedDisplay: null, connection: "disconnected", error: errorMessage(body, 503), banner: { text: "读取会话失败，请重试。", tone: "error", ...(isRecord(body) && typeof body.code === "string" ? { code: body.code } : {}) }, pending: withPending(ctx.state.session.pending, "reconnecting", false) });
       return;
     }
     const retrying = current.readyState !== EventSource.CLOSED;

@@ -114,11 +114,15 @@ export type WorkbenchPendingKey = "creating" | "projectMutating" | "archiveMutat
 
 export type Connection = "disconnected" | "connecting" | "connected";
 
+/** Read-only warm transcript until the subscription supplies its own snapshot. */
+export type CachedSessionDisplay = { snapshot: SessionHostSnapshot; toolContents: Map<string, ToolContent> };
+
 /** Everything about the selected session that is replaced as a whole when the selection or its stream changes. */
 export type SelectedSessionState = {
   streamId: string | null;
   lastSequence: number;
   snapshot: SessionHostSnapshot | null;
+  cachedDisplay: CachedSessionDisplay | null;
   historyPage: { loading: boolean; error: string };
   historyPageRevision: number;
   extensionUi: HostedExtensionUiSnapshot | null;

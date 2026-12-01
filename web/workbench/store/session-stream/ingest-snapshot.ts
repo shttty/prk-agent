@@ -23,12 +23,14 @@ import { rowStateOf } from "./row-state-of.ts";
 export function ingestSnapshot(ctx: StoreContext, value: unknown, observation = false): boolean {
   let snapshot = normalizeSnapshot(value);
   if (!snapshot) throw new Error("服务返回的会话快照格式无效。");
+  const { cachedDisplay } = ctx.state.session;
+  const cached = !observation && cachedDisplay?.snapshot.streamId === snapshot.streamId ? cachedDisplay : null;
   const previous = ctx.state.session.snapshot;
   const changedStream = snapshot.streamId !== ctx.state.session.streamId;
   if (!changedStream && snapshot.sequence < ctx.state.session.lastSequence) return false;
   if (!observation) {
     ctx.historyRefresh = undefined;
-    if (!changedStream) snapshot = mergeLoadedHistory(previous, snapshot);
+    if (!changedStream || cached) snapshot = mergeLoadedHistory(previous ?? cached?.snapshot ?? null, snapshot);
   }
   if (changedStream) startStream(ctx, snapshot.streamId);
   let operations = ctx.state.session.operations;
@@ -67,7 +69,7 @@ export function ingestSnapshot(ctx: StoreContext, value: unknown, observation = 
     ? new Map(ctx.state.sessions).set(selected, { ...routeSessionRow, sessionId: selected, state: sessionState, compacting: sessionState === "running" && snapshot.operation?.kind === "compact" })
     : ctx.state.sessions;
   const historyPage = !changedStream && snapshot.historyBefore === previous?.historyBefore ? ctx.state.session.historyPage : { loading: false, error: "" };
-  patch(ctx, { sessions, session: { ...ctx.state.session, snapshot, lastSequence: snapshot.sequence, streams, operations, toolRuns, localMessages, nativeFeedback, banner, transcriptRevision, historyPage, ...extensionUiOf(ctx, snapshot.extensionUi) } });
+  patch(ctx, { sessions, session: { ...ctx.state.session, snapshot, cachedDisplay: null, ...(cached ? { toolContents: cached.toolContents } : {}), lastSequence: snapshot.sequence, streams, operations, toolRuns, localMessages, nativeFeedback, banner, transcriptRevision, historyPage, ...extensionUiOf(ctx, snapshot.extensionUi) } });
   for (const completion of snapshot.recentOperations) {
     restoreReturnedMessages(ctx, completion.operationId, completion.returnedMessages, ctx.state.selectedSessionId);
   }

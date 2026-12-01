@@ -13,7 +13,7 @@ UI 属于独立 `web/` npm package；同源 Vite proxy 的运行方式见 [desig
 | `GET /api/models` | none | `modelCatalog` |
 | `POST /api/session-control/root` | exactly `{sessionId}`; no query | `setSessionRoot` |
 | `POST /api/session-control/supervisor` | exactly `{sessionId}`; no query | `setProjectSupervisor` |
-| `GET /api/ui` | none | `{extensionUiRenderIntervalMs,gatewayRestartUnit}`（Web-local config；`gatewayRestartUnit` 为 `null` 表示未配置） |
+| `GET /api/ui` | none | `{extensionUiRenderIntervalMs,sessionDisplayCacheSize,gatewayRestartUnit}`（Web-local config；`gatewayRestartUnit` 为 `null` 表示未配置） |
 | `GET /api/settings/kernel-execution` | none | `kernelExecutionGet` → `{asyncExecution:boolean}` |
 | `POST /api/settings/kernel-execution` | exactly `{asyncExecution:boolean}`; no query | `kernelExecutionSet` → `{asyncExecution:boolean}` |
 | `GET /api/settings/tool-title` | none | `toolTitleGet` → `{enabled:boolean}` |

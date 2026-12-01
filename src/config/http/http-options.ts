@@ -1,3 +1,5 @@
+import { DEFAULT_SESSION_DISPLAY_CACHE_SIZE } from "../../../shared/session-display-cache-constants.ts";
+
 export interface HttpOptions {
   readonly host: string;
   readonly port: number;
@@ -12,6 +14,7 @@ export interface HttpOptions {
   readonly outputBytes: number;
   readonly contentLengthDigits: number;
   readonly extensionUiRenderIntervalMs: number;
+  readonly sessionDisplayCacheSize: number;
   readonly terminalBusyRetriesMax: number;
   readonly terminalBusyBackoffMs: number;
   readonly terminalBusyBackoffMaxMs: number;
@@ -30,6 +33,7 @@ export const DEFAULT_HTTP_OPTIONS: HttpOptions = Object.freeze({
   outputBytes: 8 * 1024 * 1024,
   contentLengthDigits: 15,
   extensionUiRenderIntervalMs: 60,
+  sessionDisplayCacheSize: DEFAULT_SESSION_DISPLAY_CACHE_SIZE,
   terminalBusyRetriesMax: 40,
   terminalBusyBackoffMs: 200,
   terminalBusyBackoffMaxMs: 2000,

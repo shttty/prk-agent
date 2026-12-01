@@ -6,6 +6,7 @@ export function initialSession(streamId: string | null = null): SelectedSessionS
     streamId,
     lastSequence: 0,
     snapshot: null,
+    cachedDisplay: null,
     historyPage: { loading: false, error: "" },
     historyPageRevision: 0,
     extensionUi: null,

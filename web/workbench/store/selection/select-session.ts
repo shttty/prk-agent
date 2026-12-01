@@ -14,6 +14,7 @@ import { loadNativeCatalog } from "../native-actions/load-native-catalog.ts";
 import { ingestSnapshot } from "../session-stream/ingest-snapshot.ts";
 import { openEventSource } from "../session-stream/open-event-source.ts";
 import { flushScroll } from "../drafts/flush-scroll.ts";
+import { swapSessionDisplay } from "./swap-session-display.ts";
 import { findSessionRow } from "../../payloads/find-session-row.ts";
 
 /** Open a session; `snapshot` is a base the caller already holds (create, recover), ingested before any subscription. */
@@ -30,7 +31,8 @@ export async function selectSession(ctx: StoreContext, name: string, { snapshot 
   patchSession(ctx, { pending: withPending(ctx.state.session.pending, "reconnecting", false) });
   closeEventSource(ctx);
   replaceViewQuery(name);
-  replaceSession(ctx, null, { connection: "connecting" }, { selectedSessionId: name });
+  const cachedDisplay = swapSessionDisplay(ctx, name);
+  replaceSession(ctx, null, { connection: "connecting", cachedDisplay: snapshot ? null : cachedDisplay }, { selectedSessionId: name });
   restoreSession(ctx, name);
   ctx.storage.persistSelectedSession(name);
   try {
@@ -58,7 +60,7 @@ export async function selectSession(ctx: StoreContext, name: string, { snapshot 
     return true;
   } catch (error) {
     if (token !== ctx.selectionToken || ctx.state.selectedSessionId !== name) return false;
-    patchSession(ctx, { connection: "disconnected", error: error instanceof Error ? error.message : "无法打开执行会话。", banner: { text: "读取会话失败，请重试。", tone: "error" } });
+    patchSession(ctx, { cachedDisplay: null, connection: "disconnected", error: error instanceof Error ? error.message : "无法打开执行会话。", banner: { text: "读取会话失败，请重试。", tone: "error" } });
     return false;
   }
 }

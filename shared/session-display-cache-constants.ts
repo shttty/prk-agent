@@ -1,0 +1,1 @@
+export const DEFAULT_SESSION_DISPLAY_CACHE_SIZE = 5;

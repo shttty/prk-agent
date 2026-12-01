@@ -1,6 +1,7 @@
 import type { StoreContext } from "./store-context-types.ts";
 import { createSessionStorage } from "../session-storage/assemble-session-storage.ts";
 import { setNotice } from "./notices/set-notice.ts";
+import { DEFAULT_SESSION_DISPLAY_CACHE_SIZE } from "../../../shared/session-display-cache-constants.ts";
 import { initialState } from "./initial-state.ts";
 import { handleLocationChange } from "./lifecycle/handle-location-change.ts";
 import { handleConnectionResume } from "./lifecycle/handle-connection-resume.ts";
@@ -25,6 +26,8 @@ export function initializeStoreContext(apiRoot: string): StoreContext {
     renderStartedAt: 0,
     displayNotifyCancel: null,
     toolContentRequests: new Map(),
+    sessionDisplayCache: new Map(),
+    sessionDisplayCacheSize: DEFAULT_SESSION_DISPLAY_CACHE_SIZE,
     wakeRequests: new Map(),
     sendChecks: new Set(),
     noticeTimer: undefined,

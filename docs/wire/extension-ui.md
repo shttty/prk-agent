@@ -20,7 +20,7 @@ Snapshot 字段为 `extensionUi`；host event 为 `extension_ui`，外层携带 
 Render data 含 raw nodes、`streamId`、`revision`、tool `{call,result,shell}` phases、message/entry renderer output。
 `historyStart` 是浏览器当前已加载的最早消息条目 ID；默认只渲染最新历史页。`messages` 以原生条目 ID 为键；`entries[].beforeEntryId` 指向此条目之后第一条投影消息，`null` 表示分支末尾。
 Actions 附当前 `data.extensionUi` 与 `data.streamId`；计数器及接收规则见 [ORD-12](../contract.md)、[ORD-13](../contract.md)、[ORD-15](../contract.md)、[ORD-19](../contract.md)。
-`GET /api/ui` → `{extensionUiRenderIntervalMs,gatewayRestartUnit}`，来自 Web process 的 HTTP 与 gateway config；`gatewayRestartUnit` 见 [Gateway restart](http.md#gateway-restart)。
+`GET /api/ui` → `{extensionUiRenderIntervalMs,sessionDisplayCacheSize,gatewayRestartUnit}`，来自 Web process 的 HTTP 与 gateway config；`gatewayRestartUnit` 见 [Gateway restart](http.md#gateway-restart)。
 Scalar snapshot 与 rendered view 各有独立更新边界。
 Data dialogs 使用 scalar snapshot；custom components 使用 render output。
 

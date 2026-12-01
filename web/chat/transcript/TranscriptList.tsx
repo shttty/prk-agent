@@ -176,7 +176,7 @@ export function TranscriptList({ ref, viewportRef, history, following, mayFollow
 
   return <div className="pi-transcript-list" ref={setContainer} hidden={count === 0}>
     {items.map(({ index, key }) => <div key={key === PAGE_KEY ? "history-pagination" : `message:${key}`} className="pi-transcript-item" data-index={index} ref={virtualizer.measureElement}>
-      {key === PAGE_KEY ? <HistoryPagination page={history.page} loadMore={history.loadMore} /> : <ThreadPrimitive.Unstable_MessageById messageId={String(key)} components={COMPONENTS} />}
+      {key === PAGE_KEY ? <HistoryPagination page={history.page} loadMore={history.loadMore} ready={history.ready} /> : <ThreadPrimitive.Unstable_MessageById messageId={String(key)} components={COMPONENTS} />}
     </div>)}
   </div>;
 }

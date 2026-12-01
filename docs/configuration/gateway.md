@@ -28,6 +28,7 @@
 | `outputBytes` | 8388608 | **positive**; slow-consumer output buffer cap. |
 | `contentLengthDigits` | 15 | **positive**; Content-Length decimal digit cap. |
 | `extensionUiRenderIntervalMs` | 60 | **timer**; minimum spacing between browser plugin-UI render requests. Each page keeps at most one render in flight and coalesces pending updates; a continuous update stream cannot postpone the next render indefinitely. The browser reads it from `GET /api/ui`. |
+| `sessionDisplayCacheSize` | 5 | **positive**; number of recent session transcripts held in browser memory for fast switching. `GET /api/ui` supplies this limit; every switch still opens the normal subscription for authoritative state. |
 | `terminalBusyRetriesMax` | 40 | **positive**; how many times a terminal WebSocket retries `terminalOpen`/`subscribeTerminal` while the Gateway reports a transient session transition (wake, kernel action) before it reports the failure. Other failures are never retried. |
 | `terminalBusyBackoffMs` | 200 | **timer**; first wait between those retries; it doubles each time. |
 | `terminalBusyBackoffMaxMs` | 2000 | **timer**; ceiling of that wait. The defaults wait about 75 s in total. |

@@ -1,7 +1,7 @@
 import type { ToolContent } from "../../../src/gateway/wire/web-types.ts";
 import type { Presentation } from "../session-storage/session-storage-types.ts";
 import type { SessionStorage } from "../session-storage/session-storage-types.ts";
-import type { WorkbenchState } from "./store-types.ts";
+import type { CachedSessionDisplay, WorkbenchState } from "./store-types.ts";
 
 export type PatchOptions = { displayOnly?: boolean };
 
@@ -32,6 +32,8 @@ export type StoreContext = {
   renderStartedAt: number;
   displayNotifyCancel: (() => void) | null;
   toolContentRequests: Map<string, Promise<ToolContent>>;
+  sessionDisplayCache: Map<string, CachedSessionDisplay>;
+  sessionDisplayCacheSize: number;
   /** Per session: the stream a wake was answered on (waiting for its snapshot), or null while the request is in flight. */
   wakeRequests: Map<string, string | null>;
   /** requestIds of unknown sends whose status query is in flight. */

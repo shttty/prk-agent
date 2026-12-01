@@ -17,6 +17,7 @@ import InlineAlert from "../../design-system/inline-alert/InlineAlert.tsx";
 import { IconArrowDown } from "@tabler/icons-react";
 import { useAui, useAuiState } from "@assistant-ui/react";
 import { ThreadPrimitive } from "@assistant-ui/react";
+import { transcriptSnapshot } from "../../workbench/subscription/transcript-snapshot.ts";
 import { useWorkbench } from "../../workbench/subscription/use-workbench.ts";
 import { ExtensionRegion } from "../extension-ui/ExtensionRegion.tsx";
 import { ExtensionToasts } from "../extension-ui/ExtensionToasts.tsx";
@@ -63,15 +64,15 @@ type ChatSurfaceProps = { actions: ChatActions; messageCount: number; onViewTerm
 export function ChatSurface({ actions, messageCount, onViewTerminal }: ChatSurfaceProps) {
   const aui = useAui();
   const renderedMessageCount = useAuiState((value) => value.thread.messages.length);
-  const hasSnapshot = useWorkbench((state) => Boolean(state.session.snapshot));
+  const hasSnapshot = useWorkbench((state) => Boolean(transcriptSnapshot(state)));
   const streamId = useWorkbench((state) => state.session.streamId);
   const presentationRevision = useWorkbench((state) => state.session.presentationRevision);
-  const snapshotSessionId = useWorkbench((state) => state.session.snapshot?.sessionId);
+  const snapshotSessionId = useWorkbench((state) => transcriptSnapshot(state)?.sessionId);
   const transcriptRevision = useWorkbench((state) => state.session.transcriptRevision);
   const savedPresentation = useWorkbench((state) => state.presentation);
   const historyLoading = useWorkbench(sessionHistoryLoading);
   const archived = useWorkbench((state) => state.archive.some((group) => group.sessions.some((row) => row.sessionId === state.selectedSessionId)));
-  const historyEnd = useWorkbench((state) => state.session.snapshot?.messageEntryIds?.at(-1));
+  const historyEnd = useWorkbench((state) => transcriptSnapshot(state)?.messageEntryIds?.at(-1));
   const operation = useWorkbench((state) => state.session.snapshot?.operation);
   const recentOperations = useWorkbench((state) => state.session.snapshot?.recentOperations);
   const { busy } = useBusy();

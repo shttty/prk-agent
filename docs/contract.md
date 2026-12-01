@@ -54,7 +54,7 @@
 - `WEB-46` 原生name与renameSession必须允许忙时改名并先发session_renamed再返回；SDK改名事件必须携带重读行。
 - `WEB-47` 结构化改名参数必须各在 HTTP、socket 入站校验；send 文本必须仅在解析为内建 name 后校验名称。
 - `WEB-48` `/new` 必须在源 target/cwd 独立新建；醒着的源须空闲，关闭或休眠的源不得唤醒。Web auto 不得执行 `/new`，plain 必须保留。
-- `WEB-49` 客户端启动、选中与重连必须以订阅首帧快照为唯一底稿，不得先 GET 快照或工作台；仅流已结束时才可重开。
+- `WEB-49` 客户端启动、选中与重连必须以订阅首帧快照为唯一底稿，不得先 GET 快照或工作台；展示缓存不得参与流判序；仅流已结束时才可重开。
 - `WEB-50` 订阅在首帧前被拒时 SSE 必须只发一个 `error` 事件（JSON 错误形状）并结束，不得改回 HTTP 错误状态。
 - `WEB-51` 集合事件只携变更行或状态；必须按 sessionId 与事件类型更新（含 requiresReload、background 等关注状态），不得重取工作台或增订阅。
 - `WEB-52` 角色必须随工作台快照与 session_control_changed 的 details 发布，Web 不得另设角色读取端点。
