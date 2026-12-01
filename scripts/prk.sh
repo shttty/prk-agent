@@ -56,7 +56,8 @@ install() {
   node "$ROOT/scripts/migrate-pienv.mjs" --home "$PRK_HOME" "${kernelspec[@]}" --gateway-stopped
   import_tools
   [ ! -f "$ROOT/plugins/packages.json" ] || node "$ROOT/scripts/install-plugins.mjs" --bundle "$ROOT/plugins" --agent-dir "$PRK_HOME/agent"
-  echo "Installed. Set PRK_MODEL and provider credentials (see below), then: scripts/prk.sh start"
+  if systemd_managed; then echo "Installed. prk.target runs this install: systemctl --user start prk.target"
+  else echo "Installed. Set PRK_MODEL and provider credentials (see below), then: scripts/prk.sh start"; fi
   echo "  settings: $PRK_HOME/prk.env"
   echo "  provider: $PRK_HOME/agent/ (Pi agent dir: settings.json packages, provider config such as cliproxyapi.json)"
 }
@@ -108,6 +109,7 @@ import_tools() {
 }
 
 start() {
+  ! systemd_managed || die "prk.target runs PRK here; use systemctl --user start prk.target (a prk.sh start would take its ports)"
   installed
   mkdir -p "$RUN"
   local socket=()
@@ -129,6 +131,9 @@ run() {
   [ "$1" != ui ] || cd "$ROOT/web"
   exec "${CMD[@]}"
 }
+
+# The scripts/systemd units run this checkout through `prk.sh run`.
+systemd_managed() { command -v systemctl >/dev/null && systemctl --user cat prk.target >/dev/null 2>&1; }
 
 installed() {
   [ -n "${PRK_MODEL:-}" ] || die "PRK_MODEL is not set (edit $PRK_HOME/prk.env)"

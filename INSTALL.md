@@ -209,7 +209,7 @@ pid 和日志在 `.runtime/prk/`。每个组件在自己的进程组里，`stop`
 
 ### 用 systemd 用户服务管理
 
-`scripts/systemd/` 里有 `prk-gateway.service`、`prk-api.service`、`prk-ui.service` 和把三者编成一组的 `prk.target`。它们运行 `~/prk` 这个 checkout（可以是目录，也可以是指向当前版本的软链），各自执行 `scripts/prk.sh run <组件>`：在前台起一个组件，设置照样读 `$H/prk.env`。用 systemd 时不要再用 `prk.sh start`/`stop`，两套会抢端口和 Gateway socket。
+`scripts/systemd/` 里有 `prk-gateway.service`、`prk-api.service`、`prk-ui.service` 和把三者编成一组的 `prk.target`。它们运行 `~/prk` 这个 checkout（可以是目录，也可以是指向当前版本的软链），各自执行 `scripts/prk.sh run <组件>`：在前台起一个组件，设置照样读 `$H/prk.env`。装了 `prk.target` 后 `prk.sh start` 会拒绝运行，`install` 结束时也改为提示 `systemctl --user start prk.target`：两套会抢端口和 Gateway socket。误用 `prk.sh start` 起过的那套用 `prk.sh stop` 停掉。
 
 ```sh
 ln -sfn /absolute/path/to/prk-<commit> ~/prk
