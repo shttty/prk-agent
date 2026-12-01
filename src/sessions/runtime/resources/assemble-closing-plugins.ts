@@ -24,6 +24,7 @@ export function assembleClosingPlugins(ctx: RuntimeContext, conversation: Conver
       toolEnabled: () => toolEnabled(ctx, "kernel_code"),
       selectLanguage: setKernelLanguage.bind(undefined, ctx),
       requestMemory: approve && ((max, reason, signal) => ctx.python.raiseMemoryLimit(max, reason, approve, signal)),
+      decideMemory: ctx.dependencies.decideKernelMemory,
       prepareLoadout, afterCompaction: () => ctx.python.afterCompaction(), titleRequired: () => toolTitleEnabled(ctx),
       prompt: () => {
         const snapshot = ctx.python.getSnapshot();

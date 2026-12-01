@@ -1,12 +1,23 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { fauxAssistantMessage } from "@earendil-works/pi-ai";
-import { gatewayFixture, text } from "../../fixtures/gateway/assemble-gateway.mjs";
+import { fauxAssistantMessage, getCurrentTools } from "@earendil-works/pi-ai";
+import { gatewayFixture, text, tool } from "../../fixtures/gateway/assemble-gateway.mjs";
 import { until } from "../../fixtures/until.mjs";
 
-test("scope increases require the user's explicit answer in the owner's UI and last one generation", async (t) => {
+test("user approves top-level scope increases; the direct parent's model decides for its child", async (t) => {
+  const requests = [];
   const f = await gatewayFixture(t, { remote: true, config: { kernel: { memoryMax: "256M", telemetryIntervalMs: 100 },
-    session: { workerTools: "direct", askTimeoutMs: 3000 } }, answer: () => fauxAssistantMessage("同意") });
+    session: { workerTools: "direct", askTimeoutMs: 3000 } }, answer(context) {
+    const last = context.messages.at(-1);
+    const body = text(last);
+    const request_id = /^requestId: ([0-9a-f-]{36})$/m.exec(body)?.[1];
+    if (last.role === "user" && request_id) {
+      requests.push({ request_id, body, tools: getCurrentTools(context.messages) });
+      if (body.includes("理由：父模型同意")) return tool("kernel_memory_decide", { request_id, approve: true });
+      if (body.includes("理由：父模型拒绝")) return tool("kernel_memory_decide", { request_id, approve: false });
+    }
+    return fauxAssistantMessage("同意");
+  } });
   await f.stageArtifacts();
   const owner = await f.create("Owner");
   const call = (id, name, args) => f.send(id, `TOOL ${JSON.stringify({ name, args })}`);
@@ -19,7 +30,7 @@ test("scope increases require the user's explicit answer in the owner's UI and l
     assert.equal(result.isError, false, text(result));
     return text(result);
   };
-  const ask = (id, max = "512M") => call(id, "kernel_memory", { max, reason: "验证内存分配" });
+  const ask = (id, max = "512M", reason = "验证内存分配") => call(id, "kernel_memory", { max, reason });
   const prompt = () => until(() => f.state(owner).extensionUi?.prompts.find((p) => p.kind === "ask"), "owner UI memory approval");
   const answer = async (p, index) => {
     assert.match(p.questions[0].question, /268435456.*512M.*验证内存分配/);
@@ -60,16 +71,54 @@ test("scope increases require the user's explicit answer in the owner's UI and l
   const child = (await f.request("workbench")).sessions.find((s) => s.label === "Memory child").sessionId;
   await until(() => !f.state(child).operation, "child idle");
   await cell(child, "pass");
-  const receipt = await ask(child);
-  const p = await prompt();
-  await until(() => !f.state(owner).operation && f.state(owner).messages.some((m) => m.role === "user" && text(m).includes("由用户在此会话界面审批")), "parent completed notice turn");
-  assert.equal(f.state(owner).messages.at(-1).role, "assistant");
-  assert.equal(text(f.state(owner).messages.at(-1)), "同意");
-  assert.equal((await prompt()).id, p.id, "the parent's model response cannot approve the child request");
-  assert.equal(f.state(child).extensionUi.prompts.length, 0);
+  const other = await f.create("Unrelated session");
+  const mode = await f.request("nativeAction", { sessionId: owner, requestId: crypto.randomUUID(), action: "tool-mode", args: { mode: "code" } });
+  assert.equal(mode.status, "completed", JSON.stringify(mode));
+  assert.equal(f.state(owner).toolMode, "code");
+  const notice = async (reason) => {
+    const request = await until(() => requests.find(({ body }) => body.includes(`理由：${reason}`)), "parent model receives request");
+    assert.match(request.body, /子会话 Memory child.*268435456.*512M/);
+    assert.match(request.body, /kernel_memory_decide.*ask/);
+    assert(request.tools.some(({ name }) => name === "kernel_memory_decide"), "decision tool is declared even in code mode");
+    return request.request_id;
+  };
+  const decide = async (id, request_id, approve = true) => finish(id, await call(id, "kernel_memory_decide", { request_id, approve }));
+  const parentIdle = () => until(() => !f.state(owner).operation, "parent idle after peer turn");
+  const checkRejected = (result, message) => {
+    assert.equal(result.isError, true, text(result));
+    assert.match(text(result), message);
+  };
+
+  assert.equal(f.state(owner).operation, undefined);
+  const denied = await ask(child, "512M", "父模型拒绝");
+  await notice("父模型拒绝");
+  checkRejected(await finish(child, denied), /approval was not granted/);
+  await parentIdle();
+  await cell(child, "pass");
   assert.equal(current(child), "268435456");
-  await answer(p, 0);
-  assert.equal((await finish(child, receipt)).isError, false);
+
+  const waiting = await ask(child, "512M", "保持挂起");
+  const pendingId = await notice("保持挂起");
+  await parentIdle();
+  assert.equal(text(f.state(owner).messages.at(-1)), "同意", "plain text is not a decision");
+  assert.equal(f.state(owner).extensionUi.prompts.length, 0);
+  assert.equal(f.state(child).extensionUi.prompts.length, 0);
+  assert.equal(f.state(child).operation.operationId, waiting.operationId);
+  checkRejected(await decide(other, pendingId), /Only the designated parent/);
+  checkRejected(await decide(owner, pendingId, "true"), /approve \(boolean\)/);
+  assert.equal(f.state(child).operation.operationId, waiting.operationId);
+  await f.request("cancel", { sessionId: child, operationId: waiting.operationId });
+  assert.equal((await f.complete(child, waiting)).status, "cancelled");
+  checkRejected(await decide(owner, pendingId), /not pending/);
+  await cell(child, "pass");
+  assert.equal(current(child), "268435456");
+
+  const approved = await ask(child, "512M", "父模型同意");
+  const approvedId = await notice("父模型同意");
+  assert.equal((await finish(child, approved)).isError, false);
+  await parentIdle();
   await until(() => current(child) === "536870912", "idle child telemetry reflects actual raised limit");
+  await cell(owner, "pass");
   assert.equal(current(owner), "268435456");
+  checkRejected(await decide(owner, approvedId), /not pending/);
 });

@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import type { KernelContext } from "../kernel-state.ts";
 import { memoryLimitBytes } from "../../config/kernel/parse-memory-limit-bytes.ts";
 import { pythonBootstrapRemote, runPythonBootstrapCommand } from "../../target-environment/python/run-python-bootstrap-command.ts";
@@ -5,9 +6,10 @@ import type { KernelMemoryApproval } from "../kernel-types.ts";
 
 export async function raiseMemoryLimit(ctx: KernelContext, max: string, reason: string, approve: KernelMemoryApproval, signal?: AbortSignal) {
   const process = ctx.process;
-  const log = (event: string, detail: unknown) => console.info(`[${new Date().toISOString()}] kernel_memory`, JSON.stringify({ event, target: ctx.configuration.target, generation: process?.generation, max, detail }));
+  const requestId = randomUUID();
+  const log = (event: string, detail: unknown) => console.info(`[${new Date().toISOString()}] kernel_memory`, JSON.stringify({ event, requestId, target: ctx.configuration.target, generation: process?.generation, max, detail }));
   log("requested", reason);
-  let approved = false;
+  let failure = "request-failed";
   try {
     const bytes = memoryLimitBytes(max);
     if (!reason.trim()) throw new Error("A reason is required.");
@@ -25,10 +27,14 @@ export async function raiseMemoryLimit(ctx: KernelContext, max: string, reason: 
     const readMax = () => run(["cat", `/sys/fs/cgroup${group}/memory.max`]);
     const current = await readMax();
     if (current === "max" || bytes <= memoryLimitBytes(current)) throw new Error(`Requested limit must exceed the current memory.max (${current}).`);
-    if (!await approve(current, max, reason, lifetime)) throw new Error("User approval was not granted.");
-    lifetime.throwIfAborted();
-    approved = true;
+    failure = "voided";
+    if (!await approve({ requestId, current, max, reason }, lifetime)) {
+      failure = "rejected";
+      throw new Error("Kernel memory approval was not granted.");
+    }
     log("approved", current);
+    failure = "execution-failed";
+    lifetime.throwIfAborted();
     if (await readMax() !== current) throw new Error("Scope limit changed during approval; request again.");
     await run(["systemctl", "--user", "set-property", "--runtime", process.scope, `MemoryMax=${max}`]);
     const actual = await readMax();
@@ -36,7 +42,7 @@ export async function raiseMemoryLimit(ctx: KernelContext, max: string, reason: 
     log("applied", actual);
     return actual;
   } catch (error) {
-    log(approved ? "execution-failed" : "rejected", String(error));
+    log(failure, String(error));
     throw error;
   }
 }

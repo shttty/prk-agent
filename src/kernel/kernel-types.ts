@@ -136,7 +136,7 @@ export interface KernelClock {
   now(): number;
   schedule(callback: () => void, delayMs: number): () => void;
 }
-export type KernelMemoryApproval = (current: string, max: string, reason: string, signal: AbortSignal) => Promise<boolean>;
+export type KernelMemoryApproval = (request: { requestId: string; current: string; max: string; reason: string }, signal: AbortSignal) => Promise<boolean>;
 export interface PythonToolClient {
   raiseMemoryLimit(max: string, reason: string, approve: KernelMemoryApproval, signal?: AbortSignal): Promise<string>;
   readonly tool: ToolDefinition<typeof pythonParameters | typeof bunParameters, PythonToolDetails | PythonRunningDetails>;

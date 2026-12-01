@@ -179,7 +179,11 @@ type KernelTraceDetails = {
 
 ### Memory and kernel actions
 
-资源上限是运维边界，只能经用户批准临时调高。模型调用 `kernel_memory {max:"6G", reason:"…"}`，`max` 沿用 `kernel.memoryMax` 的字节或二进制后缀格式，须大于目标机当前 scope 的实际 `memory.max`。顶层在自己的 UI 审批；子会话由 Gateway 向父会话 UI 提问，父模型只收到通知。拒绝、超时、中断均不执行。成功返回实际字节数；采样的 `memoryMax` 也是实际字节数字符串。调额不写配置，换代自动回到配置值。
+模型调用 `kernel_memory {max:"6G", reason:"…"}` 申请临时调高当前代的内存上限。`max` 沿用 `kernel.memoryMax` 的字节或二进制后缀格式，须大于目标机当前 scope 的实际 `memory.max`。顶层会话由用户在自己的 UI 明确批准；拒绝、超时或中断均不执行。
+
+子会话的申请通过同伴消息唤醒直接父会话，消息包含子会话名、当前上限、目标上限、理由及 `requestId`。父模型调用 `kernel_memory_decide {request_id, approve: boolean}` 决定；拿不准时可先用 `ask` 问用户。只有指定的父会话可以决定一次，文字回复不会结算。子会话调用挂起至决定；申请方取消或所属 kernel 失效即作废，迟到的决定被拒绝。
+
+批准只对申请方当前 kernel scope 生效。成功返回实际字节数；采样的 `memoryMax` 也是实际字节数字符串。调额不写配置，换代自动回到配置值。申请、结算与执行日志以同一 `requestId` 关联。
 
 规则：[模块约定](kernel.md#约定)、[模块约定](../kernel-death.md#约定)、[KER-7](../contract.md)、[模块约定](kernel.md#约定)、[REQ-13](../contract.md)、[模块约定](kernel.md#约定)、[KER-8](../contract.md)、[KER-11](../contract.md)、[模块约定](../kernel-death.md#约定)、[KER-12](../contract.md)、[模块约定](../kernel-death.md#约定)。
 ```ts

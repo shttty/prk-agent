@@ -43,6 +43,7 @@ export interface SessionRuntimeDependencies {
   /** Owned integration fixtures inject the complete kernel client, never SDK execution. */
   readonly createKernel?: (hooks: PythonToolHooks) => PythonToolClient;
   readonly approveKernelMemory?: KernelMemoryApproval;
+  readonly decideKernelMemory?: (requestId: string, approve: boolean) => void;
   readonly model: NonNullable<AgentSession["model"]>;
   readonly modelRuntime: ModelRuntime;
   readonly modelProviders?: ModelProviderOwnership;
