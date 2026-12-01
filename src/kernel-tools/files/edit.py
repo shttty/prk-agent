@@ -6,7 +6,7 @@ from .file_types import EditResult, InsertEdit, ReplaceEdit
 
 @tool
 def edit(path: str, operations: list[Union[ReplaceEdit, InsertEdit]]) -> EditResult:
-    """Edit a file by the N#hhh refs that read()/grep() displayed. Use instead of sed/str.replace; batch one file's changes into one call.
+    """Edit with N#hhh refs from read() or grep(); batch a file's changes in one call.
 
     Replace is {'op':'replace','start':ref,'end':ref,'text':'new lines'} (inclusive; empty text
     deletes); insert is {'op':'insert','ref':ref,'where':'before'|'after','text':'new lines'}.

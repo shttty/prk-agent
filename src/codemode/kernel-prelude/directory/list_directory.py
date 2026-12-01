@@ -10,7 +10,7 @@ class LsResult(_TypedDict):
 
 
 def ls(path: str = ".", offset: int = 1, limit: int = 500) -> LsResult:
-    """List a directory's direct children, hidden names included and directories ending in '/'; page with next_offset.
+    """List direct children, including hidden names.
 
     At most 2000 entries / 50KB per page; offset is 1-based and limit positive. print(result)
     shows one quoted name per line plus a continuation hint. Continue with

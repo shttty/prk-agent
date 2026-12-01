@@ -8,7 +8,7 @@ export function createWrite(ctx: FilesContext) {
   return defineTool({
       name: "write",
       label: "Write target file",
-      description: "Atomically write UTF-8 content to a target-machine file, creating missing parent directories. Existing files retain their BOM, first newline style and permissions; bare CR is content. New files retain the supplied content's BOM and newlines. Requests are limited to 1 MiB, editable files to 200 MiB and results to 256 KiB; limits are checked before mutation. Live local Vim/Emacs locks reject writes.",
+      description: "Atomically write UTF-8 on the target, creating missing parent directories. Existing files keep their BOM, first newline style and permissions; new files use the supplied BOM and newlines. Bare CR is content. Limits checked before writing: 1 MiB request, 200 MiB file, 256 KiB result. Live local Vim/Emacs locks reject writes.",
       promptSnippet: "Atomically write a target-machine file",
       parameters: writeSchema,
       async execute(id, input, signal) { return execute(ctx, "write", writeSchema, id, input, signal); },

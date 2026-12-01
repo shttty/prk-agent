@@ -26,7 +26,7 @@ const { description, whenToUse, evidence, procedure, pitfalls, verification } = 
 
 export const manageSchema = Type.Object({
   action: Type.Enum(["create", "patch", "write_file", "remove_file", "delete"], {
-    description: "Create: scope and all six document fields. Patch: section/value. Write file: path/content. Remove file: path.",
+    description: "create: scope and six document fields; patch: section/value; write_file: path/content; remove_file: path",
   }),
   name: nameSchema,
   scope: Type.Optional(createScopeSchema),
@@ -38,7 +38,7 @@ export const manageSchema = Type.Object({
   verification: Type.Optional(verification),
   section: Type.Optional(Type.Enum(Object.keys(skillSectionSchemas) as (keyof typeof skillSectionSchemas)[])),
   value: Type.Optional(Type.Union([Type.String(), Type.Array(Type.String())], { description: "Patch: match the section's type and limits" })),
-  path: Type.Optional(Type.String({ description: "Skill-relative path (not SKILL.md)" })),
+  path: Type.Optional(Type.String({ description: "Skill-relative path for a supporting file" })),
   content: Type.Optional(Type.String()),
 }, { additionalProperties: false });
 

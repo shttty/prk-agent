@@ -24,23 +24,23 @@ test("role spawns accept only configured role names in a list", () => {
 const rolesBlock = (roles) => renderSessions(undefined, "eager", ["session_spawn"], roles);
 const taskAndSmall = [{ name: "small", description: "Fast role." }, { name: "task", description: "Default role." }];
 
-test("the sessions section lists spawnable roles as name: description with the pick sentence", () => {
+test("the sessions section lists spawnable roles as name: description with the default role hint", () => {
   const text = rolesBlock([{ name: "lead", description: "Plans work." }, { name: "plain" }, ...taskAndSmall]);
-  assert.match(text, /^Roles for session_spawn:\nlead: Plans work\.\nplain\nsmall: Fast role\.\ntask: Default role\.\nPick the role whose description fits the task; omit role for task\.$/m);
+  assert.match(text, /^Roles for session_spawn:\nlead: Plans work\.\nplain\nsmall: Fast role\.\ntask: Default role\.\nOmit role for task\.$/m);
   assert.equal(rolesBlock(taskAndSmall), rolesBlock(taskAndSmall));
 });
 
 test("a restricted role list shows only what is allowed and never suggests omitting role without task", () => {
   const text = rolesBlock([taskAndSmall[0]]);
-  assert.match(text, /^Roles for session_spawn:\nsmall: Fast role\.\nPick the role whose description fits the task; role is required\.$/m);
+  assert.match(text, /^Roles for session_spawn:\nsmall: Fast role\.\nPass an explicit role\.$/m);
   assert.doesNotMatch(text, /task: Default/);
 });
 
 test("an empty spawns list says the role cannot spawn and a session without session_spawn lists nothing", () => {
-  assert.match(rolesBlock([]), /^Your role cannot spawn child sessions; session_spawn will be rejected\.$/m);
+  assert.match(rolesBlock([]), /^Your role has no spawnable roles; handle the task directly\.$/m);
   assert.doesNotMatch(rolesBlock([]), /Roles for session_spawn/);
   assert.equal(renderSessions(undefined, "eager", ["session_list"], taskAndSmall), "");
-  assert.doesNotMatch(renderSessions(undefined, "eager", ["session_spawn"]), /Roles for session_spawn|cannot spawn/);
+  assert.doesNotMatch(renderSessions(undefined, "eager", ["session_spawn"]), /Roles for session_spawn|no spawnable roles/);
 });
 
 test("saving roles from the settings page keeps spawns, including the empty list", () => {

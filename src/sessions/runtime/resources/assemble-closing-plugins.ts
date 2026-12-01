@@ -30,7 +30,7 @@ export function assembleClosingPlugins(ctx: RuntimeContext, conversation: Conver
         const snapshot = ctx.python.getSnapshot();
         return {
           helpers: ctx.helpers, toolLibrary: Boolean(ctx.dependencies.toolLibrary), autoTools: ctx.learningOptions.autoTools,
-          asyncExecution: ctx.python.asyncExecution(), cellTools: toolEnabled(ctx, "kernel_read"), titleRequired: toolTitleEnabled(ctx),
+          asyncExecution: ctx.python.asyncExecution(), cellTools: toolEnabled(ctx, "kernel_read"),
           language: snapshot.language,
           ...(snapshot.state === "not_started" ? {} : { kernelScoped: Boolean(snapshot.memory) }),
           kernelCapabilities: (name) => kernelCapabilities(ctx, name), binaryPrompt: () => binPrompt(ctx.binDir),

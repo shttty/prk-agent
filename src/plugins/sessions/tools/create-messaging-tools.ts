@@ -39,7 +39,7 @@ export function createMessagingTools(gateway: Pick<SessionsGateway, "schemas" | 
         message: Type.String({ minLength: 1, maxLength: gateway.sessionOptions.maxMessageChars }),
         delivery: Type.Optional(Type.Union([Type.Literal("steer"), Type.Literal("followUp"), Type.Literal("abort")], { default: "steer" })),
         replyTo: Type.Optional(Type.String({ minLength: 1, maxLength: gateway.schemas.limits.identityChars })),
-        expectReply: Type.Optional(Type.Boolean({ description: `Default ${gateway.sessionOptions.expectReplyForNewMessages}, ${gateway.sessionOptions.expectReplyForReplies} with replyTo` })),
+        expectReply: Type.Optional(Type.Boolean({ description: `Default: ${gateway.sessionOptions.expectReplyForNewMessages} for new messages, ${gateway.sessionOptions.expectReplyForReplies} for replies` })),
       }, { additionalProperties: false }),
       outputSchema: Type.Object({ id: Type.String(), to: Type.String(), accepted: Type.Literal(true), pending: Type.Integer({ minimum: 0 }), delivery: Type.Union([Type.Literal("delivered"), Type.Literal("queued")]), expectReply: Type.Boolean() }, { additionalProperties: false }),
       async execute(_id, params) { return response(await gateway.send(params)); },

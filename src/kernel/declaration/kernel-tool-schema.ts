@@ -3,7 +3,7 @@ import { CELL_MODES } from "../kernel-options.ts";
 
 const shared = {
   title: Type.Optional(Type.String()),
-  reset: Type.Optional(Type.Boolean({ description: "Restart first, clearing vars ('' restarts only)" })),
+  reset: Type.Optional(Type.Boolean({ description: "Restart and clear variables before running code; use empty code to restart only." })),
 };
 
 export const bunParameters = Type.Object({ code: Type.String(), ...shared }, { additionalProperties: false });

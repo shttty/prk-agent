@@ -8,7 +8,7 @@ export function createRead(ctx: FilesContext) {
   return defineTool({
       name: "read",
       label: "Read target file",
-      description: "Read a page of a UTF-8 text file on the target machine. Offset is 1-based; returns at most 2000 lines and 50 KiB. Bare CR remains content. Kernel-nested reads emit a plugin notice only: the kernel supplies that page to the model without transferring it through the Gateway.",
+      description: "Read a UTF-8 page on the target; bare CR is content. For kernel-nested reads, the kernel returns the page directly and the Gateway sends only a plugin notice.",
       promptSnippet: "Read a bounded page from a target-machine file",
       parameters: readSchema,
       async execute(id, input, signal) { return execute(ctx, "read", readSchema, id, input, signal); },

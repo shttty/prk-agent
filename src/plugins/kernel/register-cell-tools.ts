@@ -17,7 +17,7 @@ const interruptParameters = Type.Object({ cell_id: cellId, restart: Type.Optiona
 
 export function registerCellTools(pi: ExtensionAPI, client: PythonToolClient, session: () => AgentSession | undefined): void {
   pi.registerTool({ name: "kernel_read", label: "Read Python cell", exposure: "model-only",
-    description: "Read bounded output from a yielded cell without waiting for completion (image_index is 1-based). Completion and checkpoints wake you automatically.",
+    description: "Read a bounded snapshot of a yielded cell. image_index selects a 1-based image.",
     annotations: { readOnlyHint: true },
     parameters: Type.Object({ cell_id: cellId, image_index: Type.Optional(Type.Integer({ minimum: 1 })) }, { additionalProperties: false }),
     async execute(_id, args, signal): Promise<AgentToolResult<KernelToolResult["details"] | KernelCellDelivery>> {
@@ -41,7 +41,7 @@ export function registerCellTools(pi: ExtensionAPI, client: PythonToolClient, se
     },
   });
   pi.registerTool({ name: "kernel_interrupt", label: "Interrupt Python cell", exposure: "model-only",
-    description: 'Stop a yielded cell (other cells using the same subprocess or socket may be affected). restart: "never" keeps the kernel; "auto" retires after grace; "now" retires immediately, clearing variables.',
+    description: 'Stop a yielded cell; other cells sharing its subprocess or socket may be affected. restart: "never" keeps the kernel, "auto" retires it after grace, and "now" retires it immediately and clears variables.',
     parameters: interruptParameters,
     prepareArguments(args) {
       if (!Value.Check(interruptParameters, args)) throw new WireError("INVALID_REQUEST", "Invalid kernel_interrupt arguments.");

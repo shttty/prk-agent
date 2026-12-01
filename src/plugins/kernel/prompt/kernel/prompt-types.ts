@@ -11,8 +11,6 @@ export interface KernelPromptInput {
   /** kernel_read and kernel_interrupt are enabled; the kernel plugin group switch can turn them off. */
   readonly cellTools: boolean;
   readonly language?: KernelLanguage;
-  /** Tool titles are on: kernel_code's title is required. */
-  readonly titleRequired?: boolean;
   kernelCapabilities(name: string): boolean;
   binaryPrompt(): string | undefined;
 }

@@ -6,7 +6,7 @@ const parameters = Type.Object({ request_id: Type.String({ minLength: 36, maxLen
 
 export function registerMemoryDecisionTool(pi: ExtensionAPI, decide?: (requestId: string, approve: boolean) => void) {
   pi.registerTool({ name: "kernel_memory_decide", label: "Decide child kernel memory request", exposure: "model-only", executionMode: "sequential",
-    description: "Decide a pending child session's kernel memory request using the requestId from its peer message. Only its designated parent can decide, once. If uncertain, use ask to consult the user before deciding.",
+    description: "Designated parent: decide once using the requestId from the child's peer message. If unsure, consult the user with ask before deciding.",
     parameters,
     prepareArguments(args) {
       if (!Value.Check(parameters, args)) throw new Error("Expected only request_id (36-character ID) and approve (boolean).");

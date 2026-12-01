@@ -2,24 +2,22 @@ import type { KernelPromptInput } from "./prompt-types.ts";
 import { renderStubs } from "./render-stubs.ts";
 
 export function renderKernel(input: KernelPromptInput): string {
+  const yielded = "Yielded cell: end the turn; completion and running checkpoints wake you. Keep processes attached to the cell for completion tracking.";
   if (input.language === "bun") return [
-    "Use kernel_code with a JavaScript/TypeScript cell body: top-level await, return/display, and shared globalThis.name. Local declarations do not persist. Use cell.sleep/connect/fetch/resolve/spawn for owned cancelable waits, and cell.import for prepared packages. Unmanaged waits or synchronous blocking can require retiring the whole kernel.",
-    input.asyncExecution ? "If a cell yields, end the turn; completion and reminders arrive automatically. Do not poll." : "kernel_code waits for completion.",
+    "Bun cells: use top-level await, return or display, and globalThis.name for shared state. For cancellable waits use cell.sleep/connect/fetch/resolve/spawn; for prepared packages use cell.import. Unmanaged waits or synchronous blocking can require a kernel restart.",
+    input.asyncExecution ? yielded : "Foreground mode: kernel_code waits for completion.",
   ].join("\n");
   const helpers = input.helpers.filter(({ name, available, moduleOnly }) => available !== false && !moduleOnly && input.kernelCapabilities(name));
   const offered = (name: string) => helpers.some((helper) => helper.name === name);
   const binLine = input.binaryPrompt();
-  const signature = `kernel_code {code,${input.titleRequired ? "title" : "title?"},reset?,mode?,inputs?,outputs?}`;
   return [
-    input.kernelScoped === false
-      ? `Use ${signature} for this retained target Python namespace. Pass reset: true to restart the REPL and clear variables.`
-      : `Use ${signature} for this retained target Python namespace. The kernel runs inside a cgroup; when its memory is near the limit, del large objects or pass reset: true.`,
+    ...(input.kernelScoped === false ? [] : ["Near the kernel memory limit, delete large objects or reset the kernel."]),
     input.asyncExecution
-      ? `kernel_code may return a running cell when the configured foreground wait expires. End the turn and wait for completion or running reminders; do not poll.${input.cellTools ? " kernel_read and kernel_interrupt are model-only tools outside this busy kernel, not gateway callbacks." : ""}`
-      : "kernel_code waits for completion. Previously yielded cells keep their completion notifications; only those active cells may still be read or interrupted by cell_id.",
-    ...(helpers.length ? ["Helpers run on the target cwd, never on the Gateway. View, search and edit files with them, not open()/cat/sed; help(name) shows each one's full details. A global name can be shadowed by your own import; `__prk__.<name>` always reaches the preinstalled function."] : []),
+      ? `${yielded}${input.cellTools ? " Call kernel_read and kernel_interrupt as model tools, outside the running cell." : ""}`
+      : "Foreground mode: kernel_code waits for completion. Previously yielded cells still report completion; while active, inspect or stop them by cell_id.",
+    ...(helpers.length ? ["Target files: use the helpers below from the session cwd. Use help(name) for details and `__prk__.<name>` to recover a shadowed helper."] : []),
     ...(binLine && offered("tool_bin") ? [binLine] : []),
-    ...(input.toolLibrary && input.autoTools && offered("tool") ? ["Save a function with @tool(persist=True, reason=...) only when it is reusable, deterministic and synchronous, not a one-off script; reuse a similar name for a new version."] : []),
+    ...(input.toolLibrary && input.autoTools && offered("tool") ? ["Save only reusable, deterministic, synchronous functions; use a similar name for a new version."] : []),
     ...(helpers.length ? [renderStubs(helpers)] : []),
   ].join("\n");
 }

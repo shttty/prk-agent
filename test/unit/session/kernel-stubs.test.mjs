@@ -25,19 +25,19 @@ test("a switched-off function takes its stub, and the types only it used, out of
   assert.doesNotMatch(withoutEdit, /def edit\(|class (EditResult|InsertEdit|ReplaceEdit|DiffLine)\b/);
   assert.match(withoutEdit, /^def write\(.*-> WriteResult:$/m);
   assert.match(withoutEdit, /^class ReadLine\(/m);
-  assert.doesNotMatch(renderKernel(input({ kernelCapabilities: () => false })), /```python|Helpers run on/);
+  assert.doesNotMatch(renderKernel(input({ kernelCapabilities: () => false })), /```python|Target files:/);
 });
 
 test("the global constraints sit before the stubs and name the reserved package", () => {
   const section = renderKernel(input());
-  assert.match(section, /^Helpers run on the target cwd, never on the Gateway\..*`__prk__\.<name>` always reaches the preinstalled function\.$/m);
-  assert(section.indexOf("Helpers run on") < section.indexOf("```python"));
+  assert.match(section, /^Target files: use the helpers below from the session cwd\..*`__prk__\.<name>` to recover a shadowed helper\.$/m);
+  assert(section.indexOf("Target files:") < section.indexOf("```python"));
 });
 
 test("the tool-library hint and the CLI line follow the functions they are about", () => {
-  assert.match(renderKernel(input()), /@tool\(persist=True/);
-  assert.doesNotMatch(renderKernel(input({ autoTools: false })), /Save a function with/);
-  assert.doesNotMatch(renderKernel(input({ kernelCapabilities: (name) => name !== "tool" })), /Save a function with/);
+  assert.match(renderKernel(input()), /Save only reusable, deterministic, synchronous functions/);
+  assert.doesNotMatch(renderKernel(input({ autoTools: false })), /Save only reusable/);
+  assert.doesNotMatch(renderKernel(input({ kernelCapabilities: (name) => name !== "tool" })), /Save only reusable/);
   assert.match(renderKernel(input({ binaryPrompt: () => "CLI line" })), /^CLI line$/m);
   assert.doesNotMatch(renderKernel(input({ binaryPrompt: () => "CLI line", kernelCapabilities: (name) => name !== "tool_bin" })), /CLI line/);
 });

@@ -2,10 +2,10 @@ import platform as _bin_platform
 
 
 def tool_bin(name: str) -> str:
-    """Absolute path of a Gateway-distributed Linux CLI on this target, e.g. tool_bin('rg'); needs the instance environment deployed.
+    """Resolve a Linux CLI on the target; requires a deployed instance environment.
 
     The binary is sent and sha256-cached on first use, then verified before each path is returned.
-    Raises ENVIRONMENT_REQUIRED when the instance environment has not been deployed.
+    ENVIRONMENT_REQUIRED identifies a missing instance deployment.
     """
     request = {"name": name, "system": _bin_platform.system(), "machine": _bin_platform.machine()}
     asset = _bin_request(request)

@@ -19,23 +19,23 @@ export const resultSchema = Type.Object({
 export const TERMINAL_TOOL_METADATA = {
   terminal_list: {
     name: "terminal_list",
-    description: "List model and human terminals with tracking status; use terminal_read(raw=true) when unavailable.",
+    description: "List model and human terminals and their tracking status.",
   },
   terminal_textsend: {
     name: "terminal_textsend",
-    description: "Send verbatim text+Enter to a model or human terminal for interactive/long commands instead of bash (default main; new name opens bash). Use prk_ssh <ssh args> at each Linux hop (including jump hosts): plain ssh stays running and leaves remote commands untracked; reserve it for hosts without bash (switches/BMCs), read with terminal_read(raw=true). Events wake you—end turn without polling. Quiet means silence: check screen first; user types sudo/ssh passwords directly.",
+    description: "Run interactive or long commands as verbatim text plus Enter (default main; a new name opens bash). SSH: use prk_ssh <ssh args> at every Linux hop, including jump hosts. On hosts without bash, use plain ssh and read the raw screen; the login stays running and remote commands are untracked. End the turn to wait for events. Quiet means silence; check the screen. Let the user type sudo or SSH passwords directly.",
   },
   terminal_keysend: {
     name: "terminal_keysend",
-    description: "Send raw shortcut keys without Enter; use terminal_textsend for text and answers.",
+    description: "Send shortcut keys as-is. Send text and answers with terminal_textsend.",
   },
   terminal_read: {
     name: "terminal_read",
-    description: "Snapshot latest command output, visible screen (raw=true for REPLs/untracked shells), or retained page (command+offset; over-limit keeps head+tail) without waiting for completion.",
+    description: "Snapshot now: latest command output by default, visible screen with raw=true for REPLs or untracked shells, or a retained page with command and offset. Over-limit output keeps head and tail.",
   },
   terminal_set: {
     name: "terminal_set",
-    description: "Set a terminal's quiet_notify and output_brake switches without input.",
+    description: "Change terminal notifications and output braking.",
   },
   terminal_close: {
     name: "terminal_close",

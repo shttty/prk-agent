@@ -3,13 +3,12 @@ from typing import Any as _Any, Optional as _Optional
 
 
 def tool(function: _Optional[_Callable[..., _Any]] = None, *, persist: bool = False, reason: _Optional[str] = None) -> _Any:
-    """Preinstalled decorator (never import it): @tool(persist=True, reason='future task class') saves a reusable function to shared staging.
+    """Preinstalled decorator: @tool(persist=True, reason='future task class') stages a function.
 
-    A persisted tool needs a nonblank reason naming the future tasks that will reuse it, must be
-    a synchronous function without closures, and cannot reuse a prelude helper's name. Do not
-    hand-build source or signature metadata. Distinct native sessions with successful uses can
-    auto-promote a tool; manual promotion is human-only. Without persist=True the function
-    is returned unchanged.
+    Name the future task class in reason. Choose a name outside the preinstalled helpers
+    and a function without closures; the decorator captures source and signature. Successful
+    uses across native sessions can auto-promote a tool; manual promotion belongs to the user.
+    The default persist=False returns the function unchanged.
     """
     def decorate(candidate):
         if not persist:

@@ -20,7 +20,7 @@ const layers = [{ name: "control", explicitOnly: true }, { name: "user" }, { nam
 
 function kernelInput(callable) {
   return {
-    helpers, toolLibrary: true, autoTools: true, asyncExecution: true, cellTools: callable.includes("kernel_read"), titleRequired: false, language: "python",
+    helpers, toolLibrary: true, autoTools: true, asyncExecution: true, cellTools: callable.includes("kernel_read"), language: "python",
     kernelCapabilities: () => true, binaryPrompt: () => undefined,
   };
 }

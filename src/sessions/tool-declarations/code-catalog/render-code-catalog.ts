@@ -6,8 +6,8 @@ import { selectCatalog } from "./select-catalog.ts";
 
 export type CatalogTool = Pick<DeclarationTool, "name" | "description" | "parameters" | "outputSchema" | "promptGuidelines" | "exposure" | "lazy" | "group">;
 
-const HEADER = "Currently callable Gateway tools:";
-const FOOTER = "Tools not listed here (deferred, switched to lazy, or past the budget) are callable all the same: find them with gateway.search(query) or read a stub with gateway.describe(name).";
+const HEADER = "Gateway tool stubs:";
+const FOOTER = "Unlisted tools are callable; see <gateway_calls> for discovery.";
 
 /**
  * The code-mode tool catalog: Python stubs of the callable tools that are not effectively deferred (exposure `deferred`, or the user's lazy switch on),

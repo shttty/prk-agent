@@ -28,7 +28,7 @@ export function createTerminalTools(terminals: () => ModelTerminals): ToolDefini
       parameters: Type.Object({
         text: Type.String(),
         name,
-        timeout_s: Type.Optional(Type.Number({ exclusiveMinimum: 0, description: "Hard limit: Ctrl-C then rebuild" })),
+        timeout_s: Type.Optional(Type.Number({ exclusiveMinimum: 0, description: "At the time limit, send Ctrl-C then rebuild" })),
         restart: Type.Optional(Type.Boolean({ description: "Recreate (human: user request only)" })),
       }, { additionalProperties: false }),
       outputSchema: resultSchema,
@@ -50,8 +50,8 @@ export function createTerminalTools(terminals: () => ModelTerminals): ToolDefini
       ...TERMINAL_TOOL_METADATA.terminal_set, label: "Terminal set",
       parameters: Type.Object({
         name,
-        quiet_notify: Type.Optional(Type.Boolean({ description: "Wake on silence (off: ssh/REPL)" })),
-        output_brake: Type.Optional(Type.Boolean({ description: "Ctrl-C on limit (false: logs)" })),
+        quiet_notify: Type.Optional(Type.Boolean({ description: "Wake on silence; turn off for SSH or a REPL" })),
+        output_brake: Type.Optional(Type.Boolean({ description: "Ctrl-C at the output limit; turn off for logs" })),
       }, { additionalProperties: false }),
       outputSchema: Type.Object({ name: Type.String(), quiet_notify: Type.Boolean(), output_brake: Type.Boolean(), note: Type.Optional(Type.String()) }, { additionalProperties: false }),
       execute: configureTerminal(ctx),

@@ -13,14 +13,14 @@ export function createKernelToolDefinition(target: string, codeMode: boolean, ex
   const label = bun ? "Bun (JS/TS)" : "Python";
   const metadata = pythonToolMetadata(target, codeMode);
   const description = bun
-    ? `Run JavaScript/TypeScript on the retained ${target} Bun kernel (top-level await, return/display, globalThis for state; cell.sleep/connect/fetch/resolve/spawn for cancellable waits, cell.import for packages; unmanaged blocking can retire the kernel).`
-    : `${metadata.description} Modes: thread (default; shared vars), async (top-level await; shared loop), isolated (separate process for stuck native/DNS; copies inputs/outputs, no sandbox). Stopping a cell may affect other cells using the same subprocess or socket.`;
+    ? `Run JavaScript/TypeScript in the retained ${target} Bun kernel.`
+    : `${metadata.description} Modes: thread (default, shared variables), async (top-level await, shared loop), isolated (separate process, copies inputs and outputs, same trust boundary). Use isolated for native calls or DNS that may hang.`;
   return defineTool({
     ...metadata,
-    description: `${description} ${CELL_TITLE_HINT} When execution goes into the background, end the turn; completion and reminders wake you automatically. Use a model terminal for interactive commands. Processes detached from a cell (e.g. subprocess.Popen or nohup) do not wake you when they exit.`,
+    description: `${description} ${CELL_TITLE_HINT}`,
     label: `${label} (${target})`,
     promptSnippet: `Execute ${label} code in the retained ${target} kernel`,
-    ...(bun ? {} : { promptGuidelines: [`Use Python on the ${target} kernel for calculations and stateful exploration; ordinary input() is unsupported.`] }),
+    ...(bun ? {} : { promptGuidelines: [`Use a model terminal for interactive input; kernel input() is unsupported.`] }),
     parameters: bun ? bunParameters : pythonParameters,
     prepareArguments(args) {
       if (args && typeof args === "object" && !Array.isArray(args)) {

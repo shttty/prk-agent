@@ -12,7 +12,7 @@ const questionSchema = Type.Object({
   header: Type.Optional(Type.String()),
   options: Type.Array(optionSchema),
   multi: Type.Optional(Type.Boolean()),
-  recommended: Type.Optional(Type.Integer({ minimum: 0, description: "0-based option index (not label)" })),
+  recommended: Type.Optional(Type.Integer({ minimum: 0, description: "Zero-based index into options" })),
 }, { additionalProperties: false });
 
 export const askSchema = Type.Object({ questions: Type.Array(questionSchema, { minItems: 1 }) }, { additionalProperties: false });

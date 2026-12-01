@@ -8,8 +8,7 @@ export function resourceDefaults(ctx: RuntimeContext) {
     noThemes: ctx.sessionOptions.noThemes,
     noContextFiles: ctx.sessionOptions.noContextFiles,
     systemPrompt: [
-      `You are independent session ${JSON.stringify(ctx.sessionManager.getSessionId())}.`,
-      "Python variables persist between requests to this session.",
+      `Session ID: ${JSON.stringify(ctx.sessionManager.getSessionId())}.`,
       ...(ctx.dependencies.roleInstructions ? [`Role instructions:\n${ctx.dependencies.roleInstructions}`] : []),
       "Report concrete results or explicit failures without pretending that an uncertain target-side action completed.",
     ].join("\n"),

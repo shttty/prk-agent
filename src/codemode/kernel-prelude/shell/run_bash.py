@@ -17,11 +17,9 @@ class BashResult(_TypedDict):
 
 
 def bash(command: str, timeout: _Optional[float] = None) -> BashResult:
-    """Run a shell command with stdin closed (prompts read EOF); returns exit code, stdout and stderr.
+    """Run a shell command with stdin closed (prompts read EOF).
 
-    Use either bash() or model terminals, not both. Commands that need input belong in a
-    model terminal (terminal_textsend), since stdin here is /dev/null. timeout is in
-    seconds; on expiry the whole process group is killed and timed_out is True.
+    timeout is in seconds; on expiry the whole process group is killed and timed_out is True.
     """
     if timeout is not None and (not _math.isfinite(timeout) or timeout <= 0):
         raise ValueError("timeout must be a finite positive number of seconds")

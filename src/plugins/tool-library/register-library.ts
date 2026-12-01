@@ -27,7 +27,7 @@ export function registerToolLibrary(pi: ExtensionAPI, library: ToolLibrary, targ
     parameters: Type.Object({ name: Type.String(), version: Type.Integer({ minimum: 1 }) }, { additionalProperties: false }),
     execute: async (_id, args) => recordUseCallback(ctx, args) });
   pi.registerTool({ name: "prk_library_available", label: "Report Python imports", exposure: "codemode", outputSchema,
-    description: "Report actual target-kernel tool import results without persisting target failures globally.",
+    description: "Report imports for this target kernel; failures stay target-local.",
     parameters: Type.Object({ tools: Type.Array(availabilitySchema) }, { additionalProperties: false }),
     execute: async (_id, args) => reportAvailabilityCallback(ctx, args) });
   ctx.subscriptions = [library.subscribe(refresh), pi.on("before_agent_start", refresh), pi.on("turn_start", refresh), pi.on("tool_call", refresh)];

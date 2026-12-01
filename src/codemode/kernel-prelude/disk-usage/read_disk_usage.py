@@ -8,7 +8,7 @@ class DiskUsage(_TypedDict):
 
 
 def disk_usage(path: str = ".", depth: int = 1, limit: int = 50, apparent: bool = False) -> DiskUsage:
-    """Directory sizes via dust: the tree under path down to depth, largest first.
+    """Directory size tree, largest first.
 
     limit caps the entries listed per level (dust --number-of-lines); apparent=True counts file
     length instead of allocated blocks.

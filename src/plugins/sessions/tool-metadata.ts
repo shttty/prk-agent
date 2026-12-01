@@ -1,14 +1,14 @@
 export const DERIVED_TOOL_METADATA = {
   session_spawn: {
     name: "session_spawn",
-    description: "Spawn child sessions for independent tasks; returns admission {children, errors}. Route by sessionId; retry only failed tasks. Results and failure notices wake you automatically—wait without polling; steer, retry, or destroy failed children.",
+    description: "Spawn children for independent tasks. Admission is per task; retry rejected tasks only.",
   },
   session_result: {
     name: "session_result",
-    description: "Submit your task result to the parent's inbox (plain replies are not delivered). Cite file:line and commands with exit codes; output is validated against outputSchema. Destroy/transfer owned children first; temporary sessions archive on delivery.",
+    description: "Deliver the result to your parent with this tool. Destroy or transfer owned children first. Cite file:line and commands with exit codes; match the task's outputSchema.",
   },
   session_manage: {
     name: "session_manage",
-    description: "Destroy a controlled subtree, offer/accept child transfer, set project, or (root only) set supervisor by sessionId. Needs ancestor, supervisor, or root control; accept needs a pending offer to you.",
+    description: "Manage a session you control as ancestor, supervisor or root: destroy its subtree, offer child transfer, or set project. Root can set supervisor. Accept a transfer offered to you.",
   },
 };

@@ -10,7 +10,7 @@ class GlobResult(_TypedDict):
 
 
 def glob(pattern: str, path: str = ".", hidden: bool = False, gitignore: bool = True, limit: int = 100) -> GlobResult:
-    """List files under path matching an rg glob, sorted, at most 1000 files / 50KB, e.g. glob('src/**/*.py').
+    """Find paths matching an rg glob, sorted; up to 1000 files / 50KB.
 
     rg globs: *.py matches basenames at any depth; src/*.py matches directly in src;
     src/**/*.py includes src and all descendants (** spans zero or more dirs).

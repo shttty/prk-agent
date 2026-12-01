@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { createCodemodeExtension } from "@earendil-works/pi-coding-agent";
 import { renderCodeCatalog } from "../../../src/sessions/tool-declarations/code-catalog/render-code-catalog.ts";
+import { renderGatewayCalls } from "../../../src/plugins/kernel/prompt/gateway-calls/render.ts";
 import { selectCatalog } from "../../../src/sessions/tool-declarations/code-catalog/select-catalog.ts";
 import { parsePrkConfig } from "../../../src/config/document/parse-prk-config.ts";
 import { projectDeclarations } from "../../../src/sessions/tool-declarations/project-declarations.ts";
@@ -64,7 +65,8 @@ test("a deferred tool and a tool the lazy switch is on for are not listed; every
   const switched = renderCodeCatalog(tools.map((item) => (item.name === "gamma" ? { ...item, lazy: false } : item)), 3000);
   assert.deepEqual(names(switched.text), ["alpha", "delta", "gamma"]);
   assert.equal(switched.text.replace(/def gamma[\s\S]*?"""\n/u, ""), text);
-  assert.match(text, /gateway\.search\(query\) or read a stub with gateway\.describe\(name\)\.$/);
+  assert.match(text, /Unlisted tools are callable; see <gateway_calls> for discovery\.$/);
+  assert.match(renderGatewayCalls("python"), /gateway\.describe\(name\).*gateway\.search\(query, limit=8\)/);
 });
 
 test("the catalog depends only on the tool set: input order does not matter and the same input renders the same bytes", () => {
@@ -81,7 +83,7 @@ test("the budget counts a stub's TypedDicts and prompt guidelines; zero lists no
   const empty = renderCodeCatalog([withGuidelines], 0);
   assert.deepEqual(empty.listed, []);
   assert.doesNotMatch(empty.text, /```/);
-  assert.match(empty.text, /gateway\.search\(query\)/);
+  assert.match(empty.text, /<gateway_calls> for discovery/);
 });
 
 test("projectDeclarations: code mode lists stubs, direct mode keeps its one-line list and meta tools", () => {
@@ -89,10 +91,10 @@ test("projectDeclarations: code mode lists stubs, direct mode keeps its one-line
   const tools = [base({ name: "alpha", lazy: true, promptGuidelines: ["Alpha rule"] }), base({ name: "beta", promptGuidelines: ["Beta rule"] })];
   const code = projectDeclarations({ mode: "code", tools, inlineBudget: 3000 });
   assert.deepEqual(names(code.prompt), ["beta"]);
-  assert(code.prompt.startsWith("Currently callable Gateway tools:\n```python\n"));
+  assert(code.prompt.startsWith("Gateway tool stubs:\n```python\n"));
   assert.equal(code.prompt.split("Beta rule").length, 2, "a listed tool's guideline appears once, inside its stub");
   const direct = projectDeclarations({ mode: "direct", tools, inlineBudget: 3000 });
-  assert.match(direct.prompt, /^Tools available on demand:\nalpha: X\.\nUse tool_search\(query\)/);
+  assert.match(direct.prompt, /^On-demand tools:\nalpha: X\.\nCall declared tools directly\. For on-demand tools, inspect with tool_search, then execute with tool_call\./);
   assert.deepEqual(direct.declared, ["beta", "tool_search", "tool_call"]);
 });
 

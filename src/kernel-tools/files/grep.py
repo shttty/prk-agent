@@ -10,7 +10,7 @@ from .search.read_search_hits import hits
 @tool
 def grep(pattern: str, path: str = ".", glob: Optional[str] = None, ignore_case: bool = False, literal: bool = False,
          context: int = 0, limit: int = 100) -> GrepResult:
-    """Search files with ripgrep; match and context refs can go straight to edit(). Use instead of shelling out to grep/rg.
+    """Search files with ripgrep. Hits and context include refs usable by edit().
 
     Uses tool_bin('rg') and its regex and ignore rules; context is at most 10 lines, hits at
     most 1000, output at most 50KB. Pass literal=True for a fixed string and glob to

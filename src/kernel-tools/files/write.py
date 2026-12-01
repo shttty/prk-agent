@@ -5,7 +5,7 @@ from .file_types import WriteResult
 
 @tool
 def write(path: str, content: str) -> WriteResult:
-    """Create or overwrite a whole file, creating parent directories. For targeted changes use read() then edit().
+    """Write a whole file, creating parent directories. For partial changes use edit().
 
     Runs the native write with plugin hooks and clears the file's displayed refs, so read it
     again before editing. When a target-side formatter changed the written bytes, formatted is

@@ -8,7 +8,7 @@ const parameters = Type.Object({ language: Type.Union([Type.Literal("python"), T
 
 export function registerLanguageTool(pi: ExtensionAPI, select: (language: KernelLanguage) => Promise<KernelLanguageChange>) {
   pi.registerTool({ name: "kernel_language", label: "Kernel language", exposure: "model-only", executionMode: "sequential", parameters,
-    description: "Switch this idle session's kernel between Python and Bun, discarding current variables.",
+    description: "Switch kernel language while idle. A language change clears variables.",
     prepareArguments(args) {
       if (!Value.Check(parameters, args)) throw new WireError("INVALID_REQUEST", "Expected only language: python or bun.");
       return args;

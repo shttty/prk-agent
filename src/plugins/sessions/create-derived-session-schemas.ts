@@ -2,7 +2,6 @@ import { Type } from "typebox";
 import { DEFAULT_LIMITS_OPTIONS } from "../../config/limits/limits-options.ts";
 import type { LimitsOptions } from "../../config/limits/limits-options.ts";
 import { thinking } from "./derivation-protocol.ts";
-import { DEFAULT_DERIVATION_ROLE } from "../../config/derivation/derivation-types.ts";
 
 export function createDerivedSessionSchemas(limits: LimitsOptions = DEFAULT_LIMITS_OPTIONS) {
   const identity = Type.String({ minLength: 1, maxLength: limits.identityChars });
@@ -43,8 +42,8 @@ export function createDerivedSessionSchemas(limits: LimitsOptions = DEFAULT_LIMI
   const taskSchema = Type.Object({
     task: Type.String({ minLength: 1, maxLength: limits.derivedTaskChars }),
     label: Type.String({ minLength: 1, maxLength: limits.labelChars, pattern: "\\S" }),
-    lifecycle: Type.Optional(Type.Union([Type.Literal("temporary"), Type.Literal("persistent")], { description: "temporary archives on result; persistent stays" })),
-    role: Type.Optional(Type.String({ ...identity, description: `Role id from space_status (default ${DEFAULT_DERIVATION_ROLE})` })),
+    lifecycle: Type.Optional(Type.Union([Type.Literal("temporary"), Type.Literal("persistent")], { description: "temporary archives on result delivery; persistent stays until destroyed" })),
+    role: Type.Optional(Type.String({ ...identity, description: `Role ID from space_status` })),
     model: Type.Optional(Type.String({ minLength: 1 })),
     thinkingLevel: Type.Optional(Type.Union(thinking.anyOf)),
     target: Type.Optional(Type.String({ ...identity })),
@@ -53,7 +52,7 @@ export function createDerivedSessionSchemas(limits: LimitsOptions = DEFAULT_LIMI
     outputSchema: Type.Optional(outputSchema),
   }, { additionalProperties: false });
   const spawnSchema = Type.Object({
-    context: Type.String({ minLength: 1, maxLength: limits.derivedTaskChars, description: "Shared goal, paths, constraints, deliverable (no parent history)" }),
+    context: Type.String({ minLength: 1, maxLength: limits.derivedTaskChars, description: "Self-contained brief: shared goal, paths, constraints and deliverable" }),
     tasks: Type.Array(taskSchema, { minItems: 1 }),
   }, { additionalProperties: false });
   const spawnResultSchema = Type.Object({

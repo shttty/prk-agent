@@ -21,8 +21,8 @@ export function projectDeclarations({ mode, tools, inlineBudget }: DeclarationIn
     declared,
     hidden,
     prompt: [
-      ...(catalog ? [catalog.text] : mode === "direct" && hidden.length ? ["Tools available on demand:", describeTools(hidden)] : []),
-      ...(mode === "direct" && hidden.length ? ["Use tool_search(query) to inspect a hidden tool's schema and guidelines, then tool_call(name, args) to execute it. Search and calls do not change tool declarations."] : []),
+      ...(catalog ? [catalog.text] : mode === "direct" && hidden.length ? ["On-demand tools:", describeTools(hidden)] : []),
+      ...(mode === "direct" && hidden.length ? ["Call declared tools directly. For on-demand tools, inspect with tool_search, then execute with tool_call. The declaration list stays fixed."] : []),
       ...guidelines,
     ].join("\n"),
   };

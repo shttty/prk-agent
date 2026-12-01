@@ -6,7 +6,7 @@ export function createSpaceStatusTool(gateway: Pick<SessionsGateway, "spaceStatu
   return defineTool({
     name: "space_status",
     label: "Space status",
-  description: "Read configured targets, sessions (root/supervisor), roles, and models with valid thinking levels offline.",
+  description: "Inspect targets, managed sessions, spawn roles and model thinking levels without waking sessions.",
   parameters: Type.Object({ target: Type.Optional(Type.String({ minLength: 1 })) }, { additionalProperties: false }),
   outputSchema: Type.Object({
     targets: Type.Array(Type.Object({ id: Type.String(), label: Type.String(), local: Type.Boolean(), tags: Type.Array(Type.String()), python: Type.Optional(Type.String()), configurationIssue: Type.Optional(Type.Object({ code: Type.String(), message: Type.String() }, { additionalProperties: false })) }, { additionalProperties: false })),
