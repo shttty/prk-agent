@@ -54,7 +54,8 @@ async function run(label, command, args, budget) {
   const env = {
     PATH: process.env.PATH, LANG: "C.UTF-8", SHELL: "/bin/bash", HOME: home, PRK_HOME: prk, TMPDIR: temp,
     XDG_RUNTIME_DIR: process.env.XDG_RUNTIME_DIR, DBUS_SESSION_BUS_ADDRESS: process.env.DBUS_SESSION_BUS_ADDRESS,
-    PI_OFFLINE: "1", PYTHONDONTWRITEBYTECODE: "1", ...Object.fromEntries(required.map((key) => [key, process.env[key]])),
+    PI_OFFLINE: "1", PYTHONDONTWRITEBYTECODE: "1", PI_TEST_OLD_BASH: process.env.PI_TEST_OLD_BASH,
+    ...Object.fromEntries(required.map((key) => [key, process.env[key]])),
   };
   const child = spawn(command, args, { cwd: root, env, detached: true, stdio: ["ignore", "pipe", "pipe"] });
   const timings = [];

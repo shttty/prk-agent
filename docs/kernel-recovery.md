@@ -52,6 +52,8 @@ The runner creates isolated HOME, PRK_HOME and TMPDIR for its layers. Use a shor
 
 For one related layer, run `node --test 'test/integration/**/*.test.mjs'` or `node --test 'test/browser/**/*.test.mjs'` with the same owned environment and `SHELL=/bin/bash`. For one file, pass its path instead. Faux provider responses exercise the real SDK and transport without calling a paid model. For an explicitly authorized paid smoke, start an owned Gateway with the chosen `--model PROVIDER/MODEL`, then manually submit a prompt with `node src/main.ts attach --home /absolute/owned/prk-home --socket /absolute/owned/gateway.sock send --session SESSION_ID --message "Verify the selected model"`. This command is never part of `npm run check`.
 
+The legacy Bash PTY test is opt-in. With Bash 4.2 and 4.4 built with Readline, set `PI_TEST_OLD_BASH` to their colon-separated absolute binary paths before `npm run check`, or run just `node --test test/integration/workspace/old-bash-prompt.test.mjs` in the same test environment.
+
 ## 约定
 
 - 首次执行前必须持久化会话的显式实例和有效绝对 cwd；Python 只由实例选择。

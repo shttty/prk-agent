@@ -145,7 +145,7 @@
 - `TGT-49` 网页仅新开可传首选和备用 shell；目标须跳过不可执行项并显示提示，最后用内置 Bash。zsh 集成必须随实例制品下发。
 - `TGT-50` 人工终端无就绪标记时，列表与工具结果必须标注命令级跟踪不可用，硬超时输入必须在执行前拒绝。
 - `TGT-51` 正常关闭或重启人工终端必须由用户明确要求；工具必须声明此规则，不得检测用户意图；硬超时重建除外。
-- `TGT-52` prk_ssh 必须用 --rcfile 在内存加载发起端 base64 rc 并支持多跳；已开始命令收到 B 必须以 null 退出码结束，不得改普通 ssh。
+- `TGT-52` prk_ssh 必须在 Bash≥4.2 以 --rcfile 内存加载发起端 base64 rc，支持多跳；已开始命令收到 B 以 null 退出码结束；不得改普通 ssh。
 - `TGT-53` PTY必须设TERM=xterm-256color、COLORTERM=truecolor、TERM_PROGRAM=prk并清继承标识；人工、模型与prk_ssh须保留真彩色。
 - `TGT-54` 浏览器与 Gateway 终端接收 `CSI 2 J` 必须把当前屏推进滚动缓冲，接收 `CSI 3 J` 不得清除滚动缓冲。
 - `TGT-55` 模型命令超限必须按 output_brake 仅发一次 Ctrl-C 或 warning；status 必须据实结算，人工输入不得刹车或通知。

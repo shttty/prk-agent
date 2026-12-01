@@ -65,9 +65,14 @@ __prk_preexec() {
   fi
   return "$1"
 }
-# Native PROMPT_COMMAND evaluation preserves string/array status propagation
-# and global shell effects; the final hook also follows dynamic PS1 changes.
-PROMPT_COMMAND=(__prk_prompt_begin "${"$"}{__prk_prompt_commands[@]}" __prk_prompt_end)
+# Let Bash evaluate user hooks at top level, preserving status and dynamic PS1.
+if (( BASH_VERSINFO[0] < 5 || (BASH_VERSINFO[0] == 5 && BASH_VERSINFO[1] < 1) )); then
+  # Older Bash only runs element zero. Unset an existing array before assigning a scalar.
+  unset PROMPT_COMMAND
+  printf -v PROMPT_COMMAND '%s\n' __prk_prompt_begin "${"$"}{__prk_prompt_commands[@]}" __prk_prompt_end
+else
+  PROMPT_COMMAND=(__prk_prompt_begin "${"$"}{__prk_prompt_commands[@]}" __prk_prompt_end)
+fi
 unset __prk_prompt_commands
 # Restore the incoming status before the user's DEBUG body, in trap context.
 # Install last so integration setup itself never starts a tracked command.
