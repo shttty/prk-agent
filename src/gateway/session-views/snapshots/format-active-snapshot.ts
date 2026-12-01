@@ -1,6 +1,7 @@
 import type { HostContext } from "../../host/host-state.ts";
 import type { SessionHostSnapshot } from "../../../sessions/host/host-types.ts";
 import { projectHistoryPage } from "../history/project-history-page.ts";
+import { readModelContextUsage } from "../../../sessions/history/read-model-context-usage.ts";
 import { listCellDeliveries } from "../../../sessions/history/kernel-cells/read-deliveries.ts";
 
 export function decorateSnapshot(ctx: HostContext, sessionId: string, snapshot: SessionHostSnapshot, includeHistory = true): SessionHostSnapshot {
@@ -21,7 +22,7 @@ export function decorateSnapshot(ctx: HostContext, sessionId: string, snapshot: 
     delegation: runtime.delegation,
     localTools: runtime.localTools,
     scopedModels: runtime.session.scopedModels.map((entry) => `${entry.model.provider}/${entry.model.id}`),
-    contextUsage: runtime.session.getContextUsage() ?? null,
+    contextUsage: readModelContextUsage(runtime.session) ?? null,
     requiresReload: runtime.requiresReload,
    } : {}),
   });

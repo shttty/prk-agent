@@ -29,6 +29,7 @@ import { setThinking } from "../settings/set-thinking.ts";
 import { setScopedModels } from "../settings/set-scoped-models.ts";
 import { renameSession } from "../history/rename-session.ts";
 import { compact } from "../history/compact.ts";
+import { shake } from "../history/shake/apply-shake.ts";
 import { navigateTree } from "../history/tree/navigate-tree.ts";
 import { changeLifecycle } from "../lifecycle/change-lifecycle.ts";
 import { reload } from "../lifecycle/reload.ts";
@@ -86,6 +87,8 @@ export async function action(ctx: NativeContext, target: NativeTarget, request: 
       data = await renameSession(target, request);
     } else if (request.action === "compact") {
       return compact(ctx, target, request);
+    } else if (request.action === "shake") {
+      return shake(ctx, target, request);
     } else if (request.action === "tree") {
       const navigation = await navigateTree(ctx, target, request, operation);
       if (navigation.cancelled) return result(request, "cancelled", "Native tree navigation was cancelled; the prior branch remains active. Model work already performed is not undone.", navigation);

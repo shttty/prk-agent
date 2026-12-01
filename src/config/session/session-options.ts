@@ -21,6 +21,8 @@ export const DEFAULT_SESSION_OPTIONS = Object.freeze({
   /** `ask` tool: after this many ms an unanswered dialog auto-selects each question's recommended option; 0 = wait indefinitely. */
   askTimeoutMs: 0,
   providerRetryGraceMs: 2500,
+  shakeKeepTokens: 4_000,
+  shakeBlockTokens: 400,
   idleCheckIntervalMs: 1000,
   recentOperationsMax: 64,
   inboxMaxMessages: 32,

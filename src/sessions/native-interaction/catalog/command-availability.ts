@@ -36,6 +36,9 @@ export function commandAvailability(command: StaticCommand, target: NativeTarget
       ? { enabled: true }
       : { enabled: false, reason: target.state === "sleeping" ? "This operation requires an awake session." : "This session is read-only history; select or create an active Gateway session before changing it." };
   }
+  if (command.name === "shake" && (target.state !== "idle" || !target.session?.isIdle || target.host?.isIdle === false)) {
+    return { enabled: false, reason: "会话忙，等空闲后再 shake。" };
+  }
   if (command.name === "compact") return { enabled: true };
   if (command.name === "model" || command.name === "thinking") {
     return target.session ? { enabled: true } : { enabled: false, reason: "No active SDK session." };

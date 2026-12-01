@@ -1,5 +1,7 @@
 import { sessionEntryToContextMessages, type SessionEntry, type SessionManager } from "@earendil-works/pi-coding-agent";
-import type { BranchHistoryPage, HistoryPageCursor } from "./history-types.ts";
+import type { BranchHistoryPage, HistoryCompressionMark, HistoryPageCursor } from "./history-types.ts";
+import { object } from "../../gateway/wire/is-record.ts";
+import { SHAKE_MARK } from "./shake-constants.ts";
 
 const PAGE_TURNS = 50;
 
@@ -100,17 +102,23 @@ function previousReply(branch: SessionEntry[], start: number): string | null {
 
 function projectCompactionMarks(branch: SessionEntry[]) {
   const positions = new Map(branch.map((entry, index) => [entry.id, index]));
-  return branch.flatMap((entry, index) => {
-    if (entry.type !== "compaction") return [];
+  return branch.flatMap<{ index: number; anchor: number; entry: HistoryCompressionMark }>((entry, index) => {
+    const shook = entry.type === "custom" && entry.customType === SHAKE_MARK && object(entry.data) ? entry.data : undefined;
+    if (entry.type !== "compaction" && !shook) return [];
     // A compaction can refer to bookkeeping or itself when nothing was retained.
-    let anchor = positions.get(entry.firstKeptEntryId) ?? index;
+    let anchor = entry.type === "compaction" ? positions.get(entry.firstKeptEntryId ?? "") ?? index : index + 1;
     while (anchor < branch.length) {
       const candidate = branch[anchor];
       if (!candidate) break;
       if (candidate.type === "message" || candidate.type === "custom_message" || (candidate.type === "branch_summary" && candidate.summary)) break;
       anchor++;
     }
-    return [{ index, anchor, entry: { entryId: entry.id, firstKeptEntryId: entry.firstKeptEntryId, beforeEntryId: branch[anchor]?.id ?? null, summary: entry.summary } }];
+    const beforeEntryId = branch[anchor]?.id ?? null;
+    const entryId = entry.id;
+    if (entry.type === "compaction") return [{ index, anchor, entry: { entryId, beforeEntryId, firstKeptEntryId: entry.firstKeptEntryId, summary: entry.summary } }];
+    if (!shook || typeof shook.count !== "number" || typeof shook.tokensSaved !== "number") return [];
+    const summary = `以上 ${shook.count} 条大内容已收起，模型只看到占位 · 约省 ${shook.tokensSaved.toLocaleString("en-US")} token`;
+    return [{ index, anchor, entry: { entryId, beforeEntryId, kind: "shake", summary } }];
   });
 }
 

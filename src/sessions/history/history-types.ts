@@ -9,12 +9,15 @@ export type PersistedThinkingLevel = "off" | "minimal" | "low" | "medium" | "hig
 
 export type HistoryPageCursor = { readonly before?: string; readonly through?: string | null };
 
+export type HistoryCompressionMark = { entryId: string; beforeEntryId: string | null; summary: string }
+  & ({ firstKeptEntryId: string | null; kind?: undefined } | { kind: "shake" });
+
 export interface BranchHistoryPage {
   readonly messages: SessionContext["messages"];
   readonly messageEntryIds: readonly string[];
   readonly historyBefore: string | null;
   readonly historyForkBefore: string | null;
-  readonly compactions: { entryId: string; firstKeptEntryId: string; beforeEntryId: string | null; summary: string }[];
+  readonly compactions: HistoryCompressionMark[];
   readonly compactionEntryIds: readonly string[];
 }
 
