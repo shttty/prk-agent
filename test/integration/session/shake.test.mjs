@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
-import { mkdir, readFile, readdir, writeFile } from "node:fs/promises";
+import { readFile, readdir } from "node:fs/promises";
 import { join } from "node:path";
 import test from "node:test";
 import { fauxAssistantMessage, fauxText, fauxThinking, getCurrentTools } from "@earendil-works/pi-ai";
 import { gatewayFixture, text, tool } from "../../fixtures/gateway/assemble-gateway.mjs";
-import { until } from "../../fixtures/until.mjs";
+import { installShakeFixture, pixel } from "./install-shake-fixture.mjs";
+import { webEvents } from "./shake-web-events.mjs";
 
-const pixel = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==";
 const code = "```js\n" + "OLD_CODE_MARKER ".repeat(440) + "\n```";
 const xml = '<trace mode="present">\n' + "OLD_XML_MARKER ".repeat(310) + "\n</trace>";
 const recent = "~~~\n" + "RECENT_CODE_MARKER ".repeat(410) + "\n~~~";
@@ -14,26 +14,23 @@ const reasoning = "HISTORIC_THINKING_MARKER ".repeat(110);
 
 test("/shake changes the next model request, keeps raw history, marks the cut and refreshes usage", async (t) => {
   const f = await gatewayFixture(t, { web: true, config: { session: { workerTools: "direct", noExtensions: false, shakeKeepTokens: 10_000 } } });
-  const extensions = join(f.root, "agent", "extensions");
-  await mkdir(extensions);
-  await writeFile(join(extensions, "shake-fixture.js"), `export default (pi) => {
-    for (const [name, content] of Object.entries({
-      old_first: [{ type: "text", text: "FIRST_TOOL_MARKER 🚧 ".repeat(1_000) }],
-      old_second: [{ type: "text", text: "SECOND_TOOL_MARKER ".repeat(600) }],
-      skill_protected: [{ type: "text", text: "SKILL_TOOL_MARKER ".repeat(280) }],
-      old_image: [{ type: "text", text: "image caption" }, { type: "image", data: ${JSON.stringify(pixel)}, mimeType: "image/png" }],
-    })) pi.registerTool({ name, label: name, description: name, parameters: { type: "object", properties: {} },
-      async execute() { return { content, details: {} }; } });
-  };`);
+  await installShakeFixture(f.root);
   await f.stageArtifacts();
   const id = await f.create();
   const catalog = await f.request("nativeCapabilities", { sessionId: id });
-  assert.equal(catalog.commands.find(({ name }) => name === "shake")?.source, "builtin");
-  const frames = [];
-  f.client.onEvent((event) => frames.push(event));
-  await f.request("subscribe", { sessionId: id });
+  assert.equal(catalog.commands.find(({ name }) => name === "shake")?.source, "extension");
+  assert.equal((await f.request("nativeAction", { sessionId: id, requestId: crypto.randomUUID(), action: "shake" })).status, "unavailable");
   const turn = async (message) => assert.equal((await f.complete(id, await f.send(id, message))).status, "completed");
-  const native = (input) => f.request("nativeAction", { sessionId: id, requestId: crypto.randomUUID(), action: "shake", args: { input } });
+  const feedback = () => f.state(id).extensionUi.notifications.at(-1);
+  const command = async (message, send = (text) => f.send(id, text)) => {
+    const previous = feedback()?.id;
+    const receipt = await send(message);
+    assert.equal((await f.complete(id, receipt)).status, "completed");
+    const notice = feedback();
+    assert.notEqual(notice?.id, previous, "each extension command reports a fresh one-line notice");
+    assert(!notice.message.includes("\n"));
+    return { ...notice, operationId: receipt.operationId };
+  };
   const webSend = async (message) => {
     const response = await fetch(`${f.url}/api/sessions/${id}/send`, { method: "POST", headers: { Origin: f.url, "Content-Type": "application/json" },
       body: JSON.stringify({ requestId: crypto.randomUUID(), message, mode: "auto" }) });
@@ -57,30 +54,48 @@ test("/shake changes the next model request, keeps raw history, marks the cut an
   assert(originalImage.result.content.some((block) => block.type === "image"));
   assert(initial.messages.some(({ role, content }) => role === "assistant" && content.some((block) => block.type === "thinking" && block.thinking === reasoning)));
   const callCount = f.provider.state.callCount;
-  assert.equal((await f.send(id, "/shake undo")).status, "failed");
-  assert.equal((await f.send(id, "/shake keep=-1")).status, "failed");
-  assert.equal((await native("keep=60000")).message, "没有可剪的");
-  frames.length = 0;
-  const shaken = await webSend("/shake keep=500 block=1400");
-  assert.equal(shaken.status, "completed", JSON.stringify(shaken));
-  assert.equal(shaken.data.count, 3); // Two tool results and the code block, not the smaller XML block.
-  assert(shaken.data.tokensSaved > 5_000);
+  for (const input of ["/shake undo", "/shake keep=-1"]) {
+    const notice = await command(input);
+    assert.equal(notice.type, "error");
+    assert.match(notice.message, /用法：\/shake/u);
+  }
+  assert.equal((await command("/shake keep=60000")).message, "没有可剪的");
+  assert.equal((await f.request("state", { sessionId: id })).historyThrough, initial.historyThrough);
+  const events = webEvents(t, `${f.url}/api/sessions/${id}/events`);
+  assert.equal((await events.next()).value.historyThrough, initial.historyThrough);
+  const shaken = await command("/shake keep=500 block=1400", webSend);
+  assert.equal(shaken.type, "info");
+  const saved = /^盖了 3 条，约省 ([\d,]+) token$/u.exec(shaken.message); // Two tool results and the code block, not the smaller XML block.
+  assert(saved);
+  const tokensSaved = Number(saved[1].replaceAll(",", ""));
+  assert(tokensSaved > 5_000);
   assert.equal(f.provider.state.callCount, callCount);
-  const updated = (await until(() => frames.find((event) => event.type === "snapshot" && event.details.snapshot.historyThrough !== initial.historyThrough), "shake observation")).details.snapshot;
+  let updated, completed;
+  for await (const event of events) {
+    assert.notEqual(event.details?.sdkType, "agent_start");
+    if (event.type === "operation_completed") completed = event;
+    if (event.type !== "snapshot" || event.details.snapshot.historyThrough === initial.historyThrough) continue;
+    updated = event.details.snapshot;
+    break;
+  }
+  assert.equal(completed?.operationId, shaken.operationId);
+  assert.equal(updated.messages, undefined, "push is a lightweight web snapshot");
+  assert.equal(updated.extensionUi.notifications.at(-1).message, shaken.message);
   assert.equal(updated.state, "idle");
   assert.equal(updated.operation, undefined);
   assert(updated.contextUsage.percent < initial.contextUsage.percent);
   assert(updated.contextUsage.tokens < initial.contextUsage.tokens);
-  assert(!frames.some(({ type }) => type === "request_accepted" || type === "state_changed"));
-  const after = await f.request("historyPage", { sessionId: id, through: updated.historyThrough });
+  const pageResponse = await fetch(`${f.url}/api/sessions/${id}/history-page?through=${updated.historyThrough}`);
+  assert(pageResponse.ok);
+  const after = await pageResponse.json();
   assert.deepEqual(after.messages, initial.messages);
   assert.deepEqual(after.messageEntryIds, initial.messageEntryIds);
   assert.deepEqual(after.compactions, [{ entryId: updated.historyThrough, beforeEntryId: null, kind: "shake",
-    summary: `以上 3 条大内容已收起，模型只看到占位 · 约省 ${shaken.data.tokensSaved.toLocaleString("en-US")} token` }]);
+    summary: `以上 3 条大内容已收起，模型只看到占位 · 约省 ${tokensSaved.toLocaleString("en-US")} token` }]);
 
-  assert.equal((await native("images keep=500")).data.count, 1);
-  assert.equal((await native("thinking keep=500")).data.count, 1);
-  assert.equal((await f.send(id, "/shake")).message, "没有可剪的"); // One-shot keep did not change the configured default.
+  assert.match((await command("  /shake\timages keep=500")).message, /^盖了 1 条/u);
+  assert.match((await command("/shake thinking keep=500")).message, /^盖了 1 条/u);
+  assert.equal((await command("/shake")).message, "没有可剪的"); // One-shot keep did not change the configured default.
   const pending = Promise.withResolvers();
   const release = Promise.withResolvers();
   f.provider.setResponses([async (context) => {
@@ -112,7 +127,8 @@ test("/shake changes the next model request, keeps raw history, marks the cut an
     assert(!thought.content.some(({ type }) => type === "thinking"));
     assert.match(text(thought), /\[reasoning omitted /);
     const rejected = await f.send(id, "/shake keep=0");
-    assert.equal(rejected.status, "unavailable", JSON.stringify(rejected));
+    assert.equal(rejected.accepted, false, JSON.stringify(rejected));
+    assert.match(rejected.error, /queue must be/u);
     release.resolve();
     assert.equal((await f.complete(id, running)).status, "completed");
   } finally { release.resolve(); }
@@ -130,7 +146,9 @@ test("/shake changes the next model request, keeps raw history, marks the cut an
   assert(raw.some(({ message }) => text(message).includes(code)));
   assert(raw.some(({ message }) => message?.content?.some?.(({ thinking }) => thinking === reasoning)));
   assert(raw.some(({ message }) => message?.content?.some?.(({ data }) => data === pixel)));
-  assert(raw.filter(({ customType }) => customType === "gateway-shake").every(({ data }) => Object.keys(data).sort().join(",") === "count,tokensSaved"));
+  const marks = raw.filter(({ customType }) => customType === "gateway-shake");
+  assert.deepEqual(marks[0].data, { count: 3, tokensSaved });
+  assert(marks.every(({ data }) => Object.keys(data).sort().join(",") === "count,tokensSaved"));
 
   const missing = "does-not-exist";
   const reopened = [];

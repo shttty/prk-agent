@@ -22,7 +22,7 @@ export async function send(ctx: NativeContext, target: NativeTarget, request: Ex
     return { accepted: false, requestId: request.requestId, error: "Web does not execute /new; create a session or send it as plain text.", executed: false, ...(hasStructuredInput ? {} : { plainSendAvailable: true }) };
   }
 
-  const submit = async (current: NativeTarget): Promise<unknown> => {
+  const submit = async (current: NativeTarget, extensionCommand: boolean): Promise<unknown> => {
     const host = current.host;
     if (!host) throw new WireError("NOT_FOUND", "Session has read-only history but no active runtime; explicit execution recovery is required.");
     const requestKey = operationKey(current, request.requestId);
@@ -33,8 +33,13 @@ export async function send(ctx: NativeContext, target: NativeTarget, request: Ex
         activeRequests.delete(requestKey);
         return { accepted: false, requestId: request.requestId, error: "Session is closed or read-only; input was not replayed." };
       }
-      const prepared = await prepareInput(current, request, limits, referencesOptions);
-      const submission = await host.submit({ requestId: request.requestId, message: prepared.message, ...(request.queue === undefined ? {} : { queue: request.queue }) });
+      // Pi's command parser requires an ASCII space, while Gateway slash admission accepts whitespace.
+      const input = extensionCommand ? { ...request, message: request.message.trimStart().replace(/^(\/\S+)\s/u, "$1 ") } : request;
+      const prepared = await prepareInput(current, input, limits, referencesOptions);
+      const expandPromptTemplates = extensionCommand ? true : mode === "plain" ? false : undefined;
+      const submission = await host.submit({ requestId: request.requestId, message: prepared.message,
+        ...(expandPromptTemplates === undefined ? {} : { expandPromptTemplates }),
+        ...(request.queue === undefined ? {} : { queue: request.queue }) });
       if (submission.accepted) {
         void submission.completion.then(() => activeRequests.delete(requestKey), () => activeRequests.delete(requestKey));
       } else {
@@ -48,6 +53,7 @@ export async function send(ctx: NativeContext, target: NativeTarget, request: Ex
   };
 
   const deliver = async (current: NativeTarget, admitSdk?: NativeInputAdmission): Promise<unknown> => {
+    let extensionCommand = false;
     if (mode === "auto" && parsed.kind !== "text") {
       const commands = catalog(ctx, current).commands;
       const command = parsed.name === undefined ? undefined : commands.findLast((entry) => entry.name === parsed.name);
@@ -70,8 +76,9 @@ export async function send(ctx: NativeContext, target: NativeTarget, request: Ex
         return native;
       }
       if (!command.availability.enabled) return { accepted: false, requestId: request.requestId, error: command.availability.reason ?? `/${command.name} is unavailable.`, executed: false };
+      extensionCommand = command.source === "extension";
     }
-    return admitSdk ? admitSdk(submit) : submit(current);
+    return admitSdk ? admitSdk((target) => submit(target, extensionCommand)) : submit(current, extensionCommand);
   };
 
   // Known builtins use native action admission, which wakes only commands that need an active runtime.

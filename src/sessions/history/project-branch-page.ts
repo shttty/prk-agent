@@ -1,7 +1,7 @@
 import { sessionEntryToContextMessages, type SessionEntry, type SessionManager } from "@earendil-works/pi-coding-agent";
 import type { BranchHistoryPage, HistoryCompressionMark, HistoryPageCursor } from "./history-types.ts";
 import { object } from "../../gateway/wire/is-record.ts";
-import { SHAKE_MARK } from "./shake-constants.ts";
+import { SHAKE_MARK } from "../../plugins/shake/plugin-identity.ts";
 
 const PAGE_TURNS = 50;
 

@@ -14,7 +14,6 @@ export function actionArguments(command: string, text: string | undefined): Reco
   if (command === "thinking") return text ? { level: text } : {};
   if (command === "name") return text ? { name: text } : {};
   if (command === "compact") return text ? { instructions: text } : {};
-  if (command === "shake") return text ? { input: text } : {};
   if (command === "tree") return text ? { entryId: text.split(/\s/u)[0] } : {};
   if (command === "scoped-models") return text ? { models: text.split(/\s+/u) } : {};
   if (command === "export") return text ? { format: text.split(/\s/u)[0] } : {};

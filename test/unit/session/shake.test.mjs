@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { SessionManager } from "@earendil-works/pi-coding-agent";
-import { planShakeEdits } from "../../../src/sessions/native-interaction/history/shake/plan-edits.ts";
+import { planShakeEdits } from "../../../src/plugins/shake/command/plan-edits.ts";
 
 const oldBlock = (word) => `~~~sh\n${word.repeat(800)}\n~~~`;
 

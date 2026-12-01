@@ -1,7 +1,7 @@
 import type { AgentSession } from "@earendil-works/pi-coding-agent";
 import { estimateTokens } from "@earendil-works/pi-coding-agent";
 import { getCurrentSystemMessage } from "@earendil-works/pi-ai";
-import { SHAKE_MARK } from "./shake-constants.ts";
+import { SHAKE_MARK } from "../../plugins/shake/plugin-identity.ts";
 
 export function readModelContextUsage(session: AgentSession): ReturnType<AgentSession["getContextUsage"]> {
   const usage = session.getContextUsage();

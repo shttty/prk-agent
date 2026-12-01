@@ -1,7 +1,8 @@
-import { defineTool, type ExtensionFactory } from "@earendil-works/pi-coding-agent";
+import { defineTool, type ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import type { ImageContent, TextContent } from "@earendil-works/pi-ai";
 import { Type } from "typebox";
 import { WireError } from "../../gateway/wire/create-error.ts";
+import { formatEntryReadCall } from "./format-entry-read-call.ts";
 import { ENTRY_READ_TOOL_NAME } from "./plugin-identity.ts";
 
 const TEXT_PAGE = 16_000;
@@ -9,8 +10,8 @@ const IMAGE_COUNT = 8;
 // Leave room for the text and JSON envelope in the default 2 MiB kernel callback window.
 const IMAGE_BASE64_BYTES = 1024 * 1024;
 
-export function assembleHistoryPlugin(): ExtensionFactory {
-  return (pi) => pi.registerTool(defineTool({
+export function registerEntryRead(pi: ExtensionAPI): void {
+  pi.registerTool(defineTool({
     name: ENTRY_READ_TOOL_NAME,
     label: "Read original entry",
     description: "Read the original content of a current-branch entry by ID to expand a /shake placeholder.",
@@ -56,9 +57,9 @@ export function assembleHistoryPlugin(): ExtensionFactory {
       const content: (TextContent | ImageContent)[] = [];
       if (page.text) content.push({ type: "text", text: page.text });
       content.push(...images);
-      if (imagesOmitted) content.push({ type: "text", text: `[${imagesOmitted} image(s) omitted: entry_read image limit.]` });
+      if (imagesOmitted) content.push({ type: "text", text: `[${imagesOmitted} image(s) omitted: ${ENTRY_READ_TOOL_NAME} image limit.]` });
       if (page.nextOffset !== undefined) content.push({ type: "text", text:
-        `[Next page: ${ENTRY_READ_TOOL_NAME}(entry_id=${JSON.stringify(entry_id)}, offset=${page.nextOffset})]` });
+        `[Next page: ${formatEntryReadCall(entry_id, page.nextOffset)}]` });
       if (!content.length) content.push({ type: "text", text: "[No content on this page.]" });
       return { content, details: undefined, structuredContent: {
         ...page,

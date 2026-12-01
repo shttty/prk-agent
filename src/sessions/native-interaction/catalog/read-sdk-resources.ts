@@ -14,6 +14,7 @@ export function dynamicResources(target: NativeTarget): { commands: NativeComman
   const loader = target.session.resourceLoader;
   try {
     const extensions = loader.getExtensions();
+    const capabilities = target.capabilityCatalog?.();
     for (const extension of extensions.extensions) {
       const source = sourceLabel(extension.sourceInfo);
       const identity = extension.sourceInfo.origin === "package" ? extension.sourceInfo.source : extension.path;
@@ -25,11 +26,15 @@ export function dynamicResources(target: NativeTarget): { commands: NativeComman
         ...(providers.length ? { providers } : {}) });
     }
     for (const extensionCommand of target.session.extensionRunner.getRegisteredCommands()) {
+      const path = extensionCommand.sourceInfo.path;
+      const disabled = path.startsWith("<inline:") && capabilities?.groups.some((group) =>
+        group.id === `group:tools:package:${path}` && !group.enabled);
       commands.push({
         name: extensionCommand.invocationName,
         description: extensionCommand.description ?? `Extension command /${extensionCommand.invocationName}.`,
         source: "extension",
-        availability: { enabled: true },
+        ...(disabled ? { hidden: true } : {}),
+        availability: disabled ? { enabled: false, reason: "The command’s plugin group is disabled." } : { enabled: true },
         effect: "context",
         risk: "model",
       });
@@ -39,7 +44,7 @@ export function dynamicResources(target: NativeTarget): { commands: NativeComman
       resources.push({ type: "extension", name: error.path, source: error.path, loaded: false, disabled: true, reason: error.error });
       diagnostics.push(`Extension ${error.path}: ${error.error}`);
     }
-    for (const error of readProviderErrors(extensions.errors, target.capabilityCatalog?.().providerErrors ?? target.modelProviders?.errors)) {
+    for (const error of readProviderErrors(extensions.errors, capabilities?.providerErrors ?? target.modelProviders?.errors)) {
       const loaded = extensions.extensions.some((extension) => extension.path === error.path || extension.resolvedPath === error.path);
       resources.push({ type: "extension", name: error.path, source: error.source ?? error.path, loaded,
         code: error.code, providerId: error.providerId, operation: error.operation, reason: error.error });

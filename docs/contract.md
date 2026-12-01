@@ -69,7 +69,7 @@
 - `WEB-61` 模型回退快照必须公开原模型、默认模型与原因；网页必须显示提示，确认或显式换模型后清除。
 - `WEB-62` 被技能／扩展加载策略排除的目录项不得仅因未注册触发 `requiresReload`；新建、唤醒、模型回退同规则。
 - `WEB-63` 实例定义、接口、工作台和 `space_status` 必须以 `id` 路由、`label` 显示，拒绝定义 `name`；会话及其余引用仍用 `target`。
-- `WEB-64` 手动压缩必须先确认 operationId，终态走操作事件，按 ID 停止；指令为文本。shake 必须空闲执行并直接返回终态，不调模型；对话页保留原文和分隔标记。
+- `WEB-64` 手动压缩必须确认 operationId，终态走操作事件，按 ID 停止，指令为文本。插件 `/shake` 必须经 auto send 空闲执行，不调模型；反馈走通知。
 ## Gateway ↔ kernel
 - `KER-1` 回调必须沿用 SDK 可调用工具的声明与校验，不得暴露禁用工具；`skill_manage` 须按 action/section 校验平铺参数。
 - `KER-2` REPL 必须独占不继承的协议fd，reader不等执行；ready核对代次、语言并报实值（含现存forkserver PID）；执行stdin EOF，原始输出不入协议或结果。
@@ -183,7 +183,7 @@
 - `REQ-26` 转交提议必须入接收方收件箱；显式 accept 前不得换 owner，接受后不得改 createdBy。
 - `REQ-27` abort 与管理操作必须只允许祖先、root、同项目 supervisor；定向 accept 与用户操作除外。
 - `REQ-28` session_spawn 的 lifecycle 必须只接受 temporary／persistent；user 必须仅由用户升级产生。
-- `REQ-29` 内部插件组开关必须同步控制声明、所属主题节和 tool_call／gateway.* 权限；懒加载只隐藏声明，不得重建 SDK／kernel 或改变调用能力。
+- `REQ-29` 内置插件组必须同步开关声明、主题节及 tool_call／gateway.* 权限；组关闭须隐藏并拒绝所属命令。懒加载只隐藏声明，不重建 SDK／kernel 或改调用权限。
 - `REQ-30` session_spawn.tasks[].label 必须为非空字符串，不得接收 toolMode；工具档位必须按 role、派生全局、宿主默认选择。
 - `REQ-31` 默认和角色能力必须按键合并（角色优先），随 toolMode 写入初始原生状态；不得卸载 provider。模型和思考档按请求、角色、父会话选择。
 - `REQ-32` 派生必须按 owner 链计算深度（顶层 0），超过 maxDepth 必须在创建子会话前拒绝。
@@ -220,7 +220,7 @@
 - `ORD-20` 宿主内存与 OOM 计数必须归属同一远程代次；换代必须替换样本，不得跨代累加或用旧样本覆盖新代次。
 - `ORD-21` 工作台行 startedAt 必须为 epoch 毫秒；普通会话来自本次运行准入，子任务与结果必须保留任务开始时间。
 - `ORD-22` 子会话行及结果的 finishedAt 必须为交付或结束的 epoch 毫秒；未结束必须省略，归档不得改写交付时间。
-- `ORD-23` 终态、tree、reload 及有改动的 shake 后必须推一次带分支锚点的轻快照，无消息页或图像；换代用新流。运行态随流不等分支页，持久 entryId 以该页为准。
+- `ORD-23` 宿主操作终态、tree、reload 后必须推一次带分支锚点的轻快照，无消息页或图像；换代用新流。运行态随流不等分支页，持久 entryId 以该页为准，保留原文和分隔线。
 ## 断线、重启与换代
 - `LIFE-1` 浏览器断开、关页或只重启 Web 服务不得结束 Gateway 拥有的会话与 kernel，也不得停止 Gateway。
 - `LIFE-2` 观察连接断开不得关闭资源；每个会话、集合与终端的订阅必须各自替换与取消。

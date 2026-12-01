@@ -86,6 +86,7 @@ export interface SessionHostSubscription {
 export interface SubmitMessageRequest {
   readonly requestId: string;
   readonly message: string;
+  readonly expandPromptTemplates?: boolean;
   readonly queue?: "steer" | "followUp";
   /** Server-owned notification metadata; never inferred from ordinary message text. */
   readonly internalNotification?: Readonly<Record<string, unknown>>;

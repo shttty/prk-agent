@@ -1,12 +1,9 @@
-import type { SessionOptions } from "../../../../config/session/session-options.ts";
-import { WireError } from "../../../../gateway/wire/create-error.ts";
-import type { ShakeOptions } from "./shake-types.ts";
+import { WireError } from "../../../gateway/wire/create-error.ts";
+import type { ShakeDefaults, ShakeOptions } from "./shake-types.ts";
 
-export function parseShakeOptions(args: Record<string, unknown> | undefined, defaults: SessionOptions): ShakeOptions {
-  const input = args?.input;
+export function parseShakeOptions(input: string, defaults: ShakeDefaults): ShakeOptions {
   const invalid = () => new WireError("INVALID_REQUEST", "用法：/shake [images|thinking] [keep=非负整数] [block=正整数]");
-  if (args && (Object.keys(args).some((key) => key !== "input") || (input !== undefined && typeof input !== "string"))) throw invalid();
-  const words = typeof input === "string" ? input.trim().split(/\s+/u).filter(Boolean) : [];
+  const words = input.trim().split(/\s+/u).filter(Boolean);
   const first = words[0];
   const mode = first === "images" || first === "thinking" ? first : "text";
   if (mode !== "text") words.shift();

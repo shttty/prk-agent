@@ -172,6 +172,8 @@ See [`remoteHost` configuration](configuration/extensions.md#remotehost).
 
 ## `session`
 
+内置插件 `shake` 提供 `/shake` 和 `entry_read`；在设置的工具目录可切换 `shake` 组（`group:tools:package:<inline:shake>`），组关闭时命令不可用，工具沿用下述分组继承规则。
+
 `session.shakeKeepTokens` 默认 `4000`；`/shake` 不改估算最近用量覆盖到的整条消息。`session.shakeBlockTokens` 默认 `400`，是默认模式下独立代码围栏或 XML 块的最小估算 token 数。`/shake keep=0 block=800` 只覆盖本次执行的阈值。默认模式收起较长的工具文本和大块；`/shake images` 和 `/shake thinking` 分别收起旧图片和思考块，三个模式都保护最近内容、跳过已有覆盖的条目和 `skill` 开头的工具结果。
 
 `session.delegation` defaults to `"eager"`; accepted levels are `"gated"`, `"restrained"`, and `"eager"`. See [`session` configuration](configuration/session.md#session) for policy and session-local actions.

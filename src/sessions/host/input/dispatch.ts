@@ -16,6 +16,6 @@ export function dispatch(ctx: HostContext, operation: Operation, request: Submit
   if (queued && request.queue === "steer") return ctx.session.steer(request.message);
   if (queued && request.queue === "followUp") return ctx.session.followUp(request.message);
   return ctx.session.prompt(request.message, {
-    expandPromptTemplates: ctx.sessionOptions.hostExpandPromptTemplates,
+    expandPromptTemplates: request.expandPromptTemplates ?? ctx.sessionOptions.hostExpandPromptTemplates,
   } satisfies PromptOptions);
 }
