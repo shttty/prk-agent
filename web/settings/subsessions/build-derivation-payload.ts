@@ -34,5 +34,6 @@ export function buildDerivationPayload(draft: DerivationDraft, roles: Record<str
     roles: cleanRoles,
   };
   if (draft.defaultToolMode === "code" || draft.defaultToolMode === "direct") derivation.defaultToolMode = draft.defaultToolMode;
+  if (Object.keys(draft.defaultCapabilities).length) derivation.defaultCapabilities = draft.defaultCapabilities;
   return derivation;
 }

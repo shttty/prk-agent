@@ -9,7 +9,7 @@ import { Textarea } from "@mantine/core";
 import { TextInput } from "@mantine/core";
 import { IconChevronLeft } from "@tabler/icons-react";
 import InlineAlert from "../../design-system/inline-alert/InlineAlert.tsx";
-import { RoleCapabilitiesPanel } from "./RoleCapabilitiesPanel.tsx";
+import { DerivationCapabilitiesPanel } from "./DerivationCapabilitiesPanel.tsx";
 
 const ALL_THINKING = ["off", "minimal", "low", "medium", "high", "xhigh"];
 
@@ -114,7 +114,7 @@ export function DerivationRoleEditor({ editor, existingNames, models, catalog, b
             onChange={(event) => update({ instructions: event.currentTarget.value })} />
         </div>
       </div>
-      <RoleCapabilitiesPanel catalog={catalog} capabilities={draft.capabilities} disabled={busy}
+      <DerivationCapabilitiesPanel catalog={catalog} capabilities={draft.capabilities} disabled={busy}
         onChange={(capabilities) => update({ capabilities })} />
     </div>
   </section>;

@@ -7,6 +7,7 @@ import { DERIVED_SESSION_TYPE } from "../../plugins/sessions/derivation-protocol
 import { readSessionIdentity } from "./read-session-identity.ts";
 import { createWorktree } from "./worktrees/create-worktree.ts";
 import { readSpawnableRoles } from "./read-spawnable-roles.ts";
+import { resolveDerivedCapabilities } from "./resolve-derived-capabilities.ts";
 
 export async function spawnDerived(ctx: HostContext, parentSessionId: string, request: SpawnTaskRequest, context: string): Promise<{ sessionId: string; sessionName: string; taskId: string }> {
   const parent = ctx.host.collection.get(parentSessionId);
@@ -35,13 +36,14 @@ export async function spawnDerived(ctx: HostContext, parentSessionId: string, re
   const baseCwd = request.cwd ?? (target === parentEntry.target ? parentEntry.cwd : ctx.instances.targets.find((entry) => entry.id === target)?.kernel.cwd);
   const isolated = request.isolated ?? role?.isolated ?? config.defaultIsolated ?? false;
   const toolMode = role?.toolMode ?? config.defaultToolMode ?? ctx.host.config.session.workerTools;
+  const capabilities = resolveDerivedCapabilities(config, role);
   // A child joins its creator's project; session_manage or the user can move it afterwards.
   const project = parentEntry.projectId !== undefined && parentEntry.projectName !== undefined ? { id: parentEntry.projectId, name: parentEntry.projectName } : null;
   const taskId = randomUUID();
   const created = await ctx.methods.createManagedSession({ target, cwd: baseCwd, label: request.label }, async (manager) => {
     const worktree = isolated ? await createWorktree(ctx, target, baseCwd!, manager.getSessionId()) : undefined;
     manager.appendCustomEntry("gateway-native-session-state", { version: 1, toolMode,
-      kernelLanguage: parent.kernel.getSnapshot().language, ...(role?.capabilities ? { capabilities: role.capabilities } : {}) });
+      kernelLanguage: parent.kernel.getSnapshot().language, ...(capabilities ? { capabilities } : {}) });
     if (project) manager.appendCustomEntry("gateway-session-project", { version: 1, project });
     manager.appendCustomEntry(DERIVED_SESSION_TYPE, {
       sessionId: manager.getSessionId(),

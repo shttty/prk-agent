@@ -45,7 +45,7 @@
 - `WEB-37` 能力写入必须只接受非空且 ID 唯一的 changes 批次；整批校验后一次保存、一次刷新，任一条目无效时不得写入或部分生效。
 - `WEB-38` 批量 lazy 可用性必须按整批最终启用状态校验；插件与沉淀工具组必须共享组默认及层级解析，不得按成员名特判。
 - `WEB-39` `/api/derivation`、`/api/settings/metrics` 必须由 Gateway 读写，POST 必须同源；非法值 400，绑定失败 409，状态不变。
-- `WEB-40` 派生配置必须拒绝未知字段及非法 role、模型、思考级别、工具模式、布尔值和能力键值，maxDepth 必须为 1..10 整数。
+- `WEB-40` 派生必须拒绝未知字段及非法角色、模型、思考档、工具档、布尔与能力键值；默认与角色能力同校验，maxDepth 必须为 1..10 整数。
 - `WEB-41` 派生设置必须整份替换，保留 config.toml 其余字段并立即更新运行配置。
 - `WEB-42` 派生 GET 必须分开返回配置与内置 defaults；space_status 必须同步公开角色描述、工具模式、隔离及深度默认。
 - `WEB-43` 设置类原生操作必须以 completed data 与服务端推送更新，非 completed 回滚乐观字段；不得串行重取快照与目录。
@@ -185,7 +185,7 @@
 - `REQ-28` session_spawn 的 lifecycle 必须只接受 temporary／persistent；user 必须仅由用户升级产生。
 - `REQ-29` 内部插件组开关必须同步控制声明、所属主题节和 tool_call／gateway.* 权限；懒加载只隐藏声明，不得重建 SDK／kernel 或改变调用能力。
 - `REQ-30` session_spawn.tasks[].label 必须为非空字符串，不得接收 toolMode；工具档位必须按 role、派生全局、宿主默认选择。
-- `REQ-31` role capabilities 必须与 toolMode 写入同一条初始原生会话状态；模型与思考级别必须按请求、role、父会话选择。
+- `REQ-31` 默认和角色能力必须按键合并（角色优先），随 toolMode 写入初始原生状态；不得卸载 provider。模型和思考档按请求、角色、父会话选择。
 - `REQ-32` 派生必须按 owner 链计算深度（顶层 0），超过 maxDepth 必须在创建子会话前拒绝。
 - `REQ-33` 子会话 instructions 必须按 role 显式值、全局值、内置文案选择；空串不得注入 Role instructions。
 - `REQ-34` isolated 必须按请求、role、派生全局、false 选择；非 git 仓库必须拒绝隔离并提示可关闭隔离。

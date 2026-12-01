@@ -5,6 +5,7 @@
 
 export type { PeerDelivery, PeerMessage } from "../../../shared/session-messages/message-types.ts";
 export type { ThemeDocument, ThemeEntry, ThemeImport, ThemeLibrary, ThemePreview, ThemeWarning } from "../../../shared/themes.ts";
+export type { CapabilitySwitches } from "../../config/capabilities/capability-types.ts";
 export type { ConfigurationIssue } from "../../config/execution-target/configuration-issue.ts";
 export type { ArchiveGroup, ArchivePreview, ArchivePreviewSession, ArchivedSession, ProjectArchivePreview, ProjectArchiveResult } from "../archives/archive-types.ts";
 export type { TargetEnvironmentSnapshot } from "../instance-environments/environment-types.ts";

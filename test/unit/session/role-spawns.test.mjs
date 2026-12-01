@@ -44,7 +44,22 @@ test("an empty spawns list says the role cannot spawn and a session without sess
 });
 
 test("saving roles from the settings page keeps spawns, including the empty list", () => {
-  const draft = { defaultToolMode: "", defaultIsolated: false, maxDepth: 3, defaultInstructions: "x" };
+  const draft = { defaultToolMode: "", defaultIsolated: false, maxDepth: 3, defaultInstructions: "x", defaultCapabilities: {} };
   const { roles } = buildDerivationPayload(draft, { lead: { spawns: ["task"] }, leaf: { spawns: [] }, open: {} });
   assert.deepEqual(roles, { lead: { spawns: ["task"] }, leaf: { spawns: [] }, open: {} });
+});
+
+test("derivation default capabilities use the same switch validation as role capabilities", () => {
+  const defaultCapabilities = { "tool:session_list": false, "lazy:tool:session_send": true, "load:package:/tmp/probe": false };
+  assert.equal(parseDerivationConfig({}).defaultCapabilities, undefined);
+  assert.deepEqual(parseDerivationConfig({ derivation: { defaultCapabilities } }).defaultCapabilities, defaultCapabilities);
+  for (const invalid of [null, [], { "tool:session_list": "off" }, { "unknown:session_list": false }, { "group:tools:local": false }]) {
+    assert.throws(() => parseDerivationConfig({ derivation: { defaultCapabilities: invalid } }), /defaultCapabilities must map capability IDs to booleans/);
+  }
+});
+
+test("the derivation payload keeps explicit default switches and omits a cleared map", () => {
+  const draft = { defaultToolMode: "", defaultIsolated: false, maxDepth: 3, defaultInstructions: "x", defaultCapabilities: { "tool:session_list": false } };
+  assert.deepEqual(buildDerivationPayload(draft, {}).defaultCapabilities, draft.defaultCapabilities);
+  assert.equal(Object.hasOwn(buildDerivationPayload({ ...draft, defaultCapabilities: {} }, {}), "defaultCapabilities"), false);
 });

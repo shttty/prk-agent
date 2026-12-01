@@ -25,9 +25,9 @@ function lazyReason(item: CapabilityEntry | CapabilityGroup, isGroup: boolean) {
   return isGroup ? "组内没有可懒加载的工具" : "该工具不支持懒加载";
 }
 
-type RoleCapabilitiesPanelProps = { catalog: CapabilityCatalog | null; capabilities: Record<string, boolean>; disabled?: boolean; onChange: (capabilities: Record<string, boolean>) => void };
+type DerivationCapabilitiesPanelProps = { id?: string; catalog: CapabilityCatalog | null; capabilities: Record<string, boolean>; disabled?: boolean; onChange: (capabilities: Record<string, boolean>) => void };
 
-export function RoleCapabilitiesPanel({ catalog, capabilities, disabled = false, onChange }: RoleCapabilitiesPanelProps) {
+export function DerivationCapabilitiesPanel({ id = "role-capabilities", catalog, capabilities, disabled = false, onChange }: DerivationCapabilitiesPanelProps) {
   const [tab, setTab] = useState("tools");
   const [collapsed, setCollapsed] = useState(() => new Set<string>());
   const { groups, entriesByGroup } = overlayRoleCapabilities(catalog, capabilities, tab);
@@ -62,7 +62,7 @@ export function RoleCapabilitiesPanel({ catalog, capabilities, disabled = false,
     return next;
   });
 
-  return <section id="role-capabilities" className="subsession-capabilities" data-kind={tab}>
+  return <section id={id} className="subsession-capabilities" data-kind={tab}>
     <div className="subsession-capabilities-head">
       <div className="subsession-capabilities-title">
         <span>工具、Skills 与插件加载覆盖</span>
@@ -70,9 +70,9 @@ export function RoleCapabilitiesPanel({ catalog, capabilities, disabled = false,
       </div>
       <Tabs value={tab} onChange={(next) => { if (next) setTab(next); }} className="subsession-capabilities-tabs">
         <Tabs.List>
-          <Tabs.Tab value="tools" id="role-capabilities-tab-tools" data-role-cap-tab="tools">工具</Tabs.Tab>
-          <Tabs.Tab value="skills" id="role-capabilities-tab-skills" data-role-cap-tab="skills">Skills</Tabs.Tab>
-          <Tabs.Tab value="plugins" id="role-capabilities-tab-plugins" data-role-cap-tab="plugins">插件</Tabs.Tab>
+          <Tabs.Tab value="tools" id={`${id}-tab-tools`} data-role-cap-tab="tools">工具</Tabs.Tab>
+          <Tabs.Tab value="skills" id={`${id}-tab-skills`} data-role-cap-tab="skills">Skills</Tabs.Tab>
+          <Tabs.Tab value="plugins" id={`${id}-tab-plugins`} data-role-cap-tab="plugins">插件</Tabs.Tab>
         </Tabs.List>
       </Tabs>
     </div>

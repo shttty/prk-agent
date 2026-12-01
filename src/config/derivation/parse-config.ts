@@ -4,6 +4,7 @@ import { DEFAULT_DERIVATION_ROLES, type DerivationConfig } from "./derivation-ty
 import { invalid } from "./reject-invalid-config.ts";
 import { parseRole } from "./roles/parse-role.ts";
 import { TOOL_MODES, type ToolMode } from "../session/session-options.ts";
+import { isCapabilitySwitches } from "../capabilities/is-capability-switches.ts";
 
 export function parseDerivationConfig(document: unknown): DerivationConfig {
   if (document === undefined) document = {};
@@ -12,7 +13,7 @@ export function parseDerivationConfig(document: unknown): DerivationConfig {
   if (!object(derivation)) invalid("derivation must be an object");
   const allowed: Record<string, true> = {
     defaultToolMode: true, defaultIsolated: true,
-    maxDepth: true, defaultInstructions: true, roles: true,
+    maxDepth: true, defaultInstructions: true, defaultCapabilities: true, roles: true,
   };
   if (Object.keys(derivation).some((key) => allowed[key] !== true)) {
     invalid("derivation contains an unsupported field");
@@ -21,6 +22,7 @@ export function parseDerivationConfig(document: unknown): DerivationConfig {
   if (derivation.defaultIsolated !== undefined && typeof derivation.defaultIsolated !== "boolean") invalid("defaultIsolated must be a boolean");
   if (derivation.maxDepth !== undefined && (!Number.isInteger(derivation.maxDepth) || (derivation.maxDepth as number) < 1 || (derivation.maxDepth as number) > 10)) invalid("maxDepth must be an integer from 1 to 10");
   if (derivation.defaultInstructions !== undefined && typeof derivation.defaultInstructions !== "string") invalid("defaultInstructions must be a string");
+  if (derivation.defaultCapabilities !== undefined && !isCapabilitySwitches(derivation.defaultCapabilities)) invalid("defaultCapabilities must map capability IDs to booleans; local tools use session.localTools");
 
   const roles = Object.assign(Object.create(null), DEFAULT_DERIVATION_ROLES) as Record<string, DerivationRole>;
   if (derivation.roles !== undefined) {
@@ -40,6 +42,7 @@ export function parseDerivationConfig(document: unknown): DerivationConfig {
     ...(derivation.defaultIsolated === undefined ? {} : { defaultIsolated: derivation.defaultIsolated as boolean }),
     ...(derivation.maxDepth === undefined ? {} : { maxDepth: derivation.maxDepth as number }),
     ...(derivation.defaultInstructions === undefined ? {} : { defaultInstructions: derivation.defaultInstructions as string }),
+    ...(derivation.defaultCapabilities === undefined ? {} : { defaultCapabilities: { ...derivation.defaultCapabilities } }),
     roles: Object.freeze(roles),
   });
 }

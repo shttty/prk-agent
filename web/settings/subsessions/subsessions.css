@@ -11,7 +11,6 @@
 .subsession-field-control { flex: 0 0 auto; display: flex; align-items: center; gap: 8px; max-width: 100%; }
 .subsession-select { min-width: 168px; }
 .subsession-select-sm { min-width: 128px; }
-.subsession-footer { display: flex; align-items: center; justify-content: flex-end; gap: 8px; padding: 10px 14px; border-top: 1px solid var(--pi-line); background: color-mix(in srgb, var(--pi-ink) 2%, transparent); }
 .subsession-roles-list { display: flex; flex-direction: column; gap: 8px; }
 .subsession-empty { padding: 16px 14px; border: 1px dashed var(--pi-line-strong); border-radius: var(--pi-radius); text-align: center; }
 .subsession-role-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 11px 14px; border: 1px solid var(--pi-line); border-radius: var(--pi-radius); background: color-mix(in srgb, var(--pi-ink) 3%, transparent); transition: border-color var(--pi-motion-fast) ease, background-color var(--pi-motion-fast) ease; }

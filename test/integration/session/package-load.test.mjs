@@ -6,6 +6,7 @@ import test from "node:test";
 import { setTimeout as delay } from "node:timers/promises";
 import { gatewayFixture, text } from "../../fixtures/gateway/assemble-gateway.mjs";
 import { writeLoadProbe } from "../../fixtures/plugins/write-load-probe.mjs";
+import { until } from "../../fixtures/until.mjs";
 
 async function probeFixture(t, probes, { remote = false, modelProviders } = {}) {
   const root = await mkdtemp(join(tmpdir(), "probe-"));
@@ -86,11 +87,37 @@ test("a session that switches off a Gateway or session-host package loads none o
   await assert.rejects(f.request("capabilitiesChange", { changes: [{ id: loadId(prov), enabled: false }] }), refusal);
   const { derivation } = await f.request("derivationGet");
   await assert.rejects(f.request("derivationSet", { derivation: { ...derivation, roles: { ...derivation.roles, small: { ...derivation.roles?.small, capabilities: { [loadId(prov)]: false } } } } }), refusal);
+  const providerDefault = { [loadId(prov)]: false };
+  await assert.rejects(f.request("derivationSet", { derivation: { ...derivation, defaultCapabilities: providerDefault } }), refusal);
   const session = await native(loads, "capabilities", { changes: [{ id: loadId(prov), enabled: false }] });
   assert.equal(session.status, "failed");
   assert.match(session.message, /providers are shared by the whole Gateway/);
   assert.equal((await f.request("derivationGet")).derivation.roles?.small?.capabilities?.[loadId(prov)], undefined);
+  assert.equal((await f.request("derivationGet")).derivation.defaultCapabilities, undefined);
+  const allRolesKeepProvider = Object.fromEntries(Object.entries(derivation.roles).map(([name, role]) => [name, { ...role, capabilities: { [loadId(prov)]: true } }]));
+  assert.deepEqual((await f.request("derivationSet", { derivation: { defaultCapabilities: providerDefault, roles: allRolesKeepProvider } })).derivation.defaultCapabilities, providerDefault);
   assert.deepEqual((await catalog(loads)).packages.find(({ source }) => source === prov.dir).providerIds, ["probe-provider"]);
+  const defaultCapabilities = { [loadId(gw)]: false, [`tool:${host.tool}`]: false };
+  await f.request("derivationSet", { derivation: { defaultCapabilities, roles: { small: { capabilities: { [loadId(gw)]: true } } } } });
+  const tasks = [{ task: "Default switches", label: "Default switches" }, { task: "Role switches", label: "Role switches", role: "small" }];
+  const spawn = await f.send(loads, `TOOL ${JSON.stringify({ name: "session_spawn", args: { context: "Verify capability defaults", tasks } })}`);
+  assert.equal((await f.complete(loads, spawn)).status, "completed");
+  const result = f.state(loads).messages.findLast((message) => message.role === "toolResult" && message.toolName === "session_spawn");
+  const { children, errors } = JSON.parse(text(result));
+  assert.deepEqual(errors, []);
+  assert.equal(children.length, 2);
+  for (const { index, sessionId } of children) {
+    await until(() => !f.state(sessionId).operation, "configured child is idle");
+    const derivedCatalog = await catalog(sessionId);
+    const { load } = derivedCatalog.packages.find(({ source }) => source === gw.dir);
+    assert.equal(load.enabled, index === 1, "the role overrides the matching default package load key");
+    assert.equal(load.overridden, true);
+    assert.equal(derivedCatalog.entries.find(({ name }) => name === host.tool).enabled, false, "other default keys still apply");
+    const { result: toolResult, markers } = await exercise(sessionId, gw);
+    assert.match(text(toolResult), index === 0 ? /not found/i : /probe ran/);
+    assert.deepEqual(markers, index === 0 ? [] : RAN);
+  }
+  assert.equal((await catalog(loads)).entries.find(({ name }) => name === host.tool).enabled, true, "default switches only seed new derived sessions");
   await f.request("capabilitiesChange", { instance: f.target, changes: [{ id: loadId(gw), enabled: false }] });
   assert.deepEqual((await f.request("capabilitiesList", { instance: f.target })).catalog.packages.map(({ load }) => load.enabled), [false, true, true]);
 });

@@ -8,6 +8,7 @@ These defaults apply to every newly derived lifecycle. Model and thinking select
 | `defaultIsolated` | `false` | Boolean; create an independent target-side git worktree. |
 | `maxDepth` | `3` | Integer 1..10; top-level depth is 0 and a child above the limit is rejected before creation. |
 | `defaultInstructions` | built-in text below | String, including empty string. |
+| `defaultCapabilities` | omitted | Sparse capability-ID-to-boolean map for newly spawned children. Uses the same keys and validation as role `capabilities`. |
 | `roles` | built-in `task` and `small` | Object keyed by non-blank role names, distinct from task labels; user fields override each built-in field. |
 | `roles.<name>.description` | built-in description for `task` / `small`, otherwise omitted | String; discovery/settings description. |
 | `roles.<name>.model` | omitted (inherit current parent) | Non-empty `PROVIDER/MODEL`, no whitespace/control characters. |
@@ -15,10 +16,10 @@ These defaults apply to every newly derived lifecycle. Model and thinking select
 | `roles.<name>.toolMode` | omitted (global/host default) | `code` or `direct`; not selectable by the model's spawn task parameters. |
 | `roles.<name>.isolated` | omitted (global default) | Boolean; an explicit spawn `isolated` value wins. |
 | `roles.<name>.instructions` | omitted (global/built-in default) | String; explicit `""` suppresses instruction injection rather than inheriting. |
-| `roles.<name>.capabilities` | omitted | Capability-ID-to-boolean map, validated by the same rules as existing switches. Saved with tool mode in the child's initial `gateway-native-session-state` to override instance/global defaults; no separate capability layer. |
+| `roles.<name>.capabilities` | omitted (derivation defaults only) | Sparse capability-ID-to-boolean map. Each role value overrides the same key in `defaultCapabilities`; other default keys still apply. The merged map is saved with tool mode in the child's initial `gateway-native-session-state` to override instance/global defaults. |
 | `roles.<name>.spawns` | omitted (may spawn any role) | List of configured role names this role's sessions may spawn; `[]` means none. Unknown names are rejected. `session_spawn` fails for a requested role (default `task`) outside the list, and the `<sessions>` prompt lists only the allowed roles. Top-level sessions are never limited. The Web editor offers it as 「可派生的 Role」. |
 
-The native-tools master remains `session.localTools`; roles can override individual native tool IDs, but cannot store `group:tools:local`. The role editor therefore omits that group's master control while keeping its individual tool switches.
+The native-tools master remains `session.localTools`; derivation defaults and roles can override individual native tool IDs, but cannot store `group:tools:local`. Both Web forms omit that group's master control while keeping its individual tool switches. The merged switches cannot unload a package that owns a Gateway provider.
 
 Omitted `session_spawn.tasks[].role` selects `task`, including its model/thinking, tool mode, isolation, instructions and capability overrides. `task` starts with description `Default role for general coding and implementation sub-sessions.`; `small` starts with description `Fast, lightweight role for quick searches, exploration and small tasks.` and `toolMode:"direct"`. Neither provides a model or thinking override by default. Both always appear in settings and `space_status`; configured fields override the built-in fields, and omitting one restores its defaults rather than deleting it. The Web editor permits changing their settings but not deleting or renaming them; custom roles remain removable.
 

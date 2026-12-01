@@ -30,6 +30,7 @@ export interface DerivationConfig {
   readonly defaultIsolated?: boolean;
   readonly maxDepth?: number;
   readonly defaultInstructions?: string;
+  readonly defaultCapabilities?: CapabilitySwitches;
   readonly roles?: Readonly<Record<string, DerivationRole>>;
 }
 

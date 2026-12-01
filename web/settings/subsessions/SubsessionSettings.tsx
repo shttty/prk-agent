@@ -35,6 +35,7 @@ function draftFromDerivation(derivation: DerivationReply["derivation"] | null, d
     defaultInstructions: typeof derivation?.defaultInstructions === "string"
       ? derivation.defaultInstructions
       : (defaults?.defaultInstructions ?? FALLBACK_DEFAULTS.defaultInstructions),
+    defaultCapabilities: derivation?.defaultCapabilities ?? {},
   };
 }
 
@@ -144,6 +145,7 @@ export default function SubsessionSettings({ actions }: { actions: PageActions; 
     <DerivationDefaultsSection
       draft={draft}
       defaults={defaults}
+      catalog={catalog}
       busy={saving}
       saving={saving}
       saved={saved}
