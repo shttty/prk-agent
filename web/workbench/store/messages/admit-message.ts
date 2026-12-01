@@ -119,7 +119,7 @@ export async function admitMessage(ctx: StoreContext, message: string, queue: Se
   } catch (error) {
     if (!matches()) return false;
     // request_accepted already reported this requestId on the current stream: only the reply was lost.
-    if (isCurrent() && ctx.state.session.localMessages.get(id)?.operationId) {
+    if (ctx.state.session.localMessages.get(id)?.operationId) {
       patch(ctx, clearedDraft());
       persistCurrentSession(ctx);
       return true;

@@ -25,7 +25,8 @@ export function handleOperationCompletion(ctx: StoreContext, details: unknown, e
   };
   const operations = mergeEntry(ctx.state.session.operations, operationId, { accepted: true, completion });
   // Completion is authoritative even when its result is unknown; retire transport-only send feedback.
-  const localMessages = new Map([...ctx.state.session.localMessages].filter(([, entry]) => entry.operationId !== operationId));
+  const localMessages = new Map([...ctx.state.session.localMessages].filter(([id, entry]) => entry.status === "unknown"
+    || (entry.operationId !== operationId && !completion.requestIds.includes(id))));
   let snapshot = ctx.state.session.snapshot;
   let sessions = ctx.state.sessions;
   if (snapshot) {

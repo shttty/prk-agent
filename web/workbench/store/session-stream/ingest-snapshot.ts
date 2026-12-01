@@ -40,10 +40,12 @@ export function ingestSnapshot(ctx: StoreContext, value: unknown, observation = 
   const transcriptRevision = ctx.state.session.transcriptRevision + (changedStream || (previous && snapshot.sequence > previous.sequence) ? 1 : 0);
   const streams = observation && !changedStream && snapshot.operation ? ctx.state.session.streams : new Map();
   const completedOperationIds = new Set<string>();
+  const completedRequests = new Set<string>();
   // An unknown send this snapshot lists was taken by the Gateway; settle it after the snapshot lands.
   const delivered: string[] = [];
   for (const completion of snapshot.recentOperations) {
     if (!completion.operationId) continue;
+    for (const requestId of completion.requestIds) completedRequests.add(requestId);
     delivered.push(...completion.requestIds);
     operations = mergeEntry(operations, completion.operationId, { accepted: true, completion });
     if (completion.status === "completed") completedOperationIds.add(completion.operationId);
@@ -56,8 +58,9 @@ export function ingestSnapshot(ctx: StoreContext, value: unknown, observation = 
       else if (localMessages.has(requestIdValue)) localMessages = mergeEntry(localMessages, requestIdValue, { status: "accepted", operationId: id });
     }
   }
-  if (completedOperationIds.size) {
-    localMessages = new Map([...localMessages].filter(([, entry]) => !(entry.operationId && completedOperationIds.has(entry.operationId))));
+  if (completedOperationIds.size || completedRequests.size) {
+    localMessages = new Map([...localMessages].filter(([requestId, entry]) => entry.status === "unknown"
+      || (!completedRequests.has(requestId) && !(entry.operationId && completedOperationIds.has(entry.operationId)))));
   }
   const cancelPending = banner?.kind === "cancel-pending" ? banner.operationId : undefined;
   if (cancelPending && snapshot.recentOperations.some((completion) => completion.operationId === cancelPending)) banner = null;
@@ -88,12 +91,18 @@ function startStream(ctx: StoreContext, streamId: string) {
   persistCurrentSession(ctx);
   const connection = ctx.source ? "connected" : ctx.state.session.connection;
   // The selected draft's HTTP send can outlive the sleeping stream it started on.
-  const sending = ctx.state.session.pending.has("sending");
+  const previous = ctx.state.session;
+  const sending = previous.pending.has("sending");
   const undelivered = ctx.state.session.restoredDraft?.reason === "undelivered" ? ctx.state.session.restoredDraft : null;
   replaceSession(ctx, streamId, sending ? { pending: new Set(["sending"]) } : null);
   const saved = ctx.state.selectedSessionId ? ctx.storage.sessionState(ctx.state.selectedSessionId) : null;
-  // Unknown sends outlive the stream they went out on (sleep, wake, Gateway restart).
-  patchSession(ctx, { connection, localMessages: savedUnknownSends(saved), restoredDraft: undelivered, operations: restoredOperations(saved?.restoredQueueCounts ?? []) });
+  const localMessages = savedUnknownSends(saved);
+  // HTTP may still be in flight or have returned on the sleeping stream before the active snapshot arrives.
+  // A browser receipt survives the switch; operations and queued messages still belong to the new stream.
+  for (const [id, receipt] of previous.localMessages) {
+    if (receipt.status === "sending" || (receipt.status === "accepted" && previous.snapshot?.state === "sleeping")) localMessages.set(id, receipt);
+  }
+  patchSession(ctx, { connection, localMessages, restoredDraft: undelivered, operations: restoredOperations(saved?.restoredQueueCounts ?? []) });
 }
 
 /** A full snapshot without a UI host also retires that host's render and revision; a held newer revision is kept. */

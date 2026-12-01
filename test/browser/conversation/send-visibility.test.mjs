@@ -57,7 +57,13 @@ test("a sent message shows in the conversation at once, then in the SDK queue or
       await f.page.setViewportSize({ width: 390, height: 844 });
       await f.open(sleeping);
       await f.page.locator(`${input}[data-status="sleeping"]`).waitFor();
-      const last = await submit(f, sleeping, "sleeping");
+      // Focusing the composer starts /wake independently of /send. Complete it while /send is still blocked.
+      const last = await submit(f, sleeping, "sleeping", undefined, async (message) => {
+        wake.resolve();
+        await f.page.locator(`${input}[data-status="idle"]`).waitFor();
+        assert.equal(await f.page.locator(`${transcript}[data-pending]`).filter({ hasText: message }).count(), 1,
+          "waking replaced the stream before the send reached the Gateway and lost the pending bubble");
+      });
       await assertHandoff(f, last);
       await f.complete(sleeping, last.receipt);
     } finally { wake.resolve(); }
@@ -67,7 +73,7 @@ test("a sent message shows in the conversation at once, then in the SDK queue or
   }
 });
 
-async function submit(f, id, label, mode) {
+async function submit(f, id, label, mode, beforeAdmit) {
   const message = `Sent from ${label}`;
   const path = `/api/sessions/${id}/send`;
   await f.page.locator(input).fill(message);
@@ -86,20 +92,38 @@ async function submit(f, id, label, mode) {
         const queueCopies = count(queue);
         const receiving = count(".pi-pending-queue [data-stage=receiving] li");
         const body = count(transcript);
+        const recorded = count(`${transcript}[data-entry-id]`);
+        const scroll = document.querySelector("#transcript");
+        const viewport = scroll.getBoundingClientRect();
+        const onScreen = [...document.querySelectorAll(transcript)].some((node) => {
+          const rect = node.getBoundingClientRect();
+          return node.textContent.includes(message) && rect.top < viewport.bottom && rect.bottom > viewport.top;
+        });
         const elapsed = +(performance.now() - start).toFixed(1);
-        samples.push({ ms: elapsed, draft, sending, queue: queueCopies, receiving, body });
-        if (elapsed < 3_000 && !(body === 1 && !draft && !queueCopies)) requestAnimationFrame(sample);
+        samples.push({ ms: elapsed, draft, sending, queue: queueCopies, receiving, body, recorded, onScreen });
+        if (elapsed < 8_000 && !recorded) requestAnimationFrame(sample);
       };
       requestAnimationFrame(sample);
     };
-    if (mode === "followUp") {
+    if (mode !== "steer") {
       const onEnter = (event) => { if (event.key === "Enter") { event.currentTarget.removeEventListener("keydown", onEnter, true); begin(); } };
       document.querySelector(input).addEventListener("keydown", onEnter, true);
     } else document.querySelector(send).addEventListener("click", begin, { once: true, capture: true });
   }, { input, send, transcript, message, mode });
   const response = f.page.waitForResponse((res) => res.request().method() === "POST" && new URL(res.url()).pathname === path);
-  if (mode === "followUp") await f.page.locator(input).press("Control+Enter");
-  else await f.page.locator(send).click();
+  void response.catch(() => {});
+  const release = Promise.withResolvers();
+  await f.page.route(`**${path}`, async (route) => { await release.promise; await route.continue(); }, { times: 1 });
+  try {
+    if (mode === "steer") await f.page.locator(send).click();
+    else await f.page.locator(input).press(mode === "followUp" ? "Control+Enter" : "Enter");
+    await f.page.waitForFunction((message) => window.sendMeasures[message]?.samples.length, message);
+    const first = await f.page.evaluate((message) => window.sendMeasures[message].samples[0], message);
+    assert.equal(first.body, 1, `not in the conversation at once, before Gateway admission: ${JSON.stringify(first)}`);
+    assert.equal(first.onScreen, true, `first pending bubble below the viewport: ${JSON.stringify(first)}`);
+    assert.equal(first.draft, false, `draft did not move to the conversation: ${JSON.stringify(first)}`);
+    await beforeAdmit?.(message);
+  } finally { release.resolve(); }
   const reply = await response;
   const receipt = await reply.json();
   assert.equal(receipt.accepted, true, JSON.stringify(receipt));
@@ -111,7 +135,7 @@ async function submit(f, id, label, mode) {
 
 async function assertHandoff(f, { message, initial, responseAt }) {
   await f.page.locator(transcript).filter({ hasText: message }).waitFor();
-  await f.page.waitForFunction((message) => window.sendMeasures[message]?.samples.at(-1)?.body === 1, message);
+  await f.page.waitForFunction((message) => window.sendMeasures[message]?.samples.at(-1)?.recorded === 1, message);
   const { samples, start } = await f.page.evaluate((message) => window.sendMeasures[message], message);
   const changes = samples.filter(({ ms: _ms, ...state }, i) => !i || Object.entries(state).some(([k, v]) => samples[i - 1][k] !== v));
   console.log("SEND MEASURE", message, "HTTP complete ms", responseAt && +(responseAt - start).toFixed(1), JSON.stringify(changes));

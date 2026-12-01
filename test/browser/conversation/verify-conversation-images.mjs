@@ -50,15 +50,21 @@ async function verifyImages(f, provided, replying, external) {
   await f.page.locator('#composer-form [data-attachment-state="uploaded"]').waitFor();
   if (process.env.PI_TEST_WEB_EVIDENCE) await f.page.locator("#composer-form").screenshot({ path: `${process.env.PI_TEST_WEB_EVIDENCE}/composer-attachment.png`, animations: "disabled" });
   assert.equal(await f.page.locator(input).inputValue(), "");
+  const sendGate = Promise.withResolvers();
+  await f.page.route(`**/api/sessions/${id}/send`, async (route) => { await sendGate.promise; await route.continue(); }, { times: 1 });
+  const image = f.page.locator("#messages .pi-message-user .pi-message-attachment img");
   const response = f.page.waitForResponse((res) => res.request().method() === "POST" && new URL(res.url()).pathname === `/api/sessions/${id}/send`);
-  await f.page.locator(send).click();
+  try {
+    await f.page.locator(input).press("Enter");
+    await f.page.locator("#messages .pi-message-user[data-pending] .pi-message-attachment img").waitFor({ timeout: 1_000 });
+    assert.equal(await image.count(), 1, "image-only send shows one pending thumbnail before admission");
+  } finally { sendGate.resolve(); }
   const receipt = await (await response).json();
   assert.equal(receipt.accepted, true, JSON.stringify(receipt));
   const received = await until(provided, "provider input");
   assert.match(text(received), /^\[prk-attachment path="\/[^"]*\/files\/[^"/]+\/pixel\.png"\]$/u);
   assert(!received.content.some((item) => item.type === "image"), "the model gets the path, not the image");
   // The live SDK user message already carries the image while the reply is still pending.
-  const image = f.page.locator("#messages .pi-message-user .pi-message-attachment img");
   await image.waitFor();
   await f.page.locator("#composer-form[data-busy]").waitFor();
   if (process.env.PI_TEST_WEB_EVIDENCE) await f.page.screenshot({ path: `${process.env.PI_TEST_WEB_EVIDENCE}/user-image-live.png`, animations: "disabled" });
