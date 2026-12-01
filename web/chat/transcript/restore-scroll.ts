@@ -28,11 +28,14 @@ export function restoreScroll({ viewportRef, listRef, sessionId, savedPresentati
       setRestoredSession(sessionId);
     });
   };
-  if (!position) { list.pin(); finish(); }
-  else if (!list.revealMessage(position.anchor?.key, { offset: position.anchor?.offset, onReveal: finish })) {
-    list.scrollTo(position.scrollTop);
-    finish();
-  }
+  // Cached rows can mount with the new virtualizer before it attaches to the viewport in the commit.
+  frame = requestAnimationFrame(() => {
+    if (!position) { list.pin(); finish(); }
+    else if (!list.revealMessage(position.anchor?.key, { offset: position.anchor?.offset, onReveal: finish })) {
+      list.scrollTo(position.scrollTop);
+      finish();
+    }
+  });
   return () => {
     cancelAnimationFrame(frame);
     list.cancelReveal();
