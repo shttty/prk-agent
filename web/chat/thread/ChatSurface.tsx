@@ -63,7 +63,11 @@ type ChatSurfaceProps = { actions: ChatActions; messageCount: number; onViewTerm
 
 export function ChatSurface({ actions, messageCount, onViewTerminal }: ChatSurfaceProps) {
   const aui = useAui();
-  const renderedMessageCount = useAuiState((value) => value.thread.messages.length);
+  const renderedMessageCount = useAuiState(({ thread: { messages } }) => {
+    // assistant-ui adds its own pending assistant row; it is not part of the projected message count.
+    const tail = messages.at(-1);
+    return messages.length - (tail?.role === "assistant" && tail.metadata.isOptimistic ? 1 : 0);
+  });
   const streamId = useWorkbench((state) => state.session.streamId);
   const presentationRevision = useWorkbench((state) => state.session.presentationRevision);
   const snapshotSessionId = useWorkbench((state) => transcriptSnapshot(state)?.sessionId);
@@ -138,11 +142,11 @@ export function ChatSurface({ actions, messageCount, onViewTerminal }: ChatSurfa
   const followLatest = useCallback(() => {
     setFollowing(true);
     setNewMessages(false);
-    setAwayFromBottom(false);
     const viewport = viewportRef.current;
     if (viewport) {
       pin();
       lastScrollTopRef.current = viewport.scrollTop;
+      setAwayFromBottom(!isAtTranscriptEnd(viewport));
     }
   }, [pin, setFollowing]);
   return (

@@ -2,11 +2,13 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { fauxAssistantMessage } from "@earendil-works/pi-ai";
 import { browserFixture } from "../../fixtures/browser/open-workbench.mjs";
+import { text } from "../../fixtures/gateway/assemble-gateway.mjs";
 import { until } from "../../fixtures/until.mjs";
 
 const viewport = "#transcript";
 const composer = "#composer";
 const latest = "#new-messages";
+const heldTurn = "Waiting for the first response token";
 
 function settle(page) {
   return page.evaluate(async () => {
@@ -18,13 +20,37 @@ function distance(page) {
   return page.locator(viewport).evaluate((node) => node.scrollHeight - node.clientHeight - node.scrollTop);
 }
 
+function viewportState(page) {
+  return page.locator(viewport).evaluate((node) => ({
+    top: node.scrollTop,
+    gap: node.scrollHeight - node.clientHeight - node.scrollTop,
+    arrowVisible: !document.querySelector("#new-messages").hidden,
+  }));
+}
+
+async function assertAtTail(page, switchKind) {
+  await settle(page);
+  const state = await viewportState(page);
+  assert(state.gap <= 2 || state.arrowVisible, `${switchKind} is away from the tail with no jump arrow: ${JSON.stringify(state)}`);
+  assert(state.gap <= 2, `${switchKind} did not follow the tail: ${JSON.stringify(state)}`);
+  assert.equal(state.arrowVisible, false, `${switchKind} shows no jump arrow at the tail`);
+}
+
 function select(page, id) {
   return page.locator(`[data-session-list] [data-session-id="${id}"] [data-action="select-session"]`).click();
 }
 
 test("session switch positions its viewport without inventing new messages", async (t) => {
+  const finishReply = Promise.withResolvers();
+  const answering = Promise.withResolvers();
   const f = await browserFixture(t, { viewport: { width: 1200, height: 720 }, config: { session: { idleTimeoutMs: 1_500 } },
-    answer: () => fauxAssistantMessage("Fixture reply.") });
+    async answer(context) {
+      if (text(context.messages.at(-1)) === heldTurn) {
+        answering.resolve();
+        await finishReply.promise;
+      }
+      return fauxAssistantMessage("Fixture reply.");
+    } });
   const other = await f.create("Starting conversation");
   const id = await f.create("Conversation with history");
   const { page } = f;
@@ -35,11 +61,53 @@ test("session switch positions its viewport without inventing new messages", asy
   await f.open(other);
   await select(page, id);
   await page.locator(".pi-message-user[data-entry-id]").first().waitFor();
-  await settle(page);
   await t.test("first switch to an unopened transcript shows its latest row at the bottom", async () => {
-    const gap = await distance(page);
-    assert(gap <= 2, `first switch left a ${gap}px gap below the viewport`);
+    await assertAtTail(page, "first switch");
     assert.equal(await page.locator(".pi-message-user[data-entry-id]").filter({ hasText: "Fixture turn 13." }).count(), 1);
+  });
+
+  await t.test("cached switch follows the tail before the subscription snapshot arrives", async () => {
+    await select(page, other);
+    const release = Promise.withResolvers();
+    const intercepted = Promise.withResolvers();
+    await page.route(`**/api/sessions/${id}/events`, async (route) => {
+      intercepted.resolve();
+      await release.promise;
+      await route.continue();
+    }, { times: 1 });
+    try {
+      await select(page, id);
+      await intercepted.promise;
+      await page.locator(".pi-message-user[data-entry-id]").first().waitFor();
+      await assertAtTail(page, "cached switch");
+    } finally {
+      release.resolve();
+    }
+  });
+
+  await t.test("first switch to a running transcript follows the tail before the first response token", async () => {
+    await select(page, other);
+    await page.reload();
+    await page.locator("#chat-model-select:not(:disabled)").waitFor();
+    const sent = await f.send(id, heldTurn);
+    try {
+      await answering.promise;
+      await select(page, id);
+      await page.locator(`${composer}[data-status="running"]`).waitFor();
+      await page.locator(".pi-message-user[data-entry-id]").first().waitFor();
+      await assertAtTail(page, "running first switch");
+      await page.locator(".pi-message-user[data-entry-id]").filter({ hasText: heldTurn }).waitFor();
+      await page.locator(viewport).hover();
+      await page.mouse.wheel(0, -320);
+      const arrow = page.locator(`${latest}[data-kind="away"]`);
+      await arrow.waitFor();
+      assert((await distance(page)) > 100, "the held turn stays scrollable before the first token");
+      await arrow.click();
+      await assertAtTail(page, "jump during a running turn");
+    } finally {
+      finishReply.resolve();
+      assert.equal((await f.complete(id, sent)).status, "completed");
+    }
   });
 
   await t.test("scrolling a short way up from the bottom shows the plain jump arrow", async () => {

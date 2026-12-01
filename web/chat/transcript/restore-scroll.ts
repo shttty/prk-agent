@@ -23,7 +23,7 @@ export function restoreScroll({ viewportRef, listRef, sessionId, savedPresentati
       lastScrollTopRef.current = viewport.scrollTop;
       const atEnd = isAtTranscriptEnd(viewport);
       setFollowOutput(!position || atEnd);
-      setAwayFromBottom(Boolean(position) && !atEnd);
+      setAwayFromBottom(!atEnd);
       restoringScrollRef.current = false;
       setRestoredSession(sessionId);
     });

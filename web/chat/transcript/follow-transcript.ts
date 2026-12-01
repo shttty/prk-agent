@@ -28,9 +28,6 @@ export function followTranscript({ pin, viewportRef, messagesRef, composerOverla
     if (followRef.current && !searchOpen) {
       pin();
       lastScrollTopRef.current = viewport.scrollTop;
-      setAwayFromBottom(false);
-      setNewMessages(false);
-      return;
     }
     const away = !isAtTranscriptEnd(viewport);
     setAwayFromBottom(away);
