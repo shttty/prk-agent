@@ -82,7 +82,7 @@ test("the browser opens a native fish fallback, retains exec errors, and reconne
     await f.page.keyboard.insertText(`cd -- '${cwd}'`);
     await f.page.keyboard.press("Enter");
     await until(() => /\x1b\]7;file:\/\/[^\x07\x1b]*\/%e7%bb%88%e7%ab%af%20space(?:\x07|\x1b\\)/iu.test(output), "fish cwd OSC 7 includes encoded CJK and space");
-    const command = await terminalTool("terminal_textsend", { name, text: "false", yield_s: 3 });
+    const command = await terminalTool("terminal_textsend", { name, text: "false" });
     assert.deepEqual([command.status, command.exit_code, command.cwd], ["done", 1, cwd]);
     await until(() => /\x1b\]133;C(?:;[^\x07\x1b]*)?(?:\x07|\x1b\\)[\s\S]*\x1b\]133;D;1(?:\x07|\x1b\\)/u.test(output), "fish command end frame reaches the browser");
   });

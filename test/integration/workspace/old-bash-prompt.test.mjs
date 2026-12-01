@@ -43,7 +43,7 @@ exec /bin/sh -c "$3"
   const cwd = join(f.cwd, "with space%");
   await mkdir(cwd);
   const send = async (name, input) => {
-    const receipt = await f.send(sessionId, `TOOL ${JSON.stringify({ name: "terminal_textsend", args: { name, text: input, yield_s: 3 } })}`);
+    const receipt = await f.send(sessionId, `TOOL ${JSON.stringify({ name: "terminal_textsend", args: { name, text: input } })}`);
     assert.equal((await f.complete(sessionId, receipt)).status, "completed");
     const result = f.state(sessionId).messages.findLast((message) => message.role === "toolResult");
     assert.equal(result.isError, false, text(result));

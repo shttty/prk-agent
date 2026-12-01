@@ -129,7 +129,7 @@ background_probe.wait()` });
 
 
 test("a running plain SSH login in a model terminal suggests prk_ssh", async (t) => {
-  const f = await gatewayFixture(t, { config: { session: { workerTools: "direct", capabilities: { "lazy:group:tools:package:<inline:terminals>": false } } } });
+  const f = await gatewayFixture(t, { config: { terminal: { yieldMs: 500 }, session: { workerTools: "direct", capabilities: { "lazy:group:tools:package:<inline:terminals>": false } } } });
   await f.stageArtifacts();
   const id = await f.create();
 
@@ -149,7 +149,7 @@ test("a running plain SSH login in a model terminal suggests prk_ssh", async (t)
     assert.equal(message.isError, false, text(message));
     return JSON.parse(text(message));
   };
-  const sent = await toolResult("terminal_textsend", { text: command, yield_s: 0 });
+  const sent = await toolResult("terminal_textsend", { text: command });
   await until(() => peer, "SSH client connected to the local listener", 5000);
   const read = await toolResult("terminal_read", {});
   for (const result of [sent, read]) {

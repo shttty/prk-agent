@@ -18,7 +18,7 @@ test("human terminals launch the configured executable on the target with the ri
   });
   await writeFile(join(root, ".zshenv"), 'export PRK_ZSHENV=loaded\n');
   await writeFile(join(root, ".zshrc"), 'PROMPT="user-zsh> "\nprecmd() { printf "zsh-hook-%s\\n" "$PRK_ZSHENV"; }\n');
-  const f = await gatewayFixture(t, { remote: true, config: { session: { workerTools: "direct", capabilities: { "lazy:group:tools:package:<inline:terminals>": false } } } });
+  const f = await gatewayFixture(t, { remote: true, config: { terminal: { yieldMs: 3000 }, session: { workerTools: "direct", capabilities: { "lazy:group:tools:package:<inline:terminals>": false } } } });
   await f.stageArtifacts();
   const sessionId = await f.create();
   const terminalTool = async (name, args) => {
@@ -68,22 +68,22 @@ test("human terminals launch the configured executable on the target with the ri
             await mkdir(cwd);
             await f.request("terminalInput", { ...params, data: `cd -- '${cwd}'\r` });
             await until(() => output.includes(`\x1b]7;kitty-shell-cwd://`) && output.includes(`${cwd}\x07`), "Ghostty's raw OSC 7 cwd");
-            const completed = await terminalTool("terminal_textsend", { name, text: "false", yield_s: 3 });
+            const completed = await terminalTool("terminal_textsend", { name, text: "false" });
             assert.deepEqual([completed.status, completed.exit_code, completed.cwd], ["done", 1, cwd]);
             const continuation = output.length;
-            const partial = await terminalTool("terminal_textsend", { name, text: "printf '%s\\n' 'continued", yield_s: 0 });
+            const partial = await terminalTool("terminal_textsend", { name, text: "printf '%s\\n' 'continued" });
             assert.equal(partial.status, "running");
             await until(() => /\x1b\]133;P;k=s\x07[^\x07]*\x1b\]133;B\x07/u.test(output.slice(continuation)), "Ghostty PS2 markers");
-            const joined = await terminalTool("terminal_textsend", { name, text: "line'", yield_s: 3 });
+            const joined = await terminalTool("terminal_textsend", { name, text: "line'" });
             assert.deepEqual([joined.command_id, joined.status, joined.exit_code], [partial.command_id, "done", 0]);
           } else if (name === "bash") {
             const cwd = join(f.cwd, "终端 %20 space\x07\x1b-control");
             await mkdir(cwd);
-            const entered = await terminalTool("terminal_textsend", { name, text: `cd -- '${f.cwd}/终端 %20 space'$'\\a\\e-control'`, yield_s: 3 });
+            const entered = await terminalTool("terminal_textsend", { name, text: `cd -- '${f.cwd}/终端 %20 space'$'\\a\\e-control'` });
             assert.deepEqual([entered.status, entered.exit_code], ["done", 0]);
             await until(() => output.includes(`\x1b]7;file://localhost${f.cwd}/%E7%BB%88%E7%AB%AF%20%2520%20space%07%1B-control\x07`), "Bash OSC 7 protects its framing and escapes literal percent signs");
             const prior = output.length;
-            const completed = await terminalTool("terminal_textsend", { name, text: "printf 'safe output'; false", yield_s: 3 });
+            const completed = await terminalTool("terminal_textsend", { name, text: "printf 'safe output'; false" });
             assert.deepEqual([completed.status, completed.exit_code, completed.cwd, completed.output.trim()], ["done", 1, cwd, "safe output"]);
             await until(() => output.slice(prior).includes("\x1b]133;D;1\x07"), "Bash exit marker after entering control-byte cwd");
             assert.deepEqual(Array.from(output.slice(prior).matchAll(/\x1b\]133;D;([^\x07]*)\x07/gu), (match) => match[1]), ["1"]);
