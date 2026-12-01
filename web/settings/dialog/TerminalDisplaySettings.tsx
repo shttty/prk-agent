@@ -28,7 +28,7 @@ export function TerminalDisplaySettings() {
       <div className="pi-settings-row is-static">
         <span className="pi-settings-icon" aria-hidden="true"><IconTerminal2 size={16} stroke={1.7} /></span>
         <label className="pi-settings-title" htmlFor="setting-terminal-fallback-shell">备用 shell</label>
-        <TextInput id="setting-terminal-fallback-shell" size="xs" w="min(50%, 240px)" placeholder="默认 bash" spellCheck={false}
+        <TextInput id="setting-terminal-fallback-shell" size="xs" w="min(50%, 240px)" placeholder="未设置" spellCheck={false}
           value={fallback} onChange={(event) => setFallback(event.currentTarget.value)} />
       </div>
     </div>
