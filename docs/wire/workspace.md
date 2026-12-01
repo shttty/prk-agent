@@ -115,7 +115,7 @@ Linux wrapper的shell在fork后设置父死SIGHUP并校验父PID，再以独立P
 | Tool | Parameters | Operation |
 | --- | --- | --- |
 | `terminal_list` | `{}` | List session terminals; returns `{terminals:[{name,owner:"model"\|"human",label,integration:"ready"\|"unavailable",note?}]}`. |
-| `terminal_textsend` | `{text,name="main",yield_s?,timeout_s?,restart=false}` | Send text plus Enter to a model or human terminal; only a new name opens clean model bash. Rejects C0/DEL except `\t`/`\n`; wraps `?2004` paste or uses prompt `eval`+`base64` for multi-line/tab text. Restart recreates with the same owner/name; human close/restart is allowed only on explicit user request (description rule, no intent detection). |
+| `terminal_textsend` | `{text,name="main",yield_s?,timeout_s?,restart=false}` | Send text plus Enter to a model or human terminal; only a new name opens clean model bash. Rejects C0/DEL except `\t`/`\n`; wraps `?2004` paste or uses prompt `eval`+`base64` for multi-line/tab text. Restart recreates with the same owner/name; human close/restart is allowed only on explicit user request (description rule, no intent detection). For interactive Linux logins use `prk_ssh <ssh args>` at every hop; reserve plain `ssh` for hosts without Bash and inspect them with `terminal_read(raw=true)`. |
 | `terminal_keysend` | `{keys,name="main",yield_s?}` | Send raw shortcut bytes without Enter (`C-c`, `C-d`, `C-z`, `Up`, `Down`, `Tab`, `Esc`, `Enter`, `q`, space-separated in order). |
 | `terminal_read` | `{name="main",raw=false,command?,offset=0,yield_s?}` | Read latest command output, visible screen (`raw=true`), or retained page (`command` + UTF-8 byte `offset`; head/marker/tail only past limit). Explicit `yield_s` waits in the foreground. |
 | `terminal_set` | `{name="main",quiet_notify?,output_brake?}` | Set `quiet_notify` / `output_brake` on an open terminal without input (omitted unchanged); returns `{name,quiet_notify,output_brake,note?}`. Enabling `quiet_notify` restarts the quiet ladder from level 0; `output_brake=false` exempts from auto Ctrl-C, not bounded retention. |
@@ -133,6 +133,7 @@ type ModelTerminalResult = {
 ```
 
 `exit_code:null` 表示无可报告的命令退出码，`command_id:null` 表示尚无 command。
+模型终端的 `terminal_textsend`／`terminal_read` 返回仍在运行的普通 SSH 交互登录时，根据命令原文在已有 `note` 后附上 `prk_ssh` 提示；人工终端与 SSH 执行行为不变。
 Normal output 的 compact bounds / markers 见 [模块约定](kernel.md#约定)、[REQ-12](../contract.md) 与 [terminal configuration](../configuration.md#terminal)。
 Retained command pages 使用 command ID + UTF-8 byte offset；未超限时保留全文。超限后 `truncated:true`，只保留配置的 UTF-8 头尾与 `…[discarded N bytes]…`；N 是实际丢弃的归一化 xterm 文本 UTF-8 字节数，不含 PTY 控制序列和标记本身。标记即使 N 为 0 也保留，头尾上限按完整码点截取。丢弃中段永久不可通过命令分页取回，分页和 `total_bytes` 仅针对保留的头／标记／尾；`raw:true` 仍是当前 visible screen，不是完整输出存档。
 OSC 133 标记 command boundaries；收到 C 后为已开始命令，收到 D 以该退出码结束，执行中收到 B（嵌套 shell 的提示符）则以 `exit_code:null` 结束。尚未收到 C 时，单独的 B 是 readline 提示符重绘，不结束待执行输入。新的 PROMPT_COMMAND 标记 A（不含上一条命令 D 随后的 A）说明 shell 已回到提示符且未报告开始，待执行输入以 `status:"killed", exit_code:null` 及说明结算。无结束／提示标记的 REPL 或普通 ssh 继续属于当前 running 命令。 OSC 7 的 `file://` 路径按百分号解码（Bash 与原生 fish），`kitty-shell-cwd://` 保留原路径（Ghostty zsh）。

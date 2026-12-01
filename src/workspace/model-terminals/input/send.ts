@@ -2,6 +2,7 @@ import { WireError } from "../../../gateway/wire/create-error.ts";
 import { open } from "../lifecycle/open.ts";
 import { close } from "../lifecycle/close.ts";
 import { result } from "../output/format-result.ts";
+import { withSshGuidance } from "../output/with-ssh-guidance.ts";
 import { begin } from "../commands/begin-command.ts";
 import { resetQuiet } from "../notifications/reset-quiet.ts";
 import { hardTimeout } from "../timing/hard-timeout.ts";
@@ -47,5 +48,5 @@ export async function send(ctx: ModelTerminalsContext, input: TerminalSend, sign
       ctx.terminals.input(ctx.sessionId, name, bytes);
       await foreground(ctx, entry, command, yieldMs, signal);
       await ctx.restartTasks.get(name);
-      return result(ctx, entry, command);
+      return withSshGuidance(result(ctx, entry, command), entry.owner);
     }

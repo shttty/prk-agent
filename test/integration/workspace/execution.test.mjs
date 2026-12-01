@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import { access } from "node:fs/promises";
+import { once } from "node:events";
+import { createServer } from "node:net";
 import { join } from "node:path";
 import test from "node:test";
 import { gatewayFixture, text } from "../../fixtures/gateway/assemble-gateway.mjs";
@@ -116,4 +118,37 @@ background_probe.wait()` });
     return value.monitor?.processes?.length && !value.monitor.processes.some((process) => process.pid === pid) && !value.background;
   }, "detached process removal and sidebar clear", 5000);
   assert.equal(attention.at(-1), false);
+});
+
+
+test("a running plain SSH login in a model terminal suggests prk_ssh", async (t) => {
+  const f = await gatewayFixture(t, { config: { session: { workerTools: "direct", capabilities: { "lazy:group:tools:package:<inline:terminals>": false } } } });
+  await f.stageArtifacts();
+  const id = await f.create();
+
+  // Keep the real SSH client at its handshake without depending on sshd, keys or user config.
+  let peer;
+  const listener = createServer((socket) => { peer = socket; });
+  t.after(async () => {
+    peer?.destroy();
+    await listener[Symbol.asyncDispose]();
+  });
+  listener.listen(0, "127.0.0.1");
+  await once(listener, "listening");
+  const command = `ssh -F /dev/null -o BatchMode=yes -p ${listener.address().port} localhost`;
+  const toolResult = async (name, args) => {
+    assert.equal((await f.complete(id, await call(f, id, name, args))).status, "completed");
+    const message = f.state(id).messages.findLast((item) => item.role === "toolResult");
+    assert.equal(message.isError, false, text(message));
+    return JSON.parse(text(message));
+  };
+  const sent = await toolResult("terminal_textsend", { text: command, yield_s: 0 });
+  await until(() => peer, "SSH client connected to the local listener", 5000);
+  const read = await toolResult("terminal_read", {});
+  for (const result of [sent, read]) {
+    assert.equal(result.status, "running");
+    assert.equal(result.command, command);
+    assert.match(result.note, /\bprk_ssh\b/);
+    assert.match(result.note, /terminal event/i);
+  }
 });

@@ -1,5 +1,6 @@
 import { WireError } from "../../../gateway/wire/create-error.ts";
 import { result } from "./format-result.ts";
+import { withSshGuidance } from "./with-ssh-guidance.ts";
 import { foreground } from "../waiting/foreground.ts";
 import { checkSignal } from "../waiting/check-signal.ts";
 import { yieldTime } from "../waiting/parse-yield-time.ts";
@@ -18,5 +19,5 @@ export async function read(ctx: ModelTerminalsContext, input: TerminalRead, sign
       const command = input.command === undefined || entry?.current?.id === input.command ? entry?.current : ctx.history.get(input.command);
       if (input.command !== undefined && (!command || command.name !== name)) throw new WireError("NOT_FOUND", "Command output is no longer retained for this terminal.");
       if (entry) await foreground(ctx, entry, command, yieldMs, signal);
-      return result(ctx, entry, command, input.raw, input.command === undefined ? undefined : offset);
+      return withSshGuidance(result(ctx, entry, command, input.raw, input.command === undefined ? undefined : offset), entry?.owner);
     }
