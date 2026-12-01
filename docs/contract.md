@@ -176,7 +176,7 @@
 - `REQ-19` session_spawn 的 cwd 必须在新建会话前按同一绝对路径规则校验，显式值必须传给所选目标。
 - `REQ-20` session_spawn 必须接收 tasks[] 与共享 context，逐项返回准入结果；部分失败不得重放已接受的子任务。
 - `REQ-21` outputSchema 必须随子任务保存，session_result 必须先校验结构化 output，失败不得提交或发布成功结果。
-- `REQ-22` 会话工具必须只发布 session_spawn/send/result/list/manage，不得保留旧工具别名。
+- `REQ-22` 派生工具必须只发布 session_spawn/send/result/list/manage，不得保留旧别名；`entry_read` 必须限本会话当前分支原文。
 - `REQ-23` 同伴消息须非阻塞入箱；steer 只在 turn_end，followUp 必须经 SDK 整轮边界。子会话内存申请走此通道，等待直接父模型单次工具决定，取消作废。
 - `REQ-24` abort 消息必须先校验控制权，再中断当前操作并合并积压开启新轮；kernel 与变量必须保留。
 - `REQ-25` 结果必须先写父会话原生 receipt 并标为 delivered，再入其收件箱；不得要求确认或重放。

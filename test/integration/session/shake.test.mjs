@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { mkdir, readFile, readdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import test from "node:test";
-import { fauxAssistantMessage, fauxText, fauxThinking } from "@earendil-works/pi-ai";
+import { fauxAssistantMessage, fauxText, fauxThinking, getCurrentTools } from "@earendil-works/pi-ai";
 import { gatewayFixture, text, tool } from "../../fixtures/gateway/assemble-gateway.mjs";
 import { until } from "../../fixtures/until.mjs";
 
@@ -18,7 +18,7 @@ test("/shake changes the next model request, keeps raw history, marks the cut an
   await mkdir(extensions);
   await writeFile(join(extensions, "shake-fixture.js"), `export default (pi) => {
     for (const [name, content] of Object.entries({
-      old_first: [{ type: "text", text: "FIRST_TOOL_MARKER ".repeat(600) }],
+      old_first: [{ type: "text", text: "FIRST_TOOL_MARKER 🚧 ".repeat(1_000) }],
       old_second: [{ type: "text", text: "SECOND_TOOL_MARKER ".repeat(600) }],
       skill_protected: [{ type: "text", text: "SKILL_TOOL_MARKER ".repeat(280) }],
       old_image: [{ type: "text", text: "image caption" }, { type: "image", data: ${JSON.stringify(pixel)}, mimeType: "image/png" }],
@@ -49,6 +49,9 @@ test("/shake changes the next model request, keeps raw history, marks the cut an
   await turn(recent);
   const initial = await f.request("subscribe", { sessionId: id });
   assert.equal(initial.messages.filter(({ role }) => role === "toolResult").length, 4);
+  const toolEntryId = (name) => initial.messageEntryIds[initial.messages.findIndex((message) => message.toolName === name)];
+  const firstId = toolEntryId("old_first");
+  const imageId = toolEntryId("old_image");
   const imageCallId = initial.messages.find(({ toolName }) => toolName === "old_image").toolCallId;
   const originalImage = await f.request("toolContent", { sessionId: id, toolCallId: imageCallId });
   assert(originalImage.result.content.some((block) => block.type === "image"));
@@ -91,15 +94,14 @@ test("/shake changes the next model request, keeps raw history, marks the cut an
     const user = messages.find((message) => message.role === "user" && text(message).startsWith("Before blocks."));
     const userEntryId = initial.messageEntryIds[initial.messages.findIndex((message) => text(message).startsWith("Before blocks."))];
     assert(text(user).startsWith("Before blocks.\n[code block omitted (~"));
-    assert(text(user).includes(` · entry ${userEntryId}]`));
+    assert(text(user).includes(`; read with entry_read(entry_id="${userEntryId}")]`));
     assert(text(user).includes(xml));
     assert(!text(user).includes("OLD_CODE_MARKER"));
     assert(messages.some((message) => message.role === "user" && text(message) === recent));
     for (const name of ["old_first", "old_second"]) {
       const result = messages.find((message) => message.role === "toolResult" && message.toolName === name);
-      const entryId = initial.messageEntryIds[initial.messages.findIndex((message) => message.toolName === name)];
       assert(text(result).startsWith(`[${name} output omitted (~`));
-      assert(text(result).endsWith(` · entry ${entryId}]`));
+      assert(text(result).endsWith(`; read with entry_read(entry_id="${toolEntryId(name)}")]`));
       assert(!text(result).includes("TOOL_MARKER"));
     }
     assert(messages.some((message) => message.toolName === "skill_protected" && text(message).includes("SKILL_TOOL_MARKER")));
@@ -129,4 +131,58 @@ test("/shake changes the next model request, keeps raw history, marks the cut an
   assert(raw.some(({ message }) => message?.content?.some?.(({ thinking }) => thinking === reasoning)));
   assert(raw.some(({ message }) => message?.content?.some?.(({ data }) => data === pixel)));
   assert(raw.filter(({ customType }) => customType === "gateway-shake").every(({ data }) => Object.keys(data).sort().join(",") === "count,tokensSaved"));
+
+  const missing = "does-not-exist";
+  const reopened = [];
+  f.provider.setResponses([
+    ({ messages }) => {
+      assert(getCurrentTools(messages).some(({ name }) => name === "entry_read"), "direct request declares entry_read");
+      return tool("entry_read", { entry_id: firstId });
+    },
+    ({ messages }) => {
+      const hint = messages.at(-1).content.at(-1).text;
+      assert.match(hint, /offset=16000\)\]$/u);
+      return tool("entry_read", { entry_id: firstId, offset: Number(/offset=(\d+)/u.exec(hint)[1]) });
+    },
+    tool("entry_read", { entry_id: imageId }), tool("entry_read", { entry_id: missing }),
+    ({ messages }) => {
+      reopened.push(...messages.filter(({ toolName }) => toolName === "entry_read"));
+      return fauxAssistantMessage("Read back.");
+    },
+  ]);
+  await turn("Read the original entries named by the shake placeholders.");
+  assert.equal(reopened.length, 4);
+  const [first, second, imageResult, notFound] = reopened;
+  assert.equal([...first.content[0].text].length, 16_000);
+  assert.equal(first.content[0].text + text(second), text(raw.find(({ id }) => id === firstId).message));
+  assert.deepEqual(imageResult.content, raw.find(({ id }) => id === imageId).message.content);
+  assert.equal(notFound.isError, true);
+  assert.match(text(notFound), /No entry "does-not-exist" in this session\./u);
+
+  const action = (action, args) => f.request("nativeAction", { sessionId: id, requestId: crypto.randomUUID(), action, args });
+  assert.equal((await action("tool-mode", { mode: "code" })).status, "completed");
+  let displayed;
+  f.provider.setResponses([tool("kernel_code", { code: `p = gateway.entry_read(entry_id="${firstId}")
+assert len(p['text']) == p['nextOffset'] == 16000
+assert gateway.entry_read(entry_id="${firstId}", offset=p['nextOffset'])['text'].endswith('🚧 ')
+image = gateway.entry_read(entry_id="${imageId}")['images'][0]
+display({image['mimeType']: image['data']}, raw=True)` }), ({ messages }) => {
+    displayed = messages.at(-1);
+    return fauxAssistantMessage("Displayed.");
+  }]);
+  await turn("Read the original via Gateway and display its image.");
+  assert.equal(displayed.isError, false, text(displayed));
+  assert.deepEqual(displayed.content.find(({ type }) => type === "image"), originalImage.result.content.find(({ type }) => type === "image"));
+
+  assert.equal((await action("tool-mode", { mode: "direct" })).status, "completed");
+  const beforeFirst = initial.messageEntryIds[initial.messages.findIndex((message) => text(message).startsWith("Before blocks."))];
+  assert.equal((await action("tree", { entryId: beforeFirst })).status, "completed");
+  let outsideBranch;
+  f.provider.setResponses([tool("entry_read", { entry_id: firstId }), ({ messages }) => {
+    outsideBranch = messages.at(-1);
+    return fauxAssistantMessage("Rejected.");
+  }]);
+  await turn("Try an ID from the branch just left.");
+  assert.equal(outsideBranch.isError, true);
+  assert.match(text(outsideBranch), /not on the current branch/u);
 });

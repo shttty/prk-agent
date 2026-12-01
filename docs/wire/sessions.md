@@ -93,6 +93,12 @@ Gateway 在新项目首次提交归属时保存 `project.json.created`；启动�
 - 每记录一次请求，运行时的宿主流发一个 `state_changed`，`details:{prompt:{requests}}`（该运行时请求总数）；快照的 `prompt` 字段同值。通知只带计数，客户端据此重取，不轮询；没有新请求就没有该通知。
 - 事件覆盖：Pi 在 `onPayload` 回调里发出 `before_provider_request`，pi-ai 的 `anthropic-messages`、`azure-openai-responses`、`bedrock-converse-stream`、`google-generative-ai`、`google-vertex`、`mistral-conversations`、`openai-codex-responses`、`openai-completions`、`openai-responses`、`pi-messages` 都调用它；`faux` 测试 provider 与不转发 `options.onPayload` 的自定义 api 不触发。压缩与摘要请求不走该回调，不被记录。
 
+### 读回 /shake 原文
+
+`entry_read({entry_id, offset?})` 只读调用方 SDK 会话的当前分支；返回应用 context edit 前的正文。不存在或不在当前分支的 ID 均返回 `NOT_FOUND`。不接收会话 ID。
+
+文本每页至多 16,000 个 Unicode 码点。`offset` 从 0 起；有下一页时返回 `nextOffset`。图片只随第 0 页返回，最多 8 张、base64 合计 1 MiB，超限时报告省略张数。直接调用返回标准图片内容；`gateway.entry_read` 返回 `{text,nextOffset?,images?,imagesOmitted?}`，cell 可用已有的 `display` 显示图片。
+
 ### Send status
 
 规则：[REQ-6](../contract.md)、[REQ-7](../contract.md)、[REQ-8](../contract.md)。

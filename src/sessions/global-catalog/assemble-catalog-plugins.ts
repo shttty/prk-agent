@@ -19,11 +19,14 @@ import { assembleToolLibraryPlugin } from "../../plugins/tool-library/assemble-t
 import { TOOL_LIBRARY_PLUGIN_NAME } from "../../plugins/tool-library/plugin-identity.ts";
 import { assembleToolSearchPlugin } from "../../plugins/tool-search/assemble-tool-search-plugin.ts";
 import { TOOL_SEARCH_PLUGIN_NAME } from "../../plugins/tool-search/plugin-identity.ts";
+import { assembleHistoryPlugin } from "../../plugins/history/assemble-history-plugin.ts";
+import { HISTORY_PLUGIN_NAME } from "../../plugins/history/plugin-identity.ts";
 
 /** Discovery registers the real schemas without owning a session, review agent or terminal. */
 export function assembleCatalogPlugins(ctx: CatalogContext, sessionManager: SessionManager) {
   const { input } = ctx;
   return [
+    { name: HISTORY_PLUGIN_NAME, factory: assembleHistoryPlugin() },
     { name: KERNEL_PLUGIN_NAME, factory: assembleKernelPlugin(createKernelToolDefinition("target", true)) },
     { name: TOOL_LIBRARY_PLUGIN_NAME, factory: assembleToolLibraryPlugin(input.toolLibrary, {
       target: "", sessionId: () => sessionManager.getSessionId(),

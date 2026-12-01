@@ -17,10 +17,13 @@ import { toolEnabled } from "../capabilities/is-tool-enabled.ts";
 import { localEnabled } from "../configuration/read-native-tools.ts";
 import { directories } from "../tools/directories.ts";
 import { allSkills } from "./skills/list-skills.ts";
+import { assembleHistoryPlugin } from "../../../plugins/history/assemble-history-plugin.ts";
+import { HISTORY_PLUGIN_NAME } from "../../../plugins/history/plugin-identity.ts";
 
 export function assembleBusinessPlugins(ctx: RuntimeContext, sessionManager: SessionManager) {
   const callableTools = () => ctx.callbackSession?.getCallableToolNames().filter((name) => toolEnabled(ctx, name)) ?? [];
   return [
+    { name: HISTORY_PLUGIN_NAME, factory: assembleHistoryPlugin() },
     { name: ASK_PLUGIN_NAME, factory: assembleAskPlugin({ ui: () => ctx.hostedUi, timeoutMs: ctx.sessionOptions.askTimeoutMs }, {
       enabled: () => capabilityEnabled(ctx, ASK_PLUGIN_GROUP), callableTools,
     }) },
