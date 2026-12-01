@@ -10,7 +10,6 @@ import type { CellMode, KernelExecutionPolicy } from "./kernel-options.ts";
 import type { RunnerCellState } from "./protocol/event-schema.ts";
 import type { TargetLease } from "../target-channel/lease/lease-types.ts";
 import type { BunPackages } from "./process/bun-package-root.ts";
-import type { KernelFailure } from "./process/kernel-failure.ts";
 
 export type PythonOutcome = "ok" | "error" | "aborted" | "unknown";
 export interface KernelCellIdentity { readonly kernelId: string; readonly cellId: string }
@@ -137,7 +136,9 @@ export interface KernelClock {
   now(): number;
   schedule(callback: () => void, delayMs: number): () => void;
 }
+export type KernelMemoryApproval = (current: string, max: string, reason: string, signal: AbortSignal) => Promise<boolean>;
 export interface PythonToolClient {
+  raiseMemoryLimit(max: string, reason: string, approve: KernelMemoryApproval, signal?: AbortSignal): Promise<string>;
   readonly tool: ToolDefinition<typeof pythonParameters | typeof bunParameters, PythonToolDetails | PythonRunningDetails>;
   readonly executeForeground: PythonToolClient["tool"]["execute"];
   executeOwned(owner: KernelExecutionOwner, ...args: Parameters<PythonToolClient["tool"]["execute"]>): Promise<KernelToolResult>;
@@ -169,7 +170,7 @@ export interface PythonToolClient {
 export type KernelObservationSource = Pick<PythonToolClient, "getSnapshot" | "subscribe" | "ensure" | "clear" | "restart" | "variables" | "deleteVariable">
   & Partial<Pick<PythonToolClient, "prepareHandoff" | "resumeAfterHandoff" | "hasInFlightCell" | "processRoot">>;
 export interface PythonToolHooks {
-  readonly onFailure?: (failure: KernelFailure) => void;
+  readonly onFailure?: (failure: import("./process/kernel-failure.ts").KernelFailure) => void;
   readonly codeMode?: boolean;
   readonly environment?: Readonly<Record<string, string>>;
   readonly hideToolDeclaration?: (name: string) => boolean;

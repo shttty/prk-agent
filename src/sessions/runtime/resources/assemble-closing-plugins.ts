@@ -17,11 +17,13 @@ import { toolTitleEnabled } from "../configuration/read-tool-title.ts";
 
 export function assembleClosingPlugins(ctx: RuntimeContext, conversation: ConversationContext, sessionManager: SessionManager) {
   const prepareLoadout = prepareDeclarations.bind(undefined, ctx);
+  const approve = ctx.dependencies.approveKernelMemory;
   return [
     { name: KERNEL_PLUGIN_NAME, factory: assembleKernelPlugin(ctx.python.tool, {
       client: ctx.python, session: () => conversation.session, runCallback: conversation.extensionHandlers.runCell,
       toolEnabled: () => toolEnabled(ctx, "kernel_code"),
       selectLanguage: setKernelLanguage.bind(undefined, ctx),
+      requestMemory: approve && ((max, reason, signal) => ctx.python.raiseMemoryLimit(max, reason, approve, signal)),
       prepareLoadout, afterCompaction: () => ctx.python.afterCompaction(), titleRequired: () => toolTitleEnabled(ctx),
       prompt: () => {
         const snapshot = ctx.python.getSnapshot();

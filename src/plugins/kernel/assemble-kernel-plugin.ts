@@ -9,6 +9,7 @@ import type { KernelPromptInput } from "./prompt/kernel/prompt-types.ts";
 import { renderKernel } from "./prompt/kernel/render.ts";
 import { renderGatewayCalls } from "./prompt/gateway-calls/render.ts";
 import { registerLanguageTool } from "./register-language-tool.ts";
+import { registerMemoryTool } from "./register-memory-tool.ts";
 import { requireCellTitle } from "./require-cell-title.ts";
 
 export function assembleKernelPlugin(tool: PythonToolClient["tool"], runtime?: {
@@ -21,10 +22,12 @@ export function assembleKernelPlugin(tool: PythonToolClient["tool"], runtime?: {
   session?(): AgentSession | undefined;
   runCallback?: KernelCallbackScope;
   selectLanguage?(language: KernelLanguage): Promise<KernelLanguageChange>;
+  requestMemory?: Parameters<typeof registerMemoryTool>[1];
   /** Tool titles are on: the cell title becomes the required call title for the next request. */
   titleRequired?(): boolean;
 }): ExtensionFactory {
   return (pi) => {
+    registerMemoryTool(pi, runtime?.requestMemory);
     if (!runtime) { pi.registerTool(tool); return; }
     const { client, session, runCallback } = runtime;
     let stopEvents: (() => void) | undefined;

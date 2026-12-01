@@ -9,6 +9,7 @@ import { execute } from "./cell/execute.ts";
 import { ensure } from "./lifecycle/ensure.ts";
 import { close } from "./lifecycle/close.ts";
 import { restart } from "./lifecycle/restart.ts";
+import { raiseMemoryLimit } from "./process/raise-memory-limit.ts";
 import { clear } from "./lifecycle/clear.ts";
 import { deleteVariable } from "./namespace/delete-variable.ts";
 import { variables } from "./namespace/list-variables.ts";
@@ -65,6 +66,7 @@ export function createPythonTool(configuration: KernelConfiguration, hooks: Pyth
       return tool;
     },
     async ensure() { await (ctx.closed ? ensure(ctx) : ctx.replacing ?? ensure(ctx)); }, close: close.bind(null, ctx), restart: restart.bind(null, ctx),
+    raiseMemoryLimit: raiseMemoryLimit.bind(undefined, ctx),
     executeForeground: execute.bind(null, ctx, true, undefined),
     executeOwned: execute.bind(null, ctx, false),
     prepareHandoff: prepareHandoff.bind(null, ctx),

@@ -179,6 +179,8 @@ type KernelTraceDetails = {
 
 ### Memory and kernel actions
 
+资源上限是运维边界，只能经用户批准临时调高。模型调用 `kernel_memory {max:"6G", reason:"…"}`，`max` 沿用 `kernel.memoryMax` 的字节或二进制后缀格式，须大于目标机当前 scope 的实际 `memory.max`。顶层在自己的 UI 审批；子会话由 Gateway 向父会话 UI 提问，父模型只收到通知。拒绝、超时、中断均不执行。成功返回实际字节数；采样的 `memoryMax` 也是实际字节数字符串。调额不写配置，换代自动回到配置值。
+
 规则：[模块约定](kernel.md#约定)、[模块约定](../kernel-death.md#约定)、[KER-7](../contract.md)、[模块约定](kernel.md#约定)、[REQ-13](../contract.md)、[模块约定](kernel.md#约定)、[KER-8](../contract.md)、[KER-11](../contract.md)、[模块约定](../kernel-death.md#约定)、[KER-12](../contract.md)、[模块约定](../kernel-death.md#约定)。
 ```ts
 type KernelMemory = {

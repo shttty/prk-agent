@@ -34,7 +34,7 @@ import type { RemoteExtensionLoadInput, RemotePackageConfiguration } from "../..
 import type { KernelLanguage, KernelLanguageChange, KernelObservationSource } from "../../kernel/kernel-types.ts";
 import type { SessionsGateway } from "../../plugins/sessions/gateway-types.ts";
 import type { ModelProviderOwnership } from "../model-providers/provider-types.ts";
-import type { PythonToolClient, PythonToolHooks } from "../../kernel/kernel-types.ts";
+import type { KernelMemoryApproval, PythonToolClient, PythonToolHooks } from "../../kernel/kernel-types.ts";
 import type { PythonEnvironmentPolicy } from "../../target-environment/python/resolve-python-runtime.ts";
 import type { CapturedBody, PromptReport } from "../prompt-capture/capture-types.ts";
 
@@ -42,6 +42,7 @@ import type { CapturedBody, PromptReport } from "../prompt-capture/capture-types
 export interface SessionRuntimeDependencies {
   /** Owned integration fixtures inject the complete kernel client, never SDK execution. */
   readonly createKernel?: (hooks: PythonToolHooks) => PythonToolClient;
+  readonly approveKernelMemory?: KernelMemoryApproval;
   readonly model: NonNullable<AgentSession["model"]>;
   readonly modelRuntime: ModelRuntime;
   readonly modelProviders?: ModelProviderOwnership;

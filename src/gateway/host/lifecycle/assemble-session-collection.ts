@@ -6,6 +6,7 @@ import { restoreSessionModel } from "../../models/restore-session-model.ts";
 import type { TargetFileContext } from "../../../workspace/target-files/files-types.ts";
 import { createModelTerminals } from "../../../workspace/model-terminals/create-terminals.ts";
 import { createSessionsPluginGateway } from "../../derivation/create-sessions-plugin-gateway.ts";
+import { approveKernelMemory } from "../../derivation/approve-kernel-memory.ts";
 import { readIsolationEnvironment } from "../../../sessions/derivation/read-isolation-environment.ts";
 import { pythonIndexEnvironment } from "../../../target-environment/python/python-index-environment.ts";
 
@@ -98,6 +99,7 @@ export function assembleSessionCollection(ctx: HostContext): void {
         ...(nativeState.scopedModels === undefined ? {} : { scopedModels: nativeState.scopedModels }),
         ...(persisted?.instructions ? { roleInstructions: persisted.instructions } : {}),
         sessions: createSessionsPluginGateway(ctx, sessionId),
+        approveKernelMemory: approveKernelMemory.bind(undefined, ctx, sessionId),
         ...(persisted ? {
           onKernelFailure(failure) {
             if (!ctx.lifecycle.closing) void ctx.derivation.derivation.notifyFailure(sessionId, failure);

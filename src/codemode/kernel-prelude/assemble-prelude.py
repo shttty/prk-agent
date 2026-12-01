@@ -69,7 +69,8 @@ if _memory_expect_scope:
             raise RuntimeError("PRK kernel requires its own systemd user scope")
         for _memory_file, _memory_expected in (("memory.max", _memory_max), ("memory.swap.max", _memory_swap_max)):
             _memory_actual = (_memory_scope / _memory_file).read_text().strip()
-            if _memory_actual != str(_memory_bytes(_memory_expected)):
+            if (int(_memory_actual) < _memory_bytes(_memory_expected) if _memory_file == "memory.max"
+                    else _memory_actual != str(_memory_bytes(_memory_expected))):
                 raise RuntimeError(f"PRK kernel limit mismatch: {_memory_file}={_memory_actual}, configured {_memory_expected}")
         _memory_current = int((_memory_scope / "memory.current").read_text())
     except OSError as _memory_error:
@@ -77,7 +78,7 @@ if _memory_expect_scope:
     _memory_baseline = _memory_previous["baseline"] if _memory_previous and _memory_previous["scope"] == str(_memory_scope) else _memory_current
     _memory_state = {"scope": str(_memory_scope), "baseline": _memory_baseline}
     _memory_stop = _threading.Event()
-    _memory_published_oom = None
+    _memory_published_oom = _memory_published_max = None
     _memory_publish()
     _memory_thread = _threading.Thread(target=_Context().run, args=(_memory_loop,), name="prk-memory", daemon=True)
     _memory_thread.start()
