@@ -195,7 +195,7 @@
 - `REQ-39` `session_list` 精简列表必须包含调用者，仅其有 `self:true`；与 `space_status` 一样只发布为真的 `root`/`supervisor`。
 - `REQ-40` 定向 session_list 必须只允许自身、owner 链祖先、同项目 supervisor 或 root 读取目标。
 - `REQ-41` 定向 session_list 必须读取最新权威消息与执行中输出，并限制最近条数与单条文本长度。
-- `REQ-42` 派生配置与目录必须保留可覆盖的 task/small 内置角色；session_spawn 省略 role 时必须选 task。
+- `REQ-42` 派生必须保留可覆盖的 task/small；省略 role 必须选 task。task 默认可派 task/small，small 默认不可派；受 maxDepth 限制。
 - `REQ-43` 模型终端输入仅发布`terminal_textsend`/`terminal_keysend`，无旧别名；开关仅用`terminal_set`；运行中普通SSH登录必须追加提示。
 - `REQ-44` `memory`/`memoryChange` 必须收非空 `operations` 并整批校验，任一项非法不得写入；`soulSave` 修订不符不得写入。
 - `ORD-1` 必须仅在计数器不会重来的同一身份内比较序号与修订号。

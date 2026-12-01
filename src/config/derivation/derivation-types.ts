@@ -4,7 +4,7 @@ import type { ToolMode } from "../session/session-options.ts";
 import type { CapabilitySwitches } from "../capabilities/capability-types.ts";
 
 export const DEFAULT_DERIVED_INSTRUCTIONS =
-  "Your parent already planned the overall work; you own only this piece. Do it directly unless your role or assignment explicitly calls for further sessions. Ask your parent with session_send if unsure.";
+  "Your parent planned the overall work; this piece is yours. Ask your parent with session_send when unsure.";
 export const DEFAULT_MAX_DERIVATION_DEPTH = 3;
 export const DEFAULT_DERIVATION_ROLE = "task";
 
@@ -21,8 +21,12 @@ export type DerivationRole = {
 };
 
 export const DEFAULT_DERIVATION_ROLES: Readonly<Record<string, DerivationRole>> = Object.freeze({
-  [DEFAULT_DERIVATION_ROLE]: Object.freeze({ description: "Default role for general coding and implementation sub-sessions." }),
-  small: Object.freeze({ description: "Fast, lightweight role for quick searches, exploration and small tasks.", toolMode: "direct" }),
+  [DEFAULT_DERIVATION_ROLE]: Object.freeze({
+    description: "A slice of work: done directly, or split into independent parts across child sessions, then integrated and verified.",
+    instructions: "Split off only independent parts that each need more than a handful of calls; keep small or coupled work. Give each child its own branch, then integrate, run the checks and submit one result.",
+    spawns: Object.freeze(["small", "task"]),
+  }),
+  small: Object.freeze({ description: "Read-only lookups: search, read a few files, summarize.", toolMode: "direct", spawns: Object.freeze([]) }),
 });
 
 export interface DerivationConfig {

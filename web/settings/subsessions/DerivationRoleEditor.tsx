@@ -100,7 +100,7 @@ export function DerivationRoleEditor({ editor, existingNames, models, catalog, b
             data={[{ value: "", label: "跟随默认" }, { value: "true", label: "开启" }, { value: "false", label: "关闭" }]}
             onChange={(event) => update({ isolated: event.currentTarget.value })} />
           <NativeSelect id="role-spawns-limited" label="可派生的 Role" value={draft.spawnsLimited} disabled={busy}
-            data={[{ value: "", label: "不限制" }, { value: "limited", label: "仅限指定" }]}
+            data={[{ value: "", label: editor.builtin ? "使用内置默认" : "不限制" }, { value: "limited", label: "仅限指定" }]}
             onChange={(event) => update({ spawnsLimited: event.currentTarget.value })} />
           {draft.spawnsLimited === "limited" ? <TextInput id="role-spawns" label="允许的 Role 名" placeholder="逗号分隔；留空表示不能派生" value={draft.spawns} disabled={busy}
             onChange={(event) => update({ spawns: event.currentTarget.value })} /> : null}
@@ -109,7 +109,7 @@ export function DerivationRoleEditor({ editor, existingNames, models, catalog, b
           <NativeSelect id="role-thinking" label="思考档" value={draft.thinkingLevel}
             disabled={busy || (Boolean(draft.model) && supportedLevels.length === 0)}
             data={thinkingOptions} onChange={(event) => update({ thinkingLevel: event.currentTarget.value })} />
-          <Textarea id="role-instructions" className="subsession-grid-full" label="角色提示词" placeholder="留空则使用上面的默认子会话提示词"
+          <Textarea id="role-instructions" className="subsession-grid-full" label="角色提示词" placeholder={editor.builtin ? "留空则使用角色内置或全局提示词" : "留空则使用默认子会话提示词"}
             autosize minRows={2} maxRows={5} value={draft.instructions} disabled={busy}
             onChange={(event) => update({ instructions: event.currentTarget.value })} />
         </div>

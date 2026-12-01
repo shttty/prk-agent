@@ -11,12 +11,15 @@ test("role spawns keep their meaning: omitted is unrestricted, empty is none", (
   assert.deepEqual(roles.lead.spawns, ["task", "worker"]);
   assert.deepEqual(roles.leaf.spawns, []);
   assert.equal(roles.worker.spawns, undefined);
-  assert.equal(roles.task.spawns, undefined);
+  assert.deepEqual(roles.task.spawns, ["small", "task"]);
+  assert.deepEqual(roles.small.spawns, []);
+  assert.equal(roles.small.toolMode, "direct");
 });
 
 test("role spawns accept only configured role names in a list", () => {
   assert.throws(() => parse({ lead: { spawns: ["ghost"] } }), /role "lead" spawns unknown role "ghost"/);
   assert.throws(() => parse({ task: { spawns: ["task", "gone"] } }), /unknown role "gone"/);
+  assert.deepEqual(parse({ small: { spawns: ["task"] } }).roles.small.spawns, ["task"]);
   assert.throws(() => parse({ lead: { spawns: "task" } }), /spawns must be a list of role names/);
   assert.throws(() => parse({ lead: { spawns: [1] } }), /spawns must be a list of role names/);
 });
@@ -45,8 +48,8 @@ test("an empty spawns list says the role cannot spawn and a session without sess
 
 test("saving roles from the settings page keeps spawns, including the empty list", () => {
   const draft = { defaultToolMode: "", defaultIsolated: false, maxDepth: 3, defaultInstructions: "x", defaultCapabilities: {} };
-  const { roles } = buildDerivationPayload(draft, { lead: { spawns: ["task"] }, leaf: { spawns: [] }, open: {} });
-  assert.deepEqual(roles, { lead: { spawns: ["task"] }, leaf: { spawns: [] }, open: {} });
+  const { roles } = buildDerivationPayload(draft, { lead: { spawns: ["task"] }, leaf: { spawns: [], instructions: "" }, open: {} });
+  assert.deepEqual(roles, { lead: { spawns: ["task"] }, leaf: { spawns: [], instructions: "" }, open: {} });
 });
 
 test("derivation default capabilities use the same switch validation as role capabilities", () => {
