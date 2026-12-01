@@ -7,7 +7,6 @@ export type ScrollIntent = { touchY: number | null; scrollbar: boolean };
 export type ScrollRef<T> = { current: T };
 export type ViewportRef = RefObject<HTMLDivElement | null>;
 export type SetState<T> = Dispatch<SetStateAction<T>>;
-export type RestoredPresentation = { streamId: string | null; revision: number };
 /** What TranscriptList lets the chat surface do to the virtual list. */
 export type TranscriptListHandle = {
   pin: () => void;

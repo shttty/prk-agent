@@ -1,4 +1,5 @@
 import type { PendingDisclosure, ScrollRef, SetState, ViewportRef } from "./scroll-types.ts";
+import { isAtTranscriptEnd } from "./is-at-transcript-end.ts";
 
 type FollowTranscript = {
   pin: () => void; viewportRef: ViewportRef; messagesRef: ScrollRef<HTMLElement | null>; composerOverlays: HTMLElement | null; scrollReady: boolean;
@@ -31,7 +32,7 @@ export function followTranscript({ pin, viewportRef, messagesRef, composerOverla
       setNewMessages(false);
       return;
     }
-    const away = viewport.scrollHeight - viewport.clientHeight - viewport.scrollTop >= 80;
+    const away = !isAtTranscriptEnd(viewport);
     setAwayFromBottom(away);
     if (!away) setNewMessages(false);
   };

@@ -2,7 +2,6 @@ import "../composer/composer.css";
 import "../transcript/transcript.css";
 import { useState } from "react";
 import { useRef } from "react";
-import { useMemo } from "react";
 import { useCallback } from "react";
 import { useLayoutEffect } from "react";
 import { useEffect } from "react";
@@ -30,6 +29,7 @@ import { lastOperationOutcome } from "../transcript/last-operation-outcome.ts";
 import { preserveDisclosure as preserveDisclosureBody } from "../transcript/preserve-disclosure.ts";
 import { anchorDisclosure as anchorDisclosureBody } from "../transcript/anchor-disclosure.ts";
 import { notifyTranscriptChange as notifyTranscriptChangeBody } from "../transcript/notify-transcript-change.ts";
+import { isAtTranscriptEnd } from "../transcript/is-at-transcript-end.ts";
 import { followTranscript as followTranscriptBody } from "../transcript/follow-transcript.ts";
 import { sessionHistoryLoading } from "./session-history-loading.ts";
 import { restoreScroll as restoreScrollBody } from "../transcript/restore-scroll.ts";
@@ -50,10 +50,10 @@ import type { UIEvent } from "react";
 import type { ChatActions } from "./chat-actions-types.ts";
 import type { TerminalTask } from "../background-tasks/background-task-types.ts";
 import type { KernelEvent } from "../conversation/conversation-types.ts";
-import type { PendingDisclosure, RestoredPresentation, RevealOptions, ScrollIntent, TranscriptListHandle } from "../transcript/scroll-types.ts";
+import type { PendingDisclosure, RevealOptions, ScrollIntent, TranscriptListHandle } from "../transcript/scroll-types.ts";
 import { projectedMessage } from "../conversation/messages/projected-message.ts";
+import { lastNotifiableEntry } from "../conversation/history/last-notifiable-entry.ts";
 import { BackgroundTasks } from "../background-tasks/BackgroundTasks.tsx";
-const NO_PRESENTATION = { scrollTop: 0, anchor: null, openedTools: [] };
 const DOCUMENT_INTENTS = ["keydown", "pointerup", "pointercancel"];
 /**
  * The chat column: transcript (scroll restore/follow, search, plugin header/footer) and the composer row. It reads
@@ -64,21 +64,22 @@ type ChatSurfaceProps = { actions: ChatActions; messageCount: number; onViewTerm
 export function ChatSurface({ actions, messageCount, onViewTerminal }: ChatSurfaceProps) {
   const aui = useAui();
   const renderedMessageCount = useAuiState((value) => value.thread.messages.length);
-  const hasSnapshot = useWorkbench((state) => Boolean(transcriptSnapshot(state)));
   const streamId = useWorkbench((state) => state.session.streamId);
   const presentationRevision = useWorkbench((state) => state.session.presentationRevision);
   const snapshotSessionId = useWorkbench((state) => transcriptSnapshot(state)?.sessionId);
-  const transcriptRevision = useWorkbench((state) => state.session.transcriptRevision);
   const savedPresentation = useWorkbench((state) => state.presentation);
   const historyLoading = useWorkbench(sessionHistoryLoading);
   const archived = useWorkbench((state) => state.archive.some((group) => group.sessions.some((row) => row.sessionId === state.selectedSessionId)));
-  const historyEnd = useWorkbench((state) => transcriptSnapshot(state)?.messageEntryIds?.at(-1));
+  const historyEntryIds = useWorkbench((state) => transcriptSnapshot(state)?.messageEntryIds);
+  const historyEnd = historyEntryIds?.at(-1);
+  const notifiableEntry = useWorkbench((state) => lastNotifiableEntry(transcriptSnapshot(state)));
   const operation = useWorkbench((state) => state.session.snapshot?.operation);
   const recentOperations = useWorkbench((state) => state.session.snapshot?.recentOperations);
   const { busy } = useBusy();
   const outcome = lastOperationOutcome({ operation, recentOperations }, busy);
-  const [restoredPresentation, setRestoredPresentation] = useState<RestoredPresentation | null>(null);
-  const scrollReady = hasSnapshot && restoredPresentation?.streamId === streamId && restoredPresentation?.revision === presentationRevision;
+  const [restoredSession, setRestoredSession] = useState<string>();
+  const scrollReady = snapshotSessionId !== undefined && restoredSession === snapshotSessionId;
+  const previousEndRef = useRef<{ sessionId: string; entryId: string } | null>(null);
   const viewportRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<TranscriptListHandle>(null);
   const pin = useCallback(() => listRef.current?.pin(), []);
@@ -87,7 +88,6 @@ export function ChatSurface({ actions, messageCount, onViewTerminal }: ChatSurfa
   const messagesRef = useRef<HTMLDivElement>(null);
   const composerOverlaysRef = useRef<HTMLDivElement>(null);
   const restoringScrollRef = useRef(false);
-  const restoredSessionRef = useRef<string | null>(null);
   const lastScrollTopRef = useRef(0);
   const followRef = useRef(true);
   const [followOutput, setFollowOutput] = useState(true);
@@ -104,7 +104,7 @@ export function ChatSurface({ actions, messageCount, onViewTerminal }: ChatSurfa
     listRef.current?.revealMessage(id, { ...options, onReveal: () => {
       if (!viewport) return;
       lastScrollTopRef.current = viewport.scrollTop;
-      setAwayFromBottom(viewport.scrollHeight - viewport.clientHeight - viewport.scrollTop >= 80);
+      setAwayFromBottom(!isAtTranscriptEnd(viewport));
     } });
     if (viewport) lastScrollTopRef.current = viewport.scrollTop;
   }, [setFollowing]);
@@ -124,17 +124,16 @@ export function ChatSurface({ actions, messageCount, onViewTerminal }: ChatSurfa
     for (const type of DOCUMENT_INTENTS) document.addEventListener(type, noteScrollIntent, true);
     return () => { for (const type of DOCUMENT_INTENTS) document.removeEventListener(type, noteScrollIntent, true); };
   }, [noteScrollIntent]);
-  const presentation = useMemo(() => savedPresentation || NO_PRESENTATION, [savedPresentation]);
   const searchModel = useTranscriptSearch({ actions, revealMessage, setFollowing, viewportRef, streamId, sessionId: snapshotSessionId, historyEnd, historyRevision: history.revision });
   const { searchOpen, open: findCurrentPage, searchMatches, searchIndex } = searchModel;
   const mayFollow = useCallback(() => scrollReady && followRef.current && !searchOpen && !disclosureRef.current, [scrollReady, searchOpen]);
-  const notifyTranscriptChange = useEffectEvent(() => { return notifyTranscriptChangeBody({ pin, scrollReady, hasSnapshot, followRef, searchOpen, lastScrollTopRef, setNewMessages, setAwayFromBottom, viewportRef, transcriptRevision }); });
-  useLayoutEffect(() => { notifyTranscriptChange(); }, [streamId, transcriptRevision, renderedMessageCount]);
-  const restoreScroll = useEffectEvent(() => { return restoreScrollBody({ viewportRef, listRef, hasSnapshot, sessionId: snapshotSessionId, restoredSessionRef, followRef, streamId, presentationRevision, savedPresentation, scrollReady, renderedMessageCount, messageCount, restoringScrollRef, lastScrollTopRef, presentation, setFollowOutput: setFollowing, setRestoredPresentation, setAwayFromBottom }); });
-  useLayoutEffect(() => restoreScroll(), [messageCount, renderedMessageCount, scrollReady, streamId, presentationRevision, snapshotSessionId]);
+  const notifyTranscriptChange = useEffectEvent(() => notifyTranscriptChangeBody({ sessionId: snapshotSessionId, historyEntryIds, entryId: notifiableEntry, previousEndRef, scrollReady, following: followRef.current && !searchOpen, viewportRef, setNewMessages }));
+  useLayoutEffect(() => { notifyTranscriptChange(); }, [snapshotSessionId, notifiableEntry, scrollReady]);
+  const restoreScroll = useEffectEvent(() => restoreScrollBody({ viewportRef, listRef, sessionId: snapshotSessionId, savedPresentation, scrollReady, renderedMessageCount, messageCount, restoringScrollRef, lastScrollTopRef, setFollowOutput: setFollowing, setRestoredSession, setAwayFromBottom }));
+  useLayoutEffect(() => restoreScroll(), [messageCount, renderedMessageCount, scrollReady, snapshotSessionId]);
   useLayoutEffect(() => followTranscriptBody({ pin, viewportRef, messagesRef, composerOverlays: composerOverlaysRef.current, scrollReady, followRef, searchOpen, disclosureRef, lastScrollTopRef, setAwayFromBottom, setNewMessages }), [pin, scrollReady, followOutput, searchOpen]);
   useLayoutEffect(() => () => actions.flushScroll(), [actions]);
-  const saveScroll = useCallback((event: UIEvent<HTMLElement>) => { return saveScrollBody({ scrollReady, restoringScrollRef, disclosureRef, lastScrollTopRef, followRef, intentRef: scrollIntentRef, setFollowOutput: setFollowing, setAwayFromBottom, setNewMessages, actions }, event); }, [actions, scrollReady, setFollowing]);
+  const saveScroll = useCallback((event: UIEvent<HTMLElement>) => { return saveScrollBody({ scrollReady, restoringScrollRef, disclosureRef, lastScrollTopRef, intentRef: scrollIntentRef, setFollowOutput: setFollowing, setAwayFromBottom, setNewMessages, actions }, event); }, [actions, scrollReady, setFollowing]);
   // Sending or clicking Jump-to-bottom follows the transcript to the end, including incoming SDK bubbles.
   const followLatest = useCallback(() => {
     setFollowing(true);
@@ -172,7 +171,7 @@ export function ChatSurface({ actions, messageCount, onViewTerminal }: ChatSurfa
           <Box className="pi-composer-wrap">
             <div ref={composerOverlaysRef} className="pi-composer-overlays">
               {/* Not ThreadPrimitive.ScrollToBottom: its isAtBottom misses downward and restored scrolls. */}
-              <Button id="new-messages" hidden={!awayFromBottom} data-kind={newMessages ? "new" : "away"} aria-label={newMessages ? undefined : "跳到底部"} className="pi-new-messages" size="compact-sm" variant="default" leftSection={<IconArrowDown size={19} stroke={2.6} />} onClick={followLatest}>{newMessages ? "有新消息 · 跳到最新" : null}</Button>
+              <Button id="new-messages" hidden={!scrollReady || !awayFromBottom} data-kind={newMessages ? "new" : "away"} aria-label={newMessages ? undefined : "跳到底部"} className="pi-new-messages" size="compact-sm" variant="default" leftSection={<IconArrowDown size={19} stroke={2.6} />} onClick={followLatest}>{newMessages ? "有新消息 · 跳到最新" : null}</Button>
               {!archived && <>
                 {snapshotSessionId && <BackgroundTasks key={snapshotSessionId} sessionId={snapshotSessionId} actions={actions} onViewTerminal={onViewTerminal} onRevealKernel={revealKernelCell} />}
                 <OperationBar actions={actions} />

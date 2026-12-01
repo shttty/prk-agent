@@ -1,26 +1,22 @@
 import type { ScrollRef, SetState, ViewportRef } from "./scroll-types.ts";
+import { isAtTranscriptEnd } from "./is-at-transcript-end.ts";
 
 type NotifyChange = {
-  pin: () => void; scrollReady: boolean; hasSnapshot: boolean; followRef: ScrollRef<boolean>; searchOpen: boolean; lastScrollTopRef: ScrollRef<number>;
-  setNewMessages: SetState<boolean>; setAwayFromBottom: SetState<boolean>; viewportRef: ViewportRef; transcriptRevision: number | undefined;
+  sessionId: string | undefined; entryId: string | undefined; historyEntryIds: readonly (string | null)[] | undefined;
+  previousEndRef: ScrollRef<{ sessionId: string; entryId: string } | null>;
+  scrollReady: boolean; following: boolean; viewportRef: ViewportRef; setNewMessages: SetState<boolean>;
 };
 
-export function notifyTranscriptChange({ pin, scrollReady, hasSnapshot, followRef, searchOpen, lastScrollTopRef, setNewMessages, setAwayFromBottom, viewportRef, transcriptRevision }: NotifyChange) {
-    if (!scrollReady) {
-      if (!hasSnapshot) { setNewMessages(false); setAwayFromBottom(false); }
-      return;
-    }
-    const viewport = viewportRef.current;
-    if (!viewport) return;
-    if (followRef.current && !searchOpen) {
-      pin();
-      lastScrollTopRef.current = viewport.scrollTop;
-      setAwayFromBottom(false);
-      setNewMessages(false);
-      return;
-    }
-    if (transcriptRevision === undefined) return;
-    const away = viewport.scrollHeight - viewport.clientHeight - viewport.scrollTop >= 80;
-    setAwayFromBottom(away);
-    if (away) setNewMessages(true);
+export function notifyTranscriptChange({ sessionId, entryId, historyEntryIds, previousEndRef, scrollReady, following, viewportRef, setNewMessages }: NotifyChange) {
+  const previous = previousEndRef.current;
+  previousEndRef.current = sessionId && entryId ? { sessionId, entryId } : null;
+  if (!scrollReady || !previous || previous.sessionId !== sessionId || !historyEntryIds?.includes(previous.entryId)) {
+    setNewMessages(false);
+    return;
   }
+  // Paging backwards or replaying the same messages after a wake keeps their visible tail unchanged.
+  if (!following && entryId && entryId !== previous.entryId) {
+    const viewport = viewportRef.current;
+    if (viewport && !isAtTranscriptEnd(viewport)) setNewMessages(true);
+  }
+}

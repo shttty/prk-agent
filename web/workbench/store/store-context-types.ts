@@ -10,7 +10,7 @@ export type ExtensionUiRenderArgs = { width: number; height: number; expandedToo
 export type ExtensionUiRenderRequest = ExtensionUiRenderArgs & { toolContentExpandedIds: string[]; historyStart?: string };
 
 /** What the transcript reports on request: where it is scrolled to, or null when it is gone. */
-export type ScrollSampler = () => Pick<Presentation, "scrollTop" | "anchor"> | null;
+export type ScrollSampler = () => Pick<Presentation, "scrollTop" | "anchor" | "atEnd"> | null;
 
 /** The one mutable object behind a store: functions in this directory take it first and change it through `patch`. */
 export type StoreContext = {

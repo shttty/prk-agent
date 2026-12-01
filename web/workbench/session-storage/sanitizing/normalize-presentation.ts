@@ -8,6 +8,7 @@ export function normalizePresentation(value: unknown, fallbackTop = 0): Presenta
   return {
     scrollTop: safeScrollTop(raw.scrollTop ?? fallbackTop),
     anchor: normalizeAnchor(raw.anchor),
+    ...(typeof raw.atEnd === "boolean" ? { atEnd: raw.atEnd } : {}),
     openedTools: Array.isArray(raw.openedTools)
       ? raw.openedTools.filter((key): key is string => typeof key === "string").slice(-MAX_TOOL_KEYS)
       : [],

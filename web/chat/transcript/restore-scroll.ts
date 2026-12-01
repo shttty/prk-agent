@@ -1,34 +1,36 @@
-import type { RestoredPresentation, Presentation, ScrollRef, SetState, TranscriptListHandle, ViewportRef } from "./scroll-types.ts";
+import type { Presentation, ScrollRef, SetState, TranscriptListHandle, ViewportRef } from "./scroll-types.ts";
+import { isAtTranscriptEnd } from "./is-at-transcript-end.ts";
 
 type RestoreScroll = {
-  viewportRef: ViewportRef; listRef: ScrollRef<TranscriptListHandle | null>; hasSnapshot: boolean; sessionId: string | undefined; restoredSessionRef: ScrollRef<string | null | undefined>;
-  followRef: ScrollRef<boolean>; streamId: string | null; presentationRevision: number; savedPresentation: Presentation | null; scrollReady: boolean;
-  renderedMessageCount: number; messageCount: number; restoringScrollRef: ScrollRef<boolean>; lastScrollTopRef: ScrollRef<number>; presentation: Presentation;
-  setFollowOutput: (follow: boolean) => void; setRestoredPresentation: SetState<RestoredPresentation | null>; setAwayFromBottom: SetState<boolean>;
+  viewportRef: ViewportRef; listRef: ScrollRef<TranscriptListHandle | null>; sessionId: string | undefined;
+  savedPresentation: Presentation | null; scrollReady: boolean; renderedMessageCount: number; messageCount: number;
+  restoringScrollRef: ScrollRef<boolean>; lastScrollTopRef: ScrollRef<number>;
+  setFollowOutput: (follow: boolean) => void; setRestoredSession: SetState<string | undefined>; setAwayFromBottom: SetState<boolean>;
 };
 
-// `savedPresentation`: the saved scroll/anchor of this session (null = none); `presentation` is it or the defaults.
-export function restoreScroll({ viewportRef, listRef, hasSnapshot, sessionId, restoredSessionRef, followRef, streamId, presentationRevision, savedPresentation, scrollReady, renderedMessageCount, messageCount, restoringScrollRef, lastScrollTopRef, presentation, setFollowOutput, setRestoredPresentation, setAwayFromBottom }: RestoreScroll) {
+export function restoreScroll({ viewportRef, listRef, sessionId, savedPresentation, scrollReady, renderedMessageCount, messageCount, restoringScrollRef, lastScrollTopRef, setFollowOutput, setRestoredSession, setAwayFromBottom }: RestoreScroll) {
+  if (!sessionId) { setRestoredSession(undefined); return; }
   const viewport = viewportRef.current;
   const list = listRef.current;
-  if (!viewport || !list || !hasSnapshot || scrollReady || renderedMessageCount !== messageCount) return undefined;
+  if (!viewport || !list || scrollReady || renderedMessageCount !== messageCount) return;
   restoringScrollRef.current = true;
-  const sameSession = restoredSessionRef.current === sessionId;
+  // Older saved positions do not say whether they were following the tail. An empty position has no reading anchor.
+  const savedAtEnd = savedPresentation?.atEnd ?? !(savedPresentation?.anchor || savedPresentation?.scrollTop);
+  const position = savedAtEnd ? null : savedPresentation;
   let frame = 0;
   const finish = () => {
     frame = requestAnimationFrame(() => {
       lastScrollTopRef.current = viewport.scrollTop;
-      const away = Boolean(savedPresentation) && viewport.scrollHeight - viewport.clientHeight - viewport.scrollTop >= 80;
-      setFollowOutput(sameSession ? followRef.current : !away);
-      setAwayFromBottom(away);
-      restoredSessionRef.current = sessionId;
+      const atEnd = isAtTranscriptEnd(viewport);
+      setFollowOutput(!position || atEnd);
+      setAwayFromBottom(Boolean(position) && !atEnd);
       restoringScrollRef.current = false;
-      setRestoredPresentation({ streamId, revision: presentationRevision });
+      setRestoredSession(sessionId);
     });
   };
-  if (sameSession || !list.revealMessage(presentation.anchor?.key, { offset: presentation.anchor?.offset, onReveal: finish })) {
-    if (sameSession ? followRef.current : !savedPresentation || !Number.isFinite(presentation.scrollTop)) list.pin();
-    else if (!sameSession) list.scrollTo(presentation.scrollTop);
+  if (!position) { list.pin(); finish(); }
+  else if (!list.revealMessage(position.anchor?.key, { offset: position.anchor?.offset, onReveal: finish })) {
+    list.scrollTo(position.scrollTop);
     finish();
   }
   return () => {

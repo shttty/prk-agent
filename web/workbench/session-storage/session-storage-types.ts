@@ -10,7 +10,7 @@ export type StoredReference = { type: string; source: string; target?: string; t
 /** Where the transcript was scrolled to: the row at the viewport top and the offset into it. */
 export type PresentationAnchor = { index: number; key: string; role: string; text: string; offset: number };
 
-export type Presentation = { scrollTop: number; anchor: PresentationAnchor | null; openedTools: string[] };
+export type Presentation = { scrollTop: number; anchor: PresentationAnchor | null; atEnd?: boolean; openedTools: string[] };
 
 /** A send whose result is still unknown, saved so a reload can ask the Gateway what became of it. */
 export type UnknownSend = { text: string; streamId: string; unconfirmable?: true };

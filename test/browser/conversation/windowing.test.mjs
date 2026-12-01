@@ -64,7 +64,6 @@ test("long transcript preserves prepend and restore anchors, reveals off-window 
   const { page } = f;
   const row = (i) => page.locator(".pi-message-user[data-entry-id]").filter({ hasText: `Fixture turn ${i}.` });
   await f.open(id);
-  await page.locator("#new-messages").click();
   await row("51").waitFor();
   assert.equal(await row("02").count(), 0, "loaded but off-window");
   const { offsets, complete } = await prependLastPage(page);
