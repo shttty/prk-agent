@@ -98,9 +98,9 @@ function startStream(ctx: StoreContext, streamId: string) {
   const saved = ctx.state.selectedSessionId ? ctx.storage.sessionState(ctx.state.selectedSessionId) : null;
   const localMessages = savedUnknownSends(saved);
   // HTTP may still be in flight or have returned on the sleeping stream before the active snapshot arrives.
-  // A browser receipt survives the switch; operations and queued messages still belong to the new stream.
+  // Keep the visible receipt, not the old stream's operations or queue. Control input has no visible receipt.
   for (const [id, receipt] of previous.localMessages) {
-    if (receipt.status === "sending" || (receipt.status === "accepted" && previous.snapshot?.state === "sleeping")) localMessages.set(id, receipt);
+    if (receipt.optimistic && (receipt.status === "sending" || (receipt.status === "accepted" && previous.snapshot?.state === "sleeping"))) localMessages.set(id, receipt);
   }
   patchSession(ctx, { connection, localMessages, restoredDraft: undelivered, operations: restoredOperations(saved?.restoredQueueCounts ?? []) });
 }
