@@ -49,7 +49,7 @@
 - `WEB-41` 派生设置必须整份替换，保留 config.toml 其余字段并立即更新运行配置。
 - `WEB-42` 派生 GET 必须分开返回配置与内置 defaults；space_status 必须同步公开角色描述、工具模式、隔离及深度默认。
 - `WEB-43` 设置类原生操作必须以 completed data 与服务端推送更新，非 completed 回滚乐观字段；不得串行重取快照与目录。
-- `WEB-44` model 结果必须同时返回调整后的 thinkingLevel。
+- `WEB-44` model 结果必须带调整后的 thinkingLevel；原生目录不得发 `/model` 候选，醒着和休眠均用 `modelCatalog`。
 - `WEB-45` 会话快照、工作台及原生目录不得发布恒定的会话 capability 字段。
 - `WEB-46` 原生name与renameSession必须允许忙时改名并先发session_renamed再返回；SDK改名事件必须携带重读行。
 - `WEB-47` 结构化改名参数必须各在 HTTP、socket 入站校验；send 文本必须仅在解析为内建 name 后校验名称。

@@ -71,6 +71,18 @@ test("create → stream → stop → sleep → explicitly wake the same SDK sess
   }, "sleeping after idle");
   assert.equal(sleeping.sessionId, id);
   assert.notEqual(sleeping.streamId, initial.streamId);
+  const nativeResponse = await fetch(`${f.url}/api/sessions/${id}/native`);
+  assert.equal(nativeResponse.status, 200);
+  const nativeBody = await nativeResponse.text();
+  const catalogBytes = Buffer.byteLength(nativeBody);
+  t.diagnostic(`Sleeping session native catalog: ${catalogBytes} bytes`);
+  assert(catalogBytes < 100_000, `native catalog is ${catalogBytes} bytes`);
+  const native = JSON.parse(nativeBody);
+  const argument = (command, name) => native.commands.find((entry) => entry.name === command).arguments.find((entry) => entry.name === name);
+  assert.equal(Object.hasOwn(argument("model", "model"), "candidates"), false);
+  const { models } = await f.request("modelCatalog", {});
+  assert.deepEqual(argument("scoped-models", "models").candidates.map((candidate) => candidate.value), models.map((model) => model.value));
+  assert(argument("thinking", "level").candidates.some((candidate) => candidate.value === sleeping.thinkingLevel && candidate.available));
   assert.deepEqual(await f.request("wakeSession", { sessionId: id }), { sessionId: id, sleeping: false });
   const awake = await f.request("state", { sessionId: id });
   assert.equal(awake.state, "idle");

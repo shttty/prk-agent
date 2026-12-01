@@ -10,27 +10,20 @@ export function catalog(ctx: NativeContext, target: NativeTarget): NativeCatalog
   const { limits } = ctx;
   const dynamic = dynamicResources(target);
   const runtime = target.session?.modelRuntime ?? target.modelRuntime;
-  const availableModels = runtime?.getAvailableSnapshot() ?? [];
-  const allModels = runtime?.getModels() ?? [];
-  const available = new Set(availableModels.map((model) => `${model.provider}/${model.id}`));
-  const modelCandidates = allModels.map((model) => {
-    const value = `${model.provider}/${model.id}`;
-    const isAvailable = available.has(value);
-    return { value, label: value, available: isAvailable, ...(!isAvailable ? { reason: "Model is not currently available or authenticated." } : {}) };
-  });
   const native = readNativeSessionState(target.manager, limits);
   const separator = native.model?.indexOf("/") ?? -1;
   const activeModel = target.session?.model ?? (separator > 0 ? runtime?.getModel(native.model!.slice(0, separator), native.model!.slice(separator + 1)) : undefined);
   const thinkingCandidates = activeModel
     ? (getSupportedThinkingLevels(activeModel) as readonly string[]).map((level) => ({ value: level, label: level, available: true }))
     : [...THINKING_LEVELS].map((level) => ({ value: level, label: level, available: false, reason: "No active model." }));
-  const scopedCandidates = modelCandidates.filter((entry) => entry.available !== false);
+  const scopedCandidates = (runtime?.getAvailableSnapshot() ?? []).map((model) => {
+    const value = `${model.provider}/${model.id}`;
+    return { value, label: value, available: true };
+  });
   const commands = staticCommands.map((command): NativeCommand => {
-    const argumentsList = command.arguments?.map((argument) => argument.name === "model"
-      ? { ...argument, candidates: modelCandidates }
-      : argument.name === "level" ? { ...argument, candidates: thinkingCandidates }
-        : argument.name === "models" ? { ...argument, candidates: scopedCandidates }
-          : argument);
+    const argumentsList = command.arguments?.map((argument) => argument.name === "level"
+      ? { ...argument, candidates: thinkingCandidates }
+      : argument.name === "models" ? { ...argument, candidates: scopedCandidates } : argument);
     return { ...command, ...(argumentsList === undefined ? {} : { arguments: argumentsList }), availability: commandAvailability(command, target) };
   });
   const extensionNames = new Set(dynamic.commands.filter((command) => command.source === "extension").map((command) => command.name));

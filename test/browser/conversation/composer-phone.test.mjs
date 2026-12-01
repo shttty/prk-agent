@@ -81,7 +81,7 @@ test("phone composer: tight bottom, click-to-expand editor, optimistic send", as
   assert.equal(await page.locator("#messages .pi-message-user").filter({ hasText: "Refused text" }).count(), 0);
 });
 
-test("focusing a sleeping session's composer wakes it and keeps the focus", async (t) => {
+test("a sleeping session can change model without waking; focusing the composer wakes it and keeps focus", async (t) => {
   const f = await browserFixture(t, { viewport: phone, config: { session: { idleTimeoutMs: 1_500 } }, answer: async () => fauxAssistantMessage("Controlled response") });
   const sleeping = await f.create("Phone wake");
   const page = f.page;
@@ -89,6 +89,12 @@ test("focusing a sleeping session's composer wakes it and keeps the focus", asyn
   await until(async () => (await f.request("state", { sessionId: sleeping })).state === "sleeping", "fixture session sleeping");
   await f.open(sleeping);
   await page.locator(`${input}[data-status="sleeping"]`).waitFor();
+  await page.locator('#chat-model-select').click();
+  await page.locator('[data-model-option="verification/faux-alt"]:not(:disabled)').click();
+  await page.locator('#chat-model-select[data-setting-value="verification/faux-alt"]').waitFor();
+  const afterModel = await f.request("state", { sessionId: sleeping });
+  assert.equal(afterModel.model, "verification/faux-alt");
+  assert.equal(afterModel.state, "sleeping");
   await page.evaluate((input) => {
     window.composerBlurs = 0;
     document.addEventListener("focusout", (event) => { if (event.target.id === input.slice(1)) window.composerBlurs += 1; }, true);

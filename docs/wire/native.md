@@ -41,7 +41,7 @@ type ProviderPolicyError = {
 - `action:"model",args:{model:"PROVIDER/MODEL"}` → `data:{model,thinkingLevel}`，包含切换模型后 SDK 实际采用的思考级别。
 - `action:"thinking",args:{level}` → `data:{thinkingLevel}`。
 
-Catalog 中的 SDK `thinkingLevels` 是当前模型支持值。
+内建 `/model` 的 `model` 参数不带 `candidates`。客户端在会话醒着或休眠时都通过 Gateway 的 `modelCatalog`（`GET /api/models`）取得可用模型与各自的 `thinkingLevels`，不依赖会话或 kernel。原生目录仍为 `/thinking` 列出当前模型的思考档，为 `/scoped-models` 列出可用模型。
 醒着时四项轻量设置（model / thinking / tool-mode / delegation）只乐观更新会话快照的同名字段（网页的唯一来源，[WEB-54](../contract.md)），不占用 nativeActionPending；以 POST completed data 确认，失败或非 completed 回滚对应字段。休眠时不写乐观值或 POST 完成值，只接收服务端推送快照。
 设置类操作（四项轻量设置与 local-tools / capabilities / dequeue / tree / reload）完成后，网页不串行 GET 完整会话或目录：开关与能力由 Gateway 推送的会话快照和 `session_capabilities_changed` 触发的一次目录刷新更新；dequeue 的队列由 `queue_update` 更新；tree 完成后与 reload 后 Gateway 各推送一次轻量 `snapshot` host event，reload 换流时即新流快照；网页切换流，历史锚点变更时主动读取对应历史页。
 
