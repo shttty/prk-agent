@@ -78,7 +78,7 @@ test("user approves top-level scope increases; the direct parent's model decides
   const notice = async (reason) => {
     const request = await until(() => requests.find(({ body }) => body.includes(`理由：${reason}`)), "parent model receives request");
     assert.match(request.body, /子会话 Memory child.*268435456.*512M/);
-    assert.match(request.body, /kernel_memory_decide.*ask/);
+    assert.match(request.body, /kernel_memory_decide.*问上级/);
     assert(request.tools.some(({ name }) => name === "kernel_memory_decide"), "decision tool is declared even in code mode");
     return request.request_id;
   };

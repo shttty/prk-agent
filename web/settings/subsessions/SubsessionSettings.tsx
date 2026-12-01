@@ -23,7 +23,7 @@ const FALLBACK_DEFAULTS: DerivationDefaults = {
   defaultIsolated: false,
   maxDepth: 3,
   defaultInstructions:
-    "Your parent already planned the overall work; you own only this piece. Do it directly unless your role or assignment explicitly calls for further sessions.",
+    "Your parent already planned the overall work; you own only this piece. Do it directly unless your role or assignment explicitly calls for further sessions. Ask your parent with session_send if unsure.",
   roles: {},
 };
 

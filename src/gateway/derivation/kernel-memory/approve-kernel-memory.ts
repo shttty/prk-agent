@@ -24,7 +24,7 @@ export async function approveKernelMemory(ctx: HostContext, pending: PendingKern
     void ctx.peerMessages.messaging.send(sessionId, { to: owner, expectReply: false, message: [
       `子会话 ${label} 申请临时调高 kernel 内存。当前上限 ${current} 字节，申请 ${max}。`,
       `requestId: ${requestId}`,
-      "请用 kernel_memory_decide 提交决定（request_id 为上面的 ID）。拿不准就先用 ask 问用户，再提交决定。",
+      "请用 kernel_memory_decide 提交决定（request_id 为上面的 ID）。拿不准就先问上级。",
       `理由：${reason}`,
     ].join("\n") }).catch(reject);
     return await promise;

@@ -25,7 +25,7 @@ Omitted `session_spawn.tasks[].role` selects `task`, including its model/thinkin
 
 Derived target selection and lifecycle are described in [session management](../machine-session-management.md); Python is selected only in instance configuration.
 
-Built-in instructions (`DEFAULT_DERIVED_INSTRUCTIONS`): `Your parent already planned the overall work; you own only this piece. Do it directly unless your role or assignment explicitly calls for further sessions.` Role instructions take precedence even when empty, then `defaultInstructions`, then this constant. The child identity prompt remains mechanism-only; assignment text and role policy are separate.
+Built-in instructions (`DEFAULT_DERIVED_INSTRUCTIONS`): `Your parent already planned the overall work; you own only this piece. Do it directly unless your role or assignment explicitly calls for further sessions. Ask your parent with session_send if unsure.` Role instructions take precedence even when empty, then `defaultInstructions`, then this constant. The child identity prompt remains mechanism-only; assignment text and role policy are separate.
 
 Save via [`GET` / `POST /api/derivation`](../wire/native.md#derived-session-settings). POST replaces this entire group atomically and immediately updates spawn configuration; it does not rewrite existing children. Isolation uses request > role > global > false and preserves the selected base cwd's subdirectory in a detached target-side worktree; [patch delivery and cleanup](../wire/native.md#worktree-isolation-and-patch-results) do not apply changes to the parent automatically.
 

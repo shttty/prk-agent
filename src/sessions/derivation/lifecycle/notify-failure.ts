@@ -12,7 +12,7 @@ export async function notifyFailure(ctx: DerivationContext, sessionId: string,
     if (!child?.owner || child.result || child.owner === interruption?.initiatorSessionId) return;
     const sessionName = ctx.env.get(sessionId).label;
     const fallback = kernel ? "The kernel became unavailable."
-      : failure.status === "unknown" ? "Execution outcome is unknown."
+      : failure.status === "unknown" ? "Execution outcome is unknown; check the target before retrying."
       : failure.status === "cancelled" ? "The run was cancelled." : "The run failed.";
     const reason = kernel ? failure.reason : failure.error ?? interruption?.reason;
     const text = (reason instanceof Error ? reason.message : String(reason ?? fallback)).replace(/\s+/g, " ").trim() || fallback;

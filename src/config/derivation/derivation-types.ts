@@ -4,7 +4,7 @@ import type { ToolMode } from "../session/session-options.ts";
 import type { CapabilitySwitches } from "../capabilities/capability-types.ts";
 
 export const DEFAULT_DERIVED_INSTRUCTIONS =
-  "Your parent already planned the overall work; you own only this piece. Do it directly unless your role or assignment explicitly calls for further sessions.";
+  "Your parent already planned the overall work; you own only this piece. Do it directly unless your role or assignment explicitly calls for further sessions. Ask your parent with session_send if unsure.";
 export const DEFAULT_MAX_DERIVATION_DEPTH = 3;
 export const DEFAULT_DERIVATION_ROLE = "task";
 

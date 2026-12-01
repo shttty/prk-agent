@@ -1,7 +1,7 @@
 import type { DerivationDraft, RoleConfig } from "./subsession-types.ts";
 
 const FALLBACK_INSTRUCTIONS =
-  "Your parent already planned the overall work; you own only this piece. Do it directly unless your role or assignment explicitly calls for further sessions.";
+  "Your parent already planned the overall work; you own only this piece. Do it directly unless your role or assignment explicitly calls for further sessions. Ask your parent with session_send if unsure.";
 
 /** Build the clean DerivationConfig object for POST /api/derivation from UI draft state and roles map. */
 export function buildDerivationPayload(draft: DerivationDraft, roles: Record<string, RoleConfig>) {
