@@ -187,7 +187,7 @@
 - `REQ-30` session_spawn.tasks[].label 必须为非空字符串，不得接收 toolMode；工具档位必须按 role、派生全局、宿主默认选择。
 - `REQ-31` 默认和角色能力必须按键合并（角色优先），随 toolMode 写入初始原生状态；不得卸载 provider。模型和思考档按请求、角色、父会话选择。
 - `REQ-32` 派生必须按 owner 链计算深度（顶层 0），超过 maxDepth 必须在创建子会话前拒绝。
-- `REQ-33` 子会话 instructions 必须按 role 显式值、全局值、内置文案选择；空串不得注入 Role instructions。
+- `REQ-33` 子会话 instructions 必须先放全局值或内置文案，再追加 role 值；空串不得注入。
 - `REQ-34` isolated 必须按请求、role、派生全局、false 选择；非 git 仓库必须拒绝隔离并提示可关闭隔离。
 - `REQ-35` 隔离必须从目标仓库 HEAD 创建 detached worktree，保留 cwd 仓库内相对路径；不得留下子会话分支。
 - `REQ-36` 隔离元数据必须平铺记录 isolated/repoRoot/worktreeRoot/baseCommit；session_result 必须先生成 patch。

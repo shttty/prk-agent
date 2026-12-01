@@ -24,13 +24,13 @@ The native-tools master remains `session.localTools`; derivation defaults and ro
 Omitted `session_spawn.tasks[].role` selects `task`. By default, `task` can spawn `small` and `task` until `maxDepth`, and `small` cannot spawn. Both roles appear in settings and `space_status`; configured fields override the built-in fields. The Web editor allows editing built-in roles; only custom roles can be renamed or deleted.
 
 - `task`: `A slice of work: done directly, or split into independent parts across child sessions, then integrated and verified.` Its instructions are `Split off only independent parts that each need more than a handful of calls; keep small or coupled work. Give each child its own branch, then integrate, run the checks and submit one result.`
-- `small`: `Read-only lookups: search, read a few files, summarize.` Uses `toolMode:"direct"` by default.
+- `small`: `Strictly mechanical edits or data collection, low reasoning. Brief it with explicit steps and a concrete done check.` Its instructions are `Do exactly what the assignment specifies; report anything that needs judgment.` Uses `toolMode:"direct"` by default.
 
 Neither role sets a model or thinking override by default.
 
 Derived target selection and lifecycle are described in [session management](../machine-session-management.md); Python is selected only in instance configuration.
 
-Built-in instructions (`DEFAULT_DERIVED_INSTRUCTIONS`): `Your parent planned the overall work; this piece is yours. Ask your parent with session_send when unsure.` `defaultInstructions` (or this built-in value) applies only when the role has no instructions. An explicit empty role string suppresses the prompt. The child identity prompt remains mechanism-only; assignment text and role policy are separate.
+Built-in instructions (`DEFAULT_DERIVED_INSTRUCTIONS`): `Your parent planned the overall work; this piece is yours. Resolve what the repo and tools can answer; message your parent only for decisions you cannot derive or blockers, not progress.` Every child gets `defaultInstructions` (or this built-in value); a role's instructions are appended after it. An empty value adds nothing. The child identity prompt remains mechanism-only; assignment text and role policy are separate.
 
 Save via [`GET` / `POST /api/derivation`](../wire/native.md#derived-session-settings). POST replaces this entire group atomically and immediately updates spawn configuration; it does not rewrite existing children. Isolation uses request > role > global > false and preserves the selected base cwd's subdirectory in a detached target-side worktree; [patch delivery and cleanup](../wire/native.md#worktree-isolation-and-patch-results) do not apply changes to the parent automatically.
 

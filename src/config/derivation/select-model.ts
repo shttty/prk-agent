@@ -38,6 +38,7 @@ export function selectDerivationModel(
   return {
     model,
     thinkingLevel,
-    instructions: role.instructions !== undefined ? role.instructions : (config.defaultInstructions ?? DEFAULT_DERIVED_INSTRUCTIONS),
+    // Role instructions add to the default; they never drop the shared guidance.
+    instructions: [config.defaultInstructions ?? DEFAULT_DERIVED_INSTRUCTIONS, role.instructions].filter(Boolean).join("\n"),
   };
 }

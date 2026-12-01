@@ -37,7 +37,7 @@ test("task can spawn task up to maxDepth, while leaf and restricted roles obey t
   const { defaults } = await f.request("derivationGet");
   const first = await outcome("TASK_ONE");
   assert.equal(first.role, "task");
-  assert.equal(first.instructions, defaults.roles.task.instructions);
+  assert.equal(first.instructions, `${defaults.defaultInstructions}\n${defaults.roles.task.instructions}`);
   assert.equal(first.isError, false);
   assert.equal(first.children.length, 1);
   const second = await outcome("TASK_TWO");
@@ -50,7 +50,7 @@ test("task can spawn task up to maxDepth, while leaf and restricted roles obey t
   assert.match(third.errors[0].error, /Maximum derivation depth 3 reached; child depth 4 is not allowed\./);
 
   const small = await outcome("SMALL_TRY");
-  assert.equal(small.instructions, defaults.defaultInstructions);
+  assert.equal(small.instructions, `${defaults.defaultInstructions}\n${defaults.roles.small.instructions}`);
   assert.equal(small.isError, true);
   assert.match(small.errors[0].error, /This role cannot spawn child sessions\./);
   const refused = await outcome("REVIEWER_TRY");
