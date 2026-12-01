@@ -1,6 +1,6 @@
 // OpenSSH 10.6 ssh(1) option synopsis, including the standalone -Q form.
 const flags = "46AaCfGgKkMNnqsTtVvXxYyZ";
-const takesArgument = "BbcDEeFIiJLlMmOoPpRSwWQ";
+const takesArgument = "BbcDEeFIiJLlmOoPpRSwWQ";
 const notLogin = "NfWTOGVQ";
 
 export function isPlainSshLogin(text: string): boolean {
