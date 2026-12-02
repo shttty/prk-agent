@@ -21,12 +21,6 @@
   background: var(--pi-surface);
 }
 .management-directory-entries { margin: 0; padding: 0; list-style: none; }
-.management-directory-entries .pi-files-name {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
 /* Directory mode lists files for orientation only. */
 .management-directory-entries .pi-files-row:disabled { cursor: default; color: var(--pi-muted); background: none; }
 .management-directory-footer { flex: 0 0 auto; padding-top: 2px; border-top: 1px solid var(--pi-line); }

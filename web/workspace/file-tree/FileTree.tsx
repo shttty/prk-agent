@@ -52,6 +52,9 @@ type FileTreeProps = {
 };
 
 const listFailure = (error: ApiFailure) => (isTargetMismatch(error) ? TARGET_MISMATCH_NOTICE : error.message);
+const listed = (result: ListReply): TreeNode => ({ open: true, loading: false, error: "", entries: sortEntries(result.entries), truncated: result.truncated === true });
+const jumpFailure = (error: ApiFailure) => (error.code === "NOT_FOUND" ? "路径不存在。"
+  : error.details?.reason === "invalid-path" ? "请输入绝对路径或以 ~ 开头的路径。" : listFailure(error));
 export default function FileTree({ api, sessionId, target, environment, activePath, onOpenFile, onMoved, onDeleted, onOverwritten, hasUnsaved, pinned, onTogglePin, onCollapse, controls }: FileTreeProps) {
   const base = `/sessions/${encodeURIComponent(sessionId)}/files`;
   const [root, setRoot] = useState<string | null>(null);
@@ -69,8 +72,7 @@ export default function FileTree({ api, sessionId, target, environment, activePa
     try {
       const result: ListReply = await api.post(`${base}/list`, path === null ? { target } : { target, path });
       if (serial !== generation.current) return result.path;
-      const key = path === null ? result.path : path;
-      setNodes((current) => ({ ...current, [key]: { open: true, loading: false, error: "", entries: sortEntries(result.entries), truncated: result.truncated === true } }));
+      setNodes((current) => ({ ...current, [path === null ? result.path : path]: listed(result) }));
       return result.path;
     } catch (error) {
       if (path !== null && serial === generation.current) setNodes((current) => ({ ...current, [path]: { ...(current[path] || {}), loading: false, error: listFailure(toFailure(error)) } }));
@@ -90,6 +92,30 @@ export default function FileTree({ api, sessionId, target, environment, activePa
   }, [list, environment]);
 
   const goTo = (path: string) => { setRoot(path); setEditing(null); setQuery(""); void list(path).catch(() => {}); };
+  // A typed path may start with ~ (the Gateway expands it). Nothing changes unless it lists; a file opens in its folder.
+  const jump = async (typed: string) => {
+    const serial = generation.current;
+    const path = typed.trim().replace(/(.)\/+$/, "$1");
+    const post = (at: string): Promise<ListReply> => api.post(`${base}/list`, { target, path: at });
+    setOpError("");
+    try {
+      let result: ListReply, name = "";
+      try { result = await post(path); } catch (error) {
+        if (toFailure(error).details?.reason !== "not-directory") throw error;
+        name = path.slice(path.lastIndexOf("/") + 1);
+        result = await post(path.slice(0, path.lastIndexOf("/")) || "/");
+      }
+      if (serial !== generation.current) return true;
+      setNodes((current) => ({ ...current, [result.path]: listed(result) }));
+      setRoot(result.path); setEditing(null); setQuery("");
+      const file = result.entries.find((entry) => entry.name === name && !isDir(entry));
+      if (file) onOpenFile(file);
+      return true;
+    } catch (error) {
+      if (serial === generation.current) setOpError(jumpFailure(toFailure(error)));
+      return false;
+    }
+  };
   const openSearch = () => { setSearchOpen(true); setTimeout(() => searchInput.current?.focus(), 0); };
   const closeSearch = () => { setSearchOpen(false); setQuery(""); };
   const refresh = () => { if (root !== null) void list(root).catch(() => {}); };
@@ -139,7 +165,7 @@ export default function FileTree({ api, sessionId, target, environment, activePa
 
   return <nav className="pi-files" id="files-panel" aria-label="文件">
     <Group className="pi-files-top" gap={4} wrap="wrap" mih={36} pl={11} pr={6}>
-      <Box className="pi-files-path" flex="1 1 80px" miw={80}>{root !== null ? <PathBar items={pathItems(root)} onGo={goTo} /> : null}</Box>
+      <Box className="pi-files-path" flex="1 1 80px" miw={80}>{root !== null ? <PathBar items={pathItems(root)} onGo={goTo} onJump={jump} /> : null}</Box>
       <Group className="pi-files-top-actions" gap={2} wrap="nowrap" ml="auto">
         <Tooltip label="筛选文件"><ActionIcon id="files-search-toggle" size="sm" variant="subtle" color="gray" aria-label="筛选文件" aria-expanded={searchOpen} onClick={() => (searchOpen ? closeSearch() : openSearch())}><IconSearch size={14} /></ActionIcon></Tooltip>
         <Tooltip label="新建与目录操作"><ActionIcon id="files-new" size="sm" variant="subtle" color="gray" aria-label="新建" disabled={root === null} onClick={(event) => onMore(event, null)}><IconPlus size={14} /></ActionIcon></Tooltip>

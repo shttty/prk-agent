@@ -10,14 +10,14 @@ const inside = (target: EventTarget | null, selector: string) => target instance
  * workspace's own controls (its strip with the tree toggle and new shell, and the control group) and inside Mantine
  * portals (file menu, dialogs) do not count: closing the tree of an empty workspace closes the workspace, so the pressed
  * control would be gone before its click lands; Escape does not either while such an overlay is
- * open or typed in the filter box (those close themselves first). */
+ * open or typed in the filter box or the path field (those close themselves first). */
 export function useDismissOutside(active: boolean, onDismiss: () => void) {
   const dismiss = useEffectEvent(onDismiss);
   useEffect(() => {
     if (!active) return undefined;
     const onPointer = (event: PointerEvent) => { if (!inside(event.target, "#file-tree, .pi-stage-strip, #workspace-controls, [data-portal]")) dismiss(); };
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && !event.isComposing && event.keyCode !== 229 && !inside(event.target, "#files-filter") && !overlayOpen()) {
+      if (event.key === "Escape" && !event.isComposing && event.keyCode !== 229 && !inside(event.target, "#files-filter, .pi-files-path-input") && !overlayOpen()) {
         event.preventDefault();
         dismiss();
       }

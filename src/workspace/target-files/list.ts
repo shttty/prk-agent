@@ -5,11 +5,15 @@ import { request } from "./request.ts";
 import { formatMetadata } from "./format-metadata.ts";
 import { stat } from "./stat.ts";
 import { absolutePath } from "../target-paths/absolute-path.ts";
+import { readEntryOwners } from "./read-entry-owners.ts";
 
-export async function list(op: FileOperation, path: string): Promise<FileListing> {
-  absolutePath(path);
+/** `requested` may start with `~` (the request boundary checked the rest); the listing reports the expanded path. */
+export async function list(op: FileOperation, requested: string): Promise<FileListing> {
+  const path = absolutePath(requested === "~" ? op.home : requested.startsWith("~/") ? posix.join(op.home, requested.slice(2)) : requested);
   const opened = await request(op, "opendir", { path });
   const handle = opened.json.handle;
+  // Runs alongside the first directory page; never rejects.
+  const pending = readEntryOwners(op, path);
   const entries: FileListing["entries"] = [];
   const limits = op.options.workspace;
   let bytes = Buffer.byteLength(JSON.stringify({ path, entries: [], truncated: false }));
@@ -19,6 +23,7 @@ export async function list(op: FileOperation, path: string): Promise<FileListing
     scan: while (true) {
       const { json } = await request(op, "readdir", { handle, max: Math.min(limits.directoryPageEntries, limits.directoryEntries - entries.length + 1) }, { session: opened.session });
       if (!Array.isArray(json.entries) || typeof json.done !== "boolean") throw new WireError("HOST_ERROR", "Malformed target directory page.");
+      const owners = await pending;
       for (const item of json.entries) {
         if (!item || typeof item !== "object" || typeof item.name !== "string") throw new WireError("HOST_ERROR", "Malformed target directory entry.");
         if (item.error) {
@@ -29,6 +34,7 @@ export async function list(op: FileOperation, path: string): Promise<FileListing
         let entry = formatMetadata(item.info, entryPath);
         if (entry.type === "other") continue;
         if (entry.type === "symlink") entry = await stat(op, entryPath);
+        entry = { ...entry, ...owners.get(item.name) };
         const size = Buffer.byteLength(JSON.stringify(entry)) + (entries.length ? 1 : 0);
         if (entries.length >= limits.directoryEntries || bytes + size > limits.directoryBytes) { truncated = true; break scan; }
         entries.push(entry);

@@ -23,6 +23,9 @@ export function validateRequest(method: string, value: unknown, limits: LimitsOp
     if (typeof p[field] !== "string" || p[field].length > limits.cwdChars) return invalid();
     if (p.inlineImage === true && !p[field].startsWith("/")) {
       if (!p[field] || /[\\\p{Cc}]/u.test(p[field]) || (p[field].startsWith("~") && !p[field].startsWith("~/"))) return invalid();
+    } else if (method === "filesList" && (p[field] === "~" || p[field].startsWith("~/"))) {
+      // The home directory is absolute and normalized, so the expanded path is valid exactly when this one is.
+      absolutePath(`/${p[field].slice(2)}`);
     } else absolutePath(p[field]);
   }
   if (method === "filesUpload" && !attachment && typeof p.overwrite !== "boolean") return invalid();

@@ -4,11 +4,15 @@ import { useEffectEvent } from "react";
 import { useLayoutEffect } from "react";
 import { useElementWidth } from "../../shell/layout/use-element-width.ts";
 import { Menu } from "@mantine/core";
+import type { KeyboardEvent, MouseEvent } from "react";
 type Crumb = { label: string; path: string };
+type PathBarProps = { items: Crumb[]; onGo: (path: string) => void; onJump: (typed: string) => Promise<boolean> };
 
 // Folding middle segments into a menu needs the real overflow, so the crumb row is measured here (it only chooses which
-// crumbs to render; nothing is positioned from the measurement).
-export function PathBar({ items, onGo }: { items: Crumb[]; onGo: (path: string) => void }) {
+// crumbs to render; nothing is positioned from the measurement). Clicking the current name or the empty space after the
+// crumbs swaps them for a text field holding the whole path; Enter jumps to what is typed there.
+export function PathBar({ items, onGo, onJump }: PathBarProps) {
+  const [editing, setEditing] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   const width = useElementWidth(box);
   const sig = `${width}|${items.map((item) => item.label).join("/")}`;
@@ -27,7 +31,16 @@ export function PathBar({ items, onGo }: { items: Crumb[]; onGo: (path: string) 
   const full = items.map((item, index) => (index === 0 && item.label === "/" ? "" : item.label)).join("/") || "/";
   // Only once every middle segment is folded may the current name itself ellipsize.
   const tight = hidden >= items.length - 2;
-  return <div className={`pi-files-crumbs${tight ? " is-tight" : ""}`} ref={box} title={full} data-abs-path={full}>
+  const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (event.key === "Escape") setEditing(false);
+    if (event.key === "Enter" && !event.nativeEvent.isComposing) void onJump(event.currentTarget.value).then((done) => { if (done) setEditing(false); });
+  };
+  // Crumb buttons (and the folded-crumb menu, whose events bubble through the portal) navigate instead.
+  const onClick = (event: MouseEvent<HTMLDivElement>) => { if (!(event.target instanceof Element && event.target.closest("button"))) setEditing(true); };
+  // The crumbs stay mounted (hidden) while editing: their width observer is bound to this element.
+  return <>{editing ? <input className="pi-files-path-input" aria-label="路径" defaultValue={full} spellCheck={false} autoComplete="off" autoFocus
+    onFocus={(event) => event.currentTarget.select()} onKeyDown={onKeyDown} onBlur={() => setEditing(false)} /> : null}
+  <div className={`pi-files-crumbs${tight ? " is-tight" : ""}`} hidden={editing} ref={box} title={full} data-abs-path={full} onClick={onClick}>
     {shown.map((item, index) => {
       const sep = index > 0 && shown[index - 1]?.label !== "/" ? <span className="pi-files-sep" aria-hidden="true">/</span> : null;
       if (!("path" in item)) {
@@ -41,5 +54,5 @@ export function PathBar({ items, onGo }: { items: Crumb[]; onGo: (path: string) 
         ? <span className="pi-files-crumb is-current" aria-current="location">{item.label}</span>
         : <button type="button" className="pi-files-crumb" onClick={() => onGo(item.path)}>{item.label}</button>}</span>;
     })}
-  </div>;
+  </div></>;
 }

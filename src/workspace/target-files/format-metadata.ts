@@ -8,10 +8,11 @@ export function formatMetadata(info: unknown, path: string): WorkspaceFileMetada
     || typeof info.size !== "number" || typeof info.mtimeSec !== "number" || typeof info.mtimeNsec !== "number") {
     throw new WireError("HOST_ERROR", "Malformed target file metadata.");
   }
+  const modified = info.mtimeSec * 1000 + info.mtimeNsec / 1e6;
   return {
     name: posix.basename(path), path,
     type: info.kind === "file" && path.endsWith(".ipynb") ? "notebook" : info.kind,
     size: info.size, mimetype: null,
-    last_modified: `mtime:${info.mtimeSec * 1000 + info.mtimeNsec / 1e6}`, writable: null,
+    last_modified: `mtime:${modified}`, writable: null, modified,
   };
 }

@@ -8,6 +8,11 @@ type WorkspaceFileMetadata = {
   name: string; path: string; type: string; // includes native "notebook" listings
   size: number | null; mimetype: string | null;
   last_modified: string | null; writable: boolean | null;
+  modified: number; // epoch ms, the instant of last_modified
+  // filesList only, when the target's GNU stat reports them:
+  permissions?: string; // "rwxr-xr-x", no type character
+  owner?: string; group?: string;
+  created?: number; // epoch ms birth time, absent where the file system keeps none
 };
 type TerminalSnapshot = {
   name: string; generation: string; connectionStatus: "connecting" | "connected" | "disconnected";
@@ -20,6 +25,8 @@ type TerminalEvent = {type:"stdout", data:string} | {type:"closed"} | {type:"res
 
 File paths 是规范化目标绝对 POSIX 路径；root listing 用 `path:"/"`，空串不是根。
 Omitted listing path 使用持久化会话的绝对 cwd；不存在/不可访问即失败，不换 HOME 或 Gateway 同名目录。
+`filesList` 的 path 还可以是 `~` 或 `~/…`，按目标通道元数据的 home 展开，回复的 `path` 是展开后的绝对路径。
+列表的 `permissions`/`owner`/`group`/`created` 来自目标机上对该目录执行一次的 `find … -exec stat -L --printf`（NUL 分隔）；命令失败或输出不合格式时这些字段全部省略，列表照常返回，Gateway 记一条带时间戳的 warn。
 Human terminal target 是创建时捕获的实例与连接代次；model terminal 使用同一 PTY transport。
 
 ### Running model commands
