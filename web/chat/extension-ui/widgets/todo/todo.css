@@ -95,8 +95,8 @@
 
 .pi-todo-list li[aria-current="step"] { background: var(--pi-accent-soft); }
 
-.pi-todo-list li[data-status="completed"] .pi-todo-text,
-.pi-todo-list li[data-status="cancelled"] .pi-todo-text { color: var(--pi-muted); text-decoration: line-through; text-decoration-color: var(--pi-line-strong); }
+.pi-todo-list li[data-status="completed"] .pi-todo-text { color: var(--pi-muted); }
+.pi-todo-list li[data-status="cancelled"] .pi-todo-text { color: var(--pi-muted); text-decoration: line-through; text-decoration-thickness: .1em; }
 
 .pi-todo-list li[data-kind="fold"] .pi-todo-text { color: var(--pi-muted); }
 
