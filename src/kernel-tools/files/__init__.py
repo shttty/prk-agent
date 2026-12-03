@@ -9,5 +9,6 @@ from .read import read
 from .edit import edit
 from .write import write
 from .grep import grep
+from .invalidate_refs import invalidate_refs
 
 __all__ = ["read", "edit", "write", "grep"]

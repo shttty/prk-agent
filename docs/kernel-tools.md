@@ -160,6 +160,13 @@ filename = "package_name-1.2.3-py3-none-any.whl"
 - kernel read 在目标机取原样分页正文，打印时另显示可编辑的引用；只把实际页的 path/offset/limit 发给远程嵌套 execute，供插件钩子使用。覆盖已有文件前由同一 kernel 核对已展示行，不把快照发给 Gateway。写后目标 hash 与钩子完成后的本地文件比对，实际 diff 刷新展示引用；不从 Gateway 接收文件全文。
 - 传输、换行／EOF、结构化结果与短 hash 限制见 [文件工具 wire 契约](wire/file-tools.md#salted-hashlines)，边界规则见 [KER-13～16、TGT-20～22](contract.md)。
 
+## Python 直接文件 I/O
+
+- 在 cell 中直接调用 `open()`、`io.open()` 或 `os.open()` 一律拒绝；查看或改文件用 `read/edit/write`。库内部发起的调用不受影响。
+- thread／async cell 需要直接处理数据或二进制时用 `with raw_io():`，可嵌套；isolated 不提供 `raw_io()`，直接打开须切回默认 thread 模式。
+- 块内直接以写模式打开时，放行前清掉该文件的已展示引用和 `write()` 覆盖授权；相对路径的 `os.open()` 写操作因审计事件没有 `dir_fd` 而清掉全部引用和授权。退出后按原规则重新 `read()` 或 `grep()`。
+- 报表可扫描 Pi 会话 JSONL 的 `message.details.traces[]`，按 `event:"raw_io"` 筛选：`time` 是 UTC 时间，`operation` 为 `enter`／`read`／`write`；进入时 `args:[]`，直接打开时 `args` 是路径与模式（`os.open()` 记录数值 flags）的 Python 表示。沿用 cell trace 的记录与参数预算，预算外省略，不影响打开或引用作废。
+
 ## 派生会话工具
 
 session_spawn 接收共享 context 与 tasks；每项保存目标、cwd、角色、模型与生命周期，Python 仅由实例选择。子会话不继承父对话；任务必须说明目标、路径、约束及交付物。工具模式由 role/派生配置决定，不接受 task.toolMode。

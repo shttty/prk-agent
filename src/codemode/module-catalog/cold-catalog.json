@@ -89,11 +89,20 @@
     "available": true
   },
   {
+    "name": "raw_io",
+    "signature": "() -> AbstractContextManager[None]",
+    "description": "Allow direct open() for data or binary I/O within this block in thread or async cells.",
+    "stub": "def raw_io() -> AbstractContextManager[None]:\n    \"\"\"Allow direct open() for data or binary I/O within this block in thread or async cells.\"\"\"",
+    "types": {},
+    "source": "PRK kernel prelude",
+    "available": true
+  },
+  {
     "name": "read",
     "signature": "(path: str, offset: int | None = None, limit: int | None = None) -> ReadResult",
-    "description": "Read original page text; print(result) shows N#hhh refs for edit().",
+    "description": "Read text instead of open(); print(result) shows N#hhh refs for edit().",
     "module": "files",
-    "stub": "def read(path: str, offset: int | None = None, limit: int | None = None) -> ReadResult:\n    \"\"\"Read original page text; print(result) shows N#hhh refs for edit().\"\"\"",
+    "stub": "def read(path: str, offset: int | None = None, limit: int | None = None) -> ReadResult:\n    \"\"\"Read text instead of open(); print(result) shows N#hhh refs for edit().\"\"\"",
     "types": {
       "ReadLine": "class ReadLine(TypedDict):\n    number: int\n    ref: str  # N#hhh: pass to edit() as start/end/ref\n    text: str | None  # None when the line is too long to show; its ref still edits the whole line\n    omitted: bool\n    bytes: NotRequired[int]  # size of an omitted line",
       "ReadResult": "class ReadResult(TypedDict):\n    path: str\n    total_lines: int | None  # None until a scan reaches the end of the file\n    truncated: bool\n    next_offset: int | None  # line number to pass as offset for the next page; None at the end\n    tool_content: list[dict[str, Any]]\n    text: NotRequired[str]  # original page text; present for text files only\n    lines: NotRequired[list[ReadLine]]  # images only; always empty\n    mime_type: NotRequired[str]  # images only; the image is attached to the cell output\n    size_bytes: NotRequired[int]  # images only"
@@ -121,9 +130,9 @@
   {
     "name": "write",
     "signature": "(path: str, content: str) -> WriteResult",
-    "description": "Write a whole file; overwriting requires a read() or grep() in this kernel whose shown lines still match.",
+    "description": "Write a whole file without open(); overwriting requires a matching read() or grep() in this kernel.",
     "module": "files",
-    "stub": "def write(path: str, content: str) -> WriteResult:\n    \"\"\"Write a whole file; overwriting requires a read() or grep() in this kernel whose shown lines still match.\"\"\"",
+    "stub": "def write(path: str, content: str) -> WriteResult:\n    \"\"\"Write a whole file without open(); overwriting requires a matching read() or grep() in this kernel.\"\"\"",
     "types": {
       "ReadLine": "class ReadLine(TypedDict):\n    number: int\n    ref: str  # N#hhh: pass to edit() as start/end/ref\n    text: str | None  # None when the line is too long to show; its ref still edits the whole line\n    omitted: bool\n    bytes: NotRequired[int]  # size of an omitted line",
       "WriteResult": "class WriteResult(TypedDict):\n    path: str\n    written: int  # characters written\n    tool_content: list[dict[str, Any]]\n    formatted: NotRequired[bool]\n    lines: NotRequired[list[ReadLine]]  # only when formatted: the file as it is now"

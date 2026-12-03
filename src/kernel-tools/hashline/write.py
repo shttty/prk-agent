@@ -19,11 +19,9 @@ def write(ctx, path, content):
     path = _path(path)
     verify_write_snapshot(path, ctx.shown.get(path) if path in ctx.read_paths else None)
     outcome = _call(ctx, "write", path=path, content=content)
-    ctx.shown.pop(path, None)
-    ctx.read_paths.discard(path)
+    ctx.invalidate_refs(path)
     actual_path = _path(outcome.get("path") or path)
-    ctx.shown.pop(actual_path, None)
-    ctx.read_paths.discard(actual_path)
+    ctx.invalidate_refs(actual_path)
     details = outcome.get("details") or {}
     result = _Result(path=actual_path, written=len(content), tool_content=outcome.get("content", []))
     if details.get("hash"):

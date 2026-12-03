@@ -8,6 +8,7 @@ class RunnerCell:
         self.message = message
         self.id = message["cellId"]
         self.overlapped = False
+        self.raw_io_depth = 0
         self.owner = None
         self.cancelled = False
         self.request_id = 0

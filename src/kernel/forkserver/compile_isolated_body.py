@@ -3,7 +3,7 @@ import inspect
 import types
 
 
-_ISOLATED_FILENAME = "<isolated cell>"
+_ISOLATED_FILENAME = "<PRK cell isolated>"
 
 
 def compile_isolated_body(source):

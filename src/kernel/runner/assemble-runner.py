@@ -26,6 +26,7 @@ def run_kernel(configuration):
     )
     ctx.options["chunkBytes"] = min(ctx.options["chunkBytes"], ctx.limits["maxFrameBytes"] // 8)
     capture_output(ctx)
+    sys.addaudithook(functools.partial(audit_cell_open, functools.partial(allow_raw_open, ctx)))
     runtime = types.ModuleType("_prk_runtime")
     runtime.namespace = ctx.namespace
     runtime.display = functools.partial(display_value, ctx)

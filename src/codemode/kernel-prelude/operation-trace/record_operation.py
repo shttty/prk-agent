@@ -20,10 +20,7 @@ def _trace_record(ctx, event, args):
                     return
         if event == "open":
             mode, flags = args[1:3]
-            writing = (isinstance(mode, str) and any(char in mode for char in "wax+")) or (
-                isinstance(flags, int) and flags & (
-                    _trace_os.O_WRONLY | _trace_os.O_RDWR | _trace_os.O_CREAT | _trace_os.O_TRUNC | _trace_os.O_APPEND))
-            operation = "write" if writing else "read"
+            operation = "write" if _open_writes(mode, flags) else "read"
         else:
             operation = ctx._operations[event]
         _trace_publish(ctx, event, operation, args)

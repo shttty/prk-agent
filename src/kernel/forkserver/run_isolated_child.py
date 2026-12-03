@@ -100,6 +100,7 @@ def run_isolated_child(data):
         namespace.update(__name__="__main__",
                          __builtins__={**vars(builtins), "print": partial(print_owned, ctx), "help": partial(help_owned, ctx), "input": reject_input},
                          display=partial(_isolated_display, ctx), gateway=_create_gateway(partial(_isolated_callback, ctx)))
+        sys.addaudithook(partial(audit_cell_open, None))
         stage = ""
         try:
             local = {}

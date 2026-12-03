@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -62,7 +62,60 @@ assert "file hook:edit" in str(result)
 assert p.read_bytes() == b"first\r\nshort\r\nlast"
 print("FILE_TOOLS_OK")`;
 
-test("kernel file tools page original text with live refs and verify snapshots before overwriting", async (t) => {
+const rawChecks = String.raw`import builtins, io, os
+
+def rejected(call, reason, error_type=PermissionError):
+    try:
+        call()
+    except error_type as error:
+        assert reason in str(error), str(error)
+    else:
+        raise AssertionError("operation unexpectedly succeeded")
+
+hint = 'with raw_io():'
+raw = Path("raw.bin")
+raw.write_bytes(b"same\n")
+other = Path("other.txt")
+other.write_bytes(b"other\n")
+for call in (lambda: builtins.open(raw, "rb"), lambda: io.open(raw, "wb"),
+             lambda: os.open("must-not-exist", os.O_WRONLY | os.O_CREAT)):
+    rejected(call, hint)
+assert raw.read_bytes() == b"same\n" and not Path("must-not-exist").exists()
+with raw_io():
+    pass
+ref = str(read(str(raw))).split("│", 1)[0]
+other_ref = str(read(str(other))).split("│", 1)[0]
+with raw_io():
+    with raw_io(), io.open(raw, "r+b") as stream:
+        assert stream.read() == b"same\n"
+    with builtins.open(raw, "rb") as stream:
+        assert stream.read() == b"same\n"
+rejected(lambda: open(raw, "rb"), hint)
+rejected(lambda: write(str(raw), "changed"), "Read the existing file", ValueError)
+replace = lambda token: [{"op": "replace", "start": token, "end": token, "text": "updated"}]
+rejected(lambda: edit(str(raw), replace(ref)), "No displayed references", ValueError)
+edit(str(other), replace(other_ref))
+
+# Relative low-level opens may resolve against dir_fd rather than cwd.
+raw.parent.joinpath("scope").mkdir()
+other_ref = str(read(str(other))).split("│", 1)[0]
+try:
+    with raw_io():
+        directory = os.open("scope", os.O_DIRECTORY)
+        try:
+            fd = os.open("new.bin", os.O_WRONLY | os.O_CREAT, dir_fd=directory)
+            os.close(fd)
+        finally:
+            os.close(directory)
+        raise RuntimeError("exception exits raw_io")
+except RuntimeError as error:
+    assert str(error) == "exception exits raw_io"
+rejected(lambda: open(raw, "rb"), hint)
+rejected(lambda: edit(str(other), replace(other_ref)), "No displayed references", ValueError)
+assert Path("scope/new.bin").is_file()
+print("RAW_IO_OK")`;
+
+test("kernel file tools guard writes and require explicit raw I/O for direct opens", async (t) => {
   const plugin = await mkdtemp(join(tmpdir(), "kernel-file-hooks-"));
   t.after(() => rm(plugin, { recursive: true, force: true }));
   await writeFile(join(plugin, "package.json"), JSON.stringify({ name: "kernel-file-hooks", version: "1.0.0", type: "module", pi: { extensions: ["./index.js"] } }));
@@ -83,8 +136,35 @@ test("kernel file tools page original text with live refs and verify snapshots b
   });
   await f.stageArtifacts();
   const id = await f.create();
-  const receipt = await f.send(id, `TOOL ${JSON.stringify({ name: "kernel_code", args: { code: checks } })}`);
-  assert.equal((await f.complete(id, receipt)).status, "completed");
-  const output = text(f.state(id).messages.findLast((message) => message.role === "toolResult"));
+  const cell = async (code, mode) => {
+    const receipt = await f.send(id, `TOOL ${JSON.stringify({ name: "kernel_code", args: { code, mode } })}`);
+    assert.equal((await f.complete(id, receipt)).status, "completed");
+    return text(f.state(id).messages.findLast((message) => message.role === "toolResult"));
+  };
+  const output = await cell(checks);
   assert.match(output, /^FILE_TOOLS_OK$/m, output);
+  const rawOutput = await cell(rawChecks);
+  assert.match(rawOutput, /^RAW_IO_OK$/m, rawOutput);
+  assert.match(await cell(`import asyncio
+with raw_io():
+    await asyncio.sleep(0)
+    with open('raw.bin') as stream:
+        assert stream.read() == 'same\\n'
+print('ASYNC_RAW_OK')`, "async"), /^ASYNC_RAW_OK$/m);
+  const isolated = await cell(`from pathlib import Path
+assert 'raw_io' not in globals()
+assert Path('raw.bin').read_bytes() == b'same\\n'
+open('raw.bin', 'rb')`, "isolated");
+  assert.match(isolated, /Direct open\(\) is unavailable in isolated cells; use the default thread mode\./);
+
+  const directory = join(f.root, "sessions");
+  const [jsonl] = (await readdir(directory, { recursive: true })).filter((name) => name.endsWith(".jsonl"));
+  assert(jsonl, "missing Pi session JSONL");
+  const entries = (await readFile(join(directory, jsonl), "utf8")).trimEnd().split("\n").map(JSON.parse);
+  assert.equal(entries[0].id, id);
+  const traces = entries.flatMap(({ message }) => message?.details?.traces ?? []).filter(({ event }) => event === "raw_io");
+  assert.equal(traces.filter(({ operation }) => operation === "enter").length, 5);
+  assert(traces.some(({ operation, args }) => operation === "write" && args[0].includes("raw.bin") && args[1] === "'r+'"), JSON.stringify(traces));
+  assert(traces.some(({ operation, args }) => operation === "write" && args[0].includes("new.bin") && Number(args[1]) > 0));
+  assert(traces.every(({ time }) => /^\d{4}-\d{2}-\d{2}T.*Z$/.test(time)));
 });

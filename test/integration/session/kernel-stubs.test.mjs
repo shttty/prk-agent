@@ -42,7 +42,7 @@ verify(ls, ls(folder))
 verify(glob, glob("*.txt", folder))
 verify(bash, bash("echo hi"))
 png = os.path.join(folder, "p.png")
-with open(png, "wb") as stream:
+with raw_io(), open(png, "wb") as stream:
     stream.write(base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="))
 verify(read, read(png))
 print("TYPED_RESULTS_OK")
@@ -109,7 +109,7 @@ test("the cold catalog is the kernel's own report, results match their TypedDict
   }
   assert.deepEqual(described(STATIC_KERNEL_HELPERS), runtime, "cold-catalog.json is stale: run with PRK_UPDATE_COLD_CATALOG=1");
   assert.equal(renderStubs(STATIC_KERNEL_HELPERS), renderStubs(kernelToolCatalog(f.root, f.target)));
-  assert.deepEqual(runtime.map(({ name }) => name), ["bash", "disk_usage", "edit", "glob", "grep", "library_sync", "ls", "phase", "read", "tool", "tool_bin", "write"]);
+  assert.deepEqual(runtime.map(({ name }) => name), ["bash", "disk_usage", "edit", "glob", "grep", "library_sync", "ls", "phase", "raw_io", "read", "tool", "tool_bin", "write"]);
   assert.match(getSystemMessageText(getCurrentSystemMessage(messages)), /^def read\(/m, "code mode offers the kernel stubs");
   await verifyPromptReferences(f, id, messages);
 });

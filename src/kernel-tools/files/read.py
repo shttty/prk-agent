@@ -6,13 +6,13 @@ from .file_types import ReadResult
 
 @tool
 def read(path: str, offset: Optional[int] = None, limit: Optional[int] = None) -> ReadResult:
-    """Read original page text; print(result) shows N#hhh refs for edit().
+    """Read text instead of open(); print(result) shows N#hhh refs for edit().
 
     Use result['text'] for the original UTF-8 lines and endings (excluding the BOM).
     Follow next_offset (1-based) for more. Pages cap at 2000 lines / 50 KiB; a line
     over 50 KiB gets its own page with full text. Long display lines show only a ref;
     its ref still edits the whole line. Images up to 20 MiB attach to the cell.
-    Use read/edit/write to inspect and change files; use open() for bulk data processing.
+    Use with raw_io(): for direct data or binary I/O in thread or async cells.
     """
     host.trace("read", path)
     return _ctx._session.read(path, offset=offset, limit=limit)

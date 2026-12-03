@@ -4,6 +4,7 @@ import { readPythonSource } from "../../target-channel/deployment-source/read-py
 
 export function buildForkserver(): string {
   const sources = [
+    "../runner/cell/audit_cell_open.py",
     "../runner/cell/pickle_cell_values.py",
     "../runner/output/print_owned.py",
     "../runner/output/help_owned.py",

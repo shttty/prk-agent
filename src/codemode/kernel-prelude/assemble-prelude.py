@@ -27,7 +27,7 @@ _shutdown = []
 _helper_functions = {}
 gateway = _create_gateway(_callback, _gateway_call_async)
 _exports.extend(["bash", "ls", "phase"])
-_exports.extend(["glob"])
+_exports.extend(["glob", "raw_io"])
 
 # The retained audit callback owns this trace state even after prelude replacement.
 _trace = _SimpleNamespace(

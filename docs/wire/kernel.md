@@ -177,6 +177,8 @@ type KernelTraceDetails = {
 };
 ```
 
+`raw_io` 复用 `traces`，其事件名与参数见 [Python 直接文件 I/O](../kernel-tools.md#python-直接文件-io)。
+
 ### Memory and kernel actions
 
 模型调用 `kernel_memory {max:"6G", reason:"…"}` 申请临时调高当前代的内存上限。`max` 沿用 `kernel.memoryMax` 的字节或二进制后缀格式，须大于目标机当前 scope 的实际 `memory.max`。顶层会话由用户在自己的 UI 明确批准；拒绝、超时或中断均不执行。

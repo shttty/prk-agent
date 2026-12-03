@@ -5,4 +5,5 @@ class Session:
     from .read import read
     from .write import write
     from .grep import grep
+    from .invalidate_refs import invalidate_refs
     from .edit import edit
