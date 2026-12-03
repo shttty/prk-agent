@@ -12,7 +12,7 @@ export function EntryRow({ entry, active = false, meta, onClick, ...button }: En
   const chars = Array.from(entry.name);
   const cut = chars.length - Math.min(9, Math.floor(chars.length / 3));
   return <button type="button" {...button} className={`pi-files-row${active ? " is-active" : ""}${meta ? " has-meta" : ""}`} onClick={onClick}>
-    <Icon size={15} stroke={1.6} aria-hidden="true" className={isDir(entry) ? "pi-files-icon is-dir" : "pi-files-icon"} />
+    <Icon size={15} stroke={1.6} aria-hidden="true" className={isDir(entry) ? "pi-files-icon is-dir" : entry.dangling ? "pi-files-icon is-dangling" : "pi-files-icon"} />
     <span className="pi-files-text">
       <span className="pi-files-name" title={entry.path}>
         <span className="pi-files-name-head">{chars.slice(0, cut).join("")}</span><span className="pi-files-name-tail">{chars.slice(cut).join("")}</span>

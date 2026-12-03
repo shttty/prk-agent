@@ -17,4 +17,6 @@ export interface WorkspaceFileMetadata {
   readonly group?: string;
   /** Birth time in epoch milliseconds, where the file system records one. */
   readonly created?: number;
+  /** Listings only: a symbolic link whose target does not exist. */
+  readonly dangling?: true;
 }

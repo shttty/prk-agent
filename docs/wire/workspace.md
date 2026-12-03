@@ -13,6 +13,7 @@ type WorkspaceFileMetadata = {
   permissions?: string; // "rwxr-xr-x", no type character
   owner?: string; group?: string;
   created?: number; // epoch ms birth time, absent where the file system keeps none
+  dangling?: true; // a symbolic link whose target is gone, listed as type "file"
 };
 type TerminalSnapshot = {
   name: string; generation: string; connectionStatus: "connecting" | "connected" | "disconnected";

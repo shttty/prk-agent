@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdir, symlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 
 /** Listing metadata from the target's stat, `~` expansion, and the error the path bar turns into "open the file". */
@@ -9,6 +9,7 @@ export async function verifyListing(f, base) {
   const odd = "line\nbreak\ttab";
   await mkdir(join(dir, "sub"), { recursive: true });
   await writeFile(join(dir, odd), "x", { mode: 0o640 });
+  await symlink("missing", join(dir, "dangling"));
   const response = await list(dir);
   assert.equal(response.status, 200, response.ok ? undefined : await response.text());
   const { entries } = await response.json();
@@ -18,6 +19,9 @@ export async function verifyListing(f, base) {
   assert.equal(typeof file.group, "string");
   assert.equal(typeof file.modified, "number");
   assert.equal(entries.find((entry) => entry.name === "sub").permissions.length, 9);
+  const dangling = entries.find((entry) => entry.name === "dangling");
+  assert.equal(dangling.type, "file");
+  assert.equal(dangling.dangling, true);
   const home = await list("~");
   assert.equal(home.status, 200, home.ok ? undefined : await home.text());
   assert.match((await home.json()).path, /^\/(?!.*~)/);

@@ -6,6 +6,7 @@ import { formatMetadata } from "./format-metadata.ts";
 import { stat } from "./stat.ts";
 import { absolutePath } from "../target-paths/absolute-path.ts";
 import { readEntryOwners } from "./read-entry-owners.ts";
+import type { WorkspaceFileMetadata } from "../files/files-types.ts";
 
 /** `requested` may start with `~` (the request boundary checked the rest); the listing reports the expanded path. */
 export async function list(op: FileOperation, requested: string): Promise<FileListing> {
@@ -33,7 +34,7 @@ export async function list(op: FileOperation, requested: string): Promise<FileLi
         const entryPath = posix.join(path, item.name);
         let entry = formatMetadata(item.info, entryPath);
         if (entry.type === "other") continue;
-        if (entry.type === "symlink") entry = await stat(op, entryPath);
+        if (entry.type === "symlink") entry = await followLink(op, entry);
         entry = { ...entry, ...owners.get(item.name) };
         const size = Buffer.byteLength(JSON.stringify(entry)) + (entries.length ? 1 : 0);
         if (entries.length >= limits.directoryEntries || bytes + size > limits.directoryBytes) { truncated = true; break scan; }
@@ -47,4 +48,13 @@ export async function list(op: FileOperation, requested: string): Promise<FileLi
   }
   entries.sort((a, b) => (a.type === "directory" ? 0 : 1) - (b.type === "directory" ? 0 : 1) || a.name.localeCompare(b.name));
   return { path, entries, truncated };
+}
+
+/** A link whose target is gone stays listed as a file, so one stale link does not hide the whole directory. */
+async function followLink(op: FileOperation, link: WorkspaceFileMetadata): Promise<WorkspaceFileMetadata> {
+  try { return await stat(op, link.path); }
+  catch (error) {
+    if (!(error instanceof WireError) || error.code !== "NOT_FOUND") throw error;
+    return { ...link, type: "file", dangling: true };
+  }
 }
