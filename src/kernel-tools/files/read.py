@@ -6,13 +6,13 @@ from .file_types import ReadResult
 
 @tool
 def read(path: str, offset: Optional[int] = None, limit: Optional[int] = None) -> ReadResult:
-    """Read a text page with N#hhh refs (up to 2000 lines / 50KB), or attach an image.
+    """Read original page text; print(result) shows N#hhh refs for edit().
 
-    Streams UTF-8 pages; offset is a 1-based line number, and next_offset continues after a
-    truncated page. total_lines stays None until a scan reaches the end of the file. print(view)
-    shows N#hhh│content, with refs salted by the file's realpath. A line too long to show has
-    text None but its ref still edits the whole line. Images (PNG/JPEG/GIF/WebP/BMP, up to
-    20MB) are attached to the cell output. Use Path/open to process file data locally.
+    Use result['text'] for the original UTF-8 lines and endings (excluding the BOM).
+    Follow next_offset (1-based) for more. Pages cap at 2000 lines / 50 KiB; a line
+    over 50 KiB gets its own page with full text. Long display lines show only a ref;
+    its ref still edits the whole line. Images up to 20 MiB attach to the cell.
+    Use read/edit/write to inspect and change files; use open() for bulk data processing.
     """
     host.trace("read", path)
     return _ctx._session.read(path, offset=offset, limit=limit)

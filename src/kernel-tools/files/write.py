@@ -2,14 +2,12 @@ from prk_tool import host, tool
 from .file_state import _ctx
 from .file_types import WriteResult
 
-
 @tool
 def write(path: str, content: str) -> WriteResult:
-    """Write a whole file, creating parent directories. For partial changes use edit().
+    """Write a whole file; overwriting requires a read() or grep() in this kernel whose shown lines still match.
 
-    Runs the native write with plugin hooks and clears the file's displayed refs, so read it
-    again before editing. When a target-side formatter changed the written bytes, formatted is
-    True and lines holds the file as it is now.
+    Creates missing parent directories. Native write hooks run and old refs are
+    cleared. Use edit() for partial changes.
     """
     host.trace("write", path)
     return _ctx._session.write(path, content)

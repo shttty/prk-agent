@@ -39,7 +39,7 @@ print("IMPORT", again is read)`);
 
   const deleted = await cell("import os\nPATH = os.path.join(os.getcwd(), 'a.txt')\n__prk__.write(PATH, 'alpha\\n')\ndel read");
   assert.match(deleted, /`read` was overwritten or deleted/, deleted);
-  assert.match(await cell("print('LINE', __prk__.read(PATH)['lines'][0]['text'])"), /^LINE alpha$/m);
+  assert.match(await cell("print('LINE', __prk__.read(PATH)['text'].rstrip('\\n'))"), /^LINE alpha$/m);
   assert.doesNotMatch(await cell("from __prk__ import read\nprint('READ', read is __prk__.read)"), NOTICE);
 
   const many = await cell("bash = 1\nls = 2");

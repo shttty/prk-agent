@@ -54,6 +54,7 @@ def grep(ctx, hits, *, limit_reached=False, output_limited=False):
         ordered = [rows[number] for number in sorted(rows)]
         result["files"].append({"path": path, "lines": ordered})
         ctx.shown.setdefault(path, {}).update({number: hashes[path, number] for number in rows})
+        ctx.read_paths.add(path)
     result["matches"] = sum(row["match"] for group in result["files"] for row in group["lines"])
     result["truncated"] = (result["limit_reached"] or result["output_limited"]
                            or any(row["truncated"] for group in result["files"] for row in group["lines"]))

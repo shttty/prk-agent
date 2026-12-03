@@ -5,9 +5,9 @@ import { text } from "../gateway/assemble-gateway.mjs";
 const code = (name) => `import os
 _path = os.path.join(os.getcwd(), ${JSON.stringify(name)})
 write(_path, "alpha\\n")
-_ref = read(_path)["lines"][0]["ref"]
+_ref = str(read(_path)).split("│", 1)[0]
 edit(_path, [{"op": "replace", "start": _ref, "end": _ref, "text": "beta"}])
-print("file helpers:", read(_path)["lines"][0]["text"], grep("beta", _path)["matches"])`;
+print("file helpers:", read(_path)["text"].rstrip("\\n"), grep("beta", _path)["matches"])`;
 
 export async function verifyFileHelpers(f, sessionId, name, args = {}) {
   const receipt = await f.send(sessionId, `TOOL ${JSON.stringify({ name: "kernel_code", args: { code: code(name), ...args } })}`);

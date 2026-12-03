@@ -1,5 +1,5 @@
 from .call_file_tool import _call
-from .hashline_limits import _ROWS, _BUDGET
+from .hashline_limits import _ROWS, _BUDGET, _BYTES
 from .references.resolve_path import _path
 from .content.scan_page import _scan
 from .content.read_image import _read_image
@@ -19,26 +19,34 @@ def read(ctx, path, offset=None, limit=None):
     if image is not None:
         return image
     rows, served, size, total, following = [], {}, 0, None, None
+    page = bytearray()
     with open(path, "rb") as stream:
-        for number, digest, text, length, eof in _scan(stream, path, first):
+        for number, digest, text, length, eof, raw in _scan(stream, path, first, capture_text=True):
             if eof:
                 total = number
             if number < first:
                 continue
             row = _row(path, number, text, digest=digest, size=length)
-            if size + _size(row) > _BUDGET:
+            if raw is None or size + _size(row) > _BUDGET:
                 following = number
                 break
+            if rows:
+                page.extend(raw)
+            else:
+                page = raw
             rows.append(row)
             served[number] = digest
             size += _size(row)
-            if len(rows) == limit:
+            if len(rows) == limit or len(page) >= _BYTES:
                 following = None if eof else number + 1
                 break
     if not rows:
         raise ValueError("read offset is beyond the last line")
     outcome = _call(ctx, "read", path=path, offset=first, limit=len(rows))
     ctx.shown.setdefault(path, {}).update(served)
-    return _Result(path=path, lines=rows, total_lines=total,
-                   truncated=following is not None or any(row["omitted"] for row in rows),
-                   next_offset=following, tool_content=outcome.get("content", []))
+    ctx.read_paths.add(path)
+    result = _Result(path=path, text=page.decode("utf-8"), total_lines=total,
+                     truncated=following is not None or any(row["omitted"] for row in rows),
+                     next_offset=following, tool_content=outcome.get("content", []))
+    result._display_rows = rows
+    return result

@@ -10,3 +10,4 @@ def __init__(ctx, *, execute, align_window=2000, max_edit_bytes=200 * 1024 * 102
         raise TypeError("execute must call the owning native file tool")
     ctx.execute = execute
     ctx.shown = {}
+    ctx.read_paths = set()

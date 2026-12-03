@@ -9,7 +9,7 @@ Standalone `prk_tools.hashline` 使用 caller-owned `Session(execute=...)`；写
 ```python
 view = read('example.txt', limit=20)
 print(view)
-a = view['lines'][0]['ref']
+a = str(view).split('│', 1)[0]  # or copy the ref from print(view)
 print(edit('example.txt', [{'op': 'replace', 'start': a, 'end': a, 'text': 'updated'}]))
 ```
 
@@ -20,13 +20,13 @@ LF separator / CRLF 中的 CR 不属于 logical line；bare CR 属于内容。
 
 | Helper | Parameters | Result |
 | --- | --- | --- |
-| `read` | `(path,offset=None,limit=None)` | `{path,lines:[{number,ref,text,omitted}],total_lines,truncated,next_offset,tool_content}` |
+| `read` | `(path,offset=None,limit=None)` | `{path,text,total_lines,truncated,next_offset,tool_content}` for text; image shape unchanged |
 | `edit` | `(path,operations)` | `{path,diff:[{kind,number,ref,text,omitted}],truncated,tool_content,formatted}`，可含 `bytes` |
 | `write` | `(path,content)` | `{path,written:len(content),tool_content,formatted?}`；远程格式化后可带实际 `lines` |
 
 `read.offset` 是 positive integer line number；`limit` 默认/最高 2000，bool 不在 integer 参数域内。
-Page/diff 行内容 cap 为 50×1024 rendered UTF-8 bytes；`total_lines` 在 scan 到 EOF 前是 `None`。`tool_content` 另带原生工具与插件追加文本，`print(result)` 会一并显示。
-Overlong row：`text=None,omitted=True,bytes=N`，ref 仍对应完整 row。
+`read` 的 `text` 保留本页原文及 LF/CRLF，不含 UTF-8 BOM；`total_lines` 在 scan 到 EOF 前是 `None`。`tool_content` 另带原生工具与插件追加文本，`print(result)` 会一并显示。
+正文和展示分别按 50 KiB 分页，不拆行。超过正文预算的单行单独成页，`text` 原样保留，`next_offset` 指向下一行。长行在打印视图里只显示大小和引用，仍可用此 ref 编辑整行；`truncated` 表示还有下一页或展示有省略。diff 展示仍受 50 KiB cap。
 Empty file 是一条 empty row；BOM 不显示。
 UTF-16/32 BOM、scanned NUL/binary、invalid UTF-8 是错误；未扫描 tail 不在 streaming-read 检测范围。
 
@@ -46,7 +46,7 @@ Diff 带两行 context 与同一 output cap。
 
 远程写入统一采用第一处 LF/CRLF 风格并保留既有 BOM；kernel edit 保留 EOF-newline state。
 结果 ending empty row 可使无 newline 原文件获得 EOF newline；一个 terminal payload newline 终止末行。
-Whole write 的 payload 决定 EOF newline，新文件保留 payload bytes。
+Whole write 的 payload 决定 EOF newline，新文件保留 payload bytes。覆盖已有文件前，当前 kernel 必须通过 read 或 grep 展示过行，且所有登记行仍在相同行号、哈希未变；不符时先重新 read。新建不受限。需要追加时用最后一行的 ref 调用 edit insert after。
 
 Defaults：`kernelTools.files:{align_window:2000,max_edit_bytes:209715200}`；旧 lock_timeout 和协作 flock 已删除。
 远程 edit 在目标机单次请求中按顺序执行唯一精确 oldText 替换，匹配时去 BOM、CRLF→LF；空 oldText 只接受空文件，无模糊匹配。kernel 按从后往前的定位生成 edits；重复文本需要时只扩大有界不变上下文以保持唯一，不降级成 whole write。
@@ -127,6 +127,7 @@ if page['next_offset'] is not None:
 - PRK 文件出口预算只定义在 `target-channel/target-files/file-limits.json`；Gateway schema／结果边界直接读取，部署时由同一数据生成 Python 常量前缀后与源码拼接，不在目标机读取或写入该 JSON。
 - 逐行编辑只能由当前 `Session` 已展示行的完整 64 位加盐哈希授权，不得仅凭 12 位后缀、未展示行或重启前展示表写入。
 - 逐行编辑必须验证替换区间每一行。
+- kernel whole write 覆盖已有文件前必须验证当前已展示行仍在原位置且哈希未变，不借 edit 的重定位授权覆盖；新建不需要引用。
 - 远程编辑批次必须先完整校验展示引用，再调用目标机原生 edit 一次；目标机必须检查存活本地编辑器锁、完整匹配后原子替换，不得另建协作锁或写入队列。
 - 重定位歧义、区间冲突或校验失败时不得部分写入。
 - `grep` 必须由目标 `tool_bin` 的真实 `rg` 执行。

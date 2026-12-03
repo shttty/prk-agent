@@ -15,7 +15,6 @@ class ReadLine(_ReadLineBase, total=False):
 
 class _ReadResultBase(TypedDict):
     path: str
-    lines: list[ReadLine]
     total_lines: Annotated[Optional[int], "None until a scan reaches the end of the file"]
     truncated: bool
     next_offset: Annotated[Optional[int], "line number to pass as offset for the next page; None at the end"]
@@ -23,6 +22,8 @@ class _ReadResultBase(TypedDict):
 
 
 class ReadResult(_ReadResultBase, total=False):
+    text: Annotated[str, "original page text; present for text files only"]
+    lines: Annotated[list[ReadLine], "images only; always empty"]
     mime_type: Annotated[str, "images only; the image is attached to the cell output"]
     size_bytes: Annotated[int, "images only"]
 

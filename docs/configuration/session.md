@@ -102,7 +102,7 @@ Native tool names on either instance kind: `read`, `bash`, `edit`, `write`, `gre
 Mode and locality: [模块约定](../wire/native.md#约定), [模块约定](../configuration.md#约定); per-tool switches: [模块约定](../configuration.md#约定).
 Native tool cwd is not a sandbox: local tools carry the Gateway user's authority; remote file tools operate as the target-channel user on the target filesystem.
 
-When native tools are off, the resident Python `files` module permits streaming `read(path, offset=None, limit=None)` row mappings with `N#hhh` refs, validated `edit(path, operations)` batches, whole-file `write`, and rg-backed `grep`. Its three file operations invoke PRK backing tools through SDK callbacks so plugins receive real events; hashline state stays in the kernel, including across native switches. See the [salted-hashline contract](../wire/file-tools.md#salted-hashlines) for payloads, paging, post-hook diff refs, encoding and lifetime, and [module configuration](../kernel-tools.md#文件模块与纯库prk-filetools) for defaults.
+When native tools are off, the resident Python `files` module permits streaming `read(path, offset=None, limit=None)` pages with original `text` and printable `N#hhh` refs, validated ref edits in `edit(path, operations)`, read-before-overwrite `write(path, content)`, and rg-backed `grep`. Its three file operations invoke PRK backing tools through SDK callbacks so plugins receive real events; hashline state stays in the kernel, including across native switches. See the [salted-hashline contract](../wire/file-tools.md#salted-hashlines) for payloads, paging, post-hook diff refs, encoding and lifetime, and [module configuration](../kernel-tools.md#文件模块与纯库prk-filetools) for defaults.
 
 Retarget/local-tools behavior: [模块约定](../wire/native.md#约定).
 

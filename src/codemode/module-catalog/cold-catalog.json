@@ -24,9 +24,9 @@
   {
     "name": "edit",
     "signature": "(path: str, operations: list[ReplaceEdit | InsertEdit]) -> EditResult",
-    "description": "Edit with N#hhh refs from read() or grep(); batch a file's changes in one call.",
+    "description": "Edit displayed N#hhh refs from print(read(path)) or grep().",
     "module": "files",
-    "stub": "def edit(path: str, operations: list[ReplaceEdit | InsertEdit]) -> EditResult:\n    \"\"\"Edit with N#hhh refs from read() or grep(); batch a file's changes in one call.\"\"\"",
+    "stub": "def edit(path: str, operations: list[ReplaceEdit | InsertEdit]) -> EditResult:\n    \"\"\"Edit displayed N#hhh refs from print(read(path)) or grep().\"\"\"",
     "types": {
       "DiffLine": "class DiffLine(TypedDict):\n    number: int\n    ref: str  # N#hhh: '+' and ' ' refs are current, '-' refs are old\n    text: str | None\n    omitted: bool\n    kind: Literal['-', '+', ' ']\n    bytes: NotRequired[int]",
       "EditResult": "class EditResult(TypedDict):\n    path: str\n    diff: list[DiffLine]\n    truncated: bool\n    tool_content: list[dict[str, Any]]\n    formatted: bool  # a target-side formatter changed the written bytes",
@@ -91,12 +91,12 @@
   {
     "name": "read",
     "signature": "(path: str, offset: int | None = None, limit: int | None = None) -> ReadResult",
-    "description": "Read a text page with N#hhh refs (up to 2000 lines / 50KB), or attach an image.",
+    "description": "Read original page text; print(result) shows N#hhh refs for edit().",
     "module": "files",
-    "stub": "def read(path: str, offset: int | None = None, limit: int | None = None) -> ReadResult:\n    \"\"\"Read a text page with N#hhh refs (up to 2000 lines / 50KB), or attach an image.\"\"\"",
+    "stub": "def read(path: str, offset: int | None = None, limit: int | None = None) -> ReadResult:\n    \"\"\"Read original page text; print(result) shows N#hhh refs for edit().\"\"\"",
     "types": {
       "ReadLine": "class ReadLine(TypedDict):\n    number: int\n    ref: str  # N#hhh: pass to edit() as start/end/ref\n    text: str | None  # None when the line is too long to show; its ref still edits the whole line\n    omitted: bool\n    bytes: NotRequired[int]  # size of an omitted line",
-      "ReadResult": "class ReadResult(TypedDict):\n    path: str\n    lines: list[ReadLine]\n    total_lines: int | None  # None until a scan reaches the end of the file\n    truncated: bool\n    next_offset: int | None  # line number to pass as offset for the next page; None at the end\n    tool_content: list[dict[str, Any]]\n    mime_type: NotRequired[str]  # images only; the image is attached to the cell output\n    size_bytes: NotRequired[int]  # images only"
+      "ReadResult": "class ReadResult(TypedDict):\n    path: str\n    total_lines: int | None  # None until a scan reaches the end of the file\n    truncated: bool\n    next_offset: int | None  # line number to pass as offset for the next page; None at the end\n    tool_content: list[dict[str, Any]]\n    text: NotRequired[str]  # original page text; present for text files only\n    lines: NotRequired[list[ReadLine]]  # images only; always empty\n    mime_type: NotRequired[str]  # images only; the image is attached to the cell output\n    size_bytes: NotRequired[int]  # images only"
     },
     "available": true
   },
@@ -121,9 +121,9 @@
   {
     "name": "write",
     "signature": "(path: str, content: str) -> WriteResult",
-    "description": "Write a whole file, creating parent directories. For partial changes use edit().",
+    "description": "Write a whole file; overwriting requires a read() or grep() in this kernel whose shown lines still match.",
     "module": "files",
-    "stub": "def write(path: str, content: str) -> WriteResult:\n    \"\"\"Write a whole file, creating parent directories. For partial changes use edit().\"\"\"",
+    "stub": "def write(path: str, content: str) -> WriteResult:\n    \"\"\"Write a whole file; overwriting requires a read() or grep() in this kernel whose shown lines still match.\"\"\"",
     "types": {
       "ReadLine": "class ReadLine(TypedDict):\n    number: int\n    ref: str  # N#hhh: pass to edit() as start/end/ref\n    text: str | None  # None when the line is too long to show; its ref still edits the whole line\n    omitted: bool\n    bytes: NotRequired[int]  # size of an omitted line",
       "WriteResult": "class WriteResult(TypedDict):\n    path: str\n    written: int  # characters written\n    tool_content: list[dict[str, Any]]\n    formatted: NotRequired[bool]\n    lines: NotRequired[list[ReadLine]]  # only when formatted: the file as it is now"

@@ -35,7 +35,7 @@ path = os.path.join(folder, "a.txt")
 verify(write, write(path, "alpha\nbeta\n"))
 shown = read(path)
 verify(read, shown)
-ref = shown["lines"][0]["ref"]
+ref = str(shown).split("│", 1)[0]
 verify(edit, edit(path, [{"op": "replace", "start": ref, "end": ref, "text": "ALPHA"}]))
 verify(grep, grep("beta", path, context=1))
 verify(ls, ls(folder))

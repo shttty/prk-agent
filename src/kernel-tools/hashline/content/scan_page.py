@@ -1,13 +1,13 @@
 import codecs
 import os
-from ..hashline_limits import _BOM, _CHUNK, _PREVIEW
+from ..hashline_limits import _BOM, _BYTES, _CHUNK, _PREVIEW
 from ..references.create_salted_hash import _base
 from ..references.read_hash_digest import _digest
 from .check_encoding import _check_encoding
 
 
-def _scan(stream, path, first):
-    """Yield bounded previews; preceding lines are validated but not hashed/kept."""
+def _scan(stream, path, first, *, capture_text=False):
+    """Yield bounded previews and optional raw rows, without retaining preceding lines."""
     prefix = stream.read(4)
     _check_encoding(prefix)
     stream.seek(len(_BOM) if prefix.startswith(_BOM) else 0)
@@ -34,14 +34,21 @@ def _scan(stream, path, first):
         decoder.decode(chunk, final=number == first)
     base = _base(path)
     number = first - 1
+    captured = 0
     while True:
         number += 1
         digest = base.copy()
         decoder = codecs.getincrementaldecoder("utf-8")()
         preview = bytearray()
+        raw = bytearray() if capture_text else None
         size, pending, found = 0, b"", False
         while True:
             chunk = stream.readline(_CHUNK)
+            if raw is not None:
+                if number != first and captured + len(raw) + len(chunk) > _BYTES:
+                    raw = None
+                else:
+                    raw.extend(chunk)
             found = found or bool(chunk)
             ended = chunk.endswith(b"\n")
             content = pending + (chunk[:-1] if ended else chunk)
@@ -66,6 +73,8 @@ def _scan(stream, path, first):
             return
         eof = not stream.peek(1)
         text = preview.decode("utf-8") if size <= _PREVIEW else None
-        yield number, _digest(digest), text, size, eof
+        if raw is not None:
+            captured += len(raw)
+        yield number, _digest(digest), text, size, eof, raw
         if eof:
             return
