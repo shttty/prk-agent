@@ -29,6 +29,19 @@ test("an uploaded attachment alone is a draft, one still uploading is not, and a
   assert.deepEqual(validateRequest(valid), valid);
 });
 
+test("kernel execution settings accept exactly the yield switch and one supported cell mode", () => {
+  const request = { v: 1, id: 1, method: "kernelExecutionSet" };
+  for (const defaultCellMode of ["thread", "async", "isolated"]) {
+    const valid = { ...request, params: { asyncExecution: false, defaultCellMode } };
+    assert.deepEqual(validateRequest(valid), valid);
+  }
+  for (const params of [{ asyncExecution: true }, { defaultCellMode: "thread" }, { asyncExecution: "true", defaultCellMode: "thread" },
+    { asyncExecution: true, defaultCellMode: "process" }, { asyncExecution: true, defaultCellMode: null },
+    { asyncExecution: true, defaultCellMode: "thread", extra: true }]) {
+    assert.throws(() => validateRequest({ ...request, params }), { code: "INVALID_REQUEST" });
+  }
+});
+
 test("terminalOpen accepts only a bounded absolute shell path", () => {
   const request = { v: 1, id: 1, method: "terminalOpen", params: { sessionId: "s", name: "shell" } };
   const withShell = (shell) => ({ ...request, params: { ...request.params, shell } });

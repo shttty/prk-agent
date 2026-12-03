@@ -18,8 +18,8 @@ Tool / skill / kernel / workspace 方法按 [HTTP topic index](http.md#topical-e
 | --- | --- | --- |
 | `workbench` | `{}` | `WorkbenchSnapshot` |
 | `modelCatalog` | `{}` | `{models,defaultModel,defaultThinkingLevel}` |
-| `kernelExecutionGet` | `{}` | `{asyncExecution:boolean}` |
-| `kernelExecutionSet` | exactly `{asyncExecution:boolean}` | `{asyncExecution:boolean}` |
+| `kernelExecutionGet` | `{}` | `KernelExecutionSettings` |
+| `kernelExecutionSet` | exactly `KernelExecutionSettings` | `KernelExecutionSettings` |
 | `toolTitleGet` | `{}` | `{enabled:boolean}` |
 | `toolTitleSet` | exactly `{enabled:boolean}` | `{enabled:boolean}` |
 | `soulGet` | `{}` | `SoulView = {configured:boolean,path:string,content:string,revision:string,maxBytes:number}`; `path` is the configured path resolved against the PRK home, `revision` the SHA-256 of the text (`""` when the file is missing, which reads as empty) |
@@ -45,6 +45,7 @@ Tool / skill / kernel / workspace 方法按 [HTTP topic index](http.md#topical-e
 | `shutdown` | `{}` | `{closed:true}` |
 
 规则：[模块约定](native.md#约定)、[WEB-5](../contract.md)、[WEB-6](../contract.md)、[WEB-7](../contract.md)、[模块约定](native.md#约定)、[WEB-9](../contract.md)、[WEB-8](../contract.md)、[模块约定](native.md#约定)、[模块约定](../configuration.md#约定)。
+`KernelExecutionSettings` 为 `{asyncExecution:boolean,defaultCellMode:"thread"|"async"|"isolated"}`。两者独立：`asyncExecution` 控制前台等待是否可 yield，`defaultCellMode` 是后续 Python cell 的默认模式，不覆盖显式模式或顶层 await（[WEB-32](../contract.md)、[执行选路](kernel.md#execution-and-callbacks)）。
 Model entries：`{value,label,provider,thinkingLevels,contextWindow}`，`value` 为 `provider/id`。
 `createSession.label` 会 trim；省略或空白使用默认名称。
 `createSession.project` 省略为未归类；`{id,name}` 选择项目，`{name}` 由 Gateway 分配项目 id。名称 trim 后复用 `assignProject` 的唯一性校验，包含仅有归档成员的项目；非法项目在创建 SDK 文件前拒绝（[WEB-57](../contract.md)）。同次请求先写项目归属，再启动运行时并返回带项目的会话行与快照。

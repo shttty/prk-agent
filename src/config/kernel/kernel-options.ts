@@ -10,4 +10,4 @@ export const DEFAULT_KERNEL_OPTIONS: KernelOptions = Object.freeze({
 
 export type GlobalKernelOptions = KernelOptions & KernelExecutionPolicy;
 
-export type KernelExecutionSettings = Pick<GlobalKernelOptions, "asyncExecution">;
+export type KernelExecutionSettings = Pick<GlobalKernelOptions, "asyncExecution" | "defaultCellMode">;

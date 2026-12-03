@@ -15,8 +15,8 @@ UI 属于独立 `web/` npm package；同源 Vite proxy 的运行方式见 [desig
 | `POST /api/entries/:entryId/bind` | exactly `{sessionId:string|null}`; no query | `entry_bind` → `EntryRecord` |
 | `POST /api/entries/:entryId/rename` | exactly `{label}`; no query | `entry_rename` → `EntryRecord` |
 | `GET /api/ui` | none | `{extensionUiRenderIntervalMs,sessionDisplayCacheSize,gatewayRestartUnit}`（Web-local config；`gatewayRestartUnit` 为 `null` 表示未配置） |
-| `GET /api/settings/kernel-execution` | none | `kernelExecutionGet` → `{asyncExecution:boolean}` |
-| `POST /api/settings/kernel-execution` | exactly `{asyncExecution:boolean}`; no query | `kernelExecutionSet` → `{asyncExecution:boolean}` |
+| `GET /api/settings/kernel-execution` | none | `kernelExecutionGet` → `KernelExecutionSettings` |
+| `POST /api/settings/kernel-execution` | exactly `KernelExecutionSettings`; no query | `kernelExecutionSet` → `KernelExecutionSettings` |
 | `GET /api/settings/tool-title` | none | `toolTitleGet` → `{enabled:boolean}` |
 | `POST /api/settings/tool-title` | exactly `{enabled:boolean}`; no query | `toolTitleSet` → `{enabled:boolean}` |
 | `GET /api/settings/soul` | none | `soulGet` → `SoulView` |
@@ -57,7 +57,7 @@ Browser selection fragment：`/#sessionId=SESSION_ID`。
 路由中的 `sessionId` 是 Pi 原生会话身份，不提供额外视图 selector。
 未声明或重复 query 参数与未知 body 字段返回 400。
 
-`kernel-execution` 由 Gateway 读写；POST 使用同源校验，只有 `kernel.asyncExecution` 的配置值可变。原子保存后下次 cell 准入和模型请求生效；不重载或唤醒会话。
+`kernel-execution` 由 Gateway 读写；POST 使用同源校验，原子保存 `kernel.asyncExecution` 与 `kernel.defaultCellMode`，不重载或唤醒会话。请求和结果见 [`KernelExecutionSettings`](sessions.md#methods)（[WEB-32](../contract.md)）。
 
 `tool-title` 由 Gateway 读写；POST 使用同源校验并原子保存 `session.toolTitle`，下次模型请求生效，不重载或唤醒会话。
 
