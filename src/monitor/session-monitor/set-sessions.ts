@@ -6,6 +6,7 @@ import { machineOf } from "./connection/get-machine.ts";
 import { stop } from "./connection/stop.ts";
 import { ensure } from "./connection/ensure.ts";
 import { sync } from "./sampling/sync.ts";
+import { refresh } from "./refresh.ts";
 
 export function setSessions(ctx: MonitorContext, desired: readonly MonitoredSession[]): void {
   if (ctx.closed || !ctx.options.enabled) return;
@@ -47,5 +48,9 @@ export function setSessions(ctx: MonitorContext, desired: readonly MonitoredSess
     ensure(ctx, machine, joined.has(id));
     sync(ctx, machine);
   }
-  for (const sessionId of changed) publish(ctx, sessionId);
+  for (const sessionId of changed) {
+    // A shared cwd may already be watched; on cold start the first watch samples every cwd.
+    refresh(ctx, sessionId);
+    publish(ctx, sessionId);
+  }
 }

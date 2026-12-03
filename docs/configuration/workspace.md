@@ -83,7 +83,7 @@ For interactive Linux logins, use `prk_ssh <ssh args>` at each hop, including fr
 | `customTimeoutMs` | 5000 | **timer**; deadline of each custom command, enforced at target tick resolution. |
 | `customMaxOutputBytes` | 65536 | **positive**; combined stdout/stderr limit per custom command. Overflow is an item error and kills its process group. |
 | `memoryAlertPercent` | 90 | 1–100; kernel memory (`workingSet / memoryMax`) at or above this raises the alert dot. |
-| `refreshDebounceMs` | 300 | Finished `write`/`edit`/`bash`/`python`/`kernel_code` tools re-read their session's changes after this coalescing window. |
+| `refreshDebounceMs` | 300 | Coalesce directory-change refreshes when a session joins monitoring or finishes a `write`/`edit`/`bash`/`python`/`kernel_code` tool call. |
 | `startTimeoutMs` | 15000 | Target-channel startup (terminal, handshake, `hello`) and individual request deadline. |
 | `idleExitMs` | 120000 | Legacy parser field retained until the S6 configuration cutover; unused. PRK sends no target-runtime heartbeat and applies no idle-exit timeout. |
 | `restartBackoffMs` / `restartBackoffMaxMs` | 2000 / 60000 | Legacy parser fields retained until S6; unused. A failed channel generation is retired immediately, without background retries or stability timers. |
