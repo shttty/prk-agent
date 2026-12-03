@@ -12,7 +12,7 @@ export function openPeerMessages(ctx: HostContext): void {
         ...(derivation?.pendingOwner ? { pendingOwner: derivation.pendingOwner } : {}),
         ...(derivation ? { derivation } : {}),
         ...(projectId === undefined ? {} : { projectId }),
-        ...ctx.methods.sessionRoles(sessionId),
+        main: ctx.methods.isMainSession(sessionId),
       })),
     canControl(actor, target) {
       const peers = ctx.methods.managed();

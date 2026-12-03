@@ -28,6 +28,7 @@ import { openDerivation } from "../derivation/open-derivation.ts";
 import { openPeerMessages } from "../peer-messages/open-peer-messages.ts";
 import { startIdleReclamation } from "../session-lifecycle/start-idle-reclamation.ts";
 import { openSessionControl } from "../session-control/open-session-control.ts";
+import { openEntries } from "../entries/open-entries.ts";
 import { backfillProjectRecords } from "../projects/backfill-project-records.ts";
 
 export async function createGatewayHost(options: GatewayHostOptions, dependencies: GatewayHostDependencies = {}): Promise<GatewaySessionHost> {
@@ -39,6 +40,7 @@ export async function createGatewayHost(options: GatewayHostOptions, dependencie
   }
   const config = options.config ?? await loadPrkConfig(paths.home);
   const ctx = assembleHost(options, dependencies, paths, config);
+  openEntries(ctx);
   openHostLibraries(ctx);
   ctx.host.history = await openHistory(ctx);
   ctx.host.projectDates = new Map();

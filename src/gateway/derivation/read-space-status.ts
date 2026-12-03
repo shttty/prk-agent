@@ -2,16 +2,13 @@ import type { JsonValue } from "@earendil-works/pi-ai";
 import type { HostContext } from "../host/host-state.ts";
 import { sanitizeTargets } from "../instances/format-public-instances.ts";
 import { DEFAULT_DERIVATION_ROLE } from "../../config/derivation/derivation-types.ts";
-import { sessionRoleMarkers } from "./session-role-markers.ts";
 
 export async function readSpaceStatus(ctx: HostContext, target?: string): Promise<JsonValue> {
   const catalog = await ctx.methods.modelCatalog();
   const { derivation, defaults } = ctx.methods.derivationGet();
   return {
     targets: sanitizeTargets(ctx.instances.targets),
-    sessions: ctx.methods.managed().map((session) => ({
-      ...session, ...sessionRoleMarkers(ctx.methods.sessionRoles(session.sessionId)),
-    })),
+    sessions: ctx.methods.managed(),
     ...catalog,
     roles: Object.entries(derivation.roles ?? {}).map(([name, role]) => ({
       name, ...(role.model === undefined ? {} : { model: role.model }),

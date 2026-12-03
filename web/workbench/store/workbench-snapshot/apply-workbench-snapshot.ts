@@ -8,12 +8,12 @@ import { normalizeTarget } from "../../payloads/normalize-target.ts";
 import { normalizeUnreadableSession } from "../../payloads/normalize-unreadable-session.ts";
 import { unreadableSelection } from "../selection/unreadable-selection.ts";
 import { clearSelection } from "../selection/clear-selection.ts";
-import { normalizeSessionControl } from "../session-control/normalize-session-control.ts";
+import { normalizeEntry } from "../../payloads/normalize-entry.ts";
 import { newerEnvironment } from "../targets/newer-environment.ts";
 import type { ArchiveGroup } from "../../../../src/gateway/wire/web-types.ts";
 
 /** Take a whole workbench (stream snapshot or an instance mutation's answer) as the page's base. Throws when it is not one. */
-export function applyWorkbenchSnapshot(ctx: StoreContext, body: unknown) {
+export function applyWorkbenchSnapshot(ctx: StoreContext, body: unknown, fromStream = false) {
   if (!isRecord(body) || !Array.isArray(body.targets) || !Array.isArray(body.sessions)) {
     throw new Error("配置变更结果未确认。");
   }
@@ -44,7 +44,8 @@ export function applyWorkbenchSnapshot(ctx: StoreContext, body: unknown) {
     sessions,
     archive: Array.isArray(body.archive) ? body.archive.filter((group): group is ArchiveGroup => isRecord(group) && typeof group.group === "string" && Array.isArray(group.sessions)) : [],
     unreadableSessions,
-    sessionControl: normalizeSessionControl(body.sessionControl),
+    // Entry records follow the collection stream, never an out-of-order HTTP mutation snapshot.
+    ...(fromStream && { entries: Array.isArray(body.entries) ? body.entries.map(normalizeEntry).filter((entry) => entry !== null) : [] }),
     service: "ready",
   });
 }

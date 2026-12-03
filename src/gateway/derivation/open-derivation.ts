@@ -32,6 +32,7 @@ export function openDerivation(ctx: HostContext): void {
         await ctx.workspace.terminals.closeSession(sessionId);
         await removeWorktree(ctx, sessionId);
         ctx.host.history.setSleeping(sessionId, false);
+        ctx.methods.unbindSessionEntries(sessionId);
         ctx.host.history.archive(sessionId, group, kernelOrphan);
         ctx.methods.forgetHost(sessionId);
         ctx.lifecycle.recoveryStates.delete(sessionId);
@@ -49,8 +50,8 @@ export function openDerivation(ctx: HostContext): void {
     },
     finishTemporarySession: (sessionId) => finishTemporarySession(ctx, sessionId),
     canControl: ctx.methods.canControlSession,
+    isMainSession: ctx.methods.isMainSession,
     setProject: ctx.methods.manageProject,
-    setSupervisor: (actor, sessionId) => ctx.methods.setProjectSupervisor({ sessionId: sessionId }, actor),
   publish(sessionId) {
    // Ownership changes may alter either endpoint's eligibility between timer ticks.
    for (const binding of ctx.sessionHosts.hostBindings.values()) binding.idleSince = undefined;

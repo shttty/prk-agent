@@ -12,5 +12,5 @@ export async function createSession(ctx: StoreContext, targetName: string, optio
   const projectName = options.project?.name?.trim() ?? "";
   const projectId = options.project?.id?.trim() ?? "";
   const project = projectName ? { ...(projectId ? { id: projectId } : {}), name: projectName } : null;
-  return submitSessionCreation(ctx, { target: targetName, ...(cwd ? { cwd } : {}), ...(label ? { label } : {}), ...(project ? { project } : {}) });
+  return submitSessionCreation(ctx, { target: targetName, ...(cwd ? { cwd } : {}), ...(label ? { label } : {}), ...(options.main ? { main: true } : project ? { project } : {}) });
 }

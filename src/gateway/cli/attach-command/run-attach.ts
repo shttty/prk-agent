@@ -16,21 +16,21 @@ export async function attach(args: string[]): Promise<void> {
     "request-id": { type: "string" }, queue: { type: "string" },
     "operation-id": { type: "string" }, "session": { type: "string" }, "target": { type: "string" },
     label: { type: "string" }, cwd: { type: "string" },
-    root: { type: "boolean" }, source: { type: "string" }, event: { type: "string" }, wake: { type: "boolean" },
+    source: { type: "string" }, event: { type: "string" }, wake: { type: "boolean" },
   } });
   if (positionals.length > 1) throw new WireError("CLI_ERROR","Attach accepts at most one action.");
   const action = positionals[0];
   const allowed = ["workbench", "create", "reload-targets", "state", "messages", "prompt", "watch", "watch-sessions", "send", "trigger", "cancel", "reload", "close-session", "shutdown"];
   if (action && !allowed.includes(action)) throw new WireError("CLI_ERROR","Unsupported attach action.");
   const sessionScoped = ["state", "messages", "prompt", "watch", "send", "cancel", "reload", "close-session"];
-  const needsSession = action === undefined || sessionScoped.includes(action);
+  const needsSession = action === undefined || action === "trigger" || sessionScoped.includes(action);
   if (needsSession && !values.session) throw new WireError("CLI_ERROR","This action requires --session ID from attach workbench or attach create.");
   if (action === "create" && !values.target) throw new WireError("CLI_ERROR","create requires --target INSTANCE_ID.");
   for (const [key, permitted] of [
     ["message", action === "send" || action === "trigger"], ["request-id", action === "send"], ["queue", action === "send"],
-    ["root", action === "trigger"], ["source", action === "trigger"], ["event", action === "trigger"], ["wake", action === "trigger"],
+    ["source", action === "trigger"], ["event", action === "trigger"], ["wake", action === "trigger"],
     ["operation-id", action === "cancel"], ["target", action === "create"],
-    ["label", action === "create"], ["cwd", action === "create"], ["session", needsSession || action === "trigger"],
+    ["label", action === "create"], ["cwd", action === "create"], ["session", needsSession],
   ] as const) {
     if (values[key] !== undefined && !permitted) throw new WireError("CLI_ERROR",`--${key} is not valid for this action.`);
   }
@@ -38,7 +38,7 @@ export async function attach(args: string[]): Promise<void> {
   const params = action === "send" ? { sessionId, requestId: values["request-id"] ?? randomUUID(), message: values.message,
     ...(values.queue ? { queue: values.queue } : {}) }
     : action === "trigger" ? {
-      sessionId: values.session, root: values.root, source: values.source, event: values.event, message: values.message, wake: values.wake,
+      sessionId, source: values.source, event: values.event, message: values.message, wake: values.wake,
     }
     : action === "cancel" ? { sessionId, operationId: values["operation-id"] }
     : action === "create" ? {

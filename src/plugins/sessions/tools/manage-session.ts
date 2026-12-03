@@ -11,7 +11,6 @@ export function createManageTool(gateway: SessionsGateway) {
     Type.Object({ action: Type.Literal("transfer"), sessionId: identity, to: identity }, { additionalProperties: false }),
     Type.Object({ action: Type.Literal("accept"), sessionId: identity }, { additionalProperties: false }),
     Type.Object({ action: Type.Literal("project"), sessionId: identity, project: Type.Union([Type.String({ minLength: 1, maxLength: gateway.schemas.limits.labelChars }), Type.Null()]) }, { additionalProperties: false }),
-    Type.Object({ action: Type.Literal("supervisor"), sessionId: identity }, { additionalProperties: false }),
   ]);
   return defineTool({ ...DERIVED_TOOL_METADATA.session_manage, label: "管理会话", parameters,
     outputSchema: Type.Object({}, { additionalProperties: true }),
@@ -21,7 +20,6 @@ export function createManageTool(gateway: SessionsGateway) {
         case "transfer": return response(await gateway.transfer(input.sessionId, input.to));
         case "accept": return response(await gateway.accept(input.sessionId));
         case "project": return response(gateway.setProject(input.sessionId, input.project));
-        case "supervisor": return response(gateway.setSupervisor(input.sessionId));
       }
     },
   });

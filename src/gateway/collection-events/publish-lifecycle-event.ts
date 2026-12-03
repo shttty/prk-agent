@@ -1,5 +1,6 @@
 import type { HostContext } from "../host/host-state.ts";
 import type { StoredSession } from "../../sessions/history/history-types.ts";
+import { publishCollectionEvent } from "./publish-collection-event.ts";
 import type { SessionLifecycleEvent } from "../../sessions/collection/collection-types.ts";
 
 /** Events after which the session's workbench row changed; they carry that row so observers upsert it. */
@@ -7,21 +8,13 @@ const ROW_EVENTS = new Set(["session_derivation_changed", "session_renamed", "se
 
 export function publish(ctx: HostContext, type: string, entry: StoredSession, details?: Readonly<Record<string, unknown>>): void {
     const lifecycle = type !== "session_monitor" && type !== "session_attention_changed";
-    const rolesChanged = lifecycle && ctx.methods.refreshSessionControl();
     if (lifecycle) ctx.methods.reconcileMonitor();
     dispatch(ctx, type, entry.sessionId, { ...details, ...changedRow(ctx, type, entry, details) });
-    // Membership changes re-elect roles; observers get the new designations as their own event.
-    if (rolesChanged && type !== "session_control_changed") dispatch(ctx, "session_control_changed", entry.sessionId, {});
   }
 
 function dispatch(ctx: HostContext, type: string, sessionId: string, details: Record<string, unknown>): void {
-  const merged = type === "session_control_changed" ? { ...details, sessionControl: ctx.methods.sessionControl() } : details;
-  const event = { type, sessionId, timestamp: new Date().toISOString(), ...(Object.keys(merged).length ? { details: merged } : {}) } as SessionLifecycleEvent;
-  const failed = () => { console.error(`[${new Date().toISOString()}] Gateway history observer failed; the durable operation remains authoritative.`); };
-  for (const listener of [...ctx.events.listeners]) {
-    try { void Promise.resolve(listener(event)).catch(failed); }
-    catch { failed(); }
-  }
+  const event: SessionLifecycleEvent = { type, sessionId, timestamp: new Date().toISOString(), ...(Object.keys(details).length ? { details } : {}) };
+  publishCollectionEvent(ctx, event);
 }
 
 /** The one row this event changed: the session's row, or for an archive its archive group. Unreadable rows are omitted. */

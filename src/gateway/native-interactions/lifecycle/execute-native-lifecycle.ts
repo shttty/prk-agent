@@ -16,7 +16,7 @@ export async function runNativeLifecycle(ctx: HostContext, target: NativeTarget,
     }
     if (cloneSource) await copyUploads(ctx, cloneSource, manager.getSessionId());
   };
-  const created = await ctx.methods.createManagedSession({ target: entry.target, cwd: entry.cwd, ...(label ? { label } : {}) }, prepare, cloneSource, entryId);
+  const created = await ctx.methods.createManagedSession({ target: entry.target, cwd: entry.cwd, ...(ctx.methods.isMainSession(entry.sessionId) ? { main: true } : {}), ...(label ? { label } : {}) }, prepare, cloneSource, entryId);
   return { ...created, selected: true, ...(cloneSource ? { clonedFrom: entry.sessionId, sourceSessionId: entry.sessionId, ...(entryId ? { forkEntryId: entryId } : {}), pythonMemoryCopied: false } : {}) };
 }
 

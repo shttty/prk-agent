@@ -23,8 +23,8 @@ export interface DerivationEnvironment {
   deliver(from: string, to: string, text: string): Promise<void>;
   finishTemporarySession(sessionId: string): void;
   canControl(actor: string, target: string): boolean;
+  isMainSession(sessionId: string): boolean;
   setProject(actor: string, target: string, project: string | null): unknown;
-  setSupervisor(actor: string, target: string): unknown;
   publish(sessionId: string): void;
   log(message: string, error?: unknown): void;
 }

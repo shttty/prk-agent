@@ -1,3 +1,4 @@
+import type { EntryChangedEvent } from "../../../shared/entry-bindings/entry-types.ts";
 import type { SessionLifecycleEvent } from "../../sessions/collection/collection-types.ts";
 
 export interface TargetEnvironmentSnapshot {
@@ -23,4 +24,4 @@ export interface TargetEnvironmentEvent {
   details: { environment: TargetEnvironmentSnapshot };
   sessionId?: never;
 }
-export type GatewayCollectionEvent = SessionLifecycleEvent | TargetEnvironmentEvent;
+export type GatewayCollectionEvent = SessionLifecycleEvent | TargetEnvironmentEvent | EntryChangedEvent;

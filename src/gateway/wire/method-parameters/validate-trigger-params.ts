@@ -9,9 +9,9 @@ import { invalid } from "./reject-invalid-request.ts";
 const maxMessageBytes = 16 * 1024;
 
 export function validateTriggerParams(params: Record<string, unknown>, limits: LimitsOptions): void {
-  const { sessionId, root, source, event, message, wake } = params;
-  if (!keys(params, ["sessionId", "root", "source", "event", "message", "wake"])
-    || (sessionId === undefined ? root !== true : root !== undefined || !routingIdentifier(sessionId, limits))
+  const { sessionId, source, event, message, wake } = params;
+  if (!keys(params, ["sessionId", "source", "event", "message", "wake"])
+    || !routingIdentifier(sessionId, limits)
     || !fieldText(source, limits.identityChars) || !fieldText(event, limits.identityChars)
     || (wake !== undefined && typeof wake !== "boolean")
     || typeof message !== "string" || !message.trim()) return invalid();

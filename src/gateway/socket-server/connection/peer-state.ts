@@ -10,6 +10,7 @@ export interface PeerContext {
   unsubscribeTerminal: (() => void) | undefined;
   subscribedSessionId: string | undefined;
   unsubscribeRoutes: (() => void) | undefined;
+  releaseEntry?: () => void;
   fileTransfer?: { method: "filesDownload"; stream: FileDownload } | { method: "filesUpload"; stream: FileUpload };
   advancingFileTransfer?: boolean;
   lastId: number;

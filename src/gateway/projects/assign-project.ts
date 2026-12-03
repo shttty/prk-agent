@@ -6,8 +6,8 @@ import { WireError } from "../wire/create-error.ts";
 
 export function assignProject(ctx: HostContext, sessionId: Parameters<GatewaySessionHost["assignProject"]>[0], project: Parameters<GatewaySessionHost["assignProject"]>[1]): ReturnType<GatewaySessionHost["assignProject"]> {
       ctx.methods.storedSession(sessionId);
-      if (project !== null && ctx.control.value.rootSessionId === sessionId) {
-        throw new WireError("INVALID_REQUEST", "Set a different root session before moving the current root into a project.");
+      if (ctx.methods.isMainSession(sessionId)) {
+        throw new WireError("INVALID_REQUEST", "A main session cannot change space.");
       }
       const membership = resolveProject(ctx, project);
       if (membership) rememberProject(ctx, membership);

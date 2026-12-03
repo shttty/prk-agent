@@ -36,8 +36,7 @@ export interface AgentPeer {
   readonly owner?: string | null;
   readonly createdBy?: string;
   readonly pendingOwner?: string;
-  readonly root?: boolean;
-  readonly supervisor?: boolean;
+  readonly main?: boolean;
   readonly projectId?: string;
   readonly derivation?: DerivedSessionInfo;
 }
@@ -54,11 +53,11 @@ export interface SessionListRow {
   readonly parentSessionId: string | null;
   readonly pendingParentSessionId?: string;
   readonly self?: true;
-  readonly root?: true;
-  readonly supervisor?: true;
+  readonly main?: true;
 }
 
 export interface SessionObservation {
+  readonly main?: true;
   readonly sessionId: string;
   readonly sessionName: string;
   readonly state: string;

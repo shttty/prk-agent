@@ -18,6 +18,7 @@ import type { PromptCapture } from "../prompt-capture/create-prompt-capture.ts";
 // "sleeping" and "unavailable" are Gateway projections for a session without a runtime; a live host never enters them.
 export type HostState = "idle" | "running" | "cancel_requested" | "sleeping" | "unavailable" | "closing" | "closed";
 export interface SessionHostSnapshot extends SessionAttention {
+  readonly main?: boolean;
   readonly sessionId: string;
   readonly streamId: string;
   readonly sequence: number;

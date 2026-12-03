@@ -12,6 +12,7 @@ export type { ArchiveGroup, ArchivePreview, ArchivePreviewSession, ArchivedSessi
 export type { TargetEnvironmentSnapshot } from "../instance-environments/environment-types.ts";
 export type { AbsoluteListing, EditableExecutionTarget, InspectTargetResult, PublicExecutionTarget, TargetConnection } from "../instances/instance-types.ts";
 export type { ModelCatalog } from "../models/model-types.ts";
+export type { EntryRecord, EntryChangedEvent } from "../../../shared/entry-bindings/entry-types.ts";
 export type { CreatedSession, RecoverSessionRequest, SessionSnapshot, WorkbenchSnapshot } from "../session-views/session-view-types.ts";
 export type { ToolContent, ToolContentPreview } from "../tool-content/content-types.ts";
 export type { NativeActionResult } from "./wire-types.ts";
@@ -32,4 +33,3 @@ export type { HostOperationSnapshot, OperationCompletion } from "../../sessions/
 export type { MemoryChange } from "../../sessions/memory/memory-types.ts";
 export type { NativeCatalog, NativeReferenceCandidate } from "../../sessions/native-interaction/native-types.ts";
 export type { CapturedRequest, Delta, MessageChange, MessageOutline, PromptDiff, PromptMessagesPart, PromptReport, PromptToolsPart } from "../../sessions/prompt-capture/capture-types.ts";
-export type { SessionControl } from "../../sessions/session-control/control-types.ts";

@@ -1,3 +1,4 @@
+import type { assembleEntries } from "../entries/assemble-entries.ts";
 import type { WorkbenchSnapshot } from "../session-views/session-view-types.ts";
 import type { ModelCatalog } from "../models/model-types.ts";
 import type { CapabilitySettings } from "../../config/capabilities/capability-types.ts";
@@ -52,8 +53,8 @@ import type { DerivationSettings } from "../../config/derivation/derivation-type
 import type { RemoteExtensionObservers } from "../../remote-extensions/session-load/load-types.ts";
 import type { SessionRuntimeDependencies } from "../../sessions/runtime/runtime-types.ts";
 import { createSessionCollection } from "../../sessions/collection/assemble-collection.ts";
-import type { SessionControl } from "../../sessions/session-control/control-types.ts";
-import type { ProjectAssignment, ProjectSelection } from "../projects/project-types.ts";
+import type { CreateSessionRequest } from "../session-lifecycle/identity/create-session-request.ts";
+import type { ProjectAssignment } from "../projects/project-types.ts";
 import type { KernelExecutionSettings } from "../../config/kernel/kernel-options.ts";
 import type { BunPackagePins } from "../../config/execution-target/validation/bun-package-options.ts";
 import type { ToolTitleSettings } from "../../config/session/session-options.ts";
@@ -61,11 +62,8 @@ import type { SoulView } from "../soul/read-soul-settings.ts";
 import type { MetricsSettings } from "../../config/metrics/metrics-options.ts";
 import type { MetricsView } from "../metrics/read-settings.ts";
 
-export interface GatewaySessionHost {
+export interface GatewaySessionHost extends Pick<ReturnType<typeof assembleEntries>, "entryCheckIn" | "entryList" | "entryBind" | "entryRename" | "registerEntryPeer"> {
   workbench(): WorkbenchSnapshot;
-  sessionControl(): SessionControl;
-  setSessionRoot(request: { readonly sessionId: string }): SessionControl;
-  setProjectSupervisor(request: { readonly sessionId: string }): SessionControl;
  modelCatalog(): Promise<ModelCatalog>;
   reloadTargets(): Promise<WorkbenchSnapshot>;
   getTargetEnvironment(request: { target: string }): TargetEnvironmentSnapshot;
@@ -116,7 +114,7 @@ export interface GatewaySessionHost {
   browseTarget(request: { readonly connection: TargetConnection; readonly path: string }): Promise<AbsoluteListing>;
   assignProject(sessionId: string, project: ProjectAssignment | null): SessionSnapshot;
   renameProject(projectId: string, name: string): { readonly ok: true };
-  createSession(request: { readonly target: string; readonly label?: string; readonly cwd?: string; readonly project?: ProjectSelection }): Promise<CreatedSession>;
+  createSession(request: CreateSessionRequest): Promise<CreatedSession>;
   history(sessionId: string): CreatedSession & { readonly readOnly: true };
   historyPage(sessionId: string, cursor: HistoryPageCursor): BranchHistoryPage;
   toolContent(sessionId: string, toolCallId: string): ToolContent;

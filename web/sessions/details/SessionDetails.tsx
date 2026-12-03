@@ -8,8 +8,6 @@ import { SessionSettings } from "./SessionSettings.tsx";
 import { SessionResources } from "./SessionResources.tsx";
 import { Text } from "@mantine/core";
 import { Group } from "@mantine/core";
-import { sessionRoles } from "../roles/session-roles.ts";
-import { RoleBadges } from "../roles/RoleBadges.tsx";
 import { useWorkbench } from "../../workbench/subscription/use-workbench.js";
 import { issueLabel } from "../../instances/configuration-issue/issue-label.ts";
 import type { PublicExecutionTarget } from "../../../src/gateway/wire/web-types.ts";
@@ -29,7 +27,6 @@ function SessionDetailsBody({ actions, sessionId, opened }: Omit<SessionDetailsP
   const sessionRow = useWorkbench((state: WorkbenchState) => state.sessions.get(sessionId));
   const sessions = useWorkbench((state: WorkbenchState) => state.sessions);
   const targets: PublicExecutionTarget[] = useWorkbench((state: WorkbenchState) => state.targets);
-  const sessionControl = useWorkbench((state: WorkbenchState) => state.sessionControl);
   const selectedSessionId = useWorkbench((state: WorkbenchState) => state.selectedSessionId);
   const streamId = useWorkbench((state: WorkbenchState) => state.session.streamId);
   const activities: Activity[] = useWorkbench((state: WorkbenchState) => state.session.activities);
@@ -44,7 +41,6 @@ function SessionDetailsBody({ actions, sessionId, opened }: Omit<SessionDetailsP
   const derivation = sessionRow?.derivation;
   const origin = derivation?.createdBy ? sessions.get(derivation.createdBy)?.label || derivation.createdBy : "独立会话";
   const owner = derivation?.owner ? sessions.get(derivation.owner)?.label || derivation.owner : "用户";
-  const roles = sessionRoles(sessionControl, sessionRow);
   const pendingOwner = derivation?.pendingOwner ? sessions.get(derivation.pendingOwner)?.label || derivation.pendingOwner : "";
   return <Stack gap="md">
     <dl className="session-facts">
@@ -61,8 +57,7 @@ function SessionDetailsBody({ actions, sessionId, opened }: Omit<SessionDetailsP
       <dt>派生来源</dt><dd>{origin}</dd>
       <dt>当前管理者</dt><dd>{owner}</dd>
       {pendingOwner ? <><dt>待接收</dt><dd id="session-pending-owner" data-session-id={derivation?.pendingOwner}>{pendingOwner}</dd></> : null}
-      <dt>项目</dt><dd id="session-project">{sessionRow?.projectName || "—"}</dd>
-      <dt>角色</dt><dd id="session-roles" data-count={Number(roles.root) + Number(roles.supervisor)}>{roles.root || roles.supervisor ? <RoleBadges {...roles} /> : "—"}</dd>
+      <dt>{sessionRow?.main ? "空间" : "项目"}</dt><dd id="session-project">{sessionRow?.main ? "main" : sessionRow?.projectName || "—"}</dd>
       {derivation && <><dt>生命周期</dt><dd>{derivation.lifecycle || "—"} · {derivation.phase || "—"} · {derivation.model || "—"}</dd></>}
     </dl>
     <SessionUsage actions={actions} opened={opened} sessionKey={`${sessionRow?.sessionId || ""}:${streamId || ""}:${snapshotSessionId || ""}`} contextUsage={contextUsage} />

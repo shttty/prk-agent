@@ -25,8 +25,9 @@ type RetargetDialogProps = { actions: WorkbenchActions; onClose: () => void; ses
 export function RetargetDialog({ actions, onClose, sessionRow, cwdOnly = false }: RetargetDialogProps) {
   const store = useWorkbenchStore();
   const targets: PublicExecutionTarget[] = useWorkbench((state: WorkbenchState) => state.targets);
+  const availableTargets = targets.filter((target) => !sessionRow?.main || target.local);
   const recoveryMessage: string = useWorkbench((state: WorkbenchState) => state.session.recoveryMessage);
-  const [selectedTarget, setSelectedTarget] = useState(() => (targets.find((item) => item.id === sessionRow?.target)?.id ?? targets[0]?.id ?? ""));
+  const [selectedTarget, setSelectedTarget] = useState(() => (availableTargets.find((item) => item.id === sessionRow?.target)?.id ?? availableTargets[0]?.id ?? ""));
   const targetName = cwdOnly ? sessionRow?.target ?? "" : selectedTarget;
   const [submitting, setSubmitting] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -60,7 +61,7 @@ export function RetargetDialog({ actions, onClose, sessionRow, cwdOnly = false }
     {!cwdOnly && <Text size="sm" c="dimmed">原来的执行环境：{current || "—"}</Text>}
     {!cwdOnly && recoveryNote && <InlineAlert color="yellow" size="sm">{recoveryNote}</InlineAlert>}
     <Text size="sm">{cwdOnly ? "终端和 Python 变量会重置。" : "在新的执行环境中继续；原目录的文件和 Python 变量不会迁移。"}</Text>
-    {!cwdOnly && <Select id="retarget-target" label="实例" data={targets.map((item) => ({ value: item.id, label: labelForTarget(item) }))} value={targetName} onChange={(value) => setSelectedTarget(value || "")} allowDeselect={false} disabled={submitting} />}
+    {!cwdOnly && <Select id="retarget-target" label="实例" data={availableTargets.map((item) => ({ value: item.id, label: labelForTarget(item) }))} value={targetName} onChange={(value) => setSelectedTarget(value || "")} allowDeselect={false} disabled={submitting} />}
     {loading && <Text size="sm" c="dimmed">正在读取实例配置…</Text>}
     <ConfigurationIssueNotice issue={configurationIssue} />
     <Group align="flex-end" wrap="nowrap"><TextInput id="retarget-cwd" flex={1} label="工作目录" value={cwd} readOnly disabled={loading || !targetConfig} /><Button id="browse-retarget-directory" variant="default" onClick={() => void openDirectory()} disabled={loading || !targetConfig || submitting}>浏览</Button></Group>

@@ -11,10 +11,10 @@ export function createSpaceStatusTool(gateway: Pick<SessionsGateway, "spaceStatu
   outputSchema: Type.Object({
     targets: Type.Array(Type.Object({ id: Type.String(), label: Type.String(), local: Type.Boolean(), tags: Type.Array(Type.String()), python: Type.Optional(Type.String()), configurationIssue: Type.Optional(Type.Object({ code: Type.String(), message: Type.String() }, { additionalProperties: false })) }, { additionalProperties: false })),
     sessions: Type.Array(Type.Object({
-      name: Type.String(), target: Type.String(), label: Type.String(), cwd: Type.String(),
+      target: Type.String(), label: Type.String(), cwd: Type.String(),
       state: Type.Union([Type.Literal("idle"), Type.Literal("starting"), Type.Literal("running"), Type.Literal("sleeping"), Type.Literal("unavailable"), Type.Literal("closing"), Type.Literal("closed")]),
       projectId: Type.Optional(Type.String()), projectName: Type.Optional(Type.String()),
-      root: Type.Optional(Type.Literal(true)), supervisor: Type.Optional(Type.Literal(true)),
+      main: Type.Boolean(),
       sessionId: Type.Optional(Type.String()), history: Type.Optional(Type.Boolean()), requiresReload: Type.Optional(Type.Boolean()),
       startedAt: Type.Optional(Type.Number()), finishedAt: Type.Optional(Type.Number()), asking: Type.Optional(Type.Literal(true)), blocked: Type.Optional(Type.Literal(true)),
       stopped: Type.Optional(Type.Literal(true)), retryPending: Type.Optional(Type.Literal(true)),

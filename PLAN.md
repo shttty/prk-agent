@@ -34,6 +34,10 @@
 - 浅色高亮底色为 `#DCE8F6`，`faint` 调为 `#666561`，保证所有文字 token 在检查 surface 上对比度不低于 4.5；Select 同时覆盖实际输出的 `mantine-Select-option` 与 `data-checked`。
 - Combobox／Select 当前生效项（`data-combobox-active`／`data-checked`）背景透明，仅使用 `--pi-accent-strong` 文字与 600 字重；只有悬停或键盘导航项（`data-combobox-selected`）显示 `--pi-selected` 背景，生效项在这两种状态下仍保留强调色文字。Mantine 的 `active` 表示已生效值，`selected` 表示键盘导航位置，不反向使用。
 
+## main 空间与入口绑定（2026-12-04）
+
+产品决定见 [main 空间、入口绑定与控制权](docs/specs/entry-binding.md)。main 或目标的当前父链决定控制权；入口只决定消息去向；顶层交接复用现有收件箱，不改变所有权或入口绑定。本节取代下方旧角色和会话工具清单；原生 receipt、SDK 队列边界与 temporary 会话交付后归档的规则不变。
+
 ## PRK-SESSMSG：会话通信与固定控制权（2026-11-02）
 
 - 当前工具仅 session_spawn / session_send / session_result / session_list / session_manage，均由进程内 sessions 扩展工厂注册，不保留旧工具别名。前三个常驻、后两个延迟的部署默认由全局 `session.capabilities` 配置；插件本身沿用通用插件默认值，分组与配置见 `docs/configuration.md`。

@@ -1,4 +1,4 @@
-import type { SessionControl } from "../../sessions/session-control/control-types.ts";
+import type { EntryRecord } from "../../../shared/entry-bindings/entry-types.ts";
 import type { ManagedSessionSnapshot } from "../../sessions/collection/collection-types.ts";
 import type { PublicExecutionTarget } from "../instances/instance-types.ts";
 import type { ArchiveGroup } from "../archives/archive-types.ts";
@@ -12,9 +12,8 @@ export interface WorkbenchSnapshot {
   readonly sessions: readonly SessionSnapshot[];
   /** Archive: each group is one archiving (root plus the children archived with it). */
   readonly archive: readonly ArchiveGroup[];
+  readonly entries: readonly EntryRecord[];
   readonly unreadableSessions: readonly SessionReadIssue[];
-  /** Root/supervisor designations; `session_control_changed` carries later values. */
-  readonly sessionControl: SessionControl;
 }
 
 export interface RecoverSessionRequest {

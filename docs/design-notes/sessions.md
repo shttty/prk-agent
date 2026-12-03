@@ -1,10 +1,10 @@
 ## 会话通信：一个收件箱，固定控制权
 
-跨边界义务见 [通信契约](../contract.md#请求与结果)，工具参数、交付字段与角色接口见 [会话线协议](../wire/sessions.md#session-tools-and-inbox-delivery) 和 [原生接口入口](../wire/native.md#session-tools-and-control)。
+跨边界义务见 [通信契约](../contract.md#请求与结果)，工具参数、交付字段与控制规则见 [会话线协议](../wire/sessions.md#session-tools-and-inbox-delivery) 和 [原生接口入口](../wire/native.md#session-tools-and-control)。
 
-### 五个工具按使用频率分工
+### 派活、同伴消息和跨项目交接
 
-原来的十个工具收为 `session_spawn`、`session_send`、`session_result`、`session_list`、`session_manage`，统一使用 `session_*` 前缀，不留旧别名。派活、消息和交付各自常用且参数差异大，合并容易让模型填串；低频的 destroy / transfer / accept / project / supervisor 合并到 `session_manage`，list 合并原来的同伴与子会话查询。前三个常驻、后两个默认懒加载是可改的部署设置，不是硬编码权限。
+`session_spawn` 建自己的子会话；`session_send` 发给现有会话；找不到合适接收者时，顶层 user 用 `session_open` 在已有项目或未归类新开独立会话。`session_result` 交付任务，`session_list` 看同伴和执行状态，`session_manage` 管销毁、转交和项目归属。`entry_send` 是主动推到 IM 的出口，不切换任何入口的绑定。
 
 ### 交付不再要求 acknowledge
 
@@ -14,13 +14,13 @@ steer 在 turn_end 插入；followUp 使用 SDK 的公开整轮边界；abort �
 
 子会话交付结论附 `file:line`，执行证据附命令与退出码，让父会话可以低成本抽查。只读调研默认信任，只抽查下一步依赖的一两条结论；代码结果看 diff、跑相关测试，不重做排查。仅在结论矛盾、与已知事实冲突或下一步不可逆时深挖。
 
-### 固定控制权而非可配置权限系统
+### main 管全局，父会话管自己的树
 
-控制权只有祖先、全局 root、同项目 supervisor 三条规则，对应可信单用户的树状委派与跨项目操作，不增加可配置权限系统。转交接受是定向 pendingOwner 的窄例外，不授予其他控制权；模型指定 supervisor 仅限 root。用户 API 不受模型规则限制。root 与 supervisor 的唯一身份单独持久化，成员、父子关系和创建时间仍以 SDK 记录为准。
+main、项目、未归类是并列空间。main 名单独立于项目元数据，只能收本机顶层 user 会话；归属在创建时确定，可以有多个。main 陪聊、分诊、调度，直接操作只做一次且最多阻塞 10 秒。main 不派生、不接收转交的子会话。观察用 [JSONL 活动报表](../../scripts/session-activity/README.md)，不在 Gateway 另加埋点。
 
-父会话是当前 owner，负责整棵子树；creator（createdBy）是最初派出者，转交不变。顶层会话没有父会话，一个项目可以有多个顶层会话，supervisor 不等于顶层；不再用 main 指代角色。项目 supervisor 取代旧的「项目不授予管理权」决定。
+模型控制权只来自 main 归属或目标的 owner 链。收到定向转交的 pendingOwner 仅能接受该提议；用户管理 API 不走模型授权。owner 是当前父会话，转交不改最早派出方 `createdBy`。项目归属不授予控制权。
 
-root 是唯一 local 会话身份；PRK 不实现 IM，外部 IM 网关切换会话时调用同一个设置接口，无 IM 时由用户指定。销毁／归档清空 root 且不自动接任，休眠保留。项目首个会话自动成为 supervisor，离开后按最早存活成员接任，避免引入可配置选举机制。
+入口和空间分开。Gateway 维护每个外部客户端的绑定；新入口没有绑定时，IM 适配器在下一条消息新建 main 会话。入口也能挂到项目、未归类或子会话。归档／销毁解绑，恢复不自动重绑。Hook 直接指定负责研判的会话，不随 IM 切换。
 
 派生生命周期统一为 `temporary`（交付后停止归档）、`persistent`（保留到销毁）与仅用户可升级的 `user`。旧值不兼容读取；部署前使用一次性迁移脚本（未随仓库发布）在停机副本上迁移会话 JSONL 与配置，脚本不进入运行时。
 

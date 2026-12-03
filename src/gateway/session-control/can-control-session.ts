@@ -5,9 +5,10 @@ import type { HostContext } from "../host/host-state.ts";
 export function canControlSession(ctx: HostContext, actor: string, target: string): boolean {
   const acting = ctx.methods.storedSession(actor);
   const selected = ctx.methods.storedSession(target);
+  const main = ctx.methods.isMainSession(acting.sessionId);
   const ownerChain: string[] = [];
   const visited = new Set([selected.sessionId]);
-  let owner = readDerivedSession(selected.manager, ctx.derivation.derivationSchemas)?.owner;
+  let owner = main ? undefined : readDerivedSession(selected.manager, ctx.derivation.derivationSchemas)?.owner;
   while (owner) {
     const ancestor = ctx.methods.stored(owner);
     if (ancestor.archived || visited.has(ancestor.sessionId)) break;
@@ -15,7 +16,5 @@ export function canControlSession(ctx: HostContext, actor: string, target: strin
     visited.add(ancestor.sessionId);
     owner = readDerivedSession(ancestor.manager, ctx.derivation.derivationSchemas)?.owner;
   }
-  return canControl({ sessionId: acting.sessionId, projectId: acting.projectId, ...ctx.methods.sessionRoles(acting.sessionId) }, {
-    projectId: selected.projectId, ownerChain,
-  });
+  return canControl({ sessionId: acting.sessionId, main }, { ownerChain });
 }

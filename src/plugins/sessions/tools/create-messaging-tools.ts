@@ -6,10 +6,9 @@ import { response } from "./format-response.ts";
 
 export function createMessagingTools(gateway: Pick<SessionsGateway, "schemas" | "sessionOptions" | "list" | "send">): ToolDefinition[] {
   const identity = gateway.schemas.identity;
-  const fields = { sessionId: identity, sessionName: Type.String(), state: Type.String(), parentSessionId: Type.Union([identity, Type.Null()]) };
+  const fields = { sessionId: identity, sessionName: Type.String(), state: Type.String(), parentSessionId: Type.Union([identity, Type.Null()]), main: Type.Optional(Type.Literal(true)) };
   const row = Type.Object({
     ...fields, pendingParentSessionId: Type.Optional(identity), self: Type.Optional(Type.Literal(true)),
-    root: Type.Optional(Type.Literal(true)), supervisor: Type.Optional(Type.Literal(true)),
   }, { additionalProperties: false });
   const observation = Type.Object({
     ...fields,

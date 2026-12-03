@@ -11,7 +11,7 @@ export async function transfer(ctx: DerivationContext, actor: string, child: str
     const childId = ctx.env.get(child).manager.getSessionId();
     return change(ctx, child, async () => {
       const state = requireInfo(ctx, child);
-      if (!ctx.env.canControl(actor, child)) throw new Error("Cannot transfer this child: control requires a parent or ancestor, root, or this project's supervisor.");
+      if (!ctx.env.canControl(actor, child)) throw new Error("Cannot transfer this child: control requires main or an owner-chain ancestor.");
       validateOwner(ctx, child, owner);
       if (owner === state.owner) throw new Error("The selected session is already this child's parent.");
       save(ctx, child, { ...state, pendingOwner: owner });

@@ -11,8 +11,9 @@ UI 属于独立 `web/` npm package；同源 Vite proxy 的运行方式见 [desig
 | --- | --- | --- |
 | `GET /api/workbench` | none | `workbench` |
 | `GET /api/models` | none | `modelCatalog` |
-| `POST /api/session-control/root` | exactly `{sessionId}`; no query | `setSessionRoot` |
-| `POST /api/session-control/supervisor` | exactly `{sessionId}`; no query | `setProjectSupervisor` |
+| `GET /api/entries` | none; no query | `entry_list` → `{entries}` |
+| `POST /api/entries/:entryId/bind` | exactly `{sessionId:string|null}`; no query | `entry_bind` → `EntryRecord` |
+| `POST /api/entries/:entryId/rename` | exactly `{label}`; no query | `entry_rename` → `EntryRecord` |
 | `GET /api/ui` | none | `{extensionUiRenderIntervalMs,sessionDisplayCacheSize,gatewayRestartUnit}`（Web-local config；`gatewayRestartUnit` 为 `null` 表示未配置） |
 | `GET /api/settings/kernel-execution` | none | `kernelExecutionGet` → `{asyncExecution:boolean}` |
 | `POST /api/settings/kernel-execution` | exactly `{asyncExecution:boolean}`; no query | `kernelExecutionSet` → `{asyncExecution:boolean}` |
@@ -24,7 +25,7 @@ UI 属于独立 `web/` npm package；同源 Vite proxy 的运行方式见 [desig
 | `POST /api/settings/metrics` | `{enabled:boolean,port:integer 1024..65535,host?:IP literal}`; no query | `metricsSet` → `MetricsView`; `CONFLICT` (409) when the host or port cannot be bound |
 | `POST /api/gateway/restart` | `{}` | 不转发 Gateway；Web 进程执行 `systemctl --user restart -- <gateway.systemdUnit>`，见下 |
 | `GET /api/sessions/events` | none | `subscribeSessions`；SSE 工作台集合事件 |
-| `POST /api/sessions` | `{target,cwd?,label?,project?:{id,name}|{name}}`；未归类省略 project | `createSession` |
+| `POST /api/sessions` | `{target,cwd?,label?,project?:{id,name}|{name}}`，或 `{main:true,target?,cwd?,label?}` | `createSession` |
 | `GET /api/sessions/:sessionId` | none | `state` |
 | `GET /api/sessions/:sessionId/history` | none; no query | `history` |
 | `GET /api/sessions/:sessionId/history-page` | exactly `?before=ENTRY_ID` or `?through=ENTRY_ID` (`?through=` for empty) | `historyPage`；只读，含归档 |
@@ -72,9 +73,9 @@ Browser selection fragment：`/#sessionId=SESSION_ID`。
 
 列表行为 closed 的会话只读一次 `GET /api/sessions/:sessionId/history`：其 `session` 是该会话当前的行，仍 closed 则显示只读历史、不订阅；已被其他观察端恢复则用这一行更新列表并改为订阅，不再先 GET 整份 `workbench` 确认状态。
 
-`POST /api/sessions` 的 `CreatedSession` 就是新会话的列表行与底稿：网页用它选中新会话后只开该会话的 SSE 和读取 native 目录，不再 GET 快照、`workbench` 或角色；创建失败时也不重取列表，Gateway 若实际建成会话，其 `session_derivation_changed` 行事件会带来该行。
+`POST /api/sessions` 的 `CreatedSession` 就是新会话的列表行与底稿：网页用它选中新会话后只开该会话的 SSE 和读取 native 目录，不再 GET 快照或 `workbench`；创建失败时也不重取列表，Gateway 若实际建成会话，其 `session_derivation_changed` 行事件会带来该行。
 
-Roles are read only from `WorkbenchSnapshot.sessionControl` and `session_control_changed` (no separate HTTP read). Role setters take the native `sessionId` and return the authoritative root/supervisor IDs. Root is local-only. These are trusted user/IM-gateway operations, not model tools; they keep the existing Host/Origin/Fetch-Metadata boundary. Exact role semantics: [session control roles](sessions.md#session-control-roles).
+入口使用工作台首帧的 `entries` 和 `collection` SSE 中的 `entry_changed`（`details` 为一条完整 `EntryRecord`）；条目身份来自 URL 路径。写入沿用 Host/Origin/Fetch-Metadata 校验，字段与行为见 [entries](entries.md)。
 
 ## Gateway restart
 

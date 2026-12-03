@@ -17,6 +17,7 @@ import { assembleSkillLibrary } from "../skill-library/assemble-skill-library.ts
 import { assembleThemes } from "../themes/assemble-themes.ts";
 import { assembleMemories } from "../memories/assemble-memories.ts";
 import { assemblePluginConfiguration } from "../plugin-configuration/assemble-plugin-configuration.ts";
+import { assembleEntries } from "../entries/assemble-entries.ts";
 import { assembleCollectionEvents } from "../collection-events/assemble-collection-events.ts";
 import { close } from "./lifecycle/close-host.ts";
 import type { GatewayHostOptions } from "./host-types.ts";
@@ -72,6 +73,7 @@ export function assembleHost(options: GatewayHostOptions, dependencies: GatewayH
     ...assembleThemes(ctx),
     ...assembleMemories(ctx),
     ...assemblePluginConfiguration(ctx),
+    ...assembleEntries(ctx),
     ...assembleCollectionEvents(ctx),
     close: close.bind(undefined, ctx),
     kernelExecutionGet: kernelExecutionGet.bind(undefined, ctx),

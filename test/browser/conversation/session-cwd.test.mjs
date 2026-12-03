@@ -36,13 +36,10 @@ test("the session menu switches cwd on its own instance and only offers applicab
     await page.screenshot({ path: join(folder, `after-${name}.png`) });
   };
   await openMenu(loose);
-  assert.equal(await page.locator('#set-root-session').isEnabled(), true);
-  assert.equal(await page.locator('#set-project-supervisor').count(), 0);
+  assert.equal(await page.locator("#project-session").isEnabled(), true);
   await capture("non-project-menu");
   await page.keyboard.press("Escape");
-  await row(member).locator('[data-role="supervisor"]').waitFor();
   await openMenu(member);
-  assert.equal(await page.locator('#set-root-session, #set-project-supervisor').count(), 0);
   await capture("project-menu");
   await page.locator('#switch-session-cwd').click();
   const dialog = page.locator('#management-dialog[data-kind="switch-cwd"] [role="dialog"]');
@@ -81,21 +78,4 @@ test("the session menu switches cwd on its own instance and only offers applicab
     release.resolve();
   }
   assert.equal((await f.complete(member, receipt)).status, "completed");
-
-  await f.request("setSessionRoot", { sessionId: loose });
-  await row(loose).locator('[data-role="root"]').waitFor();
-  await openMenu(loose);
-  assert.equal(await page.locator('#set-root-session').count(), 0);
-  await page.locator('#project-session').click();
-  const projectDialog = page.locator('#management-dialog[data-kind="project"] [role="dialog"]');
-  await projectDialog.locator('#project-choice-select').click();
-  await page.locator(`[data-project-option="${project.id}"]`).click();
-  const assignment = page.waitForResponse((item) => item.url().endsWith(`/api/sessions/${loose}/project`) && item.request().method() === "PATCH");
-  await projectDialog.locator('[type="submit"]').click();
-  const rejected = await assignment;
-  assert.equal(rejected.status(), 400);
-  const { code, error } = await rejected.json();
-  assert.equal(code, "INVALID_REQUEST");
-  await projectDialog.locator('#project-assignment-error').filter({ hasText: error }).waitFor();
-  await page.locator('[data-group-kind="ungrouped"]').locator(row(loose)).waitFor();
 });

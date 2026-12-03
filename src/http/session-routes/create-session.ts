@@ -13,15 +13,10 @@ export async function createSession(ctx: RequestContext, request: IncomingMessag
 
       if (request.method !== "POST") throw new HttpError(405, "Request method is not supported.");
       const body = await readJsonBody(http, request);
-      const { target, ...options } = createSessionRequest(limits, body);
+      const options = createSessionRequest(limits, body);
       let created: unknown;
       try {
-        created = await gateway.call("createSession", {
-          target,
-          ...(options.label === undefined ? {} : { label: options.label }),
-          ...(options.cwd === undefined ? {} : { cwd: options.cwd }),
-          ...(options.project === undefined ? {} : { project: options.project }),
-        });
+        created = await gateway.call("createSession", options);
       } catch (error: unknown) {
         throw gatewayFailure(error, "Session could not be created by the Gateway; no local session was started.");
       }

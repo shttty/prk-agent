@@ -4,7 +4,7 @@ import { WireError } from "../wire/create-error.ts";
 
 export function manageProject(ctx: HostContext, actor: string, session: string, projectName: string | null): { session: string; project: { id: string; name?: string } | null } {
   if (!ctx.methods.canControlSession(actor, session)) {
-    throw new WireError("INVALID_REQUEST", "Project assignment requires an owner-chain ancestor, root, or the target project's supervisor.");
+    throw new WireError("INVALID_REQUEST", "Project assignment requires main or an owner-chain ancestor.");
   }
   let project: { id: string; name: string } | null = null;
   if (projectName !== null) {

@@ -1,3 +1,4 @@
+import type { EntryMessage } from "../../../shared/entry-bindings/entry-types.ts";
 import type { Socket } from "node:net";
 import type { GatewayOptions } from "../../config/gateway/gateway-options.ts";
 import type { LimitsOptions } from "../../config/limits/limits-options.ts";
@@ -10,6 +11,7 @@ export interface ClientContext {
   readonly closed: ReturnType<typeof Promise.withResolvers<void>>;
   readonly pending: Map<number, { resolve(value: unknown): void; reject(error: Error): void; timer: NodeJS.Timeout }>;
   readonly listeners: Set<HostEventListener>;
+  readonly entryListeners: Set<(event: EntryMessage) => void>;
   readonly collectionListeners: Set<CollectionEventListener>;
   readonly terminalListeners: Set<TerminalEventListener>;
   counter: number;

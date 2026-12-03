@@ -31,6 +31,7 @@ export async function recoverSession(ctx: HostContext, sessionId: Parameters<Gat
           if (retargeting) throw new WireError("NOT_FOUND", "The selected execution target is not configured.");
           return ctx.methods.historicalResult(entry, ctx.methods.markUnavailable(sessionId, "The saved session target is no longer configured; choose a new target explicitly."));
         }
+        if (ctx.methods.isMainSession(sessionId) && target.local !== true) throw new WireError("INVALID_REQUEST", "A main session requires a local target.");
         const previous = { target: entry.target, cwd: entry.cwd };
         const nextCwd = retargeting ? request.cwd ?? target.kernel.cwd : entry.cwd;
         if (retargeting && (!validSessionCwd(nextCwd, ctx.host.config.limits) || !isAbsoluteCwd(nextCwd))) throw new WireError("INVALID_REQUEST", ABSOLUTE_CWD_MESSAGE);

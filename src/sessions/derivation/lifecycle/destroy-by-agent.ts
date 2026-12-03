@@ -8,7 +8,7 @@ export async function destroyByAgent(ctx: DerivationContext, actor: string, chil
     if (actor === child) throw new Error("Self-destruction is not allowed; submit your result to your owner.");
     return change(ctx, child, async () => {
       ctx.env.get(child);
-      if (!ctx.env.canControl(actor, child)) throw new Error("Cannot destroy this session: control requires a parent or ancestor, root, or this project's supervisor.");
+      if (!ctx.env.canControl(actor, child)) throw new Error("Cannot destroy this session: control requires main or an owner-chain ancestor.");
       const destroyed = await destroy(ctx, child);
       return { destroyed: true, sessions: destroyed.destroyed.map((node) => node.sessionId) };
     });

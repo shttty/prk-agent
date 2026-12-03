@@ -20,7 +20,7 @@ export function openWorkbenchEventSource(ctx: StoreContext) {
     try {
       const first = ctx.state.service !== "ready";
       persistCurrentSession(ctx);
-      applyWorkbenchSnapshot(ctx, parseEvent(event));
+      applyWorkbenchSnapshot(ctx, parseEvent(event), true);
       if (first && !ctx.state.selectedSessionId) { restoreSelection(ctx); return; }
       const name = ctx.state.selectedSessionId;
       const sessionRow = name ? ctx.state.sessions.get(name) : undefined;

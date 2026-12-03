@@ -5,3 +5,5 @@ export const BUSY_STATES = new Set(["starting", "running", "cancel_requested", "
 export const CLONEABLE_STATES = new Set(["idle", "sleeping", "unavailable", "closed"]);
 
 export const MAX_TREE_DEPTH = 12;
+
+export const MAIN_GROUP = "space:main";

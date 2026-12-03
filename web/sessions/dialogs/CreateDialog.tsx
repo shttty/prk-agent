@@ -26,12 +26,12 @@ import type { WorkbenchState } from "../../workbench/store/store-types.ts";
 /** New session: the Gateway brings the instance's remote environment up to date inside the create itself (sharing the
  * instance's one deployment); while it does, the dialog shows that deployment's real progress from the workbench stream.
  * A failed deployment creates nothing (DEPLOYMENT_FAILED) and the same create is the retry. */
-type CreateDialogProps = { actions: WorkbenchActions; onClose: () => void; initialTarget?: string; initialProject?: ProjectPayload };
+type CreateDialogProps = { actions: WorkbenchActions; onClose: () => void; initialTarget?: string; initialProject?: ProjectPayload; main?: boolean };
 
-export function CreateDialog({ actions, onClose, initialTarget, initialProject }: CreateDialogProps) {
+export function CreateDialog({ actions, onClose, initialTarget, initialProject, main = false }: CreateDialogProps) {
   const store = useWorkbenchStore();
   const targetList: PublicExecutionTarget[] = useWorkbench((state: WorkbenchState) => state.targets);
-  const targets = useMemo(() => [...targetList].sort((left, right) => Number(right.local === true) - Number(left.local === true)), [targetList]);
+  const targets = useMemo(() => targetList.filter((target) => !main || target.local).sort((left, right) => Number(right.local === true) - Number(left.local === true)), [targetList, main]);
   const [targetName, setTargetName] = useState(() => targets.find((item) => item.id === initialTarget)?.id || targets[0]?.id || "");
   const [label, setLabel] = useState("");
   const [creating, setCreating] = useState(false);
@@ -46,15 +46,15 @@ export function CreateDialog({ actions, onClose, initialTarget, initialProject }
   async function create() {
     const chosenCwd = cwd.trim();
     if (!targetName || !chosenCwd || busy) return;
-    const resolved = choice.resolve();
+    const resolved = main ? null : choice.resolve();
     // A new project goes by name only (the Gateway makes its id); ungrouped sends no project.
-    const project = resolved.name ? { name: resolved.name } : resolved.project || undefined;
+    const project = resolved?.name ? { name: resolved.name } : resolved?.project || undefined;
     const chosenLabel = label.trim();
     setError("");
     setFailure(null);
     setCreating(true);
     try {
-      const result = await actions.createSession(targetName, { cwd: chosenCwd, ...(chosenLabel ? { label: chosenLabel } : {}), ...(project ? { project } : {}) });
+      const result = await actions.createSession(targetName, { cwd: chosenCwd, ...(chosenLabel ? { label: chosenLabel } : {}), ...(main ? { main: true } : project ? { project } : {}) });
       // The deployment's own error (code, reason) is more precise than the create's DEPLOYMENT_FAILED wrapper.
       if (result instanceof RequestError && result.code === "DEPLOYMENT_FAILED") setFailure(deploymentFailure(result));
       else if (result) onClose();
@@ -74,7 +74,7 @@ export function CreateDialog({ actions, onClose, initialTarget, initialProject }
       <ConfigurationIssueNotice issue={configurationIssue} />
       <TextInput id="create-session-label" label="会话名称" placeholder="可选" value={label} onChange={(event) => setLabel(event.currentTarget.value)} maxLength={200} disabled={loading || !targetConfig} />
       <Group align="flex-end" wrap="nowrap"><TextInput id="create-session-cwd" flex={1} label="工作目录" value={cwd} readOnly disabled={loading || !targetConfig} /><Button id="browse-session-directory" variant="default" onClick={() => void openDirectory()} disabled={loading || !targetConfig}>浏览</Button></Group>
-      <ProjectSelector choice={choice} disabled={busy} />
+      {!main && <ProjectSelector choice={choice} disabled={busy} />}
       {showEnvironment ? <EnvironmentProgress environment={environment} failure={failure} onDeploy={() => void create()} deploying={creating} linked={linked} /> : null}
       {creating && <Text size="sm" c="dimmed">正在创建会话…</Text>}
       <FormError>{error}</FormError>

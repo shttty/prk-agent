@@ -34,7 +34,7 @@ export function DerivedSessionDialog({ actions, onClose, sessionRow }: DerivedSe
   const [owner, setOwner] = useState("");
   const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState("");
-  const others = [...sessions.values()].filter((entry) => entry.sessionId !== sessionRow?.sessionId && entry.sessionId !== derivation?.owner && !descendsFrom(sessions, entry.sessionId, sessionRow?.sessionId));
+  const others = [...sessions.values()].filter((entry) => !entry.main && entry.sessionId !== sessionRow?.sessionId && entry.sessionId !== derivation?.owner && !descendsFrom(sessions, entry.sessionId, sessionRow?.sessionId));
   const options = others.map((entry) => ({ value: entry.sessionId, label: `${text(entry.label).trim() || entry.sessionId}（${entry.sessionId}）` }));
   const source = sessionLabelById(sessions, derivation?.createdBy);
   const currentOwner = derivation?.owner ? sessionLabelById(sessions, derivation.owner) : "用户";
@@ -67,7 +67,7 @@ export function DerivedSessionDialog({ actions, onClose, sessionRow }: DerivedSe
       <Text size="sm">用户接管</Text>
       <Button id="upgrade-derived-session" onClick={() => void run({ action: "upgrade" })} loading={managing} disabled={managing}>升级为用户管理</Button>
     </Group>
-    <Select label="转交给其他 Session" placeholder={options.length ? "选择管理者" : "没有其他 Session"} data={options} value={owner} onChange={(value) => setOwner(value || "")} disabled={!options.length || managing} />
+    <Select id="derived-owner" label="转交给其他 Session" placeholder={options.length ? "选择管理者" : "没有其他 Session"} data={options} value={owner} onChange={(value) => setOwner(value || "")} disabled={!options.length || managing} />
     <Button id="transfer-derived-session" variant="light" disabled={!owner || managing} onClick={() => setConfirming(true)}>转交…</Button>
     <FormError>{error}</FormError>
   </Stack>;

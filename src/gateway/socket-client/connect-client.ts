@@ -19,6 +19,7 @@ export async function connectGateway(path: string, gateway: GatewayOptions = DEF
     closed: Promise.withResolvers<void>(),
     pending: new Map(),
     listeners: new Set(),
+    entryListeners: new Set(),
     collectionListeners: new Set(),
     terminalListeners: new Set(),
     counter: 0,

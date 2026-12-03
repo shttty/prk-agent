@@ -1,3 +1,4 @@
+import { requireLocalMainTargets } from "../../session-control/require-local-main-targets.ts";
 import type { HostContext } from "../../host/host-state.ts";
 import type { GatewaySessionHost } from "../../host/host-types.ts";
 import type { WorkbenchSnapshot } from "../../session-views/session-view-types.ts";
@@ -16,6 +17,7 @@ export async function reloadTargets(ctx: HostContext): Promise<WorkbenchSnapshot
           const nextConfig = await loadPrkConfig(ctx.host.paths.home);
           const nextTargets = [...nextConfig.instances];
           const nextDerivationConfig = ctx.host.options.derivation === undefined ? nextConfig.derivation : parseDerivationConfig({ derivation: ctx.host.options.derivation });
+          requireLocalMainTargets(ctx, nextTargets);
           const nextPublicTargets = sanitizeTargets(nextTargets);
           if (ctx.lifecycle.closing) throw new WireError("BUSY", "Gateway is shutting down; targets were not reloaded.");
           try {

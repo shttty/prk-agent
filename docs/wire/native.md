@@ -15,13 +15,13 @@ tree 的原控制调用返回实际结果。手动压缩结构化调用立即返
 
 ## External hook trigger
 
-本地 `attach trigger (--session ID | --root) --source SOURCE --event EVENT --message TEXT [--wake]` 调用 Unix socket 方法 `trigger`。没有 HTTP 路由。规则见 [GEN-7](../contract.md)、[REQ-1](../contract.md)、[REQ-8](../contract.md) 和 [REQ-13](../contract.md)。
+本地 `attach trigger --session ID --source SOURCE --event EVENT --message TEXT [--wake]` 调用 Unix socket 方法 `trigger`。没有 HTTP 路由。规则见 [GEN-7](../contract.md)、[REQ-1](../contract.md)、[REQ-8](../contract.md) 和 [REQ-13](../contract.md)。
 
 ```json
-{"v":1,"id":1,"method":"trigger","params":{"root":true,"source":"etf-radar","event":"premium-alert","message":"159941 溢价达到阈值"}}
+{"v":1,"id":1,"method":"trigger","params":{"sessionId":"SESSION_ID","source":"etf-radar","event":"premium-alert","message":"159941 溢价达到阈值"}}
 ```
 
-参数仅允许 `sessionId` 与 `root:true` 二选一、必填的 `source`、`event`、`message`，以及可选布尔值 `wake`。`source` 和 `event` 为无控制字符的非空标识，受 `limits.identityChars` 限制；正文须非空且不超过 16 KiB UTF-8，仍受整个请求帧的上限约束。`root:true` 由 Gateway 在收到请求时解析；未设置 root 返回 `NOT_FOUND`。休眠默认返回 `UNAVAILABLE`（`details.submitted:false`）；`wake:true` 才沿普通输入的唤醒准入继续。唤醒失败也不提交 Hook。
+必填参数是 `sessionId`、`source`、`event`、`message`，可选布尔值 `wake`。`source` 和 `event` 为无控制字符的非空标识，受 `limits.identityChars` 限制；正文须非空且不超过 16 KiB UTF-8，仍受整个请求帧的上限约束。路由只认指定的原生会话 ID，不跟随入口绑定。休眠默认返回 `UNAVAILABLE`（`details.submitted:false`）；`wake:true` 才沿普通输入的唤醒准入继续。唤醒失败也不提交 Hook。
 
 Hook 进入 Pi 的 `gateway-internal-notification` 自定义消息，`details` 为 `{source,event}`，`display:false`，正文原样，交给 SDK 的 `followUp`；它不经普通用户输入或斜线命令分派。SDK 转换 provider 消息时可用 user 角色承载正文，SDK 原生会话记录仍是 custom。已有操作执行中则用 SDK follow-up 排队。
 
@@ -155,16 +155,16 @@ Native cloned session 的 target/cwd 见 [sessions](sessions.md)；Python 来自
 受管创建绑定 `gateway-session-binding` 的 subject 为 native `sessionId`；分支只读取自身 subject 的权威元数据。
 Managed fork 的 authority 细节见 [design notes](../design-notes.md#会话分支与元数据归属)。
 
-`space_status({target?})` 提供 sanitized targets/sessions、roles、models/thinking、defaults/inheritance。`targets[].id` 是实例路由标识，`targets[].label` 是显示名；入参 `target` 仍引用该 ID。`sessions[]` 沿用 [会话列表](sessions.md#session-tools-and-inbox-delivery) 的控制角色字段：只有指定的 root 行有 `root: true`，只有各项目监工行有 `supervisor: true`；未指定 root 时所有行省略 `root`。
+`space_status({target?})` 提供 sanitized targets/sessions、roles、models/thinking、defaults/inheritance。`targets[].id` 是实例路由标识，`targets[].label` 是显示名；入参 `target` 仍引用该 ID。`sessions[]` 沿用工作台的 `main` 归属字段。
 显式 target 返回实例 Python 与待补 configurationIssue，不查询内核目录。
 
 ### Session tools and control
 
-工具参数、应答与信封的唯一字段定义见 [session tools and inbox delivery](sessions.md#session-tools-and-inbox-delivery)；包括 `session_send` 的 `delivery/replyTo/expectReply`、派生运行失败通知、结果 receipt 与 `phase:"delivered"`、`session_manage` 的 action 联合。`owner` 是当前父会话，`createdBy` 是最初派出者，转交不改后者；root / supervisor 的查询、设置与持久字段见 [session control roles](sessions.md#session-control-roles)。
+工具参数、应答与信封的唯一字段定义见 [session tools and inbox delivery](sessions.md#session-tools-and-inbox-delivery)；包括 `session_send` 的 `delivery/replyTo/expectReply`、派生运行失败通知、结果 receipt 与 `phase:"delivered"`、`session_manage` 的 action 联合。`owner` 是当前父会话，`createdBy` 是最初派出者，转交不改后者；顶层交接见 [main space](sessions.md#main-space)，主动向入口发消息见 [entries](entries.md)。
 
 `session_spawn({context:string,tasks:[{label,task,role?,model?,thinkingLevel?,target?,cwd?,isolated?,outputSchema?,lifecycle?}]})` starts independent tasks with shared context. Every label is a required nonempty string; omitted role selects `task`, subject to the same `spawns` and depth checks as an explicit role, and saves that role on the new child. toolMode is not a task parameter: role > derivation default > host session default selects it. Each task may select its own absolute cwd; selection is defined in [模块约定](native.md#约定). Model/thinking select request > role > creator current value for every lifecycle. Child depth is parent depth + 1 (top-level 0) and must not exceed maxDepth. A caller whose role sets `spawns` may request only listed roles (`spawns:[]` none); other requests fail per task in `errors` before any child is created. The result is `{children:[{index,sessionId,sessionName,taskId}],errors:[{index,error}]}`; sessionName is the label and sessionId the sole routing identity. Retain admitted children on partial failure rather than replaying the batch. `session_result({summary,artifacts?,output?})` validates output against the task schema before submitting it.
 
-`session_list({})` returns compact reachable-session rows, including the caller marked `self: true`; `session_list({sessionId,limit?})` returns one controlled session's status, result and recent output. The exact fields and limits are defined in [session tools and inbox delivery](sessions.md#session-tools-and-inbox-delivery). Inspection permits self, current owner-chain ancestors, the target project's supervisor and global root; it does not wake the target or invoke a model. The Gateway accepts only native session IDs.
+`session_list({})` returns compact reachable-session rows, including the caller marked `self: true`; `session_list({sessionId,limit?})` returns one controlled session's status, result and recent output. The exact fields and limits are defined in [session tools and inbox delivery](sessions.md#session-tools-and-inbox-delivery). Inspection permits self, current owner-chain ancestors and main; it does not wake the target or invoke a model. The Gateway accepts only native session IDs.
 
 ### Worktree isolation and patch results
 
@@ -215,7 +215,7 @@ Unsupported capability limits 见 [design notes](../design-notes.md#未开放的
 - 会话树读取、复制、筛选、折叠和浏览器展示状态不得写会话或追加命令及输入回执。
 - 实际会话树、标签和压缩操作必须保留 `SDK` 效果。
 - 已有自身主体绑定的管理器必须仅以原生会话自身的任务、绑定、回执、归档及结束元数据授予管理权。
-- 复制或不匹配条目不得继承所有者或任务结果权限；root/supervisor 角色由独立唯一原生身份记录授予。
+- 复制或不匹配条目不得继承所有者或任务结果权限；main 归属由独立的原生 ID 名单记录。
 - 复制或不匹配条目不得抑制新结果投递。
 - 派生会话默认必须继承创建者目标而不继承内核规格。
 - `session_spawn.tasks[].cwd` 显式值必须为绝对路径并优先；省略时，同实例继承创建者保留的 `cwd`，跨实例使用所选实例默认 `cwd`。直接工具、命名 Gateway 回调和 `gateway.call` 必须共用 `createSession` 的绝对路径校验，拒绝时不得创建该子会话。

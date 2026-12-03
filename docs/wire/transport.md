@@ -23,7 +23,7 @@ UTF-8 JSON 对象以换行分帧。
 
 `id` 是连接内请求关联用的 positive safe integer；并发响应可乱序返回。
 Pi sessionId 是唯一会话路由身份；host operation、task/result 和 client request 各有独立身份。
-外部脚本可调用只在 Unix socket 暴露的 [`trigger`](native.md#external-hook-trigger)，显式指定会话或让 Gateway 解析当前 root。
+外部脚本可调用只在 Unix socket 暴露的 [`trigger`](native.md#external-hook-trigger)，必须显式指定会话。
 
 错误码：`INVALID_REQUEST`、`UNSUPPORTED_METHOD`、`DUPLICATE_ID`、`BUSY`、`UNAVAILABLE`、`HOST_ERROR`、`TOO_LARGE`、`NOT_FOUND`。
 `NOT_FOUND` 表示未管理的会话或工具、未配置的 target。
@@ -50,8 +50,8 @@ Pi sessionId 是唯一会话路由身份；host operation、task/result 和 clie
 {"v":1,"sessionId":"SESSION_ID","name":"main","terminal":{"type":"stdout","data":"..."}}
 ```
 
-对应类型为 `{v:1,sessionId:string,event:SessionHostEvent}`、`{v:1,collection:SessionLifecycleEvent}` 和 `{v:1,sessionId:string,name:string,terminal:TerminalEvent}`。
-Collection lifecycle 没有 global sequence；交接期缓存事件可能重复快照中的 transition。
+对应类型为 `{v:1,sessionId:string,event:SessionHostEvent}`、`{v:1,collection:GatewayCollectionEvent}` 和 `{v:1,sessionId:string,name:string,terminal:TerminalEvent}`。
+入口报到、集合推送与定向入口投送见 [entries](entries.md)。Collection lifecycle 没有 global sequence；交接期缓存事件可能重复快照中的 transition。
 已入发送队列的帧可能先于 unsubscribe reply 到达。
 事件字段见 [sessions](sessions.md#published-shapes-and-identities)、[monitor](kernel.md#monitor)、[workspace](workspace.md)。
 

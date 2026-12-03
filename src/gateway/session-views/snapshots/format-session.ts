@@ -26,6 +26,7 @@ export function managedSessionSnapshot(ctx: HostContext, entry: StoredSession, r
       ...(entry.projectName === undefined ? {} : { projectName: entry.projectName }),
       ...(projectCreated === undefined ? {} : { projectCreated }),
       sessionId: entry.sessionId,
+      main: ctx.methods.isMainSession(entry.sessionId),
       history: true,
       requiresReload: !entry.sleeping && live?.state !== "closed" && live?.state !== "closing" && live?.requiresReload === true,
       ...(derived ? { derivation: derived } : {}),

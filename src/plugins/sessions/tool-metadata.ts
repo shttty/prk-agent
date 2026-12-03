@@ -9,6 +9,6 @@ export const DERIVED_TOOL_METADATA = {
   },
   session_manage: {
     name: "session_manage",
-    description: "Manage a session you control as ancestor, supervisor or root: destroy its subtree, offer child transfer, or set project. Root can set supervisor. Accept a transfer offered to you.",
+    description: "Manage a session you control as main or an ancestor: destroy its subtree, offer child transfer, or set project. Accept a transfer offered to you.",
   },
 };

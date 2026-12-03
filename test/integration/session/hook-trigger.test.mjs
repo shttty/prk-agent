@@ -10,7 +10,7 @@ import { until } from "../../fixtures/until.mjs";
 const exec = promisify(execFile);
 const metadata = { source: "fixture-alerts", event: "threshold" };
 
-test("attach triggers a custom SDK turn; socket follow-ups and explicit root wake preserve the route", async (t) => {
+test("attach triggers a custom SDK turn; socket follow-ups and explicit wake preserves the selected session", async (t) => {
   const seen = [];
   const first = "/not-a-command";
   const next = "Busy hook follow-up";
@@ -28,7 +28,7 @@ test("attach triggers a custom SDK turn; socket follow-ups and explicit root wak
   const id = await f.create();
   const { state, streamId } = await f.request("state", { sessionId: id });
   assert.equal(state, "idle");
-  await assert.rejects(f.request("trigger", { ...metadata, root: true, wake: true, message: "must not run" }), { code: "NOT_FOUND", message: /No root/ });
+  await assert.rejects(async () => f.request("trigger", { ...metadata, wake: true, message: "must not run" }), { code: "INVALID_REQUEST" });
 
   const attach = async (message, ...routing) => {
     const { stdout } = await exec(process.execPath, ["src/main.ts", "attach", "--home", f.root,
@@ -43,8 +43,7 @@ test("attach triggers a custom SDK turn; socket follow-ups and explicit root wak
   assert.equal(initial.accepted, true, JSON.stringify(initial));
   assert.equal(initial.sessionId, id);
   await until(() => seen.length === 1, "first hook reached the controlled provider");
-  await f.request("setSessionRoot", { sessionId: id });
-  const followUp = await f.request("trigger", { ...metadata, root: true, message: next });
+  const followUp = await f.request("trigger", { ...metadata, sessionId: id, message: next });
   assert.equal(followUp.accepted, true, JSON.stringify(followUp));
   assert.equal(followUp.operationId, initial.operationId);
   assert.notEqual(followUp.requestId, initial.requestId);
@@ -60,14 +59,14 @@ test("attach triggers a custom SDK turn; socket follow-ups and explicit root wak
   const sleeping = await until(async () => {
     const snapshot = await f.request("state", { sessionId: id });
     return snapshot.state === "sleeping" && snapshot;
-  }, "root slept after the hook operation");
+  }, "session slept after the hook operation");
   assert.notEqual(sleeping.streamId, streamId);
-  await assert.rejects(f.request("trigger", { ...metadata, root: true, message: "must not wake" }),
+  await assert.rejects(async () => f.request("trigger", { ...metadata, sessionId: id, message: "must not wake" }),
     { code: "UNAVAILABLE", details: { submitted: false, stage: "wake" }, message: /Session is sleeping/ });
   assert.equal((await f.request("state", { sessionId: id })).streamId, sleeping.streamId);
   assert.deepEqual(seen, [first, next]);
 
-  const awake = await attach(afterWake, "--root", "--wake");
+  const awake = await attach(afterWake, "--session", id, "--wake");
   assert.equal(awake.sessionId, id);
   assert.equal((await f.complete(id, awake)).status, "completed");
   assert.deepEqual(seen, [first, next, afterWake]);

@@ -6,7 +6,6 @@ import { postSettled } from "./requests/post-settled.ts";
 import { resendUnknownSends } from "./messages/resend-unknown-sends.ts";
 import { returnUnknownSends } from "./messages/return-unknown-sends.ts";
 import { start } from "./lifecycle/start.ts";
-import { designateRole } from "./session-control/designate-role.ts";
 import { reloadTargets } from "./targets/reload-targets.ts";
 import { selectSession } from "./selection/select-session.ts";
 import { extensionUiAction } from "./extension-ui/extension-ui-action.ts";
@@ -62,7 +61,6 @@ export function createWorkbenchActions(ctx: StoreContext) {
   const bind = <Args extends unknown[], Result>(action: (ctx: StoreContext, ...args: Args) => Result) => (...args: Args): Result => action(ctx, ...args);
   return {
     start: bind(start),
-    designateRole: bind(designateRole),
     reloadTargets: bind(reloadTargets),
     selectSession: bind(selectSession),
     extensionUiAction: bind(extensionUiAction),

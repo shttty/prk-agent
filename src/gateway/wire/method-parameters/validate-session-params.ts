@@ -16,8 +16,6 @@ export function validateSessionParams(value: { method: string }, p: Record<strin
     } else if (p.action === "upgrade") {
       if (!keys(p, ["sessionId", "action"])) return invalid();
     } else return invalid();
-  } else if (value.method === "setSessionRoot" || value.method === "setProjectSupervisor") {
-    if (!keys(p, ["sessionId"]) || !routingIdentifier(p.sessionId, limits)) return invalid();
   } else if (sessionScoped.includes(value.method)) {
     if (!keys(p, ["sessionId"]) || !routingIdentifier(p.sessionId, limits)) return invalid();
   } else if (value.method === "renameSession") {

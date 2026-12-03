@@ -10,6 +10,7 @@ import { readSpawnableRoles } from "./read-spawnable-roles.ts";
 import { resolveDerivedCapabilities } from "./resolve-derived-capabilities.ts";
 
 export async function spawnDerived(ctx: HostContext, parentSessionId: string, request: SpawnTaskRequest, context: string): Promise<{ sessionId: string; sessionName: string; taskId: string }> {
+  if (ctx.methods.isMainSession(parentSessionId)) throw new Error("Main sessions cannot spawn children; hand the work to a project session.");
   const parent = ctx.host.collection.get(parentSessionId);
   if (!parent?.session.model) throw new Error("The creating session has no active model.");
   if (typeof request.label !== "string" || !request.label.trim()) throw new Error("A non-empty label is required for every child task.");

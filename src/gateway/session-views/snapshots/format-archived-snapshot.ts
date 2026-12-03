@@ -10,6 +10,7 @@ export function archivedSnapshot(ctx: HostContext, entry: StoredSession, include
   const kernelCells = listCellDeliveries(entry.manager);
     return Object.freeze({
       sessionId: entry.sessionId,
+      main: ctx.methods.isMainSession(entry.sessionId),
       ...ctx.methods.archivedStream(entry),
       sequence: 0,
    requiresReload: false,

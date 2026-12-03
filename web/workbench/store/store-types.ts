@@ -1,6 +1,6 @@
 import type {
-  ArchiveGroup, ArchivedSession, HostedExtensionUiSnapshot, ModelCatalog, NativeActionResult, NativeCatalog, NativeReferenceCandidate, OperationCompletion,
-  SessionControl, SessionHostSnapshot, SessionSnapshot, SessionState, ToolContent,
+  ArchiveGroup, ArchivedSession, EntryRecord, HostedExtensionUiSnapshot, ModelCatalog, NativeActionResult, NativeCatalog, NativeReferenceCandidate, OperationCompletion,
+  SessionHostSnapshot, SessionSnapshot, SessionState, ToolContent,
 } from "../../../src/gateway/wire/web-types.ts";
 import type { Presentation, StoredAttachment, StoredReference } from "../session-storage/session-storage-types.ts";
 import type { ToolRun } from "../payloads/tool-runs/tool-run-types.ts";
@@ -30,7 +30,7 @@ export type SessionRow = Omit<SessionSnapshot, "state" | "monitor" | "compacting
 };
 
 /** An archived session shaped to read like a `SessionRow`: the live fields a stored session lacks stay empty. */
-export type ArchivedRow = ArchivedSession & { state?: undefined; cwd?: undefined; derivation?: undefined; monitor?: undefined; kernel?: undefined; recovery?: undefined; requiresReload?: undefined; configurationIssue?: undefined };
+export type ArchivedRow = ArchivedSession & { state?: undefined; main?: undefined; cwd?: undefined; derivation?: undefined; monitor?: undefined; kernel?: undefined; recovery?: undefined; requiresReload?: undefined; configurationIssue?: undefined };
 
 /** The selected session's row: a listed one, or an archived one (read-only history). */
 export type SelectedRow = SessionRow | ArchivedRow;
@@ -162,8 +162,8 @@ export type WorkbenchState = {
   archive: ArchiveGroup[];
   /** Sessions whose stored data cannot be read. Diagnostics only; never in `sessions`. */
   unreadableSessions: UnreadableSession[];
-  /** Root and supervisor designations; null until the first snapshot. */
-  sessionControl: SessionControl | null;
+  /** Bindings from the Gateway collection stream. */
+  entries: readonly EntryRecord[];
   selectedSessionId: string | null;
   session: SelectedSessionState;
   extensionUiRenderIntervalMs: number | null;

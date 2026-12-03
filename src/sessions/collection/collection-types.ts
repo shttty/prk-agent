@@ -20,6 +20,7 @@ export interface SessionRecovery {
 }
 
 export interface ManagedSessionSnapshot extends TaskTiming, SessionAttention {
+  readonly main?: boolean;
   readonly target: string;
   readonly label: string;
   /** Effective Python cwd captured for this session. */

@@ -15,7 +15,7 @@
   letter-spacing: 0;
   font-variant-numeric: tabular-nums;
 }
-.management-session-meta :is(.pi-role-badge, .management-session-capability),
+.management-session-meta .management-session-capability,
 .management-session-title .management-session-pending,
 .management-sidebar .management-local-badge {
   height: 16px;
@@ -30,5 +30,3 @@
   line-height: 14px;
   letter-spacing: 0;
 }
-.management-session-meta [data-role="root"] { color: var(--pi-accent-strong); }
-.management-session-meta [data-role="supervisor"] { color: var(--pi-ok); }

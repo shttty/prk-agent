@@ -29,7 +29,7 @@ import { workspaceHttpRoute } from "../../../workspace/http-routes/workspace-htt
 import { handleWorkspaceRequest } from "../../workspace-routes/handle-workspace-request.ts";
 import { dispatchArchiveRequest } from "../../archive-routes/dispatch-archive-request.ts";
 import { handleSessionRequest } from "../../session-routes/handle-session-request.ts";
-import { handleSessionControlRequest } from "../../session-control-routes/handle-session-control-request.ts";
+import { handleEntryRequest } from "../../entry-routes/handle-entry-request.ts";
 import { handleDerivationRequest } from "../../derivation-routes/handle-derivation-request.ts";
 import { handleKernelExecutionRequest } from "../../kernel-execution-routes/handle-kernel-execution-request.ts";
 import { handleToolTitleRequest } from "../../tool-title-routes/handle-tool-title-request.ts";
@@ -48,8 +48,8 @@ export async function handleRequest(ctx: ListenerContext, request: IncomingMessa
     const streamingUpload = request.method === "POST" && (path === "/api/artifacts/upload" || workspaceRoute?.method === "filesUpload");
     if (!streamingUpload) enforceBodyDeadline(ctx.http, request, response);
 
-    if (path === "/api/session-control/root" || path === "/api/session-control/supervisor") {
-      await handleSessionControlRequest(ctx, request, response, url);
+    if (path === "/api/entries" || path.startsWith("/api/entries/")) {
+      await handleEntryRequest(ctx, request, response, url);
       return;
     }
     if (["/api/artifacts", "/api/artifacts/upload", "/api/artifacts/current", "/api/artifacts/delete"].includes(path)) {

@@ -10,7 +10,7 @@ export function decorateSnapshot(ctx: HostContext, sessionId: string, snapshot: 
   const manager = runtime?.session.sessionManager ?? entry.manager;
   const kernelCells = listCellDeliveries(manager, snapshot.kernel?.activeCells);
   return Object.freeze({
-   ...snapshot, historyThrough: manager.getLeafId(),
+   ...snapshot, main: ctx.methods.isMainSession(sessionId), historyThrough: manager.getLeafId(),
    ...(includeHistory ? projectHistoryPage(ctx, manager) : { messages: [] }),
    ...(kernelCells.length ? { kernelCells } : {}),
    ...(ctx.models.modelFallbacks.get(sessionId) ? { modelFallback: ctx.models.modelFallbacks.get(sessionId) } : {}),

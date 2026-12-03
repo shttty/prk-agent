@@ -10,7 +10,7 @@ import { stampMonitor } from "../../../monitor/readings/stamp-monitor.js";
 import { loadNativeCatalog } from "../native-actions/load-native-catalog.ts";
 import { applyRowEvent } from "./apply-row-event.ts";
 import { reconnect } from "../session-stream/reconnect.ts";
-import { normalizeSessionControl } from "../session-control/normalize-session-control.ts";
+import { normalizeEntry } from "../../payloads/normalize-entry.ts";
 import { patch } from "../updates/patch.ts";
 import { applyTargetEnvironment } from "../targets/apply-target-environment.ts";
 import { normalizeEnvironment } from "../../payloads/normalize-environment.ts";
@@ -26,7 +26,7 @@ const BACKGROUND_ROW_STATES = new Map<string, SessionRow["state"]>([
 const ROW_EVENTS = ["session_derivation_changed", "session_archived", "session_unarchived", "session_purged", "session_renamed", "session_recovered", "session_recovery_failed", "archive_group_updated", "session_project_assigned", "session_project_renamed"];
 const NO_ATTENTION = { blocked: false, asking: false, stopped: false, retryPending: false, background: false };
 
-/** One frame of the collection stream: it moves a row, a role designation, an instance environment or the selected session. */
+/** One frame of the collection stream: it moves a row, an entry binding, an instance environment or the selected session. */
 export function handleCollectionEvent(ctx: StoreContext, current: EventSource, event: Event) {
   if (ctx.workbenchSource !== current) return;
   const payload = parseEvent(event);
@@ -35,7 +35,15 @@ export function handleCollectionEvent(ctx: StoreContext, current: EventSource, e
   const details = isRecord(payload.details) ? payload.details : {};
   const sessionId = typeof payload.sessionId === "string" ? payload.sessionId : null;
   const selected = ctx.state.selectedSessionId;
-  if (type === "session_control_changed" && isRecord(details.sessionControl)) patch(ctx, { sessionControl: normalizeSessionControl(details.sessionControl) });
+  if (type === "entry_changed") {
+    const entry = normalizeEntry(details);
+    if (entry) {
+      const entries = ctx.state.entries;
+      const index = entries.findIndex((item) => item.entryId === entry.entryId);
+      patch(ctx, { entries: index < 0 ? [...entries, entry] : entries.with(index, entry) });
+    }
+    return;
+  }
   if (type === "target_environment_changed") applyTargetEnvironment(ctx, normalizeEnvironment(details.environment));
   // The selected row lifecycle is already driven by its own host stream.
   const rowState = BACKGROUND_ROW_STATES.get(type);

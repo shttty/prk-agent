@@ -3,6 +3,7 @@ import type { Request } from "../../wire/wire-types.ts";
 import { object } from "../../wire/is-record.ts";
 import type { NativeActionRequest, ExtendedSendRequest, TriggerRequest } from "../../wire/wire-types.ts";
 import { triggerHook } from "./trigger-hook.ts";
+import { logInputRefusal } from "../protocol/log-input-refusal.ts";
 import type { CancelRequest } from "../../../sessions/host/operations/cancel-types.ts";
 
 export async function dispatchSession(ctx: PeerContext, respond: Respond, request: Request): Promise<void> {
@@ -31,7 +32,10 @@ export async function dispatchSession(ctx: PeerContext, respond: Respond, reques
         if (object(result) && result.accepted === true && "completion" in result) {
           const { completion: _, ...accepted } = result;
           respond(id, accepted);
-        } else respond(id, result);
+        } else {
+          if (object(result) && result.accepted === false) logInputRefusal(request, "SEND_REFUSED");
+          respond(id, result);
+        }
       } else if (method === "trigger") {
         respond(id, await triggerHook(host, params as unknown as TriggerRequest));
       } else if (method === "sendStatus") {

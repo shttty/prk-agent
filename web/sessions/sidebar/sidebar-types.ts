@@ -1,4 +1,4 @@
-import type { PublicExecutionTarget, SessionControl } from "../../../src/gateway/wire/web-types.ts";
+import type { EntryRecord, PublicExecutionTarget } from "../../../src/gateway/wire/web-types.ts";
 import type { SessionRow, SessionRows } from "../../workbench/store/store-types.ts";
 import type { UnreadableSession } from "../../workbench/payloads/payload-types.ts";
 
@@ -10,6 +10,7 @@ export type UnreadableItem = {
   target: string;
   state: "unreadable";
   unreadable: UnreadableSession;
+  main?: undefined;
   projectId?: undefined;
   projectName?: undefined;
   projectCreated?: undefined;
@@ -33,7 +34,8 @@ export type TreeState = { childrenOf: ReadonlyMap<string, SessionRow[]>; collaps
 export type RowContext = {
   sessions: SessionRows;
   selectedSessionId: string | null;
-  sessionControl: SessionControl | null;
+  entries: readonly EntryRecord[];
+  bindEntry: (entryId: string, sessionId: string) => Promise<void>;
   nativeActionPending: boolean;
   renaming: boolean;
   sessionManaging: boolean;

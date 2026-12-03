@@ -33,7 +33,7 @@
 - `WEB-25` delegation 原生操作必须只修改所选会话，按 {level} 校验并保存到原生会话状态，设置快照必须返回同名字段。
 - `WEB-26` 懒加载设置必须使用独立 lazy 命名空间，并按会话、实例、全局顺序解析；同层单工具值必须优先于插件分组值。
 - `WEB-27` 能力目录必须返回懒加载状态、继承默认与可用性；懒加载设置不得要求会话重载或更改工具 exposure。
-- `WEB-28` Gateway须持久化唯一原生角色ID；root限项目外local会话、不得加入项目，休眠保留、归档或销毁须清空且不接任；supervisor须在项目内。
+- `WEB-28` Gateway 必须持久化 main 的原生 ID；只收本机顶层 user，创建时定归属，不得移进移出；不得派生或接收子会话。
 - `WEB-29` 单个会话不可读不得使工作台整体失败；快照必须报告其文件、位置、原因及可用原生身份，schema 错误必须含字段路径。
 - `WEB-30` 不可读会话必须在原列表位置保留警告行，位置未知时单列；点击只能显示原因，不得为其打开聊天或发起唤醒，也不得另加重复的顶部提示。
 - `WEB-31` 原生身份缺失时不得伪造 sessionId；坏会话定向操作必须保留原因并拒绝，不得修复或兼容数据。
@@ -57,7 +57,7 @@
 - `WEB-49` 客户端启动、选中与重连必须以订阅首帧快照为唯一底稿，不得先 GET 快照或工作台；展示缓存不得参与流判序；仅流已结束时才可重开。
 - `WEB-50` 订阅在首帧前被拒时 SSE 必须只发一个 `error` 事件（JSON 错误形状）并结束，不得改回 HTTP 错误状态。
 - `WEB-51` 集合事件只携变更行或状态；必须按 sessionId 与事件类型更新（含 requiresReload、background 等关注状态），不得重取工作台或增订阅。
-- `WEB-52` 角色必须随工作台快照与 session_control_changed 的 details 发布，Web 不得另设角色读取端点。
+- `WEB-52` Gateway 必须独占持久入口绑定；入口用稳定 ID 报到，绑定只许未归档会话。归档、销毁须解绑；首帧与变更须发布，绑定不授予控制权。
 - `WEB-53` Web 服务必须原样转发，不代浏览器拉页；终端及 yield 活 cell 不得轮询，`activeCells` 按流整体替换。
 - `WEB-54` 轻量设置必须以会话快照为客户端唯一来源，乐观写入与回滚不得同时改目录 current 或工作台行。
 - `WEB-55` 归档会话的 socket 与 HTTP 成功应答必须一致，不得返回工作台；会话与归档组变化必须经集合事件发布。
@@ -176,13 +176,13 @@
 - `REQ-19` session_spawn 的 cwd 必须在新建会话前按同一绝对路径规则校验，显式值必须传给所选目标。
 - `REQ-20` session_spawn 必须接收 tasks[] 与共享 context，逐项返回准入结果；部分失败不得重放已接受的子任务。
 - `REQ-21` outputSchema 必须随子任务保存，session_result 必须先校验结构化 output，失败不得提交或发布成功结果。
-- `REQ-22` 派生工具必须只发布 session_spawn/send/result/list/manage，不得保留旧别名；`entry_read` 必须限本会话当前分支原文。
+- `REQ-22` 会话工具必须只发布 session_spawn/send/result/list/manage/open 与 entry_send；entry_read 只读本会话当前分支。
 - `REQ-23` 同伴消息须非阻塞入箱；steer 只在 turn_end，followUp 必须经 SDK 整轮边界。子会话内存申请走此通道，等待直接父模型单次工具决定，取消作废。
 - `REQ-24` abort 消息必须先校验控制权，再中断当前操作并合并积压开启新轮；kernel 与变量必须保留。
 - `REQ-25` 结果必须先写父会话原生 receipt 并标为 delivered，再入其收件箱；不得要求确认或重放。
 - `REQ-26` 转交提议必须入接收方收件箱；显式 accept 前不得换 owner，接受后不得改 createdBy。
-- `REQ-27` abort 与管理操作必须只允许祖先、root、同项目 supervisor；定向 accept 与用户操作除外。
-- `REQ-28` session_spawn 的 lifecycle 必须只接受 temporary／persistent；user 必须仅由用户升级产生。
+- `REQ-27` abort 与管理操作必须只允许 main 或 owner 链祖先；定向 pendingOwner accept 与用户操作除外。
+- `REQ-28` spawn 只收 temporary/persistent，user 升级仅用户；session_open 必须仅供顶层 user，在已有项目或未归类建立无 owner 会话。
 - `REQ-29` 内置插件组必须同步开关声明、主题节及 tool_call／gateway.* 权限；组关闭须隐藏并拒绝所属命令。懒加载只隐藏声明，不重建 SDK／kernel 或改调用权限。
 - `REQ-30` session_spawn.tasks[].label 必须为非空字符串，不得接收 toolMode；工具档位必须按 role、派生全局、宿主默认选择。
 - `REQ-31` 默认和角色能力必须按键合并（角色优先），随 toolMode 写入初始原生状态；不得卸载 provider。模型和思考档按请求、角色、父会话选择。
@@ -192,8 +192,8 @@
 - `REQ-35` 隔离必须从目标仓库 HEAD 创建 detached worktree，保留 cwd 仓库内相对路径；不得留下子会话分支。
 - `REQ-36` 隔离元数据必须平铺记录 isolated/repoRoot/worktreeRoot/baseCommit；session_result 必须先生成 patch。
 - `REQ-37` 非空 patch 必须附于 result 和父收件箱，字段为 path/bytes/stats；绝对路径必须去重加入 artifacts，空改动不得产物。
-- `REQ-39` `session_list` 精简列表必须包含调用者，仅其有 `self:true`；与 `space_status` 一样只发布为真的 `root`/`supervisor`。
-- `REQ-40` 定向 session_list 必须只允许自身、owner 链祖先、同项目 supervisor 或 root 读取目标。
+- `REQ-39` 精简 session_list 必须含自身，仅其有 self:true；main 归属必须由 Gateway 发布，不得由客户端推导。
+- `REQ-40` 定向 session_list 必须只准自身、祖先或 main；entry_send 只准顶层 user，限 4000 字，离线或未登记必须拒绝，不排队。
 - `REQ-41` 定向 session_list 必须读取最新权威消息与执行中输出，并限制最近条数与单条文本长度。
 - `REQ-42` 派生必须保留可覆盖的 task/small；省略 role 必须选 task。task 默认可派 task/small，small 默认不可派；受 maxDepth 限制。
 - `REQ-43` 模型终端输入仅发布`terminal_textsend`/`terminal_keysend`，无旧别名；开关仅用`terminal_set`；运行中普通SSH登录必须追加提示。
@@ -243,7 +243,7 @@
 - `LIFE-23` 网关重启后浏览器必须沿用既有断线重连与新流身份规则，不得另建重启专用的重连机制。
 - `LIFE-24` 宿主根必须在父死、宿主退出或关闭时停止所属scope或进程组，覆盖Pi同步卡死；非Linux须声明不保证断链清理。
 - `LIFE-25` 远程 abort 回执逾期必须停止所属 scope 或进程组并重建该会话宿主；会话记录与 kernel 必须保留，在途调用不得重放。
-- `LIFE-26` temporary 子会话交付后必须等当前 SDK 运行结束再停止归档；项目首个会话必须成为 supervisor，supervisor 离开项目后必须由最早存活成员接任。
+- `LIFE-26` temporary 子会话交付后必须等当前 SDK 运行结束再停止归档。
 - `LIFE-27` 隔离 worktree 必须跟随子会话生命周期：persistent 后续 steer 与用户 upgrade 必须保留工作树。
 - `LIFE-28` 隔离子会话归档或 destroy 必须在目标机删除 worktree；用户升级后必须保留；清理失败只记日志，不得阻塞归档。
 - `LIFE-29` 休眠设置必须经原生管理器追加同形条目，与唤醒、休眠及关闭串行交接唯一写入方。交接须等全表各项落账，不等送达；有未结算项不得自动休眠。

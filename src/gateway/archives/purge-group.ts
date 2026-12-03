@@ -12,6 +12,11 @@ export async function purgeArchive(ctx: HostContext, group: Parameters<GatewaySe
       for (const entry of members) await releaseUploads(ctx, entry);
       await ctx.methods.runtimeChange(async () => { for (const entry of members) ctx.host.history.delete(entry.sessionId); });
       console.error(`[${new Date().toISOString()}] Archive group ${group} purged: ${members.length} session(s), SDK files deleted.`);
+      if (members.some(({ sessionId }) => ctx.methods.isMainSession(sessionId))) {
+        const remaining = new Set(ctx.control.main);
+        for (const { sessionId } of members) remaining.delete(sessionId);
+        ctx.methods.saveMainSessions(remaining);
+      }
       for (const entry of members) ctx.methods.publish("session_purged", entry, { group });
       return { ok: true };
     }

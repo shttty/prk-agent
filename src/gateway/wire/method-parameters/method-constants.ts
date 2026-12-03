@@ -8,7 +8,7 @@ export const methods = [
   "toolTitleGet", "toolTitleSet",
   "soulGet", "soulSave",
   "metricsGet", "metricsSet",
-  "sessionControl", "setSessionRoot", "setProjectSupervisor",
+  "entry_check_in", "entry_list", "entry_bind", "entry_rename",
   "pluginsList", "pluginsChange", "pluginsInstall", "pluginsUninstall",
   "artifactsList", "artifactsUpload", "artifactsCurrent", "artifactsDelete",
   "kernelVariables", "kernelDeleteVariable", "kernelInterrupt", "kernelResult",

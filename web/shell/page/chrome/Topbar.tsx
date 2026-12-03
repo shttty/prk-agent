@@ -9,6 +9,7 @@ import StatusDot from "../../../design-system/status-dot/StatusDot.tsx";
 import MonitorButton from "../../../monitor/button/MonitorButton.jsx";
 import { useWorkbench } from "../../../workbench/subscription/use-workbench.js";
 import { useThemeToggle } from "../../../design-system/theme/use-theme-toggle.ts";
+import { sessionEntryLabels } from "../../../sessions/entries/session-entry-labels.ts";
 import type { SelectedRow } from "../../../workbench/store/store-types.ts";
 
 type TopbarProps = {
@@ -26,18 +27,19 @@ type TopbarProps = {
   onToggleWorkspace: () => void;
 };
 
-/** The page's top bar. Phone: menu, title (eyebrow: 子会话 · instance · project), status, and the panel buttons
+/** The page's top bar. Phone: menu, title (eyebrow: bound entries · space/child · instance · project), status, and the panel buttons
  * (reconnect, monitor sheet, workspace, theme; the workspace overlay has its own close button under the same id).
  * Desktop: kept in the DOM, visually hidden (page title and state hooks for assistive tech and tests); the visible
  * heading is the chat column's SessionHeading. */
 export function Topbar({ mobile, sessionRow, status, place, sidebarOpen, onOpenSidebar, recoverButton, monitorSheet, onToggleMonitor, workspaceAvailable, workspaceOpen, onToggleWorkspace }: TopbarProps) {
   const pluginTitle = useWorkbench((state: WorkbenchState) => state.session.extensionUi?.title);
+  const entryLabels = useWorkbench((state: WorkbenchState) => sessionEntryLabels(state.entries, sessionRow?.sessionId));
   const onToggleTheme = useThemeToggle();
   const bar = <Flex component="header" className="topbar" mih={mobile ? 58 : 70} px={mobile ? 10 : 24} py={mobile ? 8 : 12} gap={mobile ? 6 : 12} align="center" justify="space-between" wrap="nowrap">
     <Group gap="sm" wrap="nowrap" miw={0} className="topbar-leading">
       {mobile && <ActionIcon id="open-sidebar" variant="subtle" color="gray" size="lg" aria-label="打开会话列表" aria-expanded={sidebarOpen} onClick={onOpenSidebar}><IconMenu2 size={20} /></ActionIcon>}
       <Stack gap={2} miw={0}>
-        {sessionRow && <Text className="topbar-eyebrow" size="xs" truncate>{[sessionRow.derivation ? "子会话" : "", place, sessionRow.projectName].filter(Boolean).join(" · ")}</Text>}
+        {sessionRow && <Text className="topbar-eyebrow" size="xs" truncate>{entryLabels && <><span data-session-entry-labels="" title={entryLabels}>{entryLabels}</span> · </>}{[sessionRow.main ? "main" : sessionRow.derivation ? "子会话" : "", place, sessionRow.projectName].filter(Boolean).join(" · ")}</Text>}
         <Title order={1} size={mobile ? 18 : 23} fw={500} lh={1.3} ff="var(--pi-font-display)" lineClamp={1} id="topbar-title"><AnsiText text={pluginTitle || sessionRow?.label || "Pi 工作台"} /></Title>
       </Stack>
     </Group>

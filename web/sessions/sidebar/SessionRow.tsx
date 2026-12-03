@@ -4,8 +4,6 @@ import StatusDot from "../../design-system/status-dot/StatusDot.tsx";
 import { MonitorMarks } from "../../monitor/button/MonitorMarks.tsx";
 import { alertsOf } from "../../monitor/readings/alerts-of.ts";
 import { deltaLabel } from "../../monitor/readings/delta-label.ts";
-import { RoleBadges } from "../roles/RoleBadges.tsx";
-import { sessionRoles } from "../roles/session-roles.ts";
 import type { SessionRow as SessionRowData } from "../../workbench/store/store-types.ts";
 import { CLOSED_STATES } from "./grouping/closed-last.ts";
 import { highestUnder } from "./grouping/highest-under.ts";
@@ -16,6 +14,7 @@ import { rowState } from "./labels/row-state.ts";
 import { sessionLabelById } from "./labels/session-label-by-id.ts";
 import { sessionTargetLabel } from "./labels/session-target-label.ts";
 import { SessionMenu } from "./SessionMenu.tsx";
+import { sessionEntryLabels } from "../entries/session-entry-labels.ts";
 import { sessionDragHandlers } from "./session-drag-handlers.ts";
 import { MAX_TREE_DEPTH } from "./sidebar-constants.ts";
 import type { RowContext, SessionAction, SessionDrag, TargetMap, TreeState } from "./sidebar-types.ts";
@@ -24,7 +23,7 @@ import "./session-row.css";
 type SessionRowProps = {
   sessionRow: SessionRowData;
   targets: TargetMap;
-  /** The sidebar's row inputs (sessions, selectedSessionId, sessionControl and in-flight action flags). */
+  /** The sidebar's row inputs (sessions, selectedSessionId, entries and in-flight action flags). */
   rows: RowContext;
   onSelected: (sessionId: string) => void;
   onSessionAction: SessionAction;
@@ -42,7 +41,7 @@ export function SessionRow({ sessionRow, targets, rows, onSelected, onSessionAct
   const selected = sessionRow.sessionId === rows.selectedSessionId;
   const sessionLabel = sessionRow.label.trim() || sessionRow.sessionId;
   const cwd = sessionRow.cwd.trim();
-  const roles = sessionRoles(rows.sessionControl, sessionRow);
+  const entryLabels = sessionEntryLabels(rows.entries, sessionRow.sessionId);
   const temporary = sessionRow.derivation?.lifecycle === "temporary";
   const child = Boolean(sessionRow.derivation);
   const shownState = rowState(sessionRow);
@@ -55,8 +54,8 @@ export function SessionRow({ sessionRow, targets, rows, onSelected, onSessionAct
   const stateBelow = descendantState && statusPriority(descendantState.key) > statusPriority(shownState.key) ? descendantState : null;
   const pendingOwner = sessionRow.derivation?.pendingOwner ?? "";
   const dragging = drag?.draggedSessionId === sessionRow.sessionId;
-  const { onDragStart, onDragEnd } = sessionDragHandlers(sessionRow, drag, projectView && !rows.projectMutating);
-  const title = [sessionLabel, cwd ? `工作目录：${cwd}` : "", remoteOwnerLabel ? `由 ${remoteOwnerLabel} 管理` : "", pendingOwner ? `待 ${sessionLabelById(sessions, pendingOwner)} 接收` : "", !cwd && !remoteOwnerLabel ? derivationSummary(sessionRow, sessions) : ""].filter(Boolean).join("\n");
+  const { onDragStart, onDragEnd } = sessionDragHandlers(sessionRow, drag, projectView && !sessionRow.main && !rows.projectMutating);
+  const title = [sessionLabel, entryLabels && `入口：${entryLabels}`, cwd ? `工作目录：${cwd}` : "", remoteOwnerLabel ? `由 ${remoteOwnerLabel} 管理` : "", pendingOwner ? `待 ${sessionLabelById(sessions, pendingOwner)} 接收` : "", !cwd && !remoteOwnerLabel ? derivationSummary(sessionRow, sessions) : ""].filter(Boolean).join("\n");
   return (
     <Box className={`management-tree-node${temporary ? " is-temporary" : ""}${remoteOwnerLabel ? " management-tree-branch management-remote-owner-branch" : ""}`} __vars={{ "--tree-depth": String(depth) }}>
     <Flex
@@ -66,6 +65,7 @@ export function SessionRow({ sessionRow, targets, rows, onSelected, onSessionAct
       onDragStart={onDragStart}
       onDragEnd={onDragEnd}
       data-session-id={sessionRow.sessionId}
+      data-main={sessionRow.main || undefined}
       data-status={sessionRow.state}
       data-phase={sessionRow.derivation?.phase}
       data-pending-owner={pendingOwner || undefined}
@@ -94,14 +94,13 @@ export function SessionRow({ sessionRow, targets, rows, onSelected, onSessionAct
               </Flex>
             </Flex>
             <Flex component="span" align="center" gap={4} miw={0} className="management-session-meta">
-              <RoleBadges {...roles} />
               {child ? <Badge component="span" variant="outline" color="gray" size="xs" tt="none" radius="sm" className="management-session-capability" data-kind="child">子会话</Badge> : null}
-              <span className="management-session-location">{sessionTargetLabel(sessionRow, targets)}</span>
+              <span className="management-session-location">{entryLabels && <><span data-session-entry-labels="">{entryLabels}</span> · </>}{sessionTargetLabel(sessionRow, targets)}</span>
             </Flex>
           </Stack>
         </Flex>
       </UnstyledButton>
-      <SessionMenu sessionRow={sessionRow} rows={rows} roles={roles} local={targets.get(sessionRow.target)?.local === true} onSessionAction={onSessionAction} />
+      <SessionMenu sessionRow={sessionRow} rows={rows} onSessionAction={onSessionAction} />
     </Flex>
     {expanded && <div className="management-tree-branch" role="group" aria-label={`${sessionLabel}的子会话`}>
       {children.map((childRow) => <SessionRow key={childRow.sessionId} sessionRow={childRow} targets={targets} rows={rows} onSelected={onSelected} onSessionAction={onSessionAction} projectView={projectView} tree={tree} depth={depth + 1} drag={drag} />)}

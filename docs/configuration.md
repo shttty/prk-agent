@@ -105,11 +105,9 @@ Settings saves regenerate TOML with `smol-toml` and a first-line comment stating
 
 TOML has no `null`: omit an optional key to use its existing default. `kernelTools` overrides reject every nested `null`, including array elements, at the configuration boundary. The capability API still accepts `enabled:null` to remove an override; it removes the persisted key rather than storing a null value.
 
-### Session control roles
+### Main space and external entries
 
-`<PRK home>/session-control.json` stores `{rootSessionId:string|null,supervisors:Record<projectId,sessionId>}` with native SDK identities and atomic replacement. It is Gateway-owned role metadata, not an additional session registry; membership, ownership and creation time remain in SDK history. No new `config.toml` option is introduced.
-
-Use the [session control API](wire/sessions.md#session-control-roles) to designate roles. Root is unique and local-only; projects elect their first session, retain manual supervisor choices and select the earliest surviving member when the supervisor leaves. Archiving root clears the designation; unarchive does not restore it. The external IM gateway calls the same setter; PRK contains no IM integration.
+The Gateway writes `<PRK home>/main-sessions.json` (an array of native session IDs) and `<PRK home>/entry-bindings.json` (entry registrations and bindings). The [main space](wire/sessions.md#main-space) is chosen at creation. An [entry](wire/entries.md) is registered by its adapter and can be bound or renamed in Web. Entries do not grant session control.
 
 ## Numeric range notation
 

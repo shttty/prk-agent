@@ -1,3 +1,4 @@
+import { requireLocalMainTargets } from "../../session-control/require-local-main-targets.ts";
 import type { HostContext } from "../../host/host-state.ts";
 import type { ExecutionConfigDocument } from "../../host/host-types.ts";
 import type { ExecutionTarget } from "../../../config/execution-target/target-types.ts";
@@ -23,6 +24,7 @@ export async function mutatePersistedTargets(ctx: HostContext, mutate: (document
     const candidateDocument = structuredClone(document) as ExecutionConfigDocument;
     mutate(candidateDocument, current);
     const nextTargets = [...parsePrkConfig(globalDocument, candidateDocument).instances];
+    requireLocalMainTargets(ctx, nextTargets);
     const nextPublicTargets = sanitizeTargets(nextTargets);
     for (const previous of ctx.instances.targets) {
       const next = nextTargets.find(({ id }) => id === previous.id);

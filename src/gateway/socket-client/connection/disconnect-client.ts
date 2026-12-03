@@ -8,5 +8,5 @@ export function disconnectClient(ctx: ClientContext): void {
     clearTimeout(entry.timer);
     entry.reject(new WireError("CLIENT_ERROR","Gateway connection lost; request outcome unknown. Inspect state after explicit reconnect; do not replay."));
   }
-  ctx.pending.clear(); ctx.listeners.clear(); ctx.collectionListeners.clear(); ctx.terminalListeners.clear(); ctx.socket.destroy(); ctx.closed.resolve();
+  ctx.pending.clear(); ctx.listeners.clear(); ctx.entryListeners.clear(); ctx.collectionListeners.clear(); ctx.terminalListeners.clear(); ctx.socket.destroy(); ctx.closed.resolve();
 }

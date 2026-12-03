@@ -1,9 +1,8 @@
 import type { SessionListRow } from "../../../tool-text/session-list-rows.ts";
 import { useWorkbench } from "../../../../workbench/subscription/use-workbench.ts";
-import { RoleBadges } from "../../../../sessions/roles/RoleBadges.jsx";
 import { label as stateLabel } from "../../../../sessions/details/status-label.js";
 
-/** Reachable sessions with state, control roles and current parent; legacy history may also carry project/creator. */
+/** Reachable sessions with state, main membership and current parent; legacy history may also carry project/creator. */
 export function SessionListResult({ rows }: { rows: SessionListRow[] }) {
   const sessions: Map<string, { label?: string; projectId?: string; projectName?: string }> | undefined = useWorkbench((state: { sessions?: Map<string, { label?: string; projectId?: string; projectName?: string }> }) => state.sessions);
   const labelOf = (id: string) => rows.find((row) => row.sessionId === id)?.sessionName
@@ -15,7 +14,7 @@ export function SessionListResult({ rows }: { rows: SessionListRow[] }) {
       data-owner={row.parentSessionId || undefined} data-created-by={row.createdBy || undefined} data-pending-owner={row.pendingParentSessionId || undefined} data-project={row.projectId || undefined}>
       <div className="pi-session-entry-head">
         <strong className="pi-session-entry-label">{row.sessionName}</strong>
-        <RoleBadges root={row.root} supervisor={row.supervisor} />
+        {row.main && <span className="pi-session-entry-project" data-field="main">main</span>}
         <span className="pi-session-entry-state">{stateLabel(row.state)}</span>
         {row.projectId ? <span className="pi-session-entry-project" data-field="project">{projectOf(row.projectId)}</span> : null}
       </div>

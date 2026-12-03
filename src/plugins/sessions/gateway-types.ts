@@ -15,9 +15,12 @@ export interface SessionsGateway {
   transfer(child: string, to: string): Promise<unknown>;
   accept(child: string): Promise<unknown>;
   setProject(session: string, project: string | null): unknown;
-  setSupervisor(session: string): unknown;
   list(request?: SessionListRequest): Promise<readonly SessionListRow[] | SessionObservation>;
   send(request: SessionSendRequest): Promise<PeerReceipt & { id: string; to: string; expectReply: boolean }>;
+  open(request: { project: string | null; label: string; message: string }): Promise<{ sessionId: string; sessionName: string }>;
+  isMain(): boolean;
+  isUserSession(): boolean;
+  entrySend(entry: string, text: string): { accepted: true };
   identity(): SessionIdentity | undefined;
   spawnableRoles(): readonly SpawnableRole[];
 }

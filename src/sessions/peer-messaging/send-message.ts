@@ -23,7 +23,7 @@ export async function send(ctx: MessagingContext, actor: string, to: string, mes
     throw new Error(`Unknown session "${target}": it does not exist, has ended or was deleted; nothing was delivered. Call session_list for reachable peers.`);
   }
   if (delivery === "abort" && !ctx.env.canControl?.(actor, target)) {
-    throw new Error("Abort requires control authority: the recipient's owner/ancestor, root, or its project supervisor; nothing was delivered.");
+    throw new Error("Abort requires control authority: main or an owner-chain ancestor; nothing was delivered.");
   }
   const id = randomUUID();
   const wantsReply = expectReply ?? (answering === undefined ? ctx.sessionOptions.expectReplyForNewMessages : ctx.sessionOptions.expectReplyForReplies);

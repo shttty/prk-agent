@@ -6,7 +6,7 @@ export const usage = `Usage:
       [--session ID] [--target NAME] [--label LABEL] [--cwd PATH] [--message TEXT] [--request-id ID]
       [--queue steer|followUp] [--operation-id ID]
   node src/main.ts attach [--home DIR] [--socket PATH] trigger
-      (--session ID | --root) --source SOURCE --event EVENT --message TEXT [--wake]
+      --session ID --source SOURCE --event EVENT --message TEXT [--wake]
   node src/main.ts web [--home DIR] [--socket PATH] [--host PRIVATE_IP] [--port PORT]
 
 The gateway command is the Agent host: it embeds the Pi SDK and owns every

@@ -1,14 +1,17 @@
+import { useState } from "react";
 import { ActionIcon, Menu } from "@mantine/core";
 import { IconDots } from "@tabler/icons-react";
 import type { SessionRow } from "../../workbench/store/store-types.ts";
 import { CLONEABLE_STATES } from "./sidebar-constants.ts";
 import type { RowContext, SessionAction } from "./sidebar-types.ts";
 
-type SessionMenuProps = { sessionRow: SessionRow; rows: RowContext; roles: { root: boolean; supervisor: boolean }; local: boolean; onSessionAction: SessionAction };
+type SessionMenuProps = { sessionRow: SessionRow; rows: RowContext; onSessionAction: SessionAction };
 
-/** A session row's "…" menu: details, tools, recovery, export, project and role, archive. */
-export function SessionMenu({ sessionRow, rows, roles, local, onSessionAction }: SessionMenuProps) {
+/** A session row's "…" menu: details, tools, recovery, export, project, entry and archive. */
+export function SessionMenu({ sessionRow, rows, onSessionAction }: SessionMenuProps) {
   const { sessionId, state } = sessionRow;
+  const [binding, setBinding] = useState(false);
+  const entries = rows.entries.filter((entry) => entry.sessionId !== sessionId);
   const closed = state === "closed";
   const sleeping = state === "sleeping";
   const unavailable = state === "unavailable";
@@ -16,6 +19,11 @@ export function SessionMenu({ sessionRow, rows, roles, local, onSessionAction }:
   const canExport = showCapabilities && !sleeping;
   const canSwitchCwd = (state === "idle" || closed || sleeping) && !sessionRow.compacting;
   const act = (type: string) => () => onSessionAction(type, sessionId);
+  async function bind(entryId: string) {
+    setBinding(true);
+    try { await rows.bindEntry(entryId, sessionId); }
+    finally { setBinding(false); }
+  }
   return (
     // Long menu: flip to the roomier side and cap to the viewport, scrolling inside (phones).
     <Menu position="bottom-end" withinPortal middlewares={{ flip: { fallbackStrategy: "bestFit" }, shift: true, size: { padding: 8 } }}>
@@ -23,6 +31,10 @@ export function SessionMenu({ sessionRow, rows, roles, local, onSessionAction }:
       <Menu.Dropdown className="management-session-dropdown">
         <Menu.Label>{sessionRow.label || sessionId}</Menu.Label>
         <Menu.Item id="session-details" onClick={act("details")}>会话详情</Menu.Item>
+        {entries.map((entry) => <Menu.Item key={entry.entryId} data-action="bind-entry" data-entry-id={entry.entryId} title={entry.entryId} disabled={binding} onClick={() => void bind(entry.entryId)}>
+          绑定 {entry.label}{entries.some((other) => other.entryId !== entry.entryId && other.label === entry.label) ? ` · ${entry.entryId}` : ""}
+        </Menu.Item>)}
+        {entries.length > 0 && <Menu.Divider />}
         {showCapabilities && <Menu.Item id="session-tools" onClick={act("tools")}>工具</Menu.Item>}
         {showCapabilities && <Menu.Item id="session-skills" onClick={act("skills")}>Skills</Menu.Item>}
         {state === "idle" && <Menu.Item id="reload-session" disabled={rows.nativeActionPending} onClick={act("reload")}>重载</Menu.Item>}
@@ -35,9 +47,7 @@ export function SessionMenu({ sessionRow, rows, roles, local, onSessionAction }:
         {CLONEABLE_STATES.has(state) && <Menu.Item id="clone-session" disabled={rows.nativeActionPending} onClick={act("clone")}>复制为新会话</Menu.Item>}
         {canExport && <Menu.Item id="export-html" disabled={rows.nativeActionPending} onClick={act("export-html")}>导出为 HTML</Menu.Item>}
         {canExport && <Menu.Item id="export-jsonl" disabled={rows.nativeActionPending} onClick={act("export-jsonl")}>导出为 JSONL</Menu.Item>}
-        <Menu.Item id="project-session" disabled={rows.projectMutating} onClick={act("project")}>所属项目</Menu.Item>
-        {!roles.root && local && !sessionRow.projectId && <Menu.Item id="set-root-session" onClick={act("root")}>设为 root…</Menu.Item>}
-        {!roles.supervisor && sessionRow.projectId && <Menu.Item id="set-project-supervisor" onClick={act("supervisor")}>设为项目 supervisor…</Menu.Item>}
+        {!sessionRow.main && <Menu.Item id="project-session" disabled={rows.projectMutating} onClick={act("project")}>所属项目</Menu.Item>}
         <Menu.Divider />
         <Menu.Item id="archive-session" disabled={rows.archiving} onClick={act("archive")}>归档…</Menu.Item>
       </Menu.Dropdown>

@@ -22,6 +22,7 @@ type KernelSnapshot = {
   namespace?: NamespaceSummary; // shape: kernel.md, Namespace and variable actions
 };
 type ManagedSessionSnapshot = {
+  main: boolean; // Gateway workspace membership
   sessionId: string; // Pi SDK session identity and sole routing key
   target: string;    // explicitly selected configured instance
   configurationIssue?: {code:"SSH_COMMAND_REQUIRED";message:string};
@@ -59,6 +60,7 @@ type OperationCompletion = {
 };
 
 type SessionHostSnapshot = {
+  main: boolean; // Gateway workspace membership
   sessionId: string;
   streamId: string; // process/host incarnation, distinct from the persisted session identity
   model?: string;          // effective session model
@@ -76,7 +78,7 @@ type WorkbenchSnapshot = {
   sessions: ManagedSessionSnapshot[];
   archive: ArchiveGroup[]; // 见 sessions.md#archive
   unreadableSessions: SessionReadIssue[]; // 总是存在；健康时为空
-  sessionControl: {rootSessionId:string|null;supervisors:Record<string,string>}; // 见 sessions.md#session-control-roles
+  entries: EntryRecord[]; // 见 entries.md
 };
 
 type SessionReadIssue = {

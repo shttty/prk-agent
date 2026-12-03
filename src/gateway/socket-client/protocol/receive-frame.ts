@@ -1,3 +1,4 @@
+import type { EntryMessage } from "../../../../shared/entry-bindings/entry-types.ts";
 import type { ClientContext } from "../client-state.ts";
 import type { SessionHostEvent } from "../../../sessions/host/host-types.ts";
 import type { GatewayCollectionEvent } from "../../instance-environments/environment-types.ts";
@@ -23,10 +24,29 @@ export function receiveFrame(ctx: ClientContext, lose: () => void, value: unknow
       });
       return;
     }
+    if ("entry" in value) {
+      const event = value.entry;
+      if (!keys(value, ["v", "entry"]) || !object(event) || !keys(event, ["type", "details"])
+        || event.type !== "entry_send" || !object(event.details) || !keys(event.details, ["entryId", "sessionId", "label", "text"])
+        || typeof event.details.entryId !== "string" || typeof event.details.sessionId !== "string"
+        || typeof event.details.label !== "string" || typeof event.details.text !== "string") { lose(); return; }
+      const details = event.details as unknown as EntryMessage;
+      queueMicrotask(() => {
+        try { for (const listener of ctx.entryListeners) listener(details); }
+        catch { lose(); }
+      });
+      return;
+    }
     if ("collection" in value) {
       if (!keys(value, ["v", "collection"]) || !object(value.collection)) { lose(); return; }
       if (value.collection.type === "target_environment_changed") {
         if (!keys(value.collection, ["type", "target", "timestamp", "details"]) || typeof value.collection.timestamp !== "string" || !object(value.collection.details) || !keys(value.collection.details, ["environment"]) || !isEnvironmentSnapshot(value.collection.details.environment) || value.collection.target !== value.collection.details.environment.target) { lose(); return; }
+      } else if (value.collection.type === "entry_changed") {
+        const details = value.collection.details;
+        if (!keys(value.collection, ["type", "timestamp", "details"]) || typeof value.collection.timestamp !== "string"
+          || !object(details) || !keys(details, ["entryId", "kind", "label", "sessionId", "lastSeenAt"])
+          || typeof details.entryId !== "string" || typeof details.kind !== "string" || typeof details.label !== "string"
+          || (details.sessionId !== null && typeof details.sessionId !== "string") || typeof details.lastSeenAt !== "string") { lose(); return; }
       } else if (!keys(value.collection, ["type", "sessionId", "timestamp", "details"]) || typeof value.collection.type !== "string" || !value.collection.type.startsWith("session_") || typeof value.collection.sessionId !== "string") { lose(); return; }
       const event = value.collection as unknown as GatewayCollectionEvent;
       queueMicrotask(() => {

@@ -11,7 +11,6 @@ import { ProjectDialog } from "./ProjectDialog.tsx";
 import { ProjectMemoryDialog } from "./ProjectMemoryDialog.tsx";
 import { RenameDialog } from "./RenameDialog.tsx";
 import { RetargetDialog } from "./RetargetDialog.tsx";
-import { RoleDialog } from "./RoleDialog.tsx";
 import type { DialogRequest } from "./dialog-request-types.ts";
 import { dialogTitle } from "./dialog-title.ts";
 import "./dialogs.css";
@@ -26,7 +25,8 @@ function SessionDialogs({ actions, dialog, mobile, onClose, contentKey }: Sessio
     if (!dialog) return null;
     const common = { actions, onClose, sessionRow };
     switch (dialog.type) {
-      case "create": return <CreateDialog actions={actions} onClose={onClose} initialTarget={dialog.targetName} initialProject={dialog.project} />;
+      case "create-main":
+      case "create": return <CreateDialog actions={actions} onClose={onClose} initialTarget={dialog.targetName} initialProject={dialog.project} main={dialog.type === "create-main"} />;
       case "project": return <ProjectDialog {...common} />;
       case "rename": return <RenameDialog {...common} />;
       case "rename-project": return <RenameDialog {...common} project={dialog.project} />;
@@ -36,8 +36,6 @@ function SessionDialogs({ actions, dialog, mobile, onClose, contentKey }: Sessio
       case "project-memory": return <ProjectMemoryDialog actions={actions} project={dialog.project} />;
       case "retarget": return <RetargetDialog {...common} />;
       case "switch-cwd": return <RetargetDialog {...common} cwdOnly />;
-      case "root":
-      case "supervisor": return <RoleDialog {...common} role={dialog.type} />;
     }
   };
   const wide = type === "archive" || type === "archive-project" || type === "project-memory";

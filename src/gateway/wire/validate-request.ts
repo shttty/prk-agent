@@ -20,6 +20,7 @@ import { validatePackageParams } from "./method-parameters/validate-package-para
 import { validateCapabilityParams } from "./method-parameters/validate-capability-params.ts";
 import { validateLibraryParams } from "./method-parameters/validate-library-params.ts";
 import { optionalLabel, validateSessionParams } from "./method-parameters/validate-session-params.ts";
+import { validateEntryParams } from "./method-parameters/validate-entry-params.ts";
 import { validateDerivationParams } from "./method-parameters/validate-derivation-params.ts";
 import { validProjectSelection } from "./validate-project-selection.ts";
 import { isKernelExecutionSettings } from "../../config/kernel/is-kernel-execution-settings.ts";
@@ -36,6 +37,7 @@ export function validateRequest(value: unknown, limits: LimitsOptions = DEFAULT_
   const request = value as Record<string, unknown> & { method: string };
   if (!validatePackageParams(request, p, limits)
     && !validateCapabilityParams(request, p, limits)
+    && !validateEntryParams(request, p, limits)
     && !validateDerivationParams(request, p)
     && !validateLibraryParams(request, p, limits)) {
     if ((workspaceMethods as readonly string[]).includes(value.method)) {
@@ -96,9 +98,10 @@ export function validateRequest(value: unknown, limits: LimitsOptions = DEFAULT_
       if (p.cell !== undefined && (!object(p.cell) || !keys(p.cell, ["kernelId", "cellId"])
         || !fieldText(p.cell.kernelId, limits.identityChars) || !routingIdentifier(p.cell.cellId, limits))) return invalid();
     } else if (value.method === "createSession") {
-      if (!keys(p, ["target", "label", "cwd", "project"]) || !text(p.target, limits.identityChars)
+      if (!keys(p, ["target", "label", "cwd", "project", "main"]) || (p.main !== undefined && typeof p.main !== "boolean")
+        || (!(p.main === true && p.target === undefined) && !text(p.target, limits.identityChars))
         || (p.label !== undefined && !optionalLabel(p.label, limits)) || (p.cwd !== undefined && !fieldText(p.cwd, limits.cwdChars))
-        || (p.project !== undefined && !validProjectSelection(p.project, limits, true))) return invalid();
+        || (p.project !== undefined && (p.main === true || !validProjectSelection(p.project, limits, true)))) return invalid();
     } else if (value.method === "deployTargetEnvironment") {
       if (!keys(p, ["target", "bunPackages"]) || !routingIdentifier(p.target, limits)
         || (p.bunPackages !== undefined && !isBunPackagePins(p.bunPackages))) return invalid();

@@ -2,7 +2,6 @@ import type { HostContext } from "../host/host-state.ts";
 import type { SessionListRequest, SessionListRow, SessionObservation } from "../../plugins/sessions/session-types.ts";
 import { readDerivedSession } from "../../sessions/derivation/read-derived-session.ts";
 import { readSessionRecent } from "./read-session-recent.ts";
-import { sessionRoleMarkers } from "./session-role-markers.ts";
 
 export async function listSessions(ctx: HostContext, actor: string, request: SessionListRequest = {}): Promise<readonly SessionListRow[] | SessionObservation> {
   const acting = ctx.methods.storedSession(actor);
@@ -14,12 +13,12 @@ export async function listSessions(ctx: HostContext, actor: string, request: Ses
       parentSessionId: peer.owner ?? null,
       ...(peer.pendingOwner === undefined ? {} : { pendingParentSessionId: peer.pendingOwner }),
       ...(peer.sessionId === acting.sessionId ? { self: true as const } : {}),
-      ...sessionRoleMarkers(peer),
+      ...(peer.main ? { main: true as const } : {}),
     }));
   }
   const selected = ctx.methods.storedSession(request.sessionId);
   if (selected.sessionId !== acting.sessionId && !ctx.methods.canControlSession(acting.sessionId, selected.sessionId)) {
-    throw new Error("Session inspection requires control authority: self, an owner-chain ancestor, root, or this project's supervisor.");
+    throw new Error("Session inspection requires control authority: self, main, or an owner-chain ancestor.");
   }
   const derived = readDerivedSession(selected.manager, ctx.derivation.derivationSchemas);
   const runtime = selected.sleeping ? undefined : ctx.host.collection.get(selected.sessionId);
@@ -31,6 +30,7 @@ export async function listSessions(ctx: HostContext, actor: string, request: Ses
     sessionName: selected.label,
     state: snapshot.state,
     parentSessionId: derived?.owner ?? null,
+    ...(ctx.methods.isMainSession(selected.sessionId) ? { main: true as const } : {}),
     ...(derived?.phase === undefined ? {} : { phase: derived.phase }),
     ...(derived?.role === undefined ? {} : { role: derived.role }),
     ...(derived?.result === undefined ? {} : { result: derived.result }),

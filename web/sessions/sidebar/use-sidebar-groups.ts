@@ -9,7 +9,7 @@ import { targetMap } from "./grouping/target-map.ts";
 import { treeParent } from "./grouping/tree-parent.ts";
 import { unknownLocationGroup } from "../unreadable/unknown-location-group.ts";
 import { unreadableItem } from "../unreadable/unreadable-item.ts";
-import { MAX_TREE_DEPTH } from "./sidebar-constants.ts";
+import { MAIN_GROUP, MAX_TREE_DEPTH } from "./sidebar-constants.ts";
 import type { SessionGroup, SidebarItem, TreeState } from "./sidebar-types.ts";
 
 /** The sidebar's rows arranged for the current view: instance or project groups, derived sessions nested under their manager. */
@@ -39,10 +39,12 @@ export function useSidebarGroups(sessions: SessionRows, targetList: PublicExecut
   const unknownRows = useMemo(() => unreadableSessions.filter((issue) => issue.location === "unknown").map(unreadableItem), [unreadableSessions]);
   const groups = useMemo<SessionGroup[]>(() => {
     const items: SidebarItem[] = [...[...sessions.values()].reverse(), ...unreadableRows];
-    const placed = projectView ? projectGroups(items) : instanceGroups(items, targetList);
+    const ordinary = items.filter((row) => !row.main);
+    const main = { id: MAIN_GROUP, name: "main", sessions: items.filter((row) => row.main) };
+    const placed = projectView ? projectGroups(ordinary) : instanceGroups(ordinary, targetList);
     // Ungrouped rows sit above project headings in this view only; archive grouping is unchanged.
     if (projectView) placed.sort((a, b) => Number(b.id === "project:ungrouped") - Number(a.id === "project:ungrouped"));
-    return unknownRows.length ? [...placed, unknownLocationGroup(unknownRows)] : placed;
+    return [main, ...placed, ...(unknownRows.length ? [unknownLocationGroup(unknownRows)] : [])];
   }, [targetList, sessions, unreadableRows, unknownRows, projectView]);
   const sessionCount = [...sessions.values()].filter((sessionRow) => sessionRow.sessionId).length + unreadableRows.length + unknownRows.length;
   const ungroupedPresent = projectView && groups.some((group) => group.id === "project:ungrouped" && closedLast(roots(group.sessions)).length > 0);

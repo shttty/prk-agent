@@ -4,6 +4,7 @@ import { failure } from "../../wire/serialize-failure.ts";
 import { object } from "../../wire/is-record.ts";
 import { validateRequest } from "../../wire/validate-request.ts";
 import { writeFrame } from "../../socket-channel/write-frame.ts";
+import { logInputRefusal } from "./log-input-refusal.ts";
 import { dispatchRequest } from "../dispatch/dispatch-request.ts";
 
 export function receiveRequest(ctx: PeerContext, respond: Respond, value: unknown): void {
@@ -18,6 +19,12 @@ export function receiveRequest(ctx: PeerContext, respond: Respond, value: unknow
     const request = validateRequest(value, limits);
     if (ctx.pending >= gateway.pendingMax) throw new WireError("BUSY", "Too many outstanding requests.");
     ctx.pending += 1;
-    void dispatchRequest(ctx, respond, request).catch((error) => writeFrame(socket, failure(id, error), limits.outputBytes, limits.outputBytes)).finally(() => { ctx.pending -= 1; });
-  } catch (error) { writeFrame(socket, failure(id, error), limits.outputBytes, limits.outputBytes); }
+    void dispatchRequest(ctx, respond, request).catch(refuse).finally(() => { ctx.pending -= 1; });
+  } catch (error) { refuse(error); }
+
+  function refuse(error: unknown) {
+    const response = failure(id, error);
+    if (!response.ok) logInputRefusal(value, response.error.code);
+    writeFrame(socket, response, limits.outputBytes, limits.outputBytes);
+  }
 }

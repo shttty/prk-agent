@@ -6,6 +6,5 @@ export function publishTargets(ctx: HostContext, nextTargets: ExecutionTarget[],
     ctx.instances.targets = nextTargets;
     ctx.instances.publicTargets = nextPublicTargets;
     for (const id of ctx.instances.environments.keys()) if (!nextTargets.some((target) => target.id === id)) ctx.instances.environments.delete(id);
-    ctx.methods.refreshSessionControl();
     ctx.methods.reconcileMonitor();
   }

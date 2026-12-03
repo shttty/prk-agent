@@ -9,7 +9,7 @@ export function initialState(): WorkbenchState {
     sessions: new Map(),
     archive: [],
     unreadableSessions: [],
-    sessionControl: null,
+    entries: [],
     selectedSessionId: null,
     session: initialSession(),
     extensionUiRenderIntervalMs: null,

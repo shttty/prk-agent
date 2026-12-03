@@ -1,4 +1,4 @@
-import { memo, useMemo, useState, type MouseEvent } from "react";
+import { memo, useCallback, useMemo, useState, type MouseEvent } from "react";
 import { ActionIcon, Box, Button, Flex, Group, SegmentedControl, Text, Tooltip } from "@mantine/core";
 import { IconLayoutSidebarLeftCollapse, IconPlus, IconServer2 } from "@tabler/icons-react";
 import type { PublicExecutionTarget } from "../../../src/gateway/wire/web-types.ts";
@@ -19,6 +19,7 @@ import { highestUnder } from "./grouping/highest-under.ts";
 import { projectPayloadForGroup } from "./grouping/project-payload-for-group.ts";
 import { sessionProjectGroup } from "./grouping/session-project-group.ts";
 import type { OpenDialog, RowContext, SessionAction } from "./sidebar-types.ts";
+import { MAIN_GROUP } from "./sidebar-constants.ts";
 import { useSessionDrag } from "./use-session-drag.ts";
 import { useSidebarGroups } from "./use-sidebar-groups.ts";
 import "./sidebar.css";
@@ -47,15 +48,22 @@ export const Sidebar = memo(function Sidebar({ actions, onCollapse, themeToggle,
   const service: WorkbenchState["service"] = useWorkbench((state: WorkbenchState) => state.service);
   const creating = useWorkbench((state: WorkbenchState) => state.pending.has("creating"));
   // Row menus: which session actions are in flight (SessionRow reads only these).
-  const sessionControl: RowContext["sessionControl"] = useWorkbench((state: WorkbenchState) => state.sessionControl);
+  const entries = useWorkbench((state: WorkbenchState) => state.entries);
+  const bindEntry = useCallback(async (entryId: string, sessionId: string) => {
+    try {
+      await actions.api.post(`/entries/${encodeURIComponent(entryId)}/bind`, { sessionId });
+    } catch (error) {
+      actions.setNotice(error instanceof Error ? error.message : "入口绑定失败。", "error");
+    }
+  }, [actions]);
   const nativeActionPending = useWorkbench((state: WorkbenchState) => state.session.pending.has("nativeActionPending"));
   const renaming = useWorkbench((state: WorkbenchState) => state.session.pending.has("renaming"));
   const sessionManaging = useWorkbench((state: WorkbenchState) => state.session.pending.has("sessionManaging"));
   const recovering = useWorkbench((state: WorkbenchState) => state.session.pending.has("recovering"));
   const archiving = useWorkbench((state: WorkbenchState) => state.session.pending.has("archiving"));
   const projectMutating = useWorkbench((state: WorkbenchState) => state.pending.has("projectMutating"));
-  const rowContext = useMemo<RowContext>(() => ({ sessions, selectedSessionId, sessionControl, nativeActionPending, renaming, sessionManaging, recovering, archiving, projectMutating }),
-    [sessions, selectedSessionId, sessionControl, nativeActionPending, renaming, sessionManaging, recovering, archiving, projectMutating]);
+  const rowContext = useMemo<RowContext>(() => ({ sessions, selectedSessionId, entries, bindEntry, nativeActionPending, renaming, sessionManaging, recovering, archiving, projectMutating }),
+    [sessions, selectedSessionId, entries, bindEntry, nativeActionPending, renaming, sessionManaging, recovering, archiving, projectMutating]);
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({});
   const [viewingUnreadable, setViewingUnreadable] = useState<string | null>(null);
   const projectView = viewMode === "projects";
@@ -91,7 +99,7 @@ export const Sidebar = memo(function Sidebar({ actions, onCollapse, themeToggle,
         <span className="management-count">{sessionCount}</span>
       </Flex>
       <Box flex={1} mih={0} className="management-sidebar-list" data-session-list="" aria-label={projectView ? "按项目分组的会话" : "按实例分组的会话"}>
-        {!groups.length && <Text size="sm" c="dimmed" px="xs" py="md">{service === "error" ? "无法读取会话列表。" : "暂无会话。"}</Text>}
+        {groups.length === 1 && !sessionCount && <Text size="sm" c="dimmed" px="xs" py="md">{service === "error" ? "无法读取会话列表。" : "暂无会话。"}</Text>}
         {showUngroupedDrop ? (
           <section
             className="management-group management-drop-ungrouped"
@@ -105,7 +113,8 @@ export const Sidebar = memo(function Sidebar({ actions, onCollapse, themeToggle,
         ) : null}
         {groups.map((group) => {
           const top = closedLast(roots(group.sessions));
-          if (projectView && !top.length) return null;
+          const main = group.id === MAIN_GROUP;
+          if (projectView && !main && !top.length) return null;
           const ungrouped = projectView && group.id === "project:ungrouped";
           const project = projectView ? projectPayloadForGroup(group) : undefined;
           const open = ungrouped || openGroups[group.id] !== false;
@@ -115,14 +124,16 @@ export const Sidebar = memo(function Sidebar({ actions, onCollapse, themeToggle,
               className="management-group"
               key={group.id}
               data-group={group.id}
-              data-group-kind={ungrouped ? "ungrouped" : project ? "project" : undefined}
+              data-group-kind={main ? "main" : ungrouped ? "ungrouped" : project ? "project" : undefined}
               data-droppable={droppable ? "true" : undefined}
               data-drop-target={droppable && dropGroupId === group.id ? "true" : undefined}
               {...dropProps(group, droppable)}
             >
               {!ungrouped && <Flex align="center" gap={2} mr={2} pl="var(--tree-row-inset)" pr={4} className="management-group-header-row">
                 <GroupHeader group={group} project={project} open={open} onToggle={() => toggle(group.id)} count={project && open ? undefined : treeSize(top)} state={!open && highestUnder(group.sessions.filter((item) => item.state !== "unreadable"))} />
-                {project ? <ProjectGroupActions project={project} creating={creating} onOpen={onOpen} /> : !projectView && <InstanceGroupActions group={group} actions={actions} creating={creating} onOpen={onOpen} />}
+                {main ? targetList.some((target) => target.local) && <Tooltip label="新建 main 会话">
+                  <ActionIcon data-action="create-main-session" variant="subtle" color="gray" size="sm" aria-label="新建 main 会话" onClick={() => { setOpenGroups((current) => ({ ...current, [MAIN_GROUP]: true })); onOpen("create-main"); }} disabled={creating}><IconPlus size={16} /></ActionIcon>
+                </Tooltip> : project ? <ProjectGroupActions project={project} creating={creating} onOpen={onOpen} /> : !projectView && <InstanceGroupActions group={group} actions={actions} creating={creating} onOpen={onOpen} />}
               </Flex>}
               {open && <div className={`management-group-children${project ? " management-tree-branch" : ""}`}>
                 {top.map((item) => item.state === "unreadable"

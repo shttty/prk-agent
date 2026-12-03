@@ -2,6 +2,7 @@ import type { PeerContext, Respond } from "../connection/peer-state.ts";
 import { WireError } from "../../wire/create-error.ts";
 import type { Request } from "../../wire/wire-types.ts";
 import { workspaceMethods } from "../../../workspace/requests/requests-constants.ts";
+import { dispatchEntries } from "./dispatch-entries.ts";
 import { dispatchTerminals } from "./dispatch-terminals.ts";
 import { dispatchWorkspace } from "./dispatch-workspace.ts";
 import { dispatchSubscriptions } from "./dispatch-subscriptions.ts";
@@ -13,14 +14,13 @@ import { dispatchRuntime } from "./dispatch-runtime.ts";
 import { dispatchHistory } from "./dispatch-history.ts";
 import { dispatchSession } from "./dispatch-session.ts";
 import { dispatchShutdown } from "./dispatch-shutdown.ts";
-import { dispatchSessionControl } from "../../session-control/dispatch-session-control.ts";
 
 export function dispatchRequest(ctx: PeerContext, respond: Respond, request: Request): Promise<void> {
   try {
     const { method } = request;
     if (ctx.listener.stopping) throw new WireError("BUSY", "Gateway is shutting down.");
-    if (method === "sessionControl" || method === "setSessionRoot" || method === "setProjectSupervisor") {
-      dispatchSessionControl(ctx, respond, request);
+    if (method === "entry_check_in" || method === "entry_list" || method === "entry_bind" || method === "entry_rename") {
+      dispatchEntries(ctx, respond, request);
       return Promise.resolve();
     }
     if (method === "subscribeTerminal" || method === "unsubscribeTerminal") return dispatchTerminals(ctx, respond, request);

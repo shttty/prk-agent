@@ -94,7 +94,6 @@ for (const [action, fields, removed] of [
   ["transfer", { to: "next-owner" }, "child"],
   ["accept", {}, "child"],
   ["project", { project: null }, "session"],
-  ["supervisor", {}, "session"],
 ]) {
   test(`session_manage ${action} uses sessionId alone for its subject`, () => {
     const request = { action, sessionId: "managed-session", ...fields };

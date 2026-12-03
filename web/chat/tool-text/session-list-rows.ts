@@ -2,7 +2,7 @@ import { isPayload } from "../payload/is-payload.ts";
 import type { Payload } from "../payload/is-payload.ts";
 import { asText } from "./as-text.ts";
 
-export type SessionListRow = { sessionId: string; sessionName: string; state: string; parentSessionId: string | null; pendingParentSessionId: string; createdBy: string; projectId: string; root: boolean; supervisor: boolean };
+export type SessionListRow = { sessionId: string; sessionName: string; state: string; parentSessionId: string | null; pendingParentSessionId: string; createdBy: string; projectId: string; main: boolean };
 
 /** Compact rows identified by native sessionId. */
 export function sessionListRows(result: Payload | undefined): SessionListRow[] | null {
@@ -21,6 +21,6 @@ export function sessionListRows(result: Payload | undefined): SessionListRow[] |
     parentSessionId: row.parentSessionId === null ? null : asText(row.parentSessionId) || null,
     pendingParentSessionId: asText(row.pendingParentSessionId),
     createdBy: asText(row.createdBy), projectId: asText(row.projectId),
-    root: row.root === true, supervisor: row.supervisor === true,
+    main: row.main === true,
   }));
 }

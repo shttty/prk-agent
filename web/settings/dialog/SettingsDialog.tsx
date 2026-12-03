@@ -17,6 +17,7 @@ import { TargetManagement } from "../../instances/list/TargetManagement.jsx";
 import SubsessionSettings from "../subsessions/SubsessionSettings.tsx";
 import MemoryDialog from "../memory/MemoryDialog.tsx";
 import SoulSettings from "../soul/SoulSettings.tsx";
+import { EntriesSettings } from "../entries/EntriesSettings.tsx";
 import ArtifactsPanel from "../artifacts/ArtifactsPanel.tsx";
 import PluginsPanel from "../plugins/PluginsPanel.tsx";
 import { ArchiveDialog } from "../../sessions/archive/ArchiveDialog.jsx";
@@ -64,6 +65,7 @@ function SettingsDialog({ opened, onClose, fullScreen, initialSection, actions, 
         {page === "general" ? <div className="pi-settings-page"><GeneralSettings onReset={onReset} layoutContext={layoutContext} gatewayRestartUnit={gatewayRestartUnit} api={actions.api} /></div> : null}
         {page === "visual-effects" ? <div className="pi-settings-page"><VisualEffectsSettings setShowImages={actions.setShowImages} /></div> : null}
         {page === "targets" ? <div className="pi-settings-page" id="settings-targets"><TargetManagement actions={actions} mobile={fullScreen} /></div> : null}
+        {page === "entries" ? <div className="pi-settings-page"><EntriesSettings api={actions.api} /></div> : null}
         {page === "subsessions" ? <div className="pi-settings-page" id="settings-subsessions"><SubsessionSettings actions={actions} mobile={fullScreen} /></div> : null}
         {page === "soul" ? <div className="pi-settings-page" id="settings-soul"><SoulSettings api={actions.api} /></div> : null}
         {page === "memory" ? <MemoryDialog actions={actions} mobile={fullScreen} /> : null}
