@@ -71,9 +71,20 @@ export async function createSDKSession(ctx: RuntimeContext, conversation: Conver
         services: filteredServices,
         sessionManager,
         sessionStartEvent,
-        model: conversation.selectedModel,
-        thinkingLevel: conversation.selectedThinkingLevel,
+        ...(conversation.selectedModel === undefined ? {} : { model: conversation.selectedModel }),
+        ...(conversation.selectedThinkingLevel === undefined ? {} : { thinkingLevel: conversation.selectedThinkingLevel }),
         tools: toolNames,
       });
+      if (conversation.selectedModel === undefined && !ctx.dependencies.onModelFallback) {
+        const selected = result.session.model;
+        const provider = settingsManager.getDefaultProvider();
+        const modelId = settingsManager.getDefaultModel();
+        if (selected && (selected.provider !== provider || selected.id !== modelId)) {
+          const saved = provider && modelId ? `Default model ${provider}/${modelId} is unavailable` : "No default model is saved";
+          console.warn(`[${new Date().toISOString()}] Session ${sessionManager.getSessionId()}: ${saved}; Pi selected ${selected.provider}/${selected.id}.`);
+        } else if (!selected && result.modelFallbackMessage) {
+          console.warn(`[${new Date().toISOString()}] Session ${sessionManager.getSessionId()}: ${result.modelFallbackMessage}`);
+        }
+      }
       return { ...result, services: filteredServices, diagnostics: services.diagnostics };
     }

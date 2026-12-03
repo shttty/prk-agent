@@ -34,7 +34,7 @@ export async function gatewayFixture(t, { answer, remote = false, web = false, r
   const instances = [{ id: target, label: "Owned fixture", cwd, python, ...(remote ? { sshCommand: "exec /bin/sh" } : { local: true }) }];
   await Promise.all([
     writeFile(join(root, "instances.toml"), stringify({ instances }), { mode: 0o600 }),
-    writeFile(join(agent, "settings.json"), JSON.stringify({ compaction: { enabled: false, keepRecentTokens: 32 }, retry: { enabled: false }, ...settings })),
+    writeFile(join(agent, "settings.json"), JSON.stringify({ defaultProvider: endpoint ? "relay" : "verification", defaultModel: endpoint ? "relay" : "faux", defaultThinkingLevel: "off", compaction: { enabled: false, keepRecentTokens: 32 }, retry: { enabled: false }, ...settings })),
   ]);
   const modelRuntime = await ModelRuntime.create({ authPath: join(agent, "auth.json"), modelsPath: null, refreshOnCreate: false, allowModelNetwork: false });
   const provider = fauxProvider({ provider: "verification", models: [{ id: "faux", reasoning: true, input: ["text", "image"] }, { id: "faux-alt", reasoning: true }], tokensPerSecond: rate });
@@ -42,7 +42,6 @@ export async function gatewayFixture(t, { answer, remote = false, web = false, r
     modelRuntime.registerProvider("relay", { baseUrl: endpoint.baseUrl, api: "openai-completions", apiKey: endpoint.apiKey,
       models: [{ id: "relay", name: "relay", reasoning: false, input: ["text"], cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 }, contextWindow: 128_000, maxTokens: 4096 }] });
   }
-  const model = endpoint ? modelRuntime.getModel("relay", "relay") : provider.getModel();
   modelRuntime.registerNativeProvider(provider.provider);
   provider.setResponses(Array.from({ length: 300 }, () => (context, options) => {
     const last = context.messages.at(-1);
@@ -54,9 +53,9 @@ export async function gatewayFixture(t, { answer, remote = false, web = false, r
     return answer?.(context, options) ?? fauxAssistantMessage("Controlled reply.");
   }));
   const parsed = parsePrkConfig({ monitor: { enabled: false }, memory: { review: false }, targetCacheRoot: join(root, "target"), targetUploadsRoot: join(root, "uploads"), session: { workerTools: "direct" }, ...config }, { instances });
-  const host = await createGatewayHost({ cwd, home: root, model: `${model.provider}/${model.id}`, thinkingLevel: "off", serveMetrics,
+  const host = await createGatewayHost({ cwd, home: root, serveMetrics,
     config: parsed,
-  }, { runtimeDependencies: { cwd, agentDir: agent, model, modelRuntime, thinkingLevel: "off", modelProviders } });
+  }, { runtimeDependencies: { cwd, agentDir: agent, modelRuntime, modelProviders } });
   let listener;
   cleanup.push(() => listener ? listener.close() : host.close());
   const socket = join(root, "g.sock");
@@ -81,7 +80,7 @@ export async function gatewayFixture(t, { answer, remote = false, web = false, r
   };
   // The Gateway store's real rg/fd/bun; the first session start deploys the instance environment from it.
   const stageArtifacts = () => prepareArtifacts(root);
-  return { root, cwd, target, host, client, provider, url, create, send, state, complete, stageArtifacts, request, onCleanup: (fn) => cleanup.push(fn) };
+  return { root, cwd, target, host, client, provider, modelRuntime, url, create, send, state, complete, stageArtifacts, request, onCleanup: (fn) => cleanup.push(fn) };
 }
 
 export function text(message) {

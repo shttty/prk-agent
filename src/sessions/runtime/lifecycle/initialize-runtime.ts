@@ -28,7 +28,6 @@ export async function initializeRuntime(ctx: RuntimeContext): Promise<void> {
   ctx.promptCapture = createPromptCapture();
   ctx.terminalEvents = undefined;
   ctx.cwd = ctx.target.kernel.cwd;
-  if (!ctx.dependencies.model) throw new Error("Session requires an explicit model.");
   ctx.sessionManager = ctx.dependencies.sessionManager ?? SessionManager.inMemory(ctx.cwd);
   requireConfigured(ctx.target);
   await ctx.dependencies.ensureEnvironment?.(ctx.target.id);

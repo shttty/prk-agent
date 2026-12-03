@@ -4,7 +4,7 @@ import { sdkRuntimeDependencies } from "./resolve-runtime-dependencies.ts";
 
 export async function runtimeBase(ctx: HostContext): Promise<SessionRuntimeDependencies> {
   return ctx.models.runtimeDependencies ??= ctx.methods.sharedModelRuntime().then((runtime) => ({
-    ...(ctx.host.dependencies.runtimeDependencies ?? sdkRuntimeDependencies(ctx.host.options, ctx.host.config, ctx.host.paths.agentDir, runtime)),
+    ...(ctx.host.dependencies.runtimeDependencies ?? sdkRuntimeDependencies(ctx.host.config, ctx.host.paths.agentDir, runtime)),
     modelProviders: ctx.models.modelProviders,
   }));
  }

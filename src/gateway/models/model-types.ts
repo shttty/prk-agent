@@ -8,6 +8,6 @@ export interface ModelCatalog {
   readonly thinkingLevels: readonly string[];
   readonly contextWindow: number;
  }[];
- readonly defaultModel: string;
- readonly defaultThinkingLevel: string;
+ readonly defaultModel?: string;
+ readonly defaultThinkingLevel?: string;
 }

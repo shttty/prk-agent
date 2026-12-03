@@ -35,12 +35,11 @@
 本地通过不授权部署。
 
 应用启动顺序是先网关，再独立网页适配器。
-以下示例假定测试框架已准备好：自有临时目录内唯一且绝对的 `OWNED_SOCKET`，以及独立私有的 `PRK_HOME`。
+以下示例假定测试框架已准备好：自有临时目录内唯一且绝对的 `OWNED_SOCKET`，以及独立私有的 `PRK_HOME`。在其 `agent/settings.json` 中用 `defaultProvider` 和 `defaultModel` 指定授权验收的模型。
 不要换成网页侧模型或凭据：
 
 ```sh
 node src/main.ts gateway --socket "$OWNED_SOCKET" \
-  --model clp/gpt-5.6-luna \
   --home "$PRK_HOME" \
   --extension "$PRK_HOME/agent/npm/node_modules/@router-for-me/pi-cliproxyapi-provider/extensions/index.ts" \
   --no-skills

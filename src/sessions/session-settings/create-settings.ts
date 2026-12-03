@@ -19,6 +19,10 @@ export function createSessionSettings(cwd: string, agentDir: string, extensionFi
     return packages.find((entry) => entry.source === source)?.location === "host" ? { ...(typeof pkg === "string" ? { source: pkg } : pkg), extensions: [] } : pkg;
   });
   const project = fileSettings.getProjectSettings();
+  // The last manually selected model and thinking level belong to the PRK agent, not a project.
+  delete project.defaultProvider;
+  delete project.defaultModel;
+  delete project.defaultThinkingLevel;
   const exclusions = pluginFailures?.size ? [...pluginFailures.keys()].filter(isAbsolute).map((path) => `-${path}`) : [];
   const snapshots = {
     global: JSON.stringify({ ...global, ...(exclusions.length ? { extensions: [...(global.extensions ?? []), ...exclusions] } : {}), packages: extensionFilter ? filterPackageEntries(native, extensionFilter) : native }),

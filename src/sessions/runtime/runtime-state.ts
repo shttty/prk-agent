@@ -92,8 +92,8 @@ export interface ConversationContext {
   projectSection?: string;
   loadedProject?: RuntimeConversation["loadedProject"];
   persisted: ReturnType<typeof readNativeSessionState>;
-  selectedModel: NonNullable<AgentSession["model"]>;
-  selectedThinkingLevel: AgentSession["thinkingLevel"];
+  selectedModel: AgentSession["model"];
+  selectedThinkingLevel: AgentSession["thinkingLevel"] | undefined;
   session: AgentSession;
   dispose: () => Promise<void>;
 }

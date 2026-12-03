@@ -10,15 +10,12 @@ export async function capabilitiesRefresh(ctx: HostContext, instance?: string): 
       const loading = (async () => {
         const runtime = await ctx.methods.sharedModelRuntime();
         if (ctx.lifecycle.closing) throw new WireError("BUSY", "Gateway is shutting down; capability inventory was not replaced.");
-        const separator = ctx.host.options.model.indexOf("/");
-        const model = ctx.host.dependencies.runtimeDependencies?.model ?? (separator > 0 ? runtime.getModel(ctx.host.options.model.slice(0, separator), ctx.host.options.model.slice(separator + 1)) : undefined);
         const catalog = await loadGatewayCapabilityCatalog({
           signal: ctx.lifecycle.extensionLifetime.signal,
           cwd: ctx.host.paths.home,
           agentDir: ctx.host.paths.agentDir,
           modelRuntime: runtime,
           modelProviders: ctx.models.modelProviders,
-          model,
           config: { ...ctx.host.config, extensions: ctx.packages.extensionConfig },
           pluginWarnings: ctx.packages.pluginWarnings,
           pluginFailures: ctx.packages.pluginFailures,

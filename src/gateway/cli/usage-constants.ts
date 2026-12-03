@@ -1,5 +1,5 @@
 export const usage = `Usage:
-  node src/main.ts gateway --model PROVIDER/MODEL [--socket PATH]
+  node src/main.ts gateway [--socket PATH]
       [--home DIR] [--extension PATH ...] [--no-skills]
   node src/main.ts attach [--home DIR] [--socket PATH]
       [workbench|create|reload-targets|state|messages|prompt|watch|watch-sessions|send|cancel|reload|close-session|shutdown]

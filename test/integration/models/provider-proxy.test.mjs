@@ -48,7 +48,7 @@ test("Gateway startup rejects a proxy on a Pi built-in provider ID and an invali
     [{ relay: relay("http://127.0.0.1:9/v1", { proxy: "socks5://127.0.0.1:9" }) }, /"relay": proxy must be an http:\/\/ or https:\/\/ URL, or false/],
   ]) {
     const home = await prkHome(t, providers);
-    await assert.rejects(createGatewayHost({ cwd: home, home, model: "relay/relay", config: parsePrkConfig({ monitor: { enabled: false } }, { instances: [] }) }), message);
+    await assert.rejects(createGatewayHost({ cwd: home, home, config: parsePrkConfig({ monitor: { enabled: false } }, { instances: [] }) }), message);
   }
 });
 

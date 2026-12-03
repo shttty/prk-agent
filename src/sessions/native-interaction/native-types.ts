@@ -1,4 +1,5 @@
 import type { AgentSession, SessionManager } from "@earendil-works/pi-coding-agent";
+import type { saveModelDefault } from "../session-settings/save-model-default.ts";
 import type { SessionHost } from "../host/host-types.ts";
 import type { ExtendedSendRequest, NativeActionRequest, NativeActionResult } from "../../gateway/wire/wire-types.ts";
 import type { LimitsOptions } from "../../config/limits/limits-options.ts";
@@ -130,6 +131,7 @@ export interface NativeInteractionService {
 export interface NativeInteractionOptions {
   readonly lifecycle?: (target: NativeTarget, action: "new" | "clone" | "fork", args?: Record<string, unknown>) => Promise<unknown>;
   readonly dispatchAction?: (request: NativeActionRequest) => Promise<NativeActionResult>;
+  readonly saveModelDefault?: (choice: Parameters<typeof saveModelDefault>[1]) => Promise<void>;
   readonly limits?: LimitsOptions;
   readonly sessionOptions?: SessionOptions;
   readonly referencesOptions?: ReferencesOptions;

@@ -14,9 +14,10 @@ export async function setModel(ctx: NativeContext, target: NativeTarget, request
   if (!spec || !spec.includes("/")) throw new WireError("INVALID_REQUEST", "Model action requires PROVIDER/MODEL.");
   const selected = availableModel(target, spec);
   if (session) {
-    await session.setModel(selected, { persist: false });
+    await session.setModel(selected, { persist: true });
     appendNativeSessionState(target, session);
     target.onModelChange?.();
+    await ctx.options.saveModelDefault?.(selected);
     return { model: spec, thinkingLevel: session.thinkingLevel };
   }
   const runtime = target.modelRuntime!;
@@ -27,5 +28,6 @@ export async function setModel(ctx: NativeContext, target: NativeTarget, request
   if (thinkingLevel !== persisted.thinkingLevel) target.manager.appendThinkingLevelChange(thinkingLevel);
   appendNativeSessionState(target, persisted);
   target.onModelChange?.();
+  await ctx.options.saveModelDefault?.(selected);
   return { model: spec, thinkingLevel };
 }

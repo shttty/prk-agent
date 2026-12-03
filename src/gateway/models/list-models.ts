@@ -1,14 +1,22 @@
 import type { HostContext } from "../host/host-state.ts";
 import type { ModelCatalog } from "./model-types.ts";
-import { getSupportedThinkingLevels } from "@earendil-works/pi-ai";
+import { clampThinkingLevel, getSupportedThinkingLevels } from "@earendil-works/pi-ai";
+import { openModelDefaults } from "../../sessions/session-settings/open-model-defaults.ts";
 
 export async function modelCatalog(ctx: HostContext): Promise<ModelCatalog> {
-  const base = await ctx.methods.runtimeBase();
+  const runtime = await ctx.methods.sharedModelRuntime();
+  const available = runtime.getAvailableSnapshot();
+  const settings = openModelDefaults(ctx.host.paths.agentDir);
+  const provider = settings.getDefaultProvider();
+  const id = settings.getDefaultModel();
+  const saved = available.find((model) => model.provider === provider && model.id === id);
+  const level = saved && (settings.getModelThinkingLevel(saved.provider, saved.id) ?? settings.getDefaultThinkingLevel());
   return {
-   models: base.modelRuntime.getAvailableSnapshot().map((model) => ({
-    value: `${model.provider}/${model.id}`, label: model.name || model.id, provider: model.provider,
-    thinkingLevels: getSupportedThinkingLevels(model), contextWindow: model.contextWindow,
-   })),
-   defaultModel: ctx.host.options.model, defaultThinkingLevel: base.thinkingLevel,
+    models: available.map((model) => ({
+      value: `${model.provider}/${model.id}`, label: model.name || model.id, provider: model.provider,
+      thinkingLevels: getSupportedThinkingLevels(model), contextWindow: model.contextWindow,
+    })),
+    ...(saved ? { defaultModel: `${saved.provider}/${saved.id}` } : {}),
+    ...(saved && level ? { defaultThinkingLevel: clampThinkingLevel(saved, level) } : {}),
   };
- }
+}

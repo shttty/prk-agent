@@ -31,8 +31,7 @@ export function groupOptions<T extends object>(name: string, value: unknown, def
     } else if (typeof original === "boolean") {
       if (typeof option !== "boolean") throw new Error(`Invalid PRK configuration: ${field} must be a boolean.`);
     } else {
-      const choices: readonly string[] | undefined = key === "defaultThinkingLevel" ? ["off", "minimal", "low", "medium", "high", "xhigh", "max"]
-        : key === "defaultSendMode" ? ["auto", "plain"]
+      const choices: readonly string[] | undefined = key === "defaultSendMode" ? ["auto", "plain"]
         : key === "defaultDerivedLifecycle" ? ["temporary", "persistent"]
         : key === "workerTools" ? ["code", "direct"]
         : field === "session.delegation" ? DELEGATION_LEVELS

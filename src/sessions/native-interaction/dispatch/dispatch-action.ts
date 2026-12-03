@@ -79,7 +79,7 @@ export async function action(ctx: NativeContext, target: NativeTarget, request: 
     } else if (request.action === "model") {
       data = await setModel(ctx, target, request);
     } else if (request.action === "thinking") {
-      data = setThinking(ctx, target, request);
+      data = await setThinking(ctx, target, request);
     } else if (request.action === "scoped-models") {
       data = setScopedModels(ctx, target, request);
     } else if (request.action === "name") {

@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
 # PRK launcher: install dependencies, then run Gateway, API and UI from this checkout.
 # Settings come from the environment or <PRK home>/prk.env (written once by install):
-#   PRK_MODEL        Gateway default model, PROVIDER/MODEL (required for start)
 # PRK_PYTHON Python >= 3.9 used for the local target environment (default: python3)
 # PRK_UI_HOST UI listen address (default: 127.0.0.1); the UI has no login
 #   PRK_SOCKET       Gateway socket (default: the Gateway's own default under TMPDIR)
@@ -57,7 +56,7 @@ install() {
   import_tools
   [ ! -f "$ROOT/plugins/packages.json" ] || node "$ROOT/scripts/install-plugins.mjs" --bundle "$ROOT/plugins" --agent-dir "$PRK_HOME/agent"
   if systemd_managed; then echo "Installed. prk.target runs this install: systemctl --user start prk.target"
-  else echo "Installed. Set PRK_MODEL and provider credentials (see below), then: scripts/prk.sh start"; fi
+  else echo "Installed. Configure a model provider, then: scripts/prk.sh start"; fi
   echo "  settings: $PRK_HOME/prk.env"
   echo "  provider: $PRK_HOME/agent/ (Pi agent dir: settings.json packages, provider config such as cliproxyapi.json)"
 }
@@ -91,8 +90,7 @@ EOF
     )
   fi
   [ -f "$PRK_HOME/prk.env" ] || cat > "$PRK_HOME/prk.env" <<'EOF'
-# Sourced by scripts/prk.sh. Example: PRK_MODEL=clp/claude-opus-5-5
-PRK_MODEL=
+# Sourced by scripts/prk.sh.
 #PRK_PYTHON=python3
 #PRK_UI_HOST=127.0.0.1
 #PRK_UI_PORT=8787
@@ -136,7 +134,6 @@ run() {
 systemd_managed() { command -v systemctl >/dev/null && systemctl --user cat prk.target >/dev/null 2>&1; }
 
 installed() {
-  [ -n "${PRK_MODEL:-}" ] || die "PRK_MODEL is not set (edit $PRK_HOME/prk.env)"
   [ -d "$ROOT/node_modules" ] && [ -d "$ROOT/web/dist" ] || die "run scripts/prk.sh install first"
 }
 
@@ -145,7 +142,7 @@ component() {
   local socket=()
   [ -z "${PRK_SOCKET:-}" ] || socket=(--socket "$PRK_SOCKET")
   case "$1" in
-    gateway) CMD=(node "$ROOT/src/main.ts" gateway --model "$PRK_MODEL" "${socket[@]}") ;;
+    gateway) CMD=(node "$ROOT/src/main.ts" gateway "${socket[@]}") ;;
     api) CMD=(node "$ROOT/src/main.ts" web --host 127.0.0.1 --port "$PRK_API_PORT" "${socket[@]}") ;;
     ui) CMD=(env PRK_API="http://127.0.0.1:$PRK_API_PORT" npx vite preview --host "$PRK_UI_HOST" --port "$PRK_UI_PORT" --strictPort) ;;
   esac

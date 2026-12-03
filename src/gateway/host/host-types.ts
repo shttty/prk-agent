@@ -46,7 +46,6 @@ import type { TerminalEvent } from "../../workspace/terminals/terminals-types.ts
 import type { TerminalSnapshot } from "../../workspace/terminals/terminals-types.ts";
 import type { GatewayCollectionEvent, TargetEnvironmentSnapshot } from "../instance-environments/environment-types.ts";
 import type { PrkConfig } from "../../config/document/document-types.ts";
-import type { AgentSession } from "@earendil-works/pi-coding-agent";
 import type { ExecutionTarget } from "../../config/execution-target/target-types.ts";
 import type { DerivationConfig } from "../../config/derivation/derivation-types.ts";
 import type { DerivationSettings } from "../../config/derivation/derivation-types.ts";
@@ -166,9 +165,6 @@ export interface GatewayHostOptions {
   readonly historyDir?: string;
   readonly noSkills?: boolean;
   readonly extensionPaths?: readonly string[];
-  /** Required PROVIDER/MODEL for every session; no fallback selection. */
-  readonly model: string;
-  readonly thinkingLevel?: AgentSession["thinkingLevel"];
   /** Explicit targets take precedence over instances.toml for controlled callers. */
   readonly targets?: readonly ExecutionTarget[];
   /** Bind the metrics listener at start (the Gateway process does; in-process hosts leave the port alone). `metricsSet` always applies. */

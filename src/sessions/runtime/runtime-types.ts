@@ -44,10 +44,11 @@ export interface SessionRuntimeDependencies {
   readonly createKernel?: (hooks: PythonToolHooks) => PythonToolClient;
   readonly approveKernelMemory?: KernelMemoryApproval;
   readonly decideKernelMemory?: (requestId: string, approve: boolean) => void;
-  readonly model: NonNullable<AgentSession["model"]>;
+  readonly model?: NonNullable<AgentSession["model"]>;
   readonly modelRuntime: ModelRuntime;
   readonly modelProviders?: ModelProviderOwnership;
-  readonly thinkingLevel: AgentSession["thinkingLevel"];
+  readonly thinkingLevel?: AgentSession["thinkingLevel"];
+  readonly onModelFallback?: (session: AgentSession, previousModel: string | undefined) => void;
   readonly autoCompaction?: boolean;
   readonly autoRetry?: boolean;
   readonly scopedModels?: readonly string[];

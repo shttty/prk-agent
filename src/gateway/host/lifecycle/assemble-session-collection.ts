@@ -96,7 +96,7 @@ export function assembleSessionCollection(ctx: HostContext): void {
           return controller;
         },
         limits: ctx.host.config.limits,
-        ...(selected ? { model: selected.model, thinkingLevel: selected.thinkingLevel } : {}),
+        ...selected,
         ...(nativeState.autoCompaction === undefined ? {} : { autoCompaction: nativeState.autoCompaction }),
         ...(nativeState.autoRetry === undefined ? {} : { autoRetry: nativeState.autoRetry }),
         ...(nativeState.scopedModels === undefined ? {} : { scopedModels: nativeState.scopedModels }),

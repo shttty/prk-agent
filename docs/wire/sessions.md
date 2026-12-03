@@ -17,7 +17,7 @@ Tool / skill / kernel / workspace 方法按 [HTTP topic index](http.md#topical-e
 | Method | Parameters | Result |
 | --- | --- | --- |
 | `workbench` | `{}` | `WorkbenchSnapshot` |
-| `modelCatalog` | `{}` | `{models,defaultModel,defaultThinkingLevel}` |
+| `modelCatalog` | `{}` | `{models,defaultModel?,defaultThinkingLevel?}` |
 | `kernelExecutionGet` | `{}` | `KernelExecutionSettings` |
 | `kernelExecutionSet` | exactly `KernelExecutionSettings` | `KernelExecutionSettings` |
 | `toolTitleGet` | `{}` | `{enabled:boolean}` |
@@ -210,12 +210,12 @@ Main membership lives in `<PRK home>/main-sessions.json`, a JSON array of native
 
 规则：[GEN-1](../contract.md)、[LIFE-1](../contract.md)、[LIFE-3](../contract.md)、[LIFE-4](../contract.md)、[ORD-6](../contract.md)、[LIFE-18](../contract.md)、[模块约定](native.md#约定)、[模块约定](../configuration.md#约定)、[模块约定](targets.md#约定)、[模块约定](../configuration.md#约定)。
 ```sh
-npm run gateway -- --model PROVIDER/MODEL [--socket PATH]
+npm run gateway -- [--socket PATH]
 npm run web -- [--socket PATH] [--host HOST] [--port PORT]
 ```
 
 Gateway flags：`--home`、repeatable `--extension`、`--no-skills`。
-`--model` 是新建会话的默认模型。
+新建会话由 Pi 读取 agent 默认值并解析模型与思考档。`modelCatalog` 只报告仍可用的已保存默认模型，以及能从设置确定的思考档；没有已保存值或无法确定时省略对应字段。
 Web / attach 也接受 `--home`，共用默认 socket path。
 Web address 的显式覆盖项是 `--host` / `--port`。
 

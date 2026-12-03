@@ -17,11 +17,9 @@ export async function instanceCapabilitiesList(ctx: HostContext, instance?: stri
     if (!target) return { ...settings, instanceError: "Instance is not configured." };
     if (refresh || !ctx.capabilities.instanceExtensionCatalogs.has(instance)) {
       const modelRuntime = await ctx.methods.sharedModelRuntime();
-      const separator = ctx.host.options.model.indexOf("/");
-      const model = ctx.host.dependencies.runtimeDependencies?.model ?? (separator > 0 ? modelRuntime.getModel(ctx.host.options.model.slice(0, separator), ctx.host.options.model.slice(separator + 1)) : undefined);
       const catalog = await loadGatewayCapabilityCatalog({
         signal: ctx.lifecycle.extensionLifetime.signal,
-        cwd: ctx.host.paths.home, agentDir: ctx.host.paths.agentDir, modelRuntime, model,
+        cwd: ctx.host.paths.home, agentDir: ctx.host.paths.agentDir, modelRuntime,
         modelProviders: ctx.models.modelProviders,
         pluginWarnings: ctx.packages.pluginWarnings,
         pluginFailures: ctx.packages.pluginFailures,

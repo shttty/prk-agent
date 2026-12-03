@@ -1,4 +1,4 @@
-import type { AgentSession, LoadSkillsResult, ModelRuntime, ToolDefinition, ToolInfo } from "@earendil-works/pi-coding-agent";
+import type { LoadSkillsResult, ModelRuntime, ToolDefinition, ToolInfo } from "@earendil-works/pi-coding-agent";
 import type { PrkConfig } from "../../config/document/document-types.ts";
 import type { ToolLibrary } from "../../codemode/tool-library/assemble-tool-library.ts";
 import type { ToolLibraryEntry } from "../../codemode/tool-library/library-types.ts";
@@ -19,7 +19,6 @@ export interface GatewayCapabilityCatalogInput {
   readonly agentDir: string;
   readonly modelRuntime: ModelRuntime;
   readonly modelProviders?: ModelProviderOwnership;
-  readonly model: AgentSession["model"];
   readonly config: PrkConfig;
   readonly extensionPaths?: readonly string[];
   readonly skillLibrary: SkillLibrary;

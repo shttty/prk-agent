@@ -22,6 +22,7 @@ export async function createConversation(ctx: RuntimeContext): Promise<RuntimeCo
   await startSDKRuntime(conversation, createRuntime, runtimeTarget);
   try {
     const session = conversation.session;
+    if (conversation.selectedModel === undefined) ctx.dependencies.onModelFallback?.(session, conversation.persisted.model);
     ctx.callbackSession = session;
     restoreSettings(ctx, conversation, session);
     return await attachHost(ctx, conversation, session);

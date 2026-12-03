@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { chmodSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -13,7 +13,10 @@ function start(unitKnown) {
   try {
     writeFileSync(join(dir, "systemctl"), `#!/bin/sh\nexit ${unitKnown ? 0 : 1}\n`);
     chmodSync(join(dir, "systemctl"), 0o755);
-    return spawnSync("bash", [launcher, "start"], {
+    mkdirSync(join(dir, "scripts"));
+    const installedLauncher = join(dir, "scripts", "prk.sh");
+    copyFileSync(launcher, installedLauncher);
+    return spawnSync("bash", [installedLauncher, "start"], {
       encoding: "utf8",
       env: { PATH: `${dir}:${process.env.PATH}`, HOME: dir, PRK_HOME: join(dir, "home") },
     });
@@ -29,5 +32,5 @@ test("prk.sh start refuses when prk.target runs the install and points at system
 test("prk.sh start without prk.target goes on to its own checks", () => {
   const result = start(false);
   assert.equal(result.status, 1);
-  assert.match(result.stderr, /PRK_MODEL is not set/);
+  assert.match(result.stderr, /run scripts\/prk\.sh install first/);
 });

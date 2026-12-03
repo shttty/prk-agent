@@ -49,7 +49,7 @@
 - `WEB-41` 派生设置必须整份替换，保留 config.toml 其余字段并立即更新运行配置。
 - `WEB-42` 派生 GET 必须分开返回配置与内置 defaults；space_status 必须同步公开角色描述、工具模式、隔离及深度默认。
 - `WEB-43` 设置类原生操作必须以 completed data 与服务端推送更新，非 completed 回滚乐观字段；不得串行重取快照与目录。
-- `WEB-44` model 结果必须带调整后的 thinkingLevel；原生目录不得发 `/model` 候选，醒着和休眠均用 `modelCatalog`。
+- `WEB-44` model 必须返回调整后 thinkingLevel；醒态与休眠共用 modelCatalog，未知默认值省略；原生目录不发 `/model` 候选；用户变更先存默认值再返回。
 - `WEB-45` 会话快照、工作台及原生目录不得发布恒定的会话 capability 字段。
 - `WEB-46` 原生name与renameSession必须允许忙时改名并先发session_renamed再返回；SDK改名事件必须携带重读行。
 - `WEB-47` 结构化改名参数必须各在 HTTP、socket 入站校验；send 文本必须仅在解析为内建 name 后校验名称。
@@ -247,4 +247,4 @@
 - `LIFE-27` 隔离 worktree 必须跟随子会话生命周期：persistent 后续 steer 与用户 upgrade 必须保留工作树。
 - `LIFE-28` 隔离子会话归档或 destroy 必须在目标机删除 worktree；用户升级后必须保留；清理失败只记日志，不得阻塞归档。
 - `LIFE-29` 休眠设置必须经原生管理器追加同形条目，与唤醒、休眠及关闭串行交接唯一写入方。交接须等全表各项落账，不等送达；有未结算项不得自动休眠。
-- `LIFE-30` 保存模型不可用时必须显式回退到可用的 PRK 默认模型，追加原生模型条目并记录含两模型的日志。
+- `LIFE-30` 已有会话的保存模型不可用时，必须使用 Pi 解析出的默认模型，追加原生模型条目并记录含两模型的日志；Pi 未找到回退模型则报告恢复失败。

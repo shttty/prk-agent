@@ -66,13 +66,14 @@ Pi session settings (`steeringMode`, `followUpMode`, `compaction.*`, `cacheWarmi
 | `hostExpandPromptTemplates` | `true` | Boolean; SDK prompt-template expansion for SessionHost submissions. |
 | `expectReplyForNewMessages` | `true` | Boolean; peer-send reply expectation when omitted on a new message. |
 | `expectReplyForReplies` | `false` | Boolean; peer-send reply expectation when omitted on a reply. |
-| `defaultThinkingLevel` | `"medium"` | `off`, `minimal`, `low`, `medium`, `high`, `xhigh`, or `max`; initial session thinking level. |
 | `defaultDerivedLifecycle` | `"temporary"` | `temporary` or `persistent`; default agent-derived lifecycle. Temporary children stop and archive after delivering a result; persistent children remain until their parent destroys them. |
 | `defaultSendMode` | `"auto"` | `auto` or `plain`; omitted native send mode interprets control input or sends literal text. Explicit request mode takes precedence. |
 | `defaultExportFormat` | `"jsonl"` | `jsonl` or `html`; native export format when omitted. |
 | `errorDetailChars` | 8000 | **positive**; diagnostic detail text cap. |
 | `errorStackLines` | 40 | **positive**; diagnostic stack line cap. |
 | `errorLookbackMessages` | 3 | **positive**; recent SDK messages examined for failure detail. |
+
+A new top-level session uses Pi’s model and thinking selection. Explicit user model and thinking changes save `defaultProvider`, `defaultModel`, and `defaultThinkingLevel` in `<PRK home>/agent/settings.json`. Pi picks an available model if no usable default is saved and supplies its own thinking defaults. Creating a derived session or changing a model through the SDK does not save global defaults.
 
 Per-session `gateway-native-session-state` and sparse defaults/overrides: [模块约定](../configuration.md#约定). Mode, native-tool, individual/group and skill switches affect the next request without reload; execution permission changes immediately: [模块约定](../wire/native.md#约定).
 

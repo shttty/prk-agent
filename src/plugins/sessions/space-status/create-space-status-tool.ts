@@ -20,7 +20,7 @@ export function createSpaceStatusTool(gateway: Pick<SessionsGateway, "spaceStatu
       stopped: Type.Optional(Type.Literal(true)), retryPending: Type.Optional(Type.Literal(true)),
     }, { additionalProperties: true, description: "Managed session snapshot, including its current kernel, derivation, recovery and monitoring data when available." })),
     models: Type.Array(Type.Object({ value: Type.String(), label: Type.String(), provider: Type.String(), thinkingLevels: Type.Array(Type.String()), contextWindow: Type.Number() }, { additionalProperties: false })),
-    defaultModel: Type.String(), defaultThinkingLevel: Type.String(),
+    defaultModel: Type.Optional(Type.String()), defaultThinkingLevel: Type.Optional(Type.String()),
     roles: Type.Array(Type.Object({
       name: Type.String(), description: Type.Optional(Type.String()), model: Type.Optional(Type.String()), thinkingLevel: Type.Optional(Type.String()),
       toolMode: Type.Optional(Type.Union([Type.Literal("code"), Type.Literal("direct")])), isolated: Type.Optional(Type.Boolean()),

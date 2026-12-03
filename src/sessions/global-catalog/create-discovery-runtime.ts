@@ -49,7 +49,6 @@ export function createDiscoveryRuntime(ctx: CatalogContext) {
     const result = await createAgentSession({
       cwd, agentDir, modelRuntime: services.modelRuntime, settingsManager: services.settingsManager,
       resourceLoader: services.resourceLoader, sessionManager, sessionStartEvent,
-      ...(input.model === undefined ? {} : { model: input.model }),
       tools: ["*"], excludeTools: [], customTools: ctx.nativeTools,
     });
     return { ...result, services, diagnostics: services.diagnostics };

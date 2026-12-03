@@ -130,11 +130,9 @@ unset KEY
 
 改完重启 Gateway，`logs gateway` 里每个配了 `proxy` 的 provider 有一行 `[provider-proxy] external: http://proxy.example.internal:3128`（或 `direct`）。取值规则和不支持的 API 见[按 provider 配置出站代理](docs/configuration.md#per-provider-outbound-proxy)。
 
-在 `$H/prk.env` 设 `PRK_MODEL` 为 `provider/model-id` 形式，例如 `PRK_MODEL=custom/your-model-id`。选择支持工具调用的模型，并用实际模型 ID 替换示例。
+首次建会话时，Pi 会从已配置认证的模型里选择一个。打开会话，在输入框下方切换模型和思考档；PRK 会记住你的选择，供下一次新建会话使用。用 `/api/models` 检查目标模型是否可用，选支持工具调用的模型。
 
-完成标准：`PRK_MODEL` 指向已配置的 provider 和模型；如果做了 `/models` 检查，返回的列表包含该模型。
-
-只验收启动和 HTTP、没有模型凭据时，可跳过本节的凭据配置，在 `$H/prk.env` 写 `PRK_MODEL=openai/gpt-4o`（Pi 内置模型 ID）。下面可以启动并建会话，但不要发送模型消息。
+只验收启动和 HTTP 时，可跳过凭据配置；发送消息前需配置一个可用的模型。
 
 ## 4. 启动并验收
 

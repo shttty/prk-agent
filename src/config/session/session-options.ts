@@ -1,4 +1,3 @@
-import type { AgentSession } from "@earendil-works/pi-coding-agent";
 import type { SendMode } from "../../gateway/wire/wire-types.ts";
 import type { CapabilitySwitches } from "../capabilities/capability-types.ts";
 import type { DelegationLevel } from "./delegation-levels.ts";
@@ -39,7 +38,6 @@ export const DEFAULT_SESSION_OPTIONS = Object.freeze({
   hostExpandPromptTemplates: true,
   expectReplyForNewMessages: true,
   expectReplyForReplies: false,
-  defaultThinkingLevel: "medium" as AgentSession["thinkingLevel"],
   defaultDerivedLifecycle: "temporary" as "temporary" | "persistent",
   defaultSendMode: "auto" as SendMode,
   defaultExportFormat: "jsonl" as "jsonl" | "html",
