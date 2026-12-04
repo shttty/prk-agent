@@ -40,7 +40,7 @@ export function createDerivedSessionSchemas(limits: LimitsOptions = DEFAULT_LIMI
     sessionId: Type.Optional(identity),
   }, { additionalProperties: false });
   const taskSchema = Type.Object({
-    task: Type.String({ minLength: 1, maxLength: limits.derivedTaskChars }),
+    task: Type.String({ minLength: 1, maxLength: limits.derivedTaskChars, description: "Slice objective and ordered steps, ending with a checkable completion criterion. State positive target behavior." }),
     label: Type.String({ minLength: 1, maxLength: limits.labelChars, pattern: "\\S" }),
     lifecycle: Type.Optional(Type.Union([Type.Literal("temporary"), Type.Literal("persistent")], { description: "temporary archives on result delivery; persistent stays until destroyed" })),
     role: Type.Optional(Type.String({ ...identity, description: `Role ID from space_status` })),
@@ -52,7 +52,7 @@ export function createDerivedSessionSchemas(limits: LimitsOptions = DEFAULT_LIMI
     outputSchema: Type.Optional(outputSchema),
   }, { additionalProperties: false });
   const spawnSchema = Type.Object({
-    context: Type.String({ minLength: 1, maxLength: limits.derivedTaskChars, description: "Self-contained brief: shared goal, paths, constraints and deliverable" }),
+    context: Type.String({ minLength: 1, maxLength: limits.derivedTaskChars, description: "Self-contained brief: shared goal, constraints and deliverable; cite existing file paths and commits rather than copying content." }),
     tasks: Type.Array(taskSchema, { minItems: 1 }),
   }, { additionalProperties: false });
   const spawnResultSchema = Type.Object({
