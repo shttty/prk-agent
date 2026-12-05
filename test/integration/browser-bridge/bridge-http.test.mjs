@@ -1,0 +1,138 @@
+import assert from "node:assert/strict";
+import { once } from "node:events";
+import { request } from "node:http";
+import { test } from "node:test";
+import { setTimeout as delay } from "node:timers/promises";
+import { WebSocket } from "ws";
+import { startWebServer } from "../../../src/http/listener/start-listener.ts";
+
+const wsPath = "/api/browser-bridge/ws";
+const listPath = "/api/browser-bridge/browsers";
+const tab = { targetId: "p-1", tabId: 5, sessionId: "s-5", url: "about:blank", title: "New Tab", shared: true };
+
+test("browser bridge upgrades require same-origin Host, Origin, Fetch-Metadata and a valid name", { timeout: 5000 }, async (t) => {
+  const server = await start(t);
+  const validPath = `${wsPath}?name=Office`;
+  const headers = { Origin: server.url };
+  for (const wrongHeaders of [{}, { Origin: "https://unrelated.invalid" }, { ...headers, Host: "localhost:1" }, { ...headers, "Sec-Fetch-Site": "cross-site" }]) {
+    assert.equal(await upgradeStatus(server, validPath, wrongHeaders), 403);
+  }
+  for (const query of ["", "?name=", "?name=%20", "?name=%00", "?name=%FF", "?device=Office", "?name=A&name=B", "?name=A&extra=B"]) {
+    assert.equal(await upgradeStatus(server, wsPath + query, headers), 400, query);
+  }
+  const withQuery = await fetch(server.url + listPath + "?name=Office");
+  assert.equal(withQuery.status, 400);
+  const nonGet = await fetch(server.url + listPath, { method: "POST", headers });
+  assert.equal(nonGet.status, 405);
+  assert.equal(nonGet.headers.get("allow"), "GET");
+  assert.deepEqual(await browsers(server), []);
+});
+
+test("hello and deltas update registry; invalid text, binary, and disconnect remove entries", { timeout: 5000 }, async (t) => {
+  const server = await start(t);
+  const { socket, welcome } = await connect(server, "  公司电脑  ");
+  assert.equal(welcome.type, "welcome");
+  assert.equal(welcome.name, "公司电脑");
+  const [initial] = await browsers(server);
+  assert.equal(initial.id, welcome.browserId);
+  assert.equal(initial.name, welcome.name);
+  assert.equal(initial.debugConsole, false);
+  assert.equal(new Date(initial.connectedAt).toISOString(), initial.connectedAt);
+  assert.deepEqual(initial.tabs, []);
+  send(socket, { type: "hello", userAgent: "Chrome", debugConsole: true, tabs: [tab] });
+  const [updated] = await waitFor(server, ([entry]) => entry?.debugConsole);
+  assert.deepEqual(updated.tabs, [tab]);
+  send(socket, { type: "tabUpdated", tab: { ...tab, title: "Online" } });
+  send(socket, { type: "settingsUpdated", name: "Citrix", debugConsole: false });
+  const [renamed] = await waitFor(server, ([entry]) => entry?.name === "Citrix");
+  assert.equal(renamed.debugConsole, false);
+  assert.equal(renamed.tabs[0].title, "Online");
+  send(socket, { type: "tabDetached", targetId: tab.targetId, sessionId: tab.sessionId });
+  await waitFor(server, ([entry]) => entry?.tabs.length === 0);
+  const closed = once(socket, "close");
+  socket.close();
+  await closed;
+  await waitFor(server, (entries) => entries.length === 0);
+
+  for (const data of [Buffer.from('{"type":"pong"}'), '{"type":"pong","unknown":true}']) {
+    const invalid = await connect(server, "Invalid frame test");
+    const rejected = once(invalid.socket, "close");
+    invalid.socket.send(data);
+    const [code] = await rejected;
+    assert.equal(code, 1008);
+    assert.deepEqual(await browsers(server), []);
+  }
+});
+
+test("registry limits concurrent sockets and listener shutdown closes every reverse connection", { timeout: 5000 }, async (t) => {
+  const server = await start(t);
+  const connected = await Promise.all(Array.from({ length: 16 }, (_, id) => connect(server, `Device ${id}`)));
+  assert.equal(new Set(connected.map(({ welcome }) => welcome.browserId)).size, 16);
+  assert.equal((await browsers(server)).length, 16);
+  assert.equal(await upgradeStatus(server, `${wsPath}?name=Extra`, { Origin: server.url }), 503);
+  const disconnected = Promise.all(connected.map(({ socket }) => once(socket, "close")));
+  await server.close();
+  await disconnected;
+  await assert.rejects(fetch(server.url + listPath));
+});
+
+test("reverse WebSocket rejects payloads over 16 MiB", { timeout: 5000 }, async (t) => {
+  const server = await start(t);
+  const { socket } = await connect(server, "Oversize test");
+  const closed = once(socket, "close");
+  send(socket, { type: "hello", userAgent: "x".repeat(16 * 1024 * 1024), tabs: [] });
+  const [code] = await closed;
+  assert.equal(code, 1009);
+  assert.deepEqual(await browsers(server), []);
+});
+
+async function start(t) {
+  const server = await startWebServer({}, { host: "127.0.0.1", port: 0 });
+  t.after(() => server.close());
+  return server;
+}
+
+function upgradeStatus(server, path, headers) {
+  return new Promise((resolve, reject) => {
+    const req = request(server.url + path, { headers: {
+      Connection: "Upgrade", Upgrade: "websocket", "Sec-WebSocket-Version": 13,
+      "Sec-WebSocket-Key": Buffer.alloc(16).toString("base64"), ...headers,
+    } }, (response) => {
+      response.resume();
+      resolve(response.statusCode);
+    });
+    req.once("error", reject);
+    req.once("upgrade", (response, socket) => {
+      socket.destroy();
+      resolve(response.statusCode);
+    });
+    req.end();
+  });
+}
+
+async function connect(server, name) {
+  const url = new URL(`${wsPath}?${new URLSearchParams({ name })}`, server.url);
+  url.protocol = "ws:";
+  const socket = new WebSocket(url, { origin: server.url, headers: { "Sec-Fetch-Site": "same-origin" } });
+  const [data] = await once(socket, "message");
+  return { socket, welcome: JSON.parse(data.toString()) };
+}
+
+function send(socket, message) {
+  socket.send(JSON.stringify(message));
+}
+
+async function browsers(server) {
+  const response = await fetch(server.url + listPath);
+  assert.equal(response.status, 200);
+  return (await response.json()).browsers;
+}
+
+async function waitFor(server, predicate) {
+  for (let i = 0; i < 50; i++) {
+    const entries = await browsers(server);
+    if (predicate(entries)) return entries;
+    await delay(10);
+  }
+  assert.fail("Browser discovery did not reach the expected state.");
+}

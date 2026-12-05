@@ -11,7 +11,8 @@ import type { ServerResponse } from "node:http";
 import { createServer } from "node:http";
 import { acceptRequest } from "./requests/accept-request.ts";
 import { createTerminalSockets } from "../terminal-sockets/assemble-terminal-sockets.ts";
-import { handleUpgrade } from "../terminal-sockets/handle-upgrade.ts";
+import { dispatchUpgrade } from "./requests/dispatch-upgrade.ts";
+import { assembleBrowserBridge } from "../../browser-bridge/assemble-browser-bridge.ts";
 
 export function assembleListener(gateway: WebGatewayClient, options: WebServerOptions): ListenerContext {
   const http = options.http ?? DEFAULT_HTTP_OPTIONS;
@@ -28,14 +29,14 @@ export function assembleListener(gateway: WebGatewayClient, options: WebServerOp
     (request, response) => acceptRequest(ctx, request, response));
 
   const done = Promise.withResolvers<void>();
-  const ctx: ListenerContext = { gateway, http, limits, artifacts, gatewayRestart, home, host, port, responses, server, done, origin: "", authority: "", stopping: false, closing: undefined, terminalSockets: undefined };
+  const ctx: ListenerContext = { gateway, http, limits, artifacts, gatewayRestart, home, host, port, responses, server, done, origin: "", authority: "", stopping: false, closing: undefined, terminalSockets: undefined, browserBridge: assembleBrowserBridge() };
  void done.promise.catch(() => { });
 
 
-  // Terminal I/O is a WebSocket, not HTTP: same Host/Origin checks as any mutation, because a socket can type into a shell.
+  // Both terminal and browser bridge upgrades require the exact workbench Origin.
   const terminalSockets = createTerminalSockets(gateway, http, limits);
   ctx.terminalSockets = terminalSockets;
-  server.on("upgrade", (request, socket, head) => handleUpgrade(ctx, request, socket, head));
+  server.on("upgrade", (request, socket, head) => dispatchUpgrade(ctx, request, socket, head));
 
 
  return ctx;

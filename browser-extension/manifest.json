@@ -1,0 +1,11 @@
+{
+  "manifest_version": 3,
+  "name": "PRK Browser Bridge",
+  "version": "0.1.0",
+  "minimum_chrome_version": "125",
+  "description": "Connect explicitly shared Chrome tabs to the PRK workspace open in this browser.",
+  "permissions": ["debugger", "tabs", "tabGroups", "storage", "scripting", "activeTab"],
+  "optional_host_permissions": ["http://*/*", "https://*/*"],
+  "background": {"service_worker": "background.js", "type": "module"},
+  "action": {"default_popup": "popup.html"}
+}

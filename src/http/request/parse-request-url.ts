@@ -7,6 +7,8 @@ import { routeSessionPath } from "../session-routes/parse-session-route.ts";
 import { workspaceHttpRoute } from "../../workspace/http-routes/workspace-http-route.ts";
 import { terminalSocketRoute } from "../../workspace/http-routes/terminal-socket-route.ts";
 import { parseKernelResultQuery } from "../session-routes/parse-kernel-result-query.ts";
+import { BROWSER_BRIDGE_WS } from "../browser-bridge-routes/browser-bridge-paths.ts";
+import { parseBrowserBridgeQuery } from "../browser-bridge-routes/parse-browser-bridge-query.ts";
 
 export function routePath(limits: LimitsOptions, request: IncomingMessage, origin: string): URL {
   const rawUrl = request.url ?? "/";
@@ -18,6 +20,10 @@ export function routePath(limits: LimitsOptions, request: IncomingMessage, origi
     throw new HttpError(400, "Request URL is invalid.");
   }
   if (parsed.origin !== origin) throw new HttpError(403, "Request URL origin is not allowed.");
+  if (request.method === "GET" && parsed.pathname === BROWSER_BRIDGE_WS) {
+    parseBrowserBridgeQuery(parsed);
+    return parsed;
+  }
   if (parsed.search.length > 0) {
     if (request.method === "GET" && terminalSocketRoute(parsed.pathname)) return parsed;
     if (request.method === "POST" && (parsed.pathname === "/api/artifacts/upload"

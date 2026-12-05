@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>PRK 浏览器桥</title>
+  <style>
+    :root { color-scheme: light dark; font: 13px/1.45 system-ui, sans-serif; }
+    body { margin: 0; padding: 16px; width: 330px; }
+    h1 { font-size: 16px; margin: 0 0 12px; }
+    h2 { font-size: 13px; margin: 0 0 6px; }
+    section { border-top: 1px solid color-mix(in srgb, CanvasText 16%, Canvas); margin-top: 12px; padding-top: 12px; }
+    dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 12px; margin: 0 0 8px; }
+    dd { margin: 0; overflow-wrap: anywhere; }
+    form { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 6px; margin: 0 0 10px; }
+    form label { grid-column: 1 / -1; }
+    input, button { font: inherit; }
+    .switch { display: inline-flex; align-items: center; gap: 6px; }
+    input[role="switch"] { appearance: none; margin: 0; width: 28px; height: 16px; border: 1px solid GrayText; border-radius: 999px; }
+    input[role="switch"]::before { content: ""; display: block; width: 10px; height: 10px; margin: 2px; border-radius: 50%; background: CanvasText; }
+    input[role="switch"]:checked { background: AccentColor; border-color: AccentColor; }
+    input[role="switch"]:checked::before { transform: translateX(12px); background: AccentColorText; }
+    input[role="switch"]:disabled { opacity: .5; }
+    ul { padding-inline-start: 18px; margin: 0; }
+    li { margin-block: 4px; overflow-wrap: anywhere; }
+    small { display: block; color: GrayText; }
+    #current-tab { margin: 0 0 6px; overflow-wrap: anywhere; }
+    #error { color: light-dark(#a52222, #ff9a97); margin: 12px 0 0; overflow-wrap: anywhere; }
+  </style>
+  <script src="popup.js" defer></script>
+</head>
+<body>
+  <h1>PRK 浏览器桥</h1>
+  <dl>
+    <dt>绑定站点</dt><dd id="bound-origin">—</dd>
+    <dt>连接状态</dt><dd id="connection-status" role="status">正在读取…</dd>
+    <dt>PRK 本机 CDP</dt><dd><code id="cdp-url">—</code></dd>
+  </dl>
+  <button id="bind" type="button" hidden>绑定当前站点</button>
+  <button id="unbind" type="button" hidden>解除绑定</button>
+
+  <section aria-label="设备设置">
+    <form id="device-settings">
+      <label for="device-name">设备名</label>
+      <input id="device-name" type="text" disabled>
+      <button id="save-name" type="submit" disabled>保存</button>
+    </form>
+    <label class="switch">
+      <input id="debug-console" type="checkbox" role="switch" disabled>
+      调试日志模式（允许抓取控制台）
+    </label>
+  </section>
+
+  <section aria-labelledby="current-heading">
+    <h2 id="current-heading">当前标签页</h2>
+    <p id="current-tab">—</p>
+    <button id="share" type="button" hidden>共享当前页</button>
+    <button id="detach" type="button" hidden>断开当前页</button>
+  </section>
+
+  <section aria-labelledby="attached-heading">
+    <h2 id="attached-heading">已连接的标签页</h2>
+    <p id="empty-tabs">—</p>
+    <ul id="attached-tabs"></ul>
+  </section>
+  <p id="error" role="alert" hidden></p>
+</body>
+</html>

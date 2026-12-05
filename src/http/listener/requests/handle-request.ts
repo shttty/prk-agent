@@ -35,6 +35,8 @@ import { handleKernelExecutionRequest } from "../../kernel-execution-routes/hand
 import { handleToolTitleRequest } from "../../tool-title-routes/handle-tool-title-request.ts";
 import { handleSoulRequest } from "../../soul-routes/handle-soul-request.ts";
 import { handleMetricsRequest } from "../../metrics-routes/handle-metrics-request.ts";
+import { BROWSER_BRIDGE_BROWSERS } from "../../browser-bridge-routes/browser-bridge-paths.ts";
+import { listBridgeBrowsers } from "../../browser-bridge-routes/list-bridge-browsers.ts";
 
 export async function handleRequest(ctx: ListenerContext, request: IncomingMessage, response: ServerResponse): Promise<void> {
   const { limits } = ctx;
@@ -48,6 +50,10 @@ export async function handleRequest(ctx: ListenerContext, request: IncomingMessa
     const streamingUpload = request.method === "POST" && (path === "/api/artifacts/upload" || workspaceRoute?.method === "filesUpload");
     if (!streamingUpload) enforceBodyDeadline(ctx.http, request, response);
 
+    if (path === BROWSER_BRIDGE_BROWSERS) {
+      listBridgeBrowsers(ctx, request, response);
+      return;
+    }
     if (path === "/api/entries" || path.startsWith("/api/entries/")) {
       await handleEntryRequest(ctx, request, response, url);
       return;

@@ -12,7 +12,7 @@ export async function closeListener(ctx: ListenerContext): Promise<void> {
       ctx.terminalSockets!.close();
       ctx.server.closeAllConnections();
       try {
-        await listenerClosed;
+        await Promise.all([listenerClosed, ctx.browserBridge.close()]);
       } catch (error: unknown) {
         throw new AggregateError([error], "Web listener shutdown failed; Gateway-owned sessions were not affected.");
       }

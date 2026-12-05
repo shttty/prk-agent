@@ -1,18 +1,24 @@
-import type { ListenerContext } from "../listener/listener-state.ts";
+import type { ListenerContext } from "../listener-state.ts";
 import type { IncomingMessage } from "node:http";
 import type { Duplex } from "node:stream";
-import { HttpError } from "../request/create-error.ts";
-import { routePath } from "../request/parse-request-url.ts";
-import { validateBrowserRequest } from "../listener/validate-browser-request.ts";
-import { terminalSocketRoute } from "../../workspace/http-routes/terminal-socket-route.ts";
-import { decodeRouteIdentity } from "../request/decode-route-identity.ts";
+import { HttpError } from "../../request/create-error.ts";
+import { routePath } from "../../request/parse-request-url.ts";
+import { validateBrowserRequest } from "../validate-browser-request.ts";
+import { terminalSocketRoute } from "../../../workspace/http-routes/terminal-socket-route.ts";
+import { decodeRouteIdentity } from "../../request/decode-route-identity.ts";
 import { STATUS_CODES } from "node:http";
+import { BROWSER_BRIDGE_WS } from "../../browser-bridge-routes/browser-bridge-paths.ts";
 
-export function handleUpgrade(ctx: ListenerContext, request: IncomingMessage, socket: Duplex, head: Buffer): void {
+export function dispatchUpgrade(ctx: ListenerContext, request: IncomingMessage, socket: Duplex, head: Buffer): void {
     try {
       if (ctx.stopping) throw new HttpError(503, "Web service is shutting down.");
       const url = routePath(ctx.limits, request, ctx.origin);
       validateBrowserRequest(ctx, request, true);
+      if (url.pathname === BROWSER_BRIDGE_WS && request.method === "GET") {
+        if (ctx.browserBridge.full) throw new HttpError(503, "Too many connected browsers.");
+        ctx.browserBridge.upgrade(request, socket, head, url.searchParams.get("name")!);
+        return;
+      }
       const route = request.method === "GET" ? terminalSocketRoute(url.pathname) : undefined;
       if (!route) throw new HttpError(404, "Endpoint not found.");
       const query = url.searchParams;
