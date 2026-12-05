@@ -16,6 +16,7 @@ export function acceptBrowser(state: BrowserBridgeState, socket: WebSocket, name
   const send = (frame: ExtensionOutbound) => sendBrowserFrame(socket, frame);
   const browser: BrowserConnection = {
     id, name, connectedAt: new Date().toISOString(), debugConsole: false, tabs: new Map(), requests,
+    detachTarget: (targetId, sessionId) => applyExtensionMessage(browser, { type: "tabDetached", targetId, sessionId }),
     request: (command, tabSessionId) => requestBrowser(requests, send, command, tabSessionId),
     heartbeat: setInterval(() => sendControl({ type: "ping" }), BRIDGE_LIMITS.pingIntervalMs).unref(),
     liveness: setTimeout(() => disconnect("heartbeat expired"), BRIDGE_LIMITS.livenessTimeoutMs).unref(),
@@ -44,7 +45,7 @@ export function acceptBrowser(state: BrowserBridgeState, socket: WebSocket, name
     browser.attaching = Promise.resolve().then(() => attach(browser)).then((endpoint) => {
       if (state.browsers.has(id)) {
         browser.ready = endpoint;
-        welcome(endpoint.cdpUrl);
+        welcome(endpoint.cdpUrl, endpoint.wsUrl);
       }
       return endpoint;
     }, (error: unknown) => {
@@ -54,8 +55,8 @@ export function acceptBrowser(state: BrowserBridgeState, socket: WebSocket, name
     });
   } else welcome("");
 
-  function welcome(cdpUrl: string): void {
-    sendControl({ type: "welcome", browserId: id, name: browser.name, cdpUrl });
+  function welcome(cdpUrl: string, wsUrl?: string): void {
+    sendControl({ type: "welcome", browserId: id, name: browser.name, cdpUrl, wsUrl });
   }
 
   function sendControl(frame: ExtensionOutbound): void {

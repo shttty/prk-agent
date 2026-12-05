@@ -17,7 +17,8 @@ export interface BridgeBrowser {
   readonly name: string;
   readonly userAgent?: string;
   readonly debugConsole: boolean;
-  readonly tabs: Map<string, BridgeTabInfo>;
+  readonly tabs: ReadonlyMap<string, BridgeTabInfo>;
+  detachTarget(targetId: string, sessionId: string): void;
   request(command: ExtensionRequest, tabSessionId?: string): Promise<unknown>;
 }
 

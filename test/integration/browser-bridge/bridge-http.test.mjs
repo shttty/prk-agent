@@ -36,12 +36,28 @@ test("hello and deltas update registry; invalid text, binary, and disconnect rem
   const [initial] = await browsers(server);
   assert.equal(initial.id, welcome.browserId);
   assert.equal(initial.name, welcome.name);
+  assert.equal(new URL(welcome.cdpUrl).hostname, "127.0.0.1");
+  assert.equal(initial.cdpUrl, welcome.cdpUrl);
+  assert.equal(initial.wsUrl, welcome.wsUrl);
+  const version = await (await fetch(welcome.cdpUrl + "/json/version/")).json();
+  assert.equal(version.webSocketDebuggerUrl, welcome.wsUrl);
+  assert.equal((await fetch(welcome.cdpUrl + "/json", { headers: { Origin: "" } })).status, 403);
+  assert.equal(await upgradeStatus({ url: welcome.cdpUrl }, "/cdp", { Origin: "" }), 403);
+  const fromAlias = new WebSocket(new URL("/devtools/browser", welcome.wsUrl));
+  await once(fromAlias, "open");
+  const relayClosed = once(fromAlias, "close");
   assert.equal(initial.debugConsole, false);
   assert.equal(new Date(initial.connectedAt).toISOString(), initial.connectedAt);
   assert.deepEqual(initial.tabs, []);
   send(socket, { type: "hello", userAgent: "Chrome", debugConsole: true, tabs: [tab] });
   const [updated] = await waitFor(server, ([entry]) => entry?.debugConsole);
   assert.deepEqual(updated.tabs, [tab]);
+  for (const path of ["/json/list", "/json"]) {
+    const [listed] = await (await fetch(welcome.cdpUrl + path)).json();
+    assert.deepEqual({ id: listed.id, type: listed.type, title: listed.title, url: listed.url }, {
+      id: tab.targetId, type: "page", title: tab.title, url: tab.url,
+    });
+  }
   send(socket, { type: "tabUpdated", tab: { ...tab, title: "Online" } });
   send(socket, { type: "settingsUpdated", name: "Citrix", debugConsole: false });
   const [renamed] = await waitFor(server, ([entry]) => entry?.name === "Citrix");
@@ -52,6 +68,8 @@ test("hello and deltas update registry; invalid text, binary, and disconnect rem
   const closed = once(socket, "close");
   socket.close();
   await closed;
+  await relayClosed;
+  await assert.rejects(fetch(welcome.cdpUrl + "/json/version"));
   await waitFor(server, (entries) => entries.length === 0);
 
   for (const data of [Buffer.from('{"type":"pong"}'), '{"type":"pong","unknown":true}']) {
@@ -69,11 +87,13 @@ test("registry limits concurrent sockets and listener shutdown closes every reve
   const connected = await Promise.all(Array.from({ length: 16 }, (_, id) => connect(server, `Device ${id}`)));
   assert.equal(new Set(connected.map(({ welcome }) => welcome.browserId)).size, 16);
   assert.equal((await browsers(server)).length, 16);
+  assert.equal(new Set(connected.map(({ welcome }) => welcome.cdpUrl)).size, 16);
   assert.equal(await upgradeStatus(server, `${wsPath}?name=Extra`, { Origin: server.url }), 503);
   const disconnected = Promise.all(connected.map(({ socket }) => once(socket, "close")));
   await server.close();
   await disconnected;
   await assert.rejects(fetch(server.url + listPath));
+  await Promise.all(connected.map(({ welcome }) => assert.rejects(fetch(welcome.cdpUrl + "/json/version"))));
 });
 
 test("reverse WebSocket rejects payloads over 16 MiB", { timeout: 5000 }, async (t) => {

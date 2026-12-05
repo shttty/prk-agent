@@ -5,6 +5,6 @@ export type ExtensionRequest =
   | { type: "activateTab"; targetId: string };
 
 export type ExtensionOutbound =
-  | { type: "welcome"; browserId: string; name: string; cdpUrl: string }
+  | { type: "welcome"; browserId: string; name: string; cdpUrl: string; wsUrl?: string }
   | (ExtensionRequest & { id: number })
   | { type: "ping" };

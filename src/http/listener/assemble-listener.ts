@@ -13,6 +13,7 @@ import { acceptRequest } from "./requests/accept-request.ts";
 import { createTerminalSockets } from "../terminal-sockets/assemble-terminal-sockets.ts";
 import { dispatchUpgrade } from "./requests/dispatch-upgrade.ts";
 import { assembleBrowserBridge } from "../../browser-bridge/assemble-browser-bridge.ts";
+import { attachLoopbackCdp } from "../../browser-bridge/loopback/attach-loopback-cdp.ts";
 
 export function assembleListener(gateway: WebGatewayClient, options: WebServerOptions): ListenerContext {
   const http = options.http ?? DEFAULT_HTTP_OPTIONS;
@@ -29,7 +30,7 @@ export function assembleListener(gateway: WebGatewayClient, options: WebServerOp
     (request, response) => acceptRequest(ctx, request, response));
 
   const done = Promise.withResolvers<void>();
-  const ctx: ListenerContext = { gateway, http, limits, artifacts, gatewayRestart, home, host, port, responses, server, done, origin: "", authority: "", stopping: false, closing: undefined, terminalSockets: undefined, browserBridge: assembleBrowserBridge() };
+  const ctx: ListenerContext = { gateway, http, limits, artifacts, gatewayRestart, home, host, port, responses, server, done, origin: "", authority: "", stopping: false, closing: undefined, terminalSockets: undefined, browserBridge: assembleBrowserBridge(attachLoopbackCdp) };
  void done.promise.catch(() => { });
 
 

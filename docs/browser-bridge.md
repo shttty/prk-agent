@@ -8,11 +8,15 @@
 - `/api/browser-bridge/ws?name=<device>` 只允许一个 `name` 参数：去掉首尾空白后须有 1–80 个 UTF-16 代码单元，不含控制字符。非法或重复参数返回 400。升级必须符合 WEB-4 的 Host、Origin 和 Fetch-Metadata 检查；缺失或跨站 Origin 返回 403。
 - 本机 CDP 端点只绑定 `127.0.0.1` 的临时端口，任何携带 `Origin` 请求头的 HTTP 或 WS 请求都必须返回 403（WEB-53）。
 
+`cdpUrl` 可直接交给 `playwright-cli attach --cdp=<cdpUrl>` 或 `chromium.connectOverCDP(cdpUrl)`。发现接口为 `/json/version`（含尾斜线）、`/json/list` 与 `/json`；浏览器级 WebSocket 为 `/cdp`（也接受 `/devtools/browser`）。
+
+Playwright 初始化的 `Browser.setDownloadBehavior` 不改变桌面浏览器的下载策略；浏览器级窗口命令返回 CDP 不支持错误。中继只暴露可用标签页和默认浏览器上下文，不创建或销毁浏览器上下文，也不主动发 `Runtime.enable`。
+
 ## 双向消息
 
 WebSocket 仅接收 UTF-8 JSON 文本帧。扩展发送 `hello` 同步完整标签页列表，`settingsUpdated` 更新设备名或 `debugConsole`，`tabAttached` / `tabUpdated` 更新单个标签页，`tabDetached` 以 `targetId` 和 `sessionId` 标记脱离。标签页对象含 `targetId`、`tabId`、`sessionId`、`url`、`title`、`shared`。重复的 `hello` 用于重新同步，不新建浏览器条目。
 
-中继发送 `welcome`（`browserId`、`name`、`cdpUrl`；未挂端点时 `cdpUrl` 为空字符串）、`cdpCommand`、`createTab`、`closeTab`、`activateTab` 和 `ping`。扩展用同一请求 `id` 发送 `cdpResponse`（`result` 或 `error`，后者含 `message` 和可选 `code`），用 `cdpEvent` 发送 `sessionId`、`method` 和可选 `params`，收到 `ping` 回复 `pong`。不认识的消息或字段、非法 JSON 和二进制消息被拒绝。
+中继发送 `welcome`（`browserId`、`name`、`cdpUrl`、`wsUrl`）、`cdpCommand`、`createTab`、`closeTab`、`activateTab` 和 `ping`。扩展用同一请求 `id` 发送 `cdpResponse`（`result` 或 `error`，后者含 `message` 和可选 `code`），用 `cdpEvent` 发送 `sessionId`、`method` 和可选 `params`，收到 `ping` 回复 `pong`。`createTab` 先发 `tabAttached`，再回 `{ targetId }`；`closeTab` 先发 `tabDetached`，再回 `{}`；`activateTab` 回 `{}`。不认识的消息或字段、非法 JSON 和二进制消息被拒绝。
 
 ## 约定
 

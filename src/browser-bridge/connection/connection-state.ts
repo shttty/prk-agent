@@ -1,4 +1,4 @@
-import type { BridgeBrowser, BrowserEndpoint } from "../bridge-types.ts";
+import type { BridgeBrowser, BridgeTabInfo, BrowserEndpoint } from "../bridge-types.ts";
 
 export interface PendingBrowserRequest {
   tabSessionId?: string;
@@ -14,6 +14,7 @@ export interface BrowserConnection extends BridgeBrowser {
   name: string;
   userAgent?: string;
   debugConsole: boolean;
+  tabs: Map<string, BridgeTabInfo>;
   requests: BrowserRequests;
   ready?: BrowserEndpoint;
   attaching?: Promise<BrowserEndpoint | undefined>;
