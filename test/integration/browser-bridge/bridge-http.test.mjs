@@ -5,6 +5,7 @@ import { test } from "node:test";
 import { setTimeout as delay } from "node:timers/promises";
 import { WebSocket } from "ws";
 import { startWebServer } from "../../../src/http/listener/start-listener.ts";
+import { readExtensionZip } from "../../fixtures/browser/read-extension-zip.mjs";
 
 const wsPath = "/api/browser-bridge/ws";
 const listPath = "/api/browser-bridge/browsers";
@@ -26,6 +27,30 @@ test("browser bridge upgrades require same-origin Host, Origin, Fetch-Metadata a
   assert.equal(nonGet.status, 405);
   assert.equal(nonGet.headers.get("allow"), "GET");
   assert.deepEqual(await browsers(server), []);
+});
+
+test("extension download returns an unpackable ZIP and only accepts GET without query parameters", { timeout: 5000 }, async (t) => {
+  const server = await start(t);
+  const url = server.url + "/api/browser-bridge/extension.zip";
+  const download = await fetch(url);
+  assert.equal(download.status, 200);
+  assert.equal(download.headers.get("content-type"), "application/zip");
+  assert.equal(download.headers.get("content-disposition"), 'attachment; filename="prk-browser-bridge.zip"');
+  assert.equal(download.headers.get("cache-control"), "no-store");
+  assert.equal(download.headers.get("x-content-type-options"), "nosniff");
+  assert.equal(download.headers.get("referrer-policy"), "no-referrer");
+  assert.equal(download.headers.get("content-security-policy"), "default-src 'none'; frame-ancestors 'none'");
+  const bytes = Buffer.from(await download.arrayBuffer());
+  assert.equal(Number(download.headers.get("content-length")), bytes.length);
+  const files = readExtensionZip(bytes);
+  assert.equal(JSON.parse(files.get("prk-browser-bridge/manifest.json").toString("utf8")).manifest_version, 3);
+
+  assert.equal((await fetch(url + "?name=Office")).status, 400);
+  for (const method of ["HEAD", "POST"]) {
+    const rejected = await fetch(url, { method, headers: { Origin: server.url } });
+    assert.equal(rejected.status, 405, method);
+    assert.equal(rejected.headers.get("allow"), "GET");
+  }
 });
 
 test("hello and deltas update registry; invalid text, binary, and disconnect remove entries", { timeout: 5000 }, async (t) => {
