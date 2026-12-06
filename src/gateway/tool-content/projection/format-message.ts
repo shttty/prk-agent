@@ -15,13 +15,33 @@ export function projectMessage<T>(value: T, options: Options): T {
     const descriptor = toolOutputPreview(message, options);
     return (descriptor ? { ...message, content: [{ type: "text", text: descriptor.preview }], outputPreview: descriptor } : message) as T;
   }
+  if (value.role === "system") {
+    if (!Object.hasOwn(value, "sections")) return value;
+    const system: Record<string, unknown> = { ...value };
+    delete system.sections;
+    return system as T;
+  }
   if (value.role !== "assistant" || !Array.isArray(value.content)) return value;
-  return { ...value, content: value.content.map((part: unknown) => {
-    if (!object(part) || part.type !== "toolCall") return part;
-    const descriptor = toolInputPreview(part.arguments, options, typeof part.argumentsError === "string" ? part.argumentsError : undefined);
-    if (!descriptor) return part;
-    const call: Record<string, unknown> = { ...part, arguments: {}, inputPreview: descriptor };
-    delete call.argumentsError;
-    return call;
-  }) };
+  const projected: Record<string, unknown> = {
+    ...value,
+    content: value.content.map((part: unknown) => projectAssistantPart(part, options)),
+  };
+  delete projected.diagnostics;
+  return projected as T;
+}
+
+function projectAssistantPart(part: unknown, options: Options): unknown {
+  if (!object(part)) return part;
+  if (part.type === "thinking") {
+    if (!Object.hasOwn(part, "thinkingSignature")) return part;
+    const thinking: Record<string, unknown> = { ...part };
+    delete thinking.thinkingSignature;
+    return thinking;
+  }
+  if (part.type !== "toolCall") return part;
+  const descriptor = toolInputPreview(part.arguments, options, typeof part.argumentsError === "string" ? part.argumentsError : undefined);
+  if (!descriptor) return part;
+  const call: Record<string, unknown> = { ...part, arguments: {}, inputPreview: descriptor };
+  delete call.argumentsError;
+  return call;
 }
