@@ -13,7 +13,7 @@ const replace = `gateway.memory(operations=[{"action": "replace", "target": "con
 test("on a phone, swiping over an open memory notice scrolls the conversation", async (t) => {
   const f = await browserFixture(t, { phone: true, answer({ messages }) {
     const last = messages.at(-1);
-    if (last.role === "toolResult") return fauxAssistantMessage("Rule saved.");
+    if (last.role === "toolResult" || text(last).startsWith("Memory updated:")) return fauxAssistantMessage("Rule saved.");
     const code = { "Add rule": add, "Rewrite rule": replace }[text(last)];
     if (code) return fauxAssistantMessage(fauxToolCall("kernel_code", { code }), { stopReason: "toolUse" });
     return fauxAssistantMessage("Filler reply ".repeat(80));
@@ -21,6 +21,11 @@ test("on a phone, swiping over an open memory notice scrolls the conversation", 
   const id = await f.create();
   for (const prompt of ["Add rule", "Rewrite rule", "Filler one", "Filler two", "Filler three"]) await f.complete(id, await f.send(id, prompt));
   await f.open(id);
+  // The virtualizer opens pinned to the bottom; scroll up to mount the earlier memory notices.
+  await f.page.locator("#transcript").evaluate((node) => {
+    node.dispatchEvent(new WheelEvent("wheel", { deltaY: -1, bubbles: true }));
+    node.scrollTop = 0;
+  });
   const notice = f.page.locator('#transcript [data-memory-notice="control"]').last();
   await notice.locator('[data-action="toggle-note"]').click();
   const preview = notice.locator(".pi-memory-changes");
