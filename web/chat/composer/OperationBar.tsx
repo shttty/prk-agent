@@ -16,7 +16,7 @@ import { currentRunStage } from "./run-stage/current-run-stage.ts";
 import { revealUserPrompt } from "./reveal-user-prompt.ts";
 export const OperationBar = memo(function OperationBar({ actions }: { actions: ChatActions }) {
   const { busy: running, cancelling } = useBusy();
-  // Sending shows before the Gateway admits the request, while the session may still be idle.
+  // Commands have no bubble, so the strip can show them before the session becomes busy.
   const stage = useWorkbench((state) => currentRunStage(state)?.stage);
   const stageText = useWorkbench((state) => currentRunStage(state)?.text);
   const busy = running || stage === "sending";

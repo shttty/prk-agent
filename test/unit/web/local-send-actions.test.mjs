@@ -5,6 +5,7 @@ import { sendMessage } from "../../../web/workbench/store/messages/send-message.
 import { editLocalMessage } from "../../../web/workbench/store/messages/edit-local-message.ts";
 import { resendLocalMessage } from "../../../web/workbench/store/messages/resend-local-message.ts";
 import { restoreSession } from "../../../web/workbench/store/drafts/restore-session.ts";
+import { currentRunStage } from "../../../web/chat/composer/run-stage/current-run-stage.ts";
 import { setDraft } from "../../../web/workbench/store/drafts/set-draft.ts";
 
 const sessionId = "session-1";
@@ -38,6 +39,7 @@ test("known refusal keeps a failed bubble; retry sends a new ID and preserves un
   const send = sendMessage(ctx, text);
   const [[original, sending]] = ctx.state.session.localMessages;
   assert.equal(sending.status, "sending");
+  assert.equal(currentRunStage(ctx.state), null, "ordinary sends show progress only in the bubble");
   assert.equal(ctx.state.draft, "");
   assert.deepEqual(sending.optimistic.attachments, [attachment]);
   setDraft(ctx, "Other draft");
@@ -92,4 +94,15 @@ test("edit moves only the selected refused bubble and its sources back to the co
   assert.deepEqual(ctx.state.references, [reference]);
   assert.equal(ctx.state.session.localMessages.size, 0);
   assert.deepEqual(calls.map(({ kind }) => kind), ["send"]);
+});
+
+
+test("slash commands have no bubble and retain progress in the operation bar", async (t) => {
+  const reply = Promise.withResolvers();
+  const { ctx } = fixture(t, () => reply.promise);
+  const send = sendMessage(ctx, "/name example");
+  assert.equal(currentRunStage(ctx.state)?.stage, "sending");
+  reply.resolve(accepted());
+  await send;
+  assert.notEqual(currentRunStage(ctx.state)?.stage, "sending");
 });

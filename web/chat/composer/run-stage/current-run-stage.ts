@@ -2,11 +2,13 @@ import { isBusy } from "../../conversation/is-busy.ts";
 import { toolTitle } from "../../transcript/tool-calls/tool-title.ts";
 import type { WorkbenchState } from "../../../workbench/store/store-types.ts";
 /**
- * What the selected session is doing right now, as `{stage, text}`: sending until the Gateway admits the request,
- * then the operation's live stage (waiting for the model by default). Null when idle.
+ * The operation's live stage, or a command awaiting admission. Ordinary sends show status in their own bubbles.
+ * Null when idle.
  */
 export function currentRunStage(state: WorkbenchState): { stage: string; text: string } | null {
-  if (state.session.pending.has("sending")) return { stage: "sending", text: "发送中…" };
+  if (state.session.pending.has("sending") && [...state.session.localMessages.values()].some((entry) => entry.status === "sending" && !entry.optimistic)) {
+    return { stage: "sending", text: "发送中…" };
+  }
   if (!isBusy(state)) return null;
   if (state.session.snapshot?.operation?.kind === "compact") return { stage: "compacting", text: "压缩中…" };
   const record = state.session.runStage;
