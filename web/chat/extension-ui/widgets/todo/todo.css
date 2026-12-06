@@ -98,15 +98,11 @@
 .pi-todo-list li[data-status="completed"] .pi-todo-text { color: var(--pi-muted); }
 .pi-todo-list li[data-status="cancelled"] .pi-todo-text { color: var(--pi-muted); text-decoration: line-through; text-decoration-thickness: .1em; }
 
-.pi-todo-list li[data-kind="fold"] .pi-todo-text { color: var(--pi-muted); }
-
 .pi-todo-list li[data-kind="phase"] { align-items: baseline; justify-content: space-between; padding-left: .4rem; color: var(--pi-muted); font-weight: 600; }
 
 .pi-todo-list li[data-kind="phase"]:not(:first-child) { margin-top: .25rem; }
 
 .pi-todo-list li[data-kind="phase"][data-active="true"] { color: var(--pi-accent); }
-
-.pi-todo-list li[data-kind="phase"][data-collapsed="true"] { font-weight: 500; }
 
 .pi-todo-phase-count { flex: 0 0 auto; font-weight: 400; font-variant-numeric: tabular-nums; }
 

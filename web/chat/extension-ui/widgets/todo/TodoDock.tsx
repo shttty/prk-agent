@@ -8,7 +8,6 @@ import { StatusIcon } from "./StatusIcon.tsx";
 import { flatten } from "./flatten.ts";
 import { barStatuses } from "./bar-statuses.ts";
 import { Item } from "./TodoItem.tsx";
-import { Fold } from "./TodoFold.tsx";
 /** `data`: `parseTodoWidget`'s result. */
 export default function TodoDock({ data }: { data: TodoData }) {
   const [open, setOpen] = useState(false);
@@ -24,6 +23,10 @@ export default function TodoDock({ data }: { data: TodoData }) {
     resize.observe(list);
     return () => { list.removeEventListener("scroll", update); resize.disconnect(); };
   }, [open, data]);
+  useEffect(() => {
+    if (!open) return;
+    listRef.current?.querySelector('[aria-current="step"]')?.scrollIntoView({ block: "nearest" });
+  }, [open]);
   const { done, total, phases } = data;
   const items = flatten(phases);
   const running = items.filter((item) => item.status === "in_progress");
@@ -31,16 +34,14 @@ export default function TodoDock({ data }: { data: TodoData }) {
   return <section id="todo-dock" className="pi-todo" data-open={open ? "true" : undefined} data-count={total} data-done={done} aria-label="任务清单">
     {open ? <ol id="todo-list" ref={listRef} className="pi-todo-list" data-more={more ? "true" : undefined}>
       {phases.map((phase, index) => [
-        phase.name !== null ? <li key={`p${index}`} data-kind="phase" data-collapsed={phase.collapsed ? "true" : undefined} data-active={phase.active ? "true" : undefined} data-done={phase.done} data-total={phase.total}>
+        phase.name !== null ? <li key={`p${index}`} data-kind="phase" data-active={phase.active ? "true" : undefined} data-done={phase.done} data-total={phase.total}>
           <span><b>{phase.numeral}.</b> {phase.name}</span>
           <span className="pi-todo-phase-count">{phase.done}/{phase.total}</span>
         </li> : null,
         ...phase.tasks.flatMap((task, at) => [
-          phase.folded && at === phase.foldAt ? <Fold key={`f${index}`} count={phase.folded} /> : null,
           <Item key={`t${index}.${at}`} item={task} depth={0} current={current} />,
           ...task.subtasks.map((sub, subAt) => <Item key={`t${index}.${at}.${subAt}`} item={sub} depth={1} current={current} />),
         ]),
-        phase.folded && phase.foldAt >= phase.tasks.length ? <Fold key={`f${index}`} count={phase.folded} /> : null,
       ])}
     </ol> : null}
     <button id="todo-toggle" type="button" className="pi-todo-head" aria-expanded={open} aria-controls={open ? "todo-list" : undefined} onClick={() => setOpen((value) => !value)}>

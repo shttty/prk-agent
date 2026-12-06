@@ -4,8 +4,6 @@ export const SYMBOLS: Record<string, TodoStatus | undefined> = { "▸": "in_prog
 
 export const HEADER = /^([IVXLCDM]+)\. (.+) {2}(\d+)\/(\d+)$/;
 
-export const FOLD = /^✓ (\d+) completed$/;
-
 export const TITLE = /^Todo (\d+)\/(\d+)$/;
 
 export const OWNER = "· ";
