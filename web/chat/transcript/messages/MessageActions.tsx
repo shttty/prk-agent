@@ -48,7 +48,7 @@ export const MessageActions = memo(function MessageActions({ role, custom, conte
       {mounted.feedback ? <Tooltip opened={Boolean(feedback)} label={<span data-copy-feedback="message" role="status" aria-live="polite">{feedback}</span>} position="top-end" withinPortal={false} color={feedback.includes("失败") || feedback.includes("没能") ? "red" : undefined}><span className="pi-message-feedback-anchor" /></Tooltip> : null}
       {failed && requestId ? <>
         {!sendUnconfirmable ? <ActionIcon data-action="resend-local" variant="subtle" size="sm" onClick={() => void actions.resendLocalMessage(requestId)} aria-label="重新发送" title="重新发送"><IconRefresh size={15} /></ActionIcon> : null}
-        <ActionIcon data-action="edit-local" variant="subtle" size="sm" onClick={() => void actions.editLocalMessage(requestId)} aria-label="重新编辑" title="重新编辑"><IconPencil size={15} /></ActionIcon>
+        <ActionIcon data-action="edit-local" variant="subtle" size="sm" onClick={() => actions.editLocalMessage(requestId)} aria-label="重新编辑" title="重新编辑"><IconPencil size={15} /></ActionIcon>
       </> : null}
       {sendState !== "sending" && text ? <ActionIcon data-action="copy-message" variant="subtle" size="sm" onClick={() => void copy()} aria-label="复制消息全文" title="复制消息全文"><IconCopy size={15} /></ActionIcon> : null}
       {reply ? <ForkMessageButton message={message} actions={actions} onError={setFeedback} /> : null}

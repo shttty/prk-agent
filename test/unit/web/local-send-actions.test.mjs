@@ -88,7 +88,7 @@ test("edit moves only the selected refused bubble and its sources back to the co
   await sendMessage(ctx, text);
   setDraft(ctx, "Next draft");
   const [id] = ctx.state.session.localMessages.keys();
-  await editLocalMessage(ctx, id);
+  editLocalMessage(ctx, id);
   assert.equal(ctx.state.draft, `${text}\n\nNext draft`);
   assert.deepEqual(ctx.state.attachments, [attachment]);
   assert.deepEqual(ctx.state.references, [reference]);
@@ -105,4 +105,23 @@ test("slash commands have no bubble and retain progress in the operation bar", a
   reply.resolve(accepted());
   await send;
   assert.notEqual(currentRunStage(ctx.state)?.stage, "sending");
+});
+
+
+test("editing an unknown send doesn't wait for status or replay the input", async (t) => {
+  const status = Promise.withResolvers();
+  const { ctx, calls } = fixture(t, (kind) => {
+    if (kind === "send-status") return status.promise;
+    throw new TypeError("connection lost");
+  });
+  await sendMessage(ctx, text);
+  const [[id, unknown]] = ctx.state.session.localMessages;
+  assert.equal(unknown.status, "unknown");
+  editLocalMessage(ctx, id);
+  assert.equal(ctx.state.draft, text);
+  assert.equal(ctx.state.session.localMessages.size, 0);
+  status.resolve(Response.json({ status: "handled" }));
+  await new Promise(setImmediate);
+  assert.equal(ctx.state.draft, text);
+  assert.deepEqual(calls.map(({ kind }) => kind), ["send", "send-status"]);
 });
