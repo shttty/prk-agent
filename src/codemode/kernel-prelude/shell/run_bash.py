@@ -19,7 +19,9 @@ class BashResult(_TypedDict):
 def bash(command: str, timeout: _Optional[float] = None) -> BashResult:
     """Run a shell command with stdin closed (prompts read EOF).
 
-    timeout is in seconds; on expiry the whole process group is killed and timed_out is True.
+    Bare bash(...) displays formatted stdout, stderr, and non-zero exit status; use fields like
+    result['stdout'] when inspecting programmatically. timeout is in seconds; on expiry the whole
+    process group is killed and timed_out is True.
     """
     if timeout is not None and (not _math.isfinite(timeout) or timeout <= 0):
         raise ValueError("timeout must be a finite positive number of seconds")
@@ -82,8 +84,8 @@ def bash(command: str, timeout: _Optional[float] = None) -> BashResult:
         child.stdout.close()
         child.stderr.close()
         child.wait()
-    return {"exit_code": child.returncode, "stdout": "".join(streams["stdout"]),
-            "stderr": "".join(streams["stderr"]),
-            "duration_ms": round((_time.monotonic() - started) * 1000), "timed_out": timed_out, "truncated": False}
+    return _BashResult({"exit_code": child.returncode, "stdout": "".join(streams["stdout"]),
+                        "stderr": "".join(streams["stderr"]),
+                        "duration_ms": round((_time.monotonic() - started) * 1000), "timed_out": timed_out, "truncated": False})
 
 

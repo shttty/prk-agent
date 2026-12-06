@@ -51,6 +51,6 @@ def display_value(ctx, value, raw=False, metadata=None):
                 emit_message(ctx, "image", imageId=cell.image_count, mimeType=mime,
                              data=content[offset:offset + chunk], final=offset + chunk >= len(content))
         elif mime == "text/plain":
-            emit_stream(ctx, "result", content, cell.id)
+            emit_stream(ctx, "result", content if not content or content.endswith("\n") else content + "\n", cell.id)
         else:
             emit_message(ctx, "display", data={mime: content}, metadata=metadata or {})

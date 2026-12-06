@@ -12,8 +12,8 @@ class LsResult(_TypedDict):
 def ls(path: str = ".", offset: int = 1, limit: int = 500) -> LsResult:
     """List direct children, including hidden names.
 
-    At most 2000 entries / 50KB per page; offset is 1-based and limit positive. print(result)
-    shows one quoted name per line plus a continuation hint. Continue with
+    At most 2000 entries / 50KB per page; offset is 1-based and limit positive. Bare ls(...)
+    displays one quoted name per line plus a continuation hint. Continue with
     ls(path, offset=result['next_offset']) on the same path until next_offset is None; each
     call rescans the directory, so keep it unchanged while paging. Offsets beyond total raise
     (an empty directory accepts offset=1), as do missing or non-directory paths.

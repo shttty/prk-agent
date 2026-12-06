@@ -78,7 +78,8 @@ raw.write_bytes(b"same\n")
 other = Path("other.txt")
 other.write_bytes(b"other\n")
 for call in (lambda: builtins.open(raw, "rb"), lambda: io.open(raw, "wb"),
-             lambda: os.open("must-not-exist", os.O_WRONLY | os.O_CREAT)):
+             lambda: os.open("must-not-exist", os.O_WRONLY | os.O_CREAT),
+             lambda: raw.open("r"), lambda: raw.read_text(), lambda: raw.write_text("nope")):
     rejected(call, hint)
 assert raw.read_bytes() == b"same\n" and not Path("must-not-exist").exists()
 with raw_io():
@@ -88,6 +89,7 @@ other_ref = str(read(str(other))).split("│", 1)[0]
 with raw_io():
     with raw_io(), io.open(raw, "r+b") as stream:
         assert stream.read() == b"same\n"
+        assert other.read_text() == "other\n"
     with builtins.open(raw, "rb") as stream:
         assert stream.read() == b"same\n"
 rejected(lambda: open(raw, "rb"), hint)
@@ -151,6 +153,15 @@ with raw_io():
     with open('raw.bin') as stream:
         assert stream.read() == 'same\\n'
 print('ASYNC_RAW_OK')`, "async"), /^ASYNC_RAW_OK$/m);
+
+  const multi = await cell(`hidden = read("other.txt")
+"=== raw.bin ==="
+read("raw.bin")
+bash("printf 'hi\\n'; printf 'warn\\n' >&2; exit 2")
+bash("true")`);
+  assert.match(multi, /'=== raw\.bin ==='\n1#[0-9a-f]{3}│same/, multi);
+  assert.doesNotMatch(multi, /1#[0-9a-f]{3}│updated/, multi);
+  assert.match(multi, /^hi\n\[stderr\]\nwarn\n\[exit 2\]\n\[exit 0\]/m, multi);
   const isolated = await cell(`from pathlib import Path
 assert 'raw_io' not in globals()
 assert Path('raw.bin').read_bytes() == b'same\\n'

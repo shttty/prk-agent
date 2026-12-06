@@ -6,11 +6,10 @@ async def _await_value(value):
     return await value if inspect.isawaitable(value) else value
 
 
-async def evaluate_async_cell(ctx, body, tail):
-    await _await_value(eval(body, ctx.namespace))
-    if tail is not None:
-        value = await _await_value(eval(tail, ctx.namespace))
-        if value is not None:
+async def evaluate_async_cell(ctx, steps):
+    for kind, code in steps:
+        value = await _await_value(eval(code, ctx.namespace))
+        if kind == "eval" and value is not None:
             display_value(ctx, value)
 
 
@@ -19,7 +18,7 @@ async def _await_worker_value(ctx, cell, value):
         return await value
 
 
-def evaluate_cell(ctx, cell, body, tail):
+def evaluate_cell(ctx, cell, steps):
     """Run synchronous code outside a running loop, awaiting results as needed."""
     def evaluate(code):
         value = evaluate_worker_code(ctx, cell, code)
@@ -27,8 +26,7 @@ def evaluate_cell(ctx, cell, body, tail):
             return asyncio.run(_await_worker_value(ctx, cell, value))
         return value
 
-    evaluate(body)
-    if tail is not None:
-        value = evaluate(tail)
-        if value is not None:
+    for kind, code in steps:
+        value = evaluate(code)
+        if kind == "eval" and value is not None:
             display_value(ctx, value)

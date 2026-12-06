@@ -14,8 +14,8 @@ def grep(pattern: str, path: str = ".", glob: Optional[str] = None, ignore_case:
 
     Uses tool_bin('rg') and its regex and ignore rules; context is at most 10 lines, hits at
     most 1000, output at most 50KB. Pass literal=True for a fixed string and glob to
-    restrict file names. Rows with match=True are the hits and the rest are context. print(result)
-    shows the refs. An empty files list is a normal no-match result; search errors raise.
+    restrict file names. Rows with match=True are the hits and the rest are context. Bare grep(...)
+    displays the refs. An empty files list is a normal no-match result; search errors raise.
     """
     if type(context) is not int or context < 0:
         raise ValueError("grep context must be a nonnegative integer")

@@ -24,9 +24,9 @@
   {
     "name": "edit",
     "signature": "(path: str, operations: list[ReplaceEdit | InsertEdit]) -> EditResult",
-    "description": "Edit displayed N#hhh refs from print(read(path)) or grep().",
+    "description": "Edit displayed N#hhh refs from read(path) or grep().",
     "module": "files",
-    "stub": "def edit(path: str, operations: list[ReplaceEdit | InsertEdit]) -> EditResult:\n    \"\"\"Edit displayed N#hhh refs from print(read(path)) or grep().\"\"\"",
+    "stub": "def edit(path: str, operations: list[ReplaceEdit | InsertEdit]) -> EditResult:\n    \"\"\"Edit displayed N#hhh refs from read(path) or grep().\"\"\"",
     "types": {
       "DiffLine": "class DiffLine(TypedDict):\n    number: int\n    ref: str  # N#hhh: '+' and ' ' refs are current, '-' refs are old\n    text: str | None\n    omitted: bool\n    kind: Literal['-', '+', ' ']\n    bytes: NotRequired[int]",
       "EditResult": "class EditResult(TypedDict):\n    path: str\n    diff: list[DiffLine]\n    truncated: bool\n    tool_content: list[dict[str, Any]]\n    formatted: bool  # a target-side formatter changed the written bytes",
@@ -100,9 +100,9 @@
   {
     "name": "read",
     "signature": "(path: str, offset: int | None = None, limit: int | None = None) -> ReadResult",
-    "description": "Read text instead of open(); use result['text'] for content and print(result) for N#hhh edit() refs.",
+    "description": "Read text instead of open(); bare read(path) displays N#hhh refs for edit(), result['text'] holds raw text.",
     "module": "files",
-    "stub": "def read(path: str, offset: int | None = None, limit: int | None = None) -> ReadResult:\n    \"\"\"Read text instead of open(); use result['text'] for content and print(result) for N#hhh edit() refs.\"\"\"",
+    "stub": "def read(path: str, offset: int | None = None, limit: int | None = None) -> ReadResult:\n    \"\"\"Read text instead of open(); bare read(path) displays N#hhh refs for edit(), result['text'] holds raw text.\"\"\"",
     "types": {
       "ReadResult": "class ReadResult(TypedDict):\n    path: str\n    total_lines: int | None  # None until a scan reaches the end of the file\n    truncated: bool\n    next_offset: int | None  # line number to pass as offset for the next page; None at the end\n    tool_content: list[dict[str, Any]]\n    text: NotRequired[str]  # original page text; present for text files only\n    mime_type: NotRequired[str]  # images only; the image is attached to the cell output\n    size_bytes: NotRequired[int]  # images only"
     },

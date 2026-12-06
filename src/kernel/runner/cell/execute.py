@@ -30,9 +30,9 @@ def _execute_maintenance(ctx, cell):
                 prelude._namespace_publish()
 
 
-async def _execute_private(ctx, cell, body, tail):
+async def _execute_private(ctx, cell, steps):
     with execution_scope(ctx, cell, "thread"), own_private_task(ctx, cell):
-        await evaluate_async_cell(ctx, body, tail)
+        await evaluate_async_cell(ctx, steps)
 
 
 def _execute_source(ctx, cell):
@@ -40,7 +40,7 @@ def _execute_source(ctx, cell):
     message = cell.message
     source = message["code"]
     filename = "<PRK cell " + cell.id + ">"
-    mode, body, tail = compile_cell(source, filename, message.get("mode"), message["defaultCellMode"])
+    mode, steps = compile_cell(source, filename, message.get("mode"), message["defaultCellMode"])
     check_cancelled(ctx, cell)
     if mode == "isolated":
         return execute_isolated(ctx, cell)
@@ -48,14 +48,14 @@ def _execute_source(ctx, cell):
         return _isolated_rejection("INVALID_REQUEST", "inputs and outputs require effective mode 'isolated'")
     linecache.cache[filename] = (len(source), None, source.splitlines(True), filename)
     if mode == "async":
-        cell.async_code = (body, tail)
+        cell.async_code = steps
         return None  # The finisher hands off to the loop after this worker exits.
-    coroutine = body.co_flags & inspect.CO_COROUTINE or (tail is not None and tail.co_flags & inspect.CO_COROUTINE)
+    coroutine = any(code.co_flags & inspect.CO_COROUTINE for _, code in steps)
     if coroutine:
-        asyncio.run(_execute_private(ctx, cell, body, tail))
+        asyncio.run(_execute_private(ctx, cell, steps))
     else:
         with execution_scope(ctx, cell, mode):
-            evaluate_cell(ctx, cell, body, tail)
+            evaluate_cell(ctx, cell, steps)
     return "cell_end", {"outcome": "ok"}
 
 

@@ -5,22 +5,22 @@ def start_async_cell(ctx, cell):
     with ctx.condition:
         if ctx.cells.get(cell.id) is not cell:
             return
-        body, tail = cell.async_code
+        steps = cell.async_code
         cell.async_code = None
         if ctx.eof or cell.cancelled:
             finish_command(ctx, cell, "cell_end", outcome="aborted")
             return
         # Public Task construction is non-eager on both supported versions;
         # a user-set loop task factory must not run code under intake's gate.
-        task = asyncio.Task(_execute_async_root(ctx, cell, body, tail), loop=ctx.loop)
+        task = asyncio.Task(_execute_async_root(ctx, cell, steps), loop=ctx.loop)
         cell.shared_task = task
         task.add_done_callback(lambda finished: _finish_async_cell(ctx, cell, finished))
 
 
-async def _execute_async_root(ctx, cell, body, tail):
+async def _execute_async_root(ctx, cell, steps):
     try:
         with execution_scope(ctx, cell, "async"):
-            await advance_shared_root(ctx, cell, evaluate_async_cell(ctx, body, tail))
+            await advance_shared_root(ctx, cell, evaluate_async_cell(ctx, steps))
     except BaseException as error:
         # SystemExit and KeyboardInterrupt must not escape a Task step.
         try:

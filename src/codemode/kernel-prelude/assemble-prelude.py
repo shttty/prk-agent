@@ -22,6 +22,12 @@ class _GlobResult(dict):
     _repr_pretty_ = _glob_result_pretty
 
 
+class _BashResult(dict):
+    __str__ = _bash_result_string
+    __repr__ = __str__
+    _repr_pretty_ = _bash_result_pretty
+
+
 _exports = ["gateway"]
 _shutdown = []
 _helper_functions = {}

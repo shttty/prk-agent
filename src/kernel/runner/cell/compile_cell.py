@@ -24,14 +24,25 @@ class _ModuleReturnProbe(ast.NodeTransformer):
     visit_AsyncFunctionDef = visit_ClassDef = visit_FunctionDef
 
 
+def _is_future_docstring(body, index):
+    if index != 0 or len(body) < 2:
+        return False
+    first, second = body[0], body[1]
+    return (isinstance(first, ast.Expr)
+            and isinstance(first.value, ast.Constant)
+            and isinstance(first.value.value, str)
+            and isinstance(second, ast.ImportFrom)
+            and second.module == "__future__")
+
+
 def compile_cell(source, filename, explicit_mode, default_mode):
-    """Return (mode, body code, tail code). Isolated routing never produces runnable code."""
+    """Return (mode, steps). Isolated routing never produces runnable code."""
     tree = None
     probe = source
     if explicit_mode == "isolated" or (explicit_mode is None and default_mode == "isolated"):
         tree = compile(source, filename, "exec", flags=_ALLOW_AWAIT | ast.PyCF_ONLY_AST, dont_inherit=True)
         if explicit_mode == "isolated":
-            return "isolated", None, None
+            return "isolated", None
         mapper = _ModuleReturnProbe()
         mapper.visit(tree)
         if mapper.changed:
@@ -40,7 +51,7 @@ def compile_cell(source, filename, explicit_mode, default_mode):
     whole = compile(probe, filename, "exec", flags=_ALLOW_AWAIT, dont_inherit=True)
     mode = explicit_mode or ("async" if whole.co_flags & inspect.CO_COROUTINE else default_mode)
     if mode == "isolated":
-        return mode, None, None
+        return mode, None
     if probe is not source:
         # The altered tree only decides routing. Shared modes must validate the original module.
         whole = compile(source, filename, "exec", flags=_ALLOW_AWAIT, dont_inherit=True)
@@ -48,11 +59,29 @@ def compile_cell(source, filename, explicit_mode, default_mode):
 
     if tree is None:
         tree = compile(source, filename, "exec", flags=_ALLOW_AWAIT | ast.PyCF_ONLY_AST, dont_inherit=True)
-    if not tree.body or not isinstance(tree.body[-1], ast.Expr):
-        return mode, whole, None
+    if not tree.body:
+        return mode, [("exec", whole)]
 
-    tail = ast.Expression(tree.body.pop().value)
-    body_code = compile(tree, filename, "exec", flags=_ALLOW_AWAIT, dont_inherit=True)
-    tail_code = compile(tail, filename, "eval", flags=_ALLOW_AWAIT | (whole.co_flags & _FUTURE_FLAGS),
-                        dont_inherit=True)
-    return mode, body_code, tail_code
+    future_flags = whole.co_flags & _FUTURE_FLAGS
+    steps = []
+    pending = []
+
+    def flush(first_chunk):
+        if not pending:
+            return
+        flags = _ALLOW_AWAIT if first_chunk else (_ALLOW_AWAIT | future_flags)
+        module = ast.Module(body=pending[:], type_ignores=[])
+        steps.append(("exec", compile(module, filename, "exec", flags=flags, dont_inherit=True)))
+        pending.clear()
+
+    first_chunk = True
+    for index, stmt in enumerate(tree.body):
+        if isinstance(stmt, ast.Expr) and not _is_future_docstring(tree.body, index):
+            flush(first_chunk)
+            first_chunk = False
+            expr = ast.Expression(stmt.value)
+            steps.append(("eval", compile(expr, filename, "eval", flags=_ALLOW_AWAIT | future_flags, dont_inherit=True)))
+        else:
+            pending.append(stmt)
+    flush(first_chunk)
+    return mode, steps

@@ -17,7 +17,7 @@ def glob(pattern: str, path: str = ".", hidden: bool = False, gitignore: bool = 
     Hidden paths are excluded unless hidden=True; gitignore=False passes --no-ignore.
     .git directories are always excluded; directory symlinks are not followed.
     Reads one extra file to detect true truncation, so limit_reached is exact. Missing
-    path/rg or an invalid glob raises; no matches is files=[]. print(result) shows the paths.
+    path/rg or an invalid glob raises; no matches is files=[]. Bare glob(...) displays the paths.
     """
     if type(limit) is not int or limit < 1:
         raise ValueError("glob limit must be a positive integer")
