@@ -41,12 +41,16 @@ export const SessionBanners = memo(function SessionBanners({ actions, onBottom }
   // No runtime and its last start failed; the next message tries again.
   const unavailable = Boolean(sessionRow && (status === "unavailable" || sessionRow.state === "unavailable"));
   const liveView = Boolean(sessionRow && !closed && !unavailable && status !== "closed");
-  const connectionFailed = liveView && (disconnected || (notice?.connection && notice.tone === "error"));
+  const connectionBanner = Boolean(notice?.connection);
+  const connectionFailed = liveView && (disconnected || (connectionBanner && notice?.tone === "error"));
+  const retryingConnection = notice?.connection === "workbench"
+    ? notice.tone !== "error"
+    : notice?.connection === "session" && !disconnected && notice.tone !== "error";
   const banner = notice?.text || (connectionFailed ? "连接已断开。" : "");
   // Startup failures still need a reason. Operation outcomes belong only at the transcript end;
   // a plain closed session keeps its existing reconnect/retarget controls in the menu and topbar.
   const showUnavailable = unavailable && notice?.kind !== "send-rejected";
-  const retry = connectionFailed ? <Button id="retry-connection" variant="default" size="xs" disabled={sending} onClick={() => void actions.reconnect()}>重试连接</Button> : null;
+  const retry = (connectionFailed || connectionBanner) ? <Button id="retry-connection" variant="default" size="xs" disabled={sending} onClick={() => void actions.reconnect({ force: true })}>{retryingConnection ? "立即重连" : "重试连接"}</Button> : null;
   const reload = <Button id="reload-capabilities" size="compact-xs" variant="default" disabled={!connected || status !== "idle" || nativePending} onClick={() => void actions.executeNativeAction("reload", {}, { transcript: false })}>重载</Button>;
   const items = [
     banner ? <Alert key="connection" id="connection-banner" data-kind={notice?.kind} data-stage={notice?.stage} data-code={notice?.code} data-submitted={notice?.submitted === undefined ? undefined : String(notice.submitted)} color={notice?.tone === "error" ? "red" : "gray"} icon={<IconInfoCircle size={18} />} role="status" withCloseButton={Boolean(error)} closeButtonLabel="关闭错误提示" onClose={actions.clearError}>

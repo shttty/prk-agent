@@ -23,7 +23,7 @@ export function openEventSource(ctx: StoreContext, name: string, token: number) 
   const current = new EventSource(`${ctx.apiRoot}/sessions/${encodeURIComponent(name)}/events`);
   ctx.source = current;
   const isCurrent = () => token === ctx.selectionToken && ctx.source === current && ctx.state.selectedSessionId === name;
-  const settleReconnecting = () => patchSession(ctx, { connection: "connected", ...(ctx.state.session.banner?.connection ? { banner: null } : {}), pending: withPending(ctx.state.session.pending, "reconnecting", false) });
+  const settleReconnecting = () => patchSession(ctx, { connection: "connected", ...(ctx.state.session.banner?.connection === "session" ? { banner: null } : {}), pending: withPending(ctx.state.session.pending, "reconnecting", false) });
   let based = false;
   let reopened = false;
   current.addEventListener("open", () => {
@@ -59,6 +59,6 @@ export function openEventSource(ctx: StoreContext, name: string, token: number) 
       return;
     }
     const retrying = current.readyState !== EventSource.CLOSED;
-    patchSession(ctx, { connection: retrying ? "connecting" : "disconnected", banner: { connection: true, text: retrying ? "连接中断，正在重连。" : "连接失败，请重试。", tone: "warning" }, pending: withPending(ctx.state.session.pending, "reconnecting", retrying) });
+    patchSession(ctx, { connection: retrying ? "connecting" : "disconnected", banner: { connection: "session", text: retrying ? "连接中断，正在重连。" : "连接失败，请重试。", tone: "warning" }, pending: withPending(ctx.state.session.pending, "reconnecting", retrying) });
   };
 }

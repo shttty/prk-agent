@@ -46,7 +46,7 @@ export type Banner = {
   tone: Tone;
   kind?: BannerKind;
   operationId?: string;
-  connection?: true;
+  connection?: "session" | "workbench";
   stage?: "wake" | "runtime" | "kernel";
   code?: string;
   detail?: string;

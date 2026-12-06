@@ -35,8 +35,7 @@ export function openWorkbenchEventSource(ctx: StoreContext) {
   current.onopen = () => {
     if (ctx.workbenchSource !== current) return;
     patch(ctx, { workbenchLinked: true });
-    const text = ctx.state.session.banner?.text;
-    if (text === disconnected || text === failed) setBanner(ctx, null);
+    if (ctx.state.session.banner?.connection === "workbench") setBanner(ctx, null);
   };
   current.onerror = (event) => {
     if (ctx.workbenchSource !== current) return;
@@ -47,10 +46,11 @@ export function openWorkbenchEventSource(ctx: StoreContext) {
       current.close();
       ctx.workbenchSource = null;
       const message = errorMessage(parseEvent(event), 503);
-      if (ctx.state.service === "ready") setBanner(ctx, failed, "error");
+      if (ctx.state.service === "ready") setBanner(ctx, failed, "error", { connection: "workbench" });
       else patch(ctx, { service: "error", session: { ...ctx.state.session, error: message } });
       return;
     }
-    setBanner(ctx, current.readyState === EventSource.CLOSED ? failed : disconnected, "warning");
+    const closed = current.readyState === EventSource.CLOSED;
+    setBanner(ctx, closed ? failed : disconnected, closed ? "error" : "warning", { connection: "workbench" });
   };
 }
