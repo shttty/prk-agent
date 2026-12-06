@@ -45,6 +45,12 @@ test("code mode prompts name only the tools and kernel helpers the session offer
   assert.deepEqual(codeMode(["ask", "memory"]), []);
 });
 
+test("shared Python cells explain automatic display even without helpers", () => {
+  const input = { ...kernelInput(everyTool), helpers: [] };
+  assert.match(renderKernel(input), /each top-level non-None expression displays automatically; use bare calls to see results or assign to keep them silent/);
+  assert.doesNotMatch(renderKernel({ ...input, language: "bun" }), /non-None expression/);
+});
+
 test("every function the kernel stubs define is a helper the kernel really has", () => {
   const stubbed = [...renderKernel(kernelInput(everyTool)).matchAll(/^def (\w+)\(/gm)].map((match) => match[1]);
   const real = new Set(helpers.map(({ name }) => name));

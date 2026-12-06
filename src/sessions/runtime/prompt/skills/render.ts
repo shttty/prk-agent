@@ -20,7 +20,7 @@ export function renderSkills(skills: Skill[], reader?: {
   if (mode === "code" && declared.includes("kernel_code")) {
     read = language === "bun"
       ? "In kernel_code, use display(await gateway.skill_read({path: absolute_skill_path})) so the contents are visible."
-      : "In kernel_code, use print(gateway.skill_read(path=absolute_skill_path)) so the contents are visible.";
+      : "In kernel_code, call gateway.skill_read(path=absolute_skill_path) as a bare expression (or assign and inspect) so the contents are visible.";
   } else if (mode === "direct" && declared.includes("skill_read")) {
     read = "Call skill_read directly with the advertised absolute path.";
   } else if (mode === "direct" && declared.includes("tool_search") && declared.includes("tool_call") && reader.skillReadHidden) {

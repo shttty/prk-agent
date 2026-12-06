@@ -12,6 +12,7 @@ export function renderKernel(input: KernelPromptInput): string {
   const binLine = input.binaryPrompt();
   return [
     ...(input.kernelScoped === false ? [] : ["Near the kernel memory limit, delete large objects or reset the kernel."]),
+    "In thread and async Python cells, each top-level non-None expression displays automatically; use bare calls to see results or assign to keep them silent.",
     input.asyncExecution
       ? `${yielded}${input.cellTools ? " Call kernel_read and kernel_interrupt as model tools, outside the running cell." : ""}`
       : "Foreground mode: kernel_code waits for completion. Previously yielded cells still report completion; while active, inspect or stop them by cell_id.",

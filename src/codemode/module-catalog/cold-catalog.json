@@ -2,8 +2,8 @@
   {
     "name": "bash",
     "signature": "(command: str, timeout: float | None = None) -> BashResult",
-    "description": "Run a shell command with stdin closed (prompts read EOF).",
-    "stub": "def bash(command: str, timeout: float | None = None) -> BashResult:\n    \"\"\"Run a shell command with stdin closed (prompts read EOF).\"\"\"",
+    "description": "Run a shell command with stdin closed; bare bash(...) displays formatted stdout, stderr and status, while dict fields stay accessible.",
+    "stub": "def bash(command: str, timeout: float | None = None) -> BashResult:\n    \"\"\"Run a shell command with stdin closed; bare bash(...) displays formatted stdout, stderr and status, while dict fields stay accessible.\"\"\"",
     "types": {
       "BashResult": "class BashResult(TypedDict):\n    exit_code: int\n    stdout: str\n    stderr: str\n    duration_ms: int\n    timed_out: bool\n    truncated: bool  # always False: output is returned whole"
     },

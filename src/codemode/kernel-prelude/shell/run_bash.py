@@ -17,11 +17,10 @@ class BashResult(_TypedDict):
 
 
 def bash(command: str, timeout: _Optional[float] = None) -> BashResult:
-    """Run a shell command with stdin closed (prompts read EOF).
+    """Run a shell command with stdin closed; bare bash(...) displays formatted stdout, stderr and status, while dict fields stay accessible.
 
-    Bare bash(...) displays formatted stdout, stderr, and non-zero exit status; use fields like
-    result['stdout'] when inspecting programmatically. timeout is in seconds; on expiry the whole
-    process group is killed and timed_out is True.
+    Prompts read EOF. Inspect fields like result['stdout'] programmatically.
+    timeout is in seconds; on expiry the whole process group is killed and timed_out is True.
     """
     if timeout is not None and (not _math.isfinite(timeout) or timeout <= 0):
         raise ValueError("timeout must be a finite positive number of seconds")
