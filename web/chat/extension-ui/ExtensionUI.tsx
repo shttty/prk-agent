@@ -30,7 +30,6 @@ export const ExtensionUI = memo(function ExtensionUI({ actions }: { actions: Cha
   const render = useWorkbench((state) => state.session.extensionUiRender);
   const snapshot = useWorkbench((state) => state.session.extensionUi);
   const streamId = useWorkbench((state) => state.session.streamId);
-  const clientId = useWorkbench((state) => state.session.extensionUiClientId);
   const toolContents = useWorkbench((state) => state.session.toolContents);
   const askSession = useWorkbench((state) => state.session.snapshot?.sessionId || state.selectedSessionId || "");
   const stopTarget = useStopTarget();
@@ -80,12 +79,13 @@ export const ExtensionUI = memo(function ExtensionUI({ actions }: { actions: Cha
     const target = askStopTarget(prompt, stopTarget, { sessionId: state.selectedSessionId, streamId: state.session.streamId, activeCells: state.session.snapshot?.kernel?.activeCells });
     if (target) void actions.cancelOperation(target, prompt.id);
   };
-  useEffect(() => { editorRevisionRef.current = null; }, [streamId, clientId]);
+  useEffect(() => { editorRevisionRef.current = null; }, [streamId]);
   useEffect(() => {
     if (!editor || !Number.isSafeInteger(editor.revision) || editorRevisionRef.current === editor.revision || typeof editor.text !== "string") return;
     editorRevisionRef.current = editor.revision;
-    if (editor.revision > 0 && editor.clientId !== clientId && editor.text !== store.getSnapshot().draft) actions.setDraft(editor.text);
-  }, [actions, editor, clientId, store]);
+    // Browser drafts are mirrored for plugin reads. Reloads get a new client ID, not a new draft authority.
+    if (editor.revision > 0 && editor.clientId === undefined && editor.text !== store.getSnapshot().draft) actions.setDraft(editor.text);
+  }, [actions, editor, store]);
   // Data dialogs need no component render round trip; snapshot removal also retires stale cards.
   const prompts = (snapshot?.prompts ?? render?.prompts ?? []).flatMap((prompt: ExtensionPrompt) => {
     if (prompt.kind !== "custom") return [prompt];

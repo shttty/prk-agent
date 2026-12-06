@@ -24,6 +24,8 @@ Actions 附当前 `data.extensionUi` 与 `data.streamId`；计数器及接收规
 Scalar snapshot 与 rendered view 各有独立更新边界。
 Data dialogs 使用 scalar snapshot；custom components 使用 render output。
 
+浏览器的 `editor` 请求带 `clientId`，让插件通过 `getEditorText` 读取输入。带 `clientId` 的编辑器快照是浏览器输入的镜像，不写回网页草稿；不带 `clientId` 的 `setEditorText` / `pasteToEditor` 才能更新草稿。
+
 Host SDK binding 为 `mode:"tui",uiContext`，`ctx.hasUI:true`。
 Web `setEditorComponent` 保持 PRK composer；可解析 `ctx.ui.custom` nodes 使用 native Web controls/callbacks，opaque nodes 为 read-only + cancel。
 SDK resources 由 `additionalThemePaths` 加载。

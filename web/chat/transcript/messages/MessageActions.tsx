@@ -42,8 +42,8 @@ export const MessageActions = memo(function MessageActions({ role, custom, conte
 
   return (
     <Group className={`pi-message-actions${sendState ? " pi-message-send-actions" : ""}`} gap={2} wrap="nowrap">
-      {sendState ? <Text component="span" size="xs" role="status" mr={failed ? 4 : 0} className={`pi-message-status${failed ? " is-error" : ""}`} data-send-state={sendState}>
-        {sendState === "sending" ? "发送中…" : sendError ?? (sendState === "failed" ? "消息未送达" : "发送状态未明")}
+      {sendState ? <Text component="span" size="xs" role="status" mr={failed ? 4 : 0} className={`pi-message-status${failed ? " is-error" : ""}`} data-send-state={sendState} title={failed ? sendError : undefined}>
+        {sendState === "sending" ? "发送中…" : "发送失败"}
       </Text> : null}
       {mounted.feedback ? <Tooltip opened={Boolean(feedback)} label={<span data-copy-feedback="message" role="status" aria-live="polite">{feedback}</span>} position="top-end" withinPortal={false} color={feedback.includes("失败") || feedback.includes("没能") ? "red" : undefined}><span className="pi-message-feedback-anchor" /></Tooltip> : null}
       {failed && requestId ? <>

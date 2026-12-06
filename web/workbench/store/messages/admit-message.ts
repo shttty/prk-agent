@@ -112,7 +112,7 @@ export async function admitMessage(ctx: StoreContext, message: string, queue: Se
       return false;
     }
     if (reply.accepted !== false) throw new Error("服务未确认发送结果。");
-    const reason = safeText(reply.error) || "请求被拒绝，消息未发送。";
+    const reason = safeText(reply.error) || "发送失败";
     markLocalSendFailed(ctx, id, reason);
     addActivity(ctx, { title: "请求被拒绝 · 未执行", time: new Date().toISOString(), meta: reason, tone: "error" });
     if (!local.optimistic) setNotice(ctx, reason, "error");
@@ -142,13 +142,13 @@ export async function admitMessage(ctx: StoreContext, message: string, queue: Se
       return false;
     }
     if (current?.status === "failed" || (error instanceof RequestError && error.status >= 400 && error.status < 500 && error.status !== 408)) {
-      const reason = current?.error || (error instanceof RequestError ? error.message : "请求被拒绝，消息未发送。");
+      const reason = current?.error || (error instanceof RequestError ? error.message : "发送失败");
       markLocalSendFailed(ctx, id, reason);
       if (!local.optimistic) setNotice(ctx, reason, "error");
       persistCurrentSession(ctx);
       return false;
     }
-    const reason = error instanceof RequestError && (error.code === "TIMEOUT" || error.status === 408 || error.status === 504) ? "发送超时，状态未明" : "连接中断，状态未明";
+    const reason = error instanceof RequestError && (error.code === "TIMEOUT" || error.status === 408 || error.status === 504) ? "发送超时" : "连接中断";
     const unconfirmable = local.streamId === null ? true : undefined;
     patchSession(ctx, {
       localMessages: new Map(ctx.state.session.localMessages).set(id, { ...local, status: "unknown", error: reason, unconfirmable }),

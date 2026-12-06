@@ -11,13 +11,13 @@ export function settleUnknownSend(ctx: StoreContext, requestId: string, status: 
   const entry = ctx.state.session.localMessages.get(requestId);
   if (entry?.status !== "unknown") return;
   if (status === "refused") {
-    const reason = "消息未送达";
+    const reason = "发送失败";
     markLocalSendFailed(ctx, requestId, reason);
     if (!entry.optimistic) setNotice(ctx, reason, "warning");
   } else {
     const localMessages = new Map(ctx.state.session.localMessages);
     if (status === "unknown") {
-      localMessages.set(requestId, { ...entry, unconfirmable: true, error: entry.error ?? "无法确认是否送达" });
+      localMessages.set(requestId, { ...entry, unconfirmable: true, error: entry.error ?? "发送失败" });
     } else if (status === "accepted" && operationId && entry.optimistic) {
       localMessages.set(requestId, { ...entry, status: "accepted", operationId, error: undefined, unconfirmable: undefined });
     } else {

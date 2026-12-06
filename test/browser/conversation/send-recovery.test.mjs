@@ -36,6 +36,21 @@ test("send outcomes stay with the message until explicitly resolved", async (t) 
       }
       return route.continue();
     });
+    // The prior page's last mirrored editor write can survive while its newer clear never reaches the Gateway.
+    const editorPath = `/api/sessions/${id}/native`;
+    const heldClear = Promise.withResolvers();
+    const mirrored = page.waitForResponse((response) => {
+      const request = response.request();
+      if (request.method() !== "POST" || new URL(request.url()).pathname !== editorPath) return false;
+      const { args } = request.postDataJSON();
+      return args?.operation === "editor" && args.text === firstMessage;
+    });
+    void mirrored.catch(() => {});
+    await page.route(`**${editorPath}`, async (route) => {
+      const args = route.request().postDataJSON()?.args;
+      if (args?.operation === "editor" && args.text === "") await heldClear.promise;
+      await route.continue().catch(() => {});
+    });
     await page.route(`**${statusPath}`, async (route) => {
       statuses.push(route.request().postDataJSON().requestId);
       await statusGate.promise;
@@ -43,9 +58,11 @@ test("send outcomes stay with the message until explicitly resolved", async (t) 
     });
     try {
       await submit(page, firstMessage);
+      assert.equal((await mirrored).ok(), true);
       await assertLocal(page, firstMessage, "unknown");
       await reload(page);
       await assertLocal(page, firstMessage, "unknown");
+      heldClear.resolve();
       assert.equal(posts.length, 1, "reload must not replay the send");
       statusGate.resolve();
       await assertLocal(page, firstMessage, "failed");
@@ -75,7 +92,7 @@ test("send outcomes stay with the message until explicitly resolved", async (t) 
       await assertDelivered(page, firstMessage);
       await assertDelivered(page, lostReply);
       assert.equal(posts.length, 3, "lost receipt and reload must not replay an admitted message");
-    } finally { statusGate.resolve(); }
+    } finally { statusGate.resolve(); heldClear.resolve(); }
   });
 
   await t.test("resending unknown checks the original request before posting a new one", async () => {

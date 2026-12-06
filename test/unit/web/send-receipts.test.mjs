@@ -3,7 +3,7 @@ import test from "node:test";
 import { normalizeSendReceipts } from "../../../web/workbench/session-storage/sanitizing/normalize-send-receipts.ts";
 
 const send = {
-  status: "unknown", text: "hi", streamId: "p:h", error: "发送超时，状态未明", unconfirmable: true,
+  status: "unknown", text: "hi", streamId: "p:h", error: "发送超时", unconfirmable: true,
   optimistic: {
     sentAt: 1, mode: "plain",
     attachments: [{ id: "a", name: "image", type: "image/png", size: 12, loaded: 12, path: "/uploads/image" }],
