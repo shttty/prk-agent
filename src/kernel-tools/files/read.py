@@ -6,7 +6,7 @@ from .file_types import ReadResult
 
 @tool
 def read(path: str, offset: Optional[int] = None, limit: Optional[int] = None) -> ReadResult:
-    """Read text instead of open(); print(result) shows N#hhh refs for edit().
+    """Read text instead of open(); use result['text'] for content and print(result) for N#hhh edit() refs.
 
     Use result['text'] for the original UTF-8 lines and endings (excluding the BOM).
     Follow next_offset (1-based) for more. Pages cap at 2000 lines / 50 KiB; a line

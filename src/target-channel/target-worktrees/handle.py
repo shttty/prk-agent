@@ -2,7 +2,7 @@ def handle_worktree(command):
     op = command.get("op")
     fields = {
         "create": {"cwd", "sessionId"},
-        "patch": {"repoRoot", "worktreeRoot", "baseCommit", "parentState", "path"},
+        "patch": {"repoRoot", "worktreeRoot", "baseCommit", "path"},
         "readPatch": {"path", "offset"},
         "remove": {"repoRoot", "worktreeRoot"},
     }

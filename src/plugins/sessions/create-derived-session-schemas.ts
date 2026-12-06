@@ -33,7 +33,6 @@ export function createDerivedSessionSchemas(limits: LimitsOptions = DEFAULT_LIMI
     repoRoot: Type.Optional(Type.String({ minLength: 1 })),
     worktreeRoot: Type.Optional(Type.String({ minLength: 1 })),
     baseCommit: Type.Optional(Type.String({ minLength: 1 })),
-    parentState: Type.Optional(Type.String({ minLength: 1 })),
     pendingOwner: Type.Optional(identity),
     result: Type.Optional(resultSchema),
     /** Native-session subject; authority readers require it to match the session binding. */

@@ -13,6 +13,7 @@ export function buildDerivationPayload(draft: DerivationDraft, roles: Record<str
     if (typeof role.thinkingLevel === "string" && role.thinkingLevel.trim()) entry.thinkingLevel = role.thinkingLevel.trim();
     if (role.toolMode === "code" || role.toolMode === "direct") entry.toolMode = role.toolMode;
     if (typeof role.isolated === "boolean") entry.isolated = role.isolated;
+    if (role.delegation === "gated" || role.delegation === "restrained" || role.delegation === "eager") entry.delegation = role.delegation;
     if (typeof role.instructions === "string") entry.instructions = role.instructions;
     if (Array.isArray(role.spawns)) entry.spawns = role.spawns.filter((name) => typeof name === "string" && name.trim()).map((name) => name.trim());
     if (role.capabilities && typeof role.capabilities === "object") {

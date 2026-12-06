@@ -53,7 +53,7 @@ export async function spawnDerived(ctx: HostContext, parentSessionId: string, re
       role: roleName,
       model: `${chosen.model.provider}/${chosen.model.id}`, thinkingLevel: chosen.thinkingLevel,
       ...(chosen.instructions ? { instructions: chosen.instructions } : {}),
-      ...(worktree ? { isolated: true, repoRoot: worktree.repoRoot, worktreeRoot: worktree.worktreeRoot, baseCommit: worktree.baseCommit, parentState: worktree.parentState } : {}),
+      ...(worktree ? { isolated: true, repoRoot: worktree.repoRoot, worktreeRoot: worktree.worktreeRoot, baseCommit: worktree.baseCommit } : {}),
     });
     manager.appendModelChange(chosen.model.provider, chosen.model.id);
     manager.appendThinkingLevelChange(chosen.thinkingLevel);

@@ -12,8 +12,10 @@ import { readAllowlists } from "./structure/read-allowlists.mjs";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
 const CODE = /\.(?:[cm]?[jt]s|[jt]sx)$/;
+const deleted = new Set(execFileSync("git", ["ls-files", "-d", "src", "web", "test", "scripts", "shared"], { cwd: root, encoding: "utf8" })
+  .split("\n").filter(Boolean));
 const tracked = execFileSync("git", ["ls-files", "-co", "--exclude-standard", "src", "web", "test", "scripts", "shared"], { cwd: root, encoding: "utf8" })
-  .split("\n").filter((file) => file && !file.endsWith("package-lock.json"));
+  .split("\n").filter((file) => file && !file.endsWith("package-lock.json") && !deleted.has(file));
 const errors = [];
 const found = new Set();
 for (const file of tracked) {

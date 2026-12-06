@@ -1,7 +1,5 @@
 def create_worktree_patch(command):
-    repo, root = command["repoRoot"], command["worktreeRoot"]
-    if worktree_parent_state(repo) != command["parentState"]:
-        raise ValueError("Parent checkout changed since isolation began; session_result refused. Inspect the parent repository before submitting again.")
+    root = command["worktreeRoot"]
     destination = command["path"]
     os.makedirs(os.path.dirname(destination), exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="prk-index-") as directory:

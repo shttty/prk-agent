@@ -37,6 +37,7 @@ export function DerivationRolesSection({ roles, builtinRoles, busy, error, onAdd
                   <Badge size="xs" variant="light" color="gray" tt="none" data-field="model" data-model={role?.model || ""} data-thinking={role?.thinkingLevel || ""}>{modelLabel}</Badge>
                   <Badge size="xs" variant="light" color={role?.toolMode ? "accent" : "gray"} tt="none" data-field="tool-mode" data-tool-mode={role?.toolMode || "default"}>{role?.toolMode ? `工具 ${role.toolMode}` : "工具跟随默认"}</Badge>
                   <Badge size="xs" variant="light" color={role?.isolated === true ? "teal" : "gray"} tt="none" data-field="isolated" data-isolated={role?.isolated === undefined ? "default" : String(role.isolated)}>{role?.isolated === true ? "worktree 隔离" : role?.isolated === false ? "不隔离" : "隔离跟随默认"}</Badge>
+                  {role?.delegation ? <Badge size="xs" variant="light" color="gray" tt="none" data-field="delegation" data-delegation={role.delegation}>{`委派 ${role.delegation}`}</Badge> : null}
                   <Badge size="xs" variant="light" color={overrideCount > 0 ? "accent" : "gray"} tt="none" data-field="capabilities" data-override-count={overrideCount}>{overrideCount > 0 ? `${overrideCount} 项开关覆盖` : "默认开关"}</Badge>
                 </div>
               </div>

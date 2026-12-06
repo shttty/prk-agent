@@ -7,9 +7,9 @@ export function describeMemoryTool(layers: readonly LayerSpec[] | undefined): st
   if (!layers) return "Save durable cross-task facts for future sessions. Memory is unavailable: localmemory.toml is invalid.";
   const targets = layers.map((layer) => `${layer.name}${layer.soft ? "(soft)" : ""}`).join(", ");
   return [
-    "Save cross-task facts; the current prompt snapshot stays unchanged.",
-    "Save only value-free facts about credentials; keep secret values out of writes.",
-    "If a layer is full, prune and add in one batch.",
+    "Save durable cross-task facts the environment does not self-describe (unwritten conventions, rationale, pitfalls, stable preferences); record dynamic lookup rules instead of volatile versioned paths.",
+    "Store only value-free facts about credentials, keeping secret values out of writes. The current prompt snapshot stays unchanged.",
+    "Merge duplicates and, when a layer is full, prune and add in one batch.",
     `Targets: ${targets}.`,
   ].join(" ");
 }

@@ -1,6 +1,7 @@
 import type { ThinkingLevel } from "@earendil-works/pi-agent-core";
 import type { AgentSession } from "@earendil-works/pi-coding-agent";
 import type { ToolMode } from "../session/session-options.ts";
+import type { DelegationLevel } from "../session/delegation-levels.ts";
 import type { CapabilitySwitches } from "../capabilities/capability-types.ts";
 
 export const DEFAULT_DERIVED_INSTRUCTIONS =
@@ -14,6 +15,7 @@ export type DerivationRole = {
   readonly thinkingLevel?: ThinkingLevel;
   readonly toolMode?: ToolMode;
   readonly isolated?: boolean;
+  readonly delegation?: DelegationLevel;
   readonly instructions?: string;
   readonly capabilities?: CapabilitySwitches;
   /** Role names this role's sessions may spawn; omitted means any, empty means none. */

@@ -1,5 +1,8 @@
 import base64
-import hashlib
+try:
+    import tomllib
+except ImportError:
+    tomllib = None
 import os
 import re
 import subprocess

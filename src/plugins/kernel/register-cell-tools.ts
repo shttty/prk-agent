@@ -17,7 +17,7 @@ const interruptParameters = Type.Object({ cell_id: cellId, restart: Type.Optiona
 
 export function registerCellTools(pi: ExtensionAPI, client: PythonToolClient, session: () => AgentSession | undefined): void {
   pi.registerTool({ name: "kernel_read", label: "Read Python cell", exposure: "model-only",
-    description: "Read a bounded snapshot of a yielded cell. image_index selects a 1-based image.",
+    description: "Read a bounded text snapshot of a yielded cell. Omit image_index for text; pass a 1-based image_index only when the cell reports image_count > 0.",
     annotations: { readOnlyHint: true },
     parameters: Type.Object({ cell_id: cellId, image_index: Type.Optional(Type.Integer({ minimum: 1 })) }, { additionalProperties: false }),
     async execute(_id, args, signal): Promise<AgentToolResult<KernelToolResult["details"] | KernelCellDelivery>> {

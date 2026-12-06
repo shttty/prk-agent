@@ -31,7 +31,6 @@ def _read_image(ctx, path: str):
         path=path,
         mime_type=mime,
         size_bytes=len(payload),
-        lines=[],
         total_lines=None,
         truncated=False,
         next_offset=None,

@@ -13,7 +13,7 @@ import { DerivationCapabilitiesPanel } from "./DerivationCapabilitiesPanel.tsx";
 
 const ALL_THINKING = ["off", "minimal", "low", "medium", "high", "xhigh"];
 
-type RoleDraft = { name: string; description: string; model: string; thinkingLevel: string; toolMode: string; isolated: string; spawnsLimited: string; spawns: string; instructions: string; capabilities: Record<string, boolean> };
+type RoleDraft = { name: string; description: string; model: string; thinkingLevel: string; toolMode: string; isolated: string; delegation: string; spawnsLimited: string; spawns: string; instructions: string; capabilities: Record<string, boolean> };
 
 type DerivationRoleEditorProps = {
   editor: RoleEditorState; existingNames: string[]; models: readonly ModelOption[]; catalog: CapabilityCatalog | null; busy: boolean; saving: boolean; error: string;
@@ -28,6 +28,7 @@ export function DerivationRoleEditor({ editor, existingNames, models, catalog, b
     thinkingLevel: editor.role?.thinkingLevel || "",
     toolMode: editor.role?.toolMode || "",
     isolated: editor.role?.isolated === true ? "true" : editor.role?.isolated === false ? "false" : "",
+    delegation: editor.role?.delegation || "",
     spawnsLimited: editor.role?.spawns ? "limited" : "",
     spawns: (editor.role?.spawns || []).join(", "),
     instructions: editor.role?.instructions || "",
@@ -56,6 +57,7 @@ export function DerivationRoleEditor({ editor, existingNames, models, catalog, b
     update({ model: nextModel, ...(keepThinking ? {} : { thinkingLevel: "" }) });
   };
 
+  const canSpawn = draft.spawnsLimited !== "limited" || draft.spawns.split(/[\s,，]+/).some(Boolean);
   const submit = () => {
     const name = draft.name.trim();
     if (!name) return setLocalError("请填写 Role 标识名。");
@@ -66,6 +68,7 @@ export function DerivationRoleEditor({ editor, existingNames, models, catalog, b
       ...(draft.thinkingLevel ? { thinkingLevel: draft.thinkingLevel } : {}),
       ...(draft.toolMode === "code" || draft.toolMode === "direct" ? { toolMode: draft.toolMode } : {}),
       ...(draft.isolated === "true" ? { isolated: true } : draft.isolated === "false" ? { isolated: false } : {}),
+      ...(canSpawn && (draft.delegation === "gated" || draft.delegation === "restrained" || draft.delegation === "eager") ? { delegation: draft.delegation } : {}),
       ...(draft.spawnsLimited === "limited" ? { spawns: draft.spawns.split(/[\s,，]+/).filter(Boolean) } : {}),
       ...(draft.instructions.trim() ? { instructions: draft.instructions } : {}),
       ...(Object.keys(draft.capabilities).length ? { capabilities: draft.capabilities } : {}),
@@ -104,6 +107,9 @@ export function DerivationRoleEditor({ editor, existingNames, models, catalog, b
             onChange={(event) => update({ spawnsLimited: event.currentTarget.value })} />
           {draft.spawnsLimited === "limited" ? <TextInput id="role-spawns" label="允许的 Role 名" placeholder="逗号分隔；留空表示不能派生" value={draft.spawns} disabled={busy}
             onChange={(event) => update({ spawns: event.currentTarget.value })} /> : null}
+          {canSpawn ? <NativeSelect id="role-delegation" label="委派意愿" value={draft.delegation} disabled={busy}
+            data={[{ value: "", label: "不注入" }, { value: "gated", label: "gated" }, { value: "restrained", label: "restrained" }, { value: "eager", label: "eager" }]}
+            onChange={(event) => update({ delegation: event.currentTarget.value })} /> : null}
           <NativeSelect id="role-model" label="模型" value={draft.model} disabled={busy}
             data={modelOptions} onChange={(event) => handleModelChange(event.currentTarget.value)} />
           <NativeSelect id="role-thinking" label="思考档" value={draft.thinkingLevel}

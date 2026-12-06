@@ -5,9 +5,9 @@ export async function createWorktree(ctx: HostContext, target: string, cwd: stri
   const lease = ctx.host.channels.acquire(target);
   try {
     const result = await lease.request("worktrees", "create", { cwd, sessionId });
-    for (const key of ["repoRoot", "worktreeRoot", "baseCommit", "parentState", "cwd"] as const) {
+    for (const key of ["repoRoot", "worktreeRoot", "baseCommit", "cwd"] as const) {
       if (typeof result[key] !== "string" || !result[key]) throw new Error(`Target returned invalid worktree ${key}.`);
     }
-    return result as Required<Pick<DerivedSessionInfo, "repoRoot" | "worktreeRoot" | "baseCommit" | "parentState">> & { isolated: true; cwd: string };
+    return result as Required<Pick<DerivedSessionInfo, "repoRoot" | "worktreeRoot" | "baseCommit">> & { isolated: true; cwd: string };
   } finally { await lease.release(); }
 }

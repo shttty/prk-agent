@@ -16,6 +16,7 @@ export async function readSpaceStatus(ctx: HostContext, target?: string): Promis
       ...(role.description === undefined ? {} : { description: role.description }),
       ...(role.toolMode === undefined ? {} : { toolMode: role.toolMode }),
       ...(role.isolated === undefined ? {} : { isolated: role.isolated }),
+      ...(role.delegation === undefined ? {} : { delegation: role.delegation }),
     })),
     derivationDefaults: {
       toolMode: derivation.defaultToolMode ?? defaults.defaultToolMode,

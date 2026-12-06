@@ -66,3 +66,28 @@ test("the derivation payload keeps explicit default switches and omits a cleared
   assert.deepEqual(buildDerivationPayload(draft, {}).defaultCapabilities, draft.defaultCapabilities);
   assert.equal(Object.hasOwn(buildDerivationPayload({ ...draft, defaultCapabilities: {} }, {}), "defaultCapabilities"), false);
 });
+
+test("role delegation accepts gated, restrained, and eager and rejects invalid values", () => {
+  for (const level of ["gated", "restrained", "eager"]) {
+    assert.equal(parse({ lead: { delegation: level } }).roles.lead.delegation, level);
+  }
+  assert.equal(parse({ lead: {} }).roles.lead.delegation, undefined);
+  for (const invalid of ["", "auto", true, 1, null]) {
+    assert.throws(() => parse({ lead: { delegation: invalid } }), /delegation must be gated, restrained, or eager/);
+  }
+});
+
+test("derived sessions render delegation policy only when their role explicitly configures one and can spawn", () => {
+  const child = { depth: 1, parentLabel: "Root" };
+  assert.doesNotMatch(renderSessions(child, "eager", ["session_spawn"], taskAndSmall), /Delegation policy:/);
+  assert.match(renderSessions({ ...child, delegation: "eager" }, "gated", ["session_spawn"], taskAndSmall), /Delegation policy: eager\./);
+  assert.doesNotMatch(renderSessions({ ...child, delegation: "eager" }, "gated", ["session_spawn"], []), /Delegation policy:/);
+  assert.match(renderSessions(undefined, "restrained", ["session_spawn"], taskAndSmall), /Delegation policy: restrained\./);
+  assert.doesNotMatch(renderSessions(undefined, "restrained", ["session_spawn"], []), /Delegation policy:/);
+});
+
+test("saving roles from the settings page preserves valid delegation and omits blank values", () => {
+  const draft = { defaultToolMode: "", defaultIsolated: false, maxDepth: 3, defaultInstructions: "x", defaultCapabilities: {} };
+  const { roles } = buildDerivationPayload(draft, { lead: { delegation: "eager" }, plain: { delegation: "" } });
+  assert.deepEqual(roles, { lead: { delegation: "eager" }, plain: {} });
+});

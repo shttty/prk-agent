@@ -1,6 +1,7 @@
 import type { Static } from "typebox";
 import type { PeerDelivery } from "../../../shared/session-messages/message-types.ts";
 import type { LimitsOptions } from "../../config/limits/limits-options.ts";
+import type { DelegationLevel } from "../../config/session/delegation-levels.ts";
 import type { DEFAULT_DERIVED_SCHEMAS } from "./default-schema.ts";
 
 export interface DerivedSessionSchemas {
@@ -22,6 +23,7 @@ export interface SessionIdentity {
   readonly isolated?: boolean;
   readonly cwd?: string;
   readonly repoRoot?: string;
+  readonly delegation?: DelegationLevel;
 }
 
 export interface SpawnableRole {

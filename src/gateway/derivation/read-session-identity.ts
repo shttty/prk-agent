@@ -13,5 +13,10 @@ export function readSessionIdentity(ctx: HostContext, sessionId: string): Sessio
     if (depth === 0) parentLabel = current.label || current.sessionId;
     depth++;
   }
-  return depth ? { depth, parentLabel, ...(identity?.isolated ? { isolated: true, cwd, repoRoot: identity.repoRoot } : {}) } : undefined;
+  const roleDelegation = identity?.role === undefined ? undefined : ctx.derivation.derivationConfig.roles?.[identity.role]?.delegation;
+  return depth ? {
+    depth, parentLabel,
+    ...(identity?.isolated ? { isolated: true, cwd, repoRoot: identity.repoRoot } : {}),
+    ...(roleDelegation === undefined ? {} : { delegation: roleDelegation }),
+  } : undefined;
 }

@@ -14,6 +14,6 @@ export function renderSessions(identity: SessionIdentity | undefined, delegation
     ...(callable.includes("session_spawn") && roles ? [renderRoles(roles)] : []),
     ...(identity ? [`Child session at depth ${identity.depth}; parent: ${JSON.stringify(identity.parentLabel)}.`] : []),
     ...(identity?.isolated ? [`Keep file and Git writes in the isolated worktree ${JSON.stringify(identity.cwd)}; treat the parent checkout ${JSON.stringify(identity.repoRoot)} as read-only. session_result delivers a binary patch.`] : []),
-    ...(callable.includes("session_spawn") && !identity ? [delegationPolicy(delegation)] : []),
+    ...(callable.includes("session_spawn") && (roles === undefined || roles.length > 0) && (!identity || identity.delegation !== undefined) ? [delegationPolicy(identity ? identity.delegation! : delegation)] : []),
   ].join("\n");
 }

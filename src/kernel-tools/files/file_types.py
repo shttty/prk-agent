@@ -23,7 +23,6 @@ class _ReadResultBase(TypedDict):
 
 class ReadResult(_ReadResultBase, total=False):
     text: Annotated[str, "original page text; present for text files only"]
-    lines: Annotated[list[ReadLine], "images only; always empty"]
     mime_type: Annotated[str, "images only; the image is attached to the cell output"]
     size_bytes: Annotated[int, "images only"]
 

@@ -7,13 +7,13 @@ import type { DerivedSessionInfo } from "../../../plugins/sessions/session-types
 export async function prepareResultPatch(ctx: HostContext, sessionId: string, state: DerivedSessionInfo): Promise<NonNullable<DerivedSessionInfo["result"]>["patch"]> {
   if (!state.isolated) return;
   const entry = ctx.methods.storedSession(sessionId);
-  const { repoRoot, worktreeRoot, baseCommit, parentState } = state;
-  if (!repoRoot || !worktreeRoot || !baseCommit || !parentState) throw new Error("Isolated session has incomplete worktree metadata.");
+  const { repoRoot, worktreeRoot, baseCommit } = state;
+  if (!repoRoot || !worktreeRoot || !baseCommit) throw new Error("Isolated session has incomplete worktree metadata.");
   const path = join(ctx.host.paths.home, "artifacts", "patches", `${entry.sessionId}-${state.taskId}.patch`);
   const lease = ctx.host.channels.acquire(entry.target);
   const temporary = `${path}.${randomUUID()}.tmp`;
   try {
-    const patch = await lease.request("worktrees", "patch", { repoRoot, worktreeRoot, baseCommit, parentState, path });
+    const patch = await lease.request("worktrees", "patch", { repoRoot, worktreeRoot, baseCommit, path });
     if (patch.path === undefined) return;
     if (patch.path !== path || typeof patch.bytes !== "number" || !Number.isSafeInteger(patch.bytes) || patch.bytes <= 0 || patch.bytes > 16 * 1024 * 1024 || typeof patch.stats !== "string") throw new Error("Target returned invalid patch metadata.");
     await mkdir(dirname(path), { recursive: true });
