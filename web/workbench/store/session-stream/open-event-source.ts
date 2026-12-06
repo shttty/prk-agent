@@ -8,6 +8,8 @@ import { isRecord } from "../../payloads/is-record.ts";
 import { hostState } from "../selection/host-state.ts";
 import { closeEventSource } from "./close-event-source.ts";
 import { errorMessage } from "../requests/error-message.ts";
+import { deferConnectionBanner } from "../lifecycle/defer-connection-banner.ts";
+import { settleResumeGrace } from "../lifecycle/settle-resume-grace.ts";
 
 /**
  * Subscribe to the selected session (read only). Each connection's first snapshot is the base (ORD-5); the first one
@@ -23,7 +25,10 @@ export function openEventSource(ctx: StoreContext, name: string, token: number) 
   const current = new EventSource(`${ctx.apiRoot}/sessions/${encodeURIComponent(name)}/events`);
   ctx.source = current;
   const isCurrent = () => token === ctx.selectionToken && ctx.source === current && ctx.state.selectedSessionId === name;
-  const settleReconnecting = () => patchSession(ctx, { connection: "connected", ...(ctx.state.session.banner?.connection === "session" ? { banner: null } : {}), pending: withPending(ctx.state.session.pending, "reconnecting", false) });
+  const settleReconnecting = () => {
+    patchSession(ctx, { connection: "connected", ...(ctx.state.session.banner?.connection === "session" ? { banner: null } : {}), pending: withPending(ctx.state.session.pending, "reconnecting", false) });
+    settleResumeGrace(ctx);
+  };
   let based = false;
   let reopened = false;
   current.addEventListener("open", () => {
@@ -55,10 +60,13 @@ export function openEventSource(ctx: StoreContext, name: string, token: number) 
     if (event instanceof MessageEvent && typeof event.data === "string") {
       const body = parseEvent(event);
       closeEventSource(ctx);
+      settleResumeGrace(ctx, true);
       patchSession(ctx, { cachedDisplay: null, connection: "disconnected", error: errorMessage(body, 503), banner: { text: "读取会话失败，请重试。", tone: "error", ...(isRecord(body) && typeof body.code === "string" ? { code: body.code } : {}) }, pending: withPending(ctx.state.session.pending, "reconnecting", false) });
       return;
     }
     const retrying = current.readyState !== EventSource.CLOSED;
-    patchSession(ctx, { connection: retrying ? "connecting" : "disconnected", banner: { connection: "session", text: retrying ? "连接中断，正在重连。" : "连接失败，请重试。", tone: "warning" }, pending: withPending(ctx.state.session.pending, "reconnecting", retrying) });
+    const banner = { connection: "session" as const, text: retrying ? "连接中断，正在重连。" : "连接失败，请重试。", tone: "warning" as const };
+    const deferred = deferConnectionBanner(ctx, banner);
+    patchSession(ctx, { connection: retrying ? "connecting" : "disconnected", ...(deferred ? {} : { banner }), pending: withPending(ctx.state.session.pending, "reconnecting", retrying) });
   };
 }

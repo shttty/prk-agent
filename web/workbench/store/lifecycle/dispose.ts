@@ -11,13 +11,17 @@ export function dispose(ctx: StoreContext) {
   persistCurrentSession(ctx);
   ++ctx.selectionToken;
   if (ctx.locationListenerInstalled) {
-    const { locationChange, connectionResume, flushScroll: flush } = ctx.pageListeners;
+    const { locationChange, connectionResume, connectionOnline, pageShow, flushScroll: flush } = ctx.pageListeners;
     globalThis.removeEventListener("popstate", locationChange);
-    globalThis.removeEventListener("online", connectionResume);
+    globalThis.removeEventListener("online", connectionOnline);
+    globalThis.removeEventListener("pageshow", pageShow);
     globalThis.document?.removeEventListener("visibilitychange", connectionResume);
     globalThis.removeEventListener("pagehide", flush);
     globalThis.document?.removeEventListener("visibilitychange", flush);
   }
+  clearTimeout(ctx.resumeBannerTimer);
+  ctx.resumeBannerTimer = undefined;
+  ctx.deferredConnectionBanner = null;
   ctx.locationListenerInstalled = false;
   closeEventSource(ctx);
   closeWorkbenchEventSource(ctx);

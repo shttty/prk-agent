@@ -9,6 +9,8 @@ import { setError } from "../notices/set-error.ts";
 import { setBanner } from "../notices/set-banner.ts";
 import { patch } from "../updates/patch.ts";
 import { errorMessage } from "../requests/error-message.ts";
+import { deferConnectionBanner } from "../lifecycle/defer-connection-banner.ts";
+import { settleResumeGrace } from "../lifecycle/settle-resume-grace.ts";
 
 /** The collection subscription's first snapshot is the workbench base; later snapshots (reconnects) re-base it. */
 export function openWorkbenchEventSource(ctx: StoreContext) {
@@ -36,6 +38,7 @@ export function openWorkbenchEventSource(ctx: StoreContext) {
     if (ctx.workbenchSource !== current) return;
     patch(ctx, { workbenchLinked: true });
     if (ctx.state.session.banner?.connection === "workbench") setBanner(ctx, null);
+    settleResumeGrace(ctx);
   };
   current.onerror = (event) => {
     if (ctx.workbenchSource !== current) return;
@@ -45,12 +48,14 @@ export function openWorkbenchEventSource(ctx: StoreContext) {
       // The Gateway refused the subscription before its first snapshot; the stream has ended.
       current.close();
       ctx.workbenchSource = null;
+      settleResumeGrace(ctx, true);
       const message = errorMessage(parseEvent(event), 503);
       if (ctx.state.service === "ready") setBanner(ctx, failed, "error", { connection: "workbench" });
       else patch(ctx, { service: "error", session: { ...ctx.state.session, error: message } });
       return;
     }
     const closed = current.readyState === EventSource.CLOSED;
-    setBanner(ctx, closed ? failed : disconnected, closed ? "error" : "warning", { connection: "workbench" });
+    const banner = { connection: "workbench" as const, text: closed ? failed : disconnected, tone: closed ? "error" as const : "warning" as const };
+    if (!deferConnectionBanner(ctx, banner)) setBanner(ctx, banner.text, banner.tone, { connection: "workbench" });
   };
 }

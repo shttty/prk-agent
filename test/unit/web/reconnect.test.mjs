@@ -53,6 +53,9 @@ function createContext(selectedSessionId = "s-1") {
     renderTimer: undefined,
     renderPending: null,
     renderFlight: null,
+    hiddenAt: null,
+    resumeBannerTimer: undefined,
+    deferredConnectionBanner: null,
   };
 }
 

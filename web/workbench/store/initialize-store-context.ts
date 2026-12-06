@@ -34,7 +34,16 @@ export function initializeStoreContext(apiRoot: string): StoreContext {
     scrollSample: null,
     scrollTimer: undefined,
     historyRefresh: undefined,
-    pageListeners: { locationChange: () => handleLocationChange(ctx), connectionResume: () => handleConnectionResume(ctx), flushScroll: () => flushScroll(ctx) },
+    hiddenAt: null,
+    resumeBannerTimer: undefined,
+    deferredConnectionBanner: null,
+    pageListeners: {
+      locationChange: () => handleLocationChange(ctx),
+      connectionResume: () => handleConnectionResume(ctx),
+      connectionOnline: () => handleConnectionResume(ctx, { refreshOpen: true }),
+      pageShow: (event) => { if (event.persisted) handleConnectionResume(ctx, { refreshOpen: true }); },
+      flushScroll: () => flushScroll(ctx),
+    },
   };
   return ctx;
 }

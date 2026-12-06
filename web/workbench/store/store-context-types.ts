@@ -1,7 +1,7 @@
 import type { ToolContent } from "../../../src/gateway/wire/web-types.ts";
 import type { Presentation } from "../session-storage/session-storage-types.ts";
 import type { SessionStorage } from "../session-storage/session-storage-types.ts";
-import type { CachedSessionDisplay, WorkbenchState } from "./store-types.ts";
+import type { Banner, CachedSessionDisplay, WorkbenchState } from "./store-types.ts";
 
 export type PatchOptions = { displayOnly?: boolean };
 
@@ -42,6 +42,15 @@ export type StoreContext = {
   scrollSample: ScrollSampler | null;
   scrollTimer: ReturnType<typeof setTimeout> | undefined;
   historyRefresh: { through: string | null; streamId: string | null } | undefined;
+  hiddenAt: number | null;
+  resumeBannerTimer: ReturnType<typeof setTimeout> | undefined;
+  deferredConnectionBanner: Banner | null;
   /** Window and document listeners need one stable function each to be removed again. */
-  pageListeners: { locationChange: () => void; connectionResume: () => void; flushScroll: () => void };
+  pageListeners: {
+    locationChange: () => void;
+    connectionResume: () => void;
+    connectionOnline: () => void;
+    pageShow: (event: PageTransitionEvent) => void;
+    flushScroll: () => void;
+  };
 };

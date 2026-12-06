@@ -8,9 +8,10 @@ import { patch } from "../updates/patch.ts";
 export function start(ctx: StoreContext): boolean {
   if (ctx.disposed) return false;
   if (!ctx.locationListenerInstalled) {
-    const { locationChange, connectionResume, flushScroll } = ctx.pageListeners;
+    const { locationChange, connectionResume, connectionOnline, pageShow, flushScroll } = ctx.pageListeners;
     globalThis.addEventListener("popstate", locationChange);
-    globalThis.addEventListener("online", connectionResume);
+    globalThis.addEventListener("online", connectionOnline);
+    globalThis.addEventListener("pageshow", pageShow);
     globalThis.document?.addEventListener("visibilitychange", connectionResume);
     globalThis.addEventListener("pagehide", flushScroll);
     globalThis.document?.addEventListener("visibilitychange", flushScroll);
