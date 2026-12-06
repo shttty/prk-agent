@@ -19,7 +19,7 @@ export function watchSendProgress(ctx: StoreContext, timeoutMs = 2_500): (accept
     timer = setTimeout(() => {
       cancel();
       if (ctx.source === source && ctx.selectionToken === token && ctx.state.session.streamId === streamId) {
-        void reconnect(ctx, { force: true, reopenOpen: true });
+        void reconnect(ctx, { force: true, reopenOpen: true, sessionOnly: true });
       }
     }, timeoutMs);
   };

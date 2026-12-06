@@ -17,7 +17,7 @@ export function settleUnknownSend(ctx: StoreContext, requestId: string, status: 
   } else {
     const localMessages = new Map(ctx.state.session.localMessages);
     if (status === "unknown") {
-      localMessages.set(requestId, { ...entry, unconfirmable: true, error: "无法确认是否送达" });
+      localMessages.set(requestId, { ...entry, unconfirmable: true, error: entry.error ?? "无法确认是否送达" });
     } else if (status === "accepted" && operationId && entry.optimistic) {
       localMessages.set(requestId, { ...entry, status: "accepted", operationId, error: undefined, unconfirmable: undefined });
     } else {

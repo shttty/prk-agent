@@ -15,7 +15,6 @@ import { restoreReturnedMessages } from "../drafts/restore-returned-messages.ts"
 import { restoredOperations } from "../drafts/restored-operations.ts";
 import { loadNativeCatalog } from "../native-actions/load-native-catalog.ts";
 import { flushScroll } from "../drafts/flush-scroll.ts";
-import { savedSendReceipts } from "../messages/saved-send-receipts.ts";
 import { settleUnknownSend } from "../messages/settle-unknown-send.ts";
 import { confirmUnknownSends } from "../messages/confirm-unknown-sends.ts";
 import { rowStateOf } from "./row-state-of.ts";
@@ -97,12 +96,9 @@ function startStream(ctx: StoreContext, streamId: string) {
   const sending = previous.pending.has("sending");
   replaceSession(ctx, streamId, sending ? { pending: new Set(["sending"]) } : null);
   const saved = ctx.state.selectedSessionId ? ctx.storage.sessionState(ctx.state.selectedSessionId) : null;
-  const localMessages = savedSendReceipts(saved);
-  // HTTP may still be in flight or have returned on the sleeping stream before the active snapshot arrives.
-  // Keep the visible receipt, not the old stream's operations or queue.
-  for (const [id, receipt] of previous.localMessages) {
-    if (receipt.status === "sending" || (receipt.status === "accepted" && previous.snapshot?.state === "sleeping")) localMessages.set(id, receipt);
-  }
+  // Keep unsent and unresolved receipts as well as admissions in flight during wake, but not the old operations.
+  const localMessages = previous.snapshot?.state === "sleeping" ? previous.localMessages
+    : new Map([...previous.localMessages].filter(([, receipt]) => receipt.status !== "accepted"));
   patchSession(ctx, { connection, localMessages, operations: restoredOperations(saved?.restoredQueueCounts ?? []) });
 }
 

@@ -4,8 +4,10 @@ import { nativePath } from "../native-actions/native-path.ts";
 import { requestId } from "../requests/request-id.ts";
 import { patchSession } from "../updates/patch-session.ts";
 import { closeObservedEventSource } from "../observation/close-observed-event-source.ts";
+import { clearSendProgressChecks } from "./clear-send-progress-checks.ts";
 
 export function closeEventSource(ctx: StoreContext) {
+  clearSendProgressChecks(ctx);
   clearTimeout(ctx.renderTimer);
   ctx.renderTimer = undefined;
   ctx.renderPending = null;

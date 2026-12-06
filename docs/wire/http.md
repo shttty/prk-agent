@@ -67,6 +67,8 @@ Browser selection fragment：`/#sessionId=SESSION_ID`。
 
 订阅成功后，两个 SSE 都按 `http.heartbeatMs`（默认 15 秒）发送 `event: keepalive`，数据为 `{}`。浏览器只把心跳当作连接活动，不拿它更新快照或序号。页面可见时，每条流在连接打开及收到任意事件时各自重计 35 秒；无活动则关闭并静默重订阅该流。页面隐藏时暂停起算，回到前台重新计时；工作台流确认失联时原有下发等待仍按断线结算。
 
+浏览器发 `/send` 时，已活动会话等 15 秒确认，需要唤醒或启动则等 30 秒。超时不重发，按 `sendStatus` 或重连快照结算。接到操作 ID 后，如果本次发送开始到确认后 2.5 秒都没有收到有效会话快照或推进序号的事件，浏览器重开该会话订阅。心跳只证明流有活动，不代替发送进展。
+
 工作台 SSE 的 `collection` 事件以 `sessionId` 和类型更新非选中会话的行状态：`session_starting` → `starting`、`session_running` → `running`、`session_idle`／`session_awake` → `idle`、`session_sleeping` → `sleeping`、`session_closed` → `closed`。这些事件不携带完整会话行或消息，客户端不另开该会话的 SSE，也不重取工作台（[WEB-51](../contract.md)）。
 
 所选及非选中行均通过 `session_attention_changed` 更新关注状态：`details:{blocked:boolean,asking:boolean,stopped:boolean,retryPending:boolean}`。首帧会话快照和工作台行省略为假的标记。`blocked` 表示[等待用户操作](extension-ui.md#waiting-for-user-input)，不改变执行 `state`。模型轮次失败时，`retryPending` 表示可重试的错误正在等待重试宽限；宽限结束仍未恢复即换成 `stopped`。不可重试错误直接 `stopped`，取消及已知继续不进入 `stopped`；下次接受用户输入或 SDK 开始运行清除。宽限只改变展示，不延迟完成应答或拦截新输入。

@@ -29,7 +29,8 @@ export async function sendMessage(ctx: StoreContext, text: string, queueOrOption
   // Gateway starts a new runtime for this message. Post it directly, then attach a fresh stream to the new runtime.
   const dormant = ["closed", "unavailable"].includes(hostState(ctx));
   const restarts = dormant || ["failed", "unavailable"].includes(ctx.state.session.snapshot?.kernel?.state ?? "");
-  const waking = hostState(ctx) === "sleeping" || ctx.state.sessions.get(name)?.state === "waking";
+  const rowState = ctx.state.sessions.get(name)?.state;
+  const waking = hostState(ctx) === "sleeping" || rowState === "waking" || rowState === "starting";
   patchSession(ctx, { restoredDraft: null, pending: withPending(ctx.state.session.pending, "sending", true) });
   try {
     if (!dormant && ctx.state.session.connection !== "connected") {

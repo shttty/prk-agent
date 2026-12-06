@@ -18,7 +18,7 @@ export function confirmUnknownSend(ctx: StoreContext, requestId: string): Promis
       const completed = ctx.state.session.snapshot?.recentOperations?.some(({ requestIds }) => requestIds.includes(requestId));
       settleUnknownSend(ctx, requestId, result.status, completed ? undefined : result.operationId);
       if (awaiting && result.status === "accepted" && !completed && ctx.state.session.snapshot?.operation?.operationId !== result.operationId) {
-        void reconnect(ctx, { force: true, reopenOpen: true });
+        void reconnect(ctx, { force: true, reopenOpen: true, sessionOnly: true });
       }
     }
     return result.status;

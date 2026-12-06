@@ -17,7 +17,7 @@ export function pendingUserMessages(localMessages: ReadonlyMap<string, LocalMess
     const { sentAt, attachments, references } = local.optimistic;
     const views = attachments.flatMap(({ path }) => path === undefined ? [] : [attachmentView(path)]);
     output.push(makeTextMessage(local.text, `pending-${requestId}`, new Date(sentAt), "user", {
-      pending: true, requestId, attachments: views, references, copyText: local.text,
+      pending: true, requestId, attachments: views, references, copyText: local.text || views.map(({ path }) => path).join("\n"),
       sendState: local.status === "accepted" ? undefined : local.status, sendError: local.error, sendUnconfirmable: local.unconfirmable,
     }));
   }
