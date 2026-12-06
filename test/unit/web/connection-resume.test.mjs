@@ -47,6 +47,7 @@ function createContext(selectedSessionId = "s-1") {
     state,
     listeners: new Set(),
     source: null,
+    sendProgressChecks: new Set(),
     workbenchSource: null,
     selectionToken: 1,
     disposed: false,

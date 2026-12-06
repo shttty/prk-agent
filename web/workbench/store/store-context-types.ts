@@ -1,6 +1,7 @@
 import type { ToolContent } from "../../../src/gateway/wire/web-types.ts";
 import type { Presentation } from "../session-storage/session-storage-types.ts";
 import type { SessionStorage } from "../session-storage/session-storage-types.ts";
+import type { SendStatus } from "./messages/message-types.ts";
 import type { Banner, CachedSessionDisplay, WorkbenchState } from "./store-types.ts";
 
 export type PatchOptions = { displayOnly?: boolean };
@@ -19,6 +20,7 @@ export type StoreContext = {
   listeners: Set<() => void>;
   storage: SessionStorage;
   source: EventSource | null;
+  sendProgressChecks: Set<() => void>;
   workbenchSource: EventSource | null;
   /** Bumped by every selection change; an async step compares it to know the selection moved on. */
   selectionToken: number;
@@ -36,8 +38,8 @@ export type StoreContext = {
   sessionDisplayCacheSize: number;
   /** Per session: the stream a wake was answered on (waiting for its snapshot), or null while the request is in flight. */
   wakeRequests: Map<string, string | null>;
-  /** requestIds of unknown sends whose status query is in flight. */
-  sendChecks: Set<string>;
+  /** Automatic confirmation and the bubble actions share each in-flight query. */
+  sendChecks: Map<string, Promise<SendStatus | null>>;
   noticeTimer: ReturnType<typeof setTimeout> | undefined;
   scrollSample: ScrollSampler | null;
   scrollTimer: ReturnType<typeof setTimeout> | undefined;

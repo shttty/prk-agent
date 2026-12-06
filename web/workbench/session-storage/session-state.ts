@@ -6,7 +6,7 @@ import { normalizePresentation } from "./sanitizing/normalize-presentation.ts";
 import { sanitizeAttachments } from "./sanitizing/sanitize-attachments.ts";
 import { sanitizeReferences } from "./sanitizing/sanitize-references.ts";
 import { normalizeRestoredQueueCounts } from "./sanitizing/normalize-restored-queue-counts.ts";
-import { normalizeUnknownSends } from "./sanitizing/normalize-unknown-sends.ts";
+import { normalizeSendReceipts } from "./sanitizing/normalize-send-receipts.ts";
 
 /** What was saved for the session, validated once here; a missing or unreadable record reads as an empty one. */
 export function sessionState(ctx: StorageContext, sessionId: string): SavedSessionState {
@@ -20,6 +20,6 @@ export function sessionState(ctx: StorageContext, sessionId: string): SavedSessi
     attachments: sanitizeAttachments(stored.attachments),
     references: sanitizeReferences(stored.references),
     restoredQueueCounts: normalizeRestoredQueueCounts(stored.restoredQueueCounts),
-    unknownSends: normalizeUnknownSends(stored.unknownSends),
+    sendReceipts: normalizeSendReceipts(stored.sendReceipts),
   };
 }

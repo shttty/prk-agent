@@ -3,8 +3,8 @@ import { setShowImages } from "./set-show-images.ts";
 import { getJson } from "./requests/get-json.ts";
 import { requestJson } from "./requests/request-json.ts";
 import { postSettled } from "./requests/post-settled.ts";
-import { resendUnknownSends } from "./messages/resend-unknown-sends.ts";
-import { returnUnknownSends } from "./messages/return-unknown-sends.ts";
+import { resendLocalMessage } from "./messages/resend-local-message.ts";
+import { editLocalMessage } from "./messages/edit-local-message.ts";
 import { start } from "./lifecycle/start.ts";
 import { reloadTargets } from "./targets/reload-targets.ts";
 import { selectSession } from "./selection/select-session.ts";
@@ -89,8 +89,8 @@ export function createWorkbenchActions(ctx: StoreContext) {
     clearNotice: bind(clearNotice),
     setNotice: bind(setNotice),
     sendMessage: bind(sendMessage),
-    resendUnknownSends: bind(resendUnknownSends),
-    returnUnknownSends: bind(returnUnknownSends),
+    resendLocalMessage: bind(resendLocalMessage),
+    editLocalMessage: bind(editLocalMessage),
     cancelOperation: bind(cancelOperation),
     reconnect: bind(reconnect),
     createSession: bind(createSession),

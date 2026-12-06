@@ -61,6 +61,9 @@ export type MessageCustom = {
   nativeFeedback?: boolean;
   /** The user's send, shown before the SDK records it. */
   pending?: boolean;
+  sendState?: Exclude<LocalMessage["status"], "accepted">;
+  sendError?: string;
+  sendUnconfirmable?: true;
   requestId?: string;
   status?: string;
   action?: string;

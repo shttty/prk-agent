@@ -7,6 +7,6 @@ import { settleUnknownSend } from "../messages/settle-unknown-send.ts";
 export function reconcileRequest(ctx: StoreContext, requestIdValue: string | undefined, operationId: string) {
   const receipt = requestIdValue ? ctx.state.session.localMessages.get(requestIdValue) : undefined;
   if (!requestIdValue || !receipt) return;
-  if (receipt.status === "unknown") { settleUnknownSend(ctx, requestIdValue, "accepted"); return; }
+  if (receipt.status === "unknown") { settleUnknownSend(ctx, requestIdValue, "accepted", operationId); return; }
   patchSession(ctx, { localMessages: mergeEntry(ctx.state.session.localMessages, requestIdValue, { status: "accepted", operationId }) });
 }

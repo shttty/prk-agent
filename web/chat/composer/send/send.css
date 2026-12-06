@@ -17,17 +17,7 @@
    column (the transcript above shrinks), so it never covers a message; open, the list grows upward. A glass card like
    everything else in the tray. */
 
-.pi-send-status { min-height: 1lh; margin: .3rem .6rem 0; color: var(--pi-muted); }
-
-@media (max-width: 700px) { .pi-send-status { margin-top: .2rem; font-size: var(--mantine-font-size-xs); line-height: 1.4; } }
-
-.pi-send-status.is-unknown { color: var(--pi-warn); }
-
-.pi-send-status.is-restored { color: var(--pi-ink-2); }
-
-.pi-send-status button { color: var(--pi-muted); font-weight: 500; }
-
-.pi-send-status button:hover { color: var(--pi-ink); }
+.pi-send-status { margin: .3rem .6rem 0; color: var(--pi-ink-2); }
 
 /* SDK-owned queued input, with one way to take it all back. */
 

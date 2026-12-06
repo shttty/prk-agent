@@ -1,3 +1,4 @@
+import { clearSendProgressChecks } from "./clear-send-progress-checks.ts";
 import type { StoreContext } from "../store-context-types.ts";
 import { isRecord } from "../../payloads/is-record.ts";
 import { ingestSnapshot } from "./ingest-snapshot.ts";
@@ -17,5 +18,8 @@ export function ingestObservationSnapshot(ctx: StoreContext, value: unknown) {
     historyForkBefore: held?.historyForkBefore,
     historyThrough: held?.historyThrough,
   };
-  if (ingestSnapshot(ctx, merged, true)) void refreshHistory(ctx, through);
+  if (ingestSnapshot(ctx, merged, true)) {
+    clearSendProgressChecks(ctx);
+    void refreshHistory(ctx, through);
+  }
 }

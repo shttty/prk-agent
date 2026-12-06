@@ -6,7 +6,7 @@ import { sessionStorageKey } from "./storage-access/session-storage-key.ts";
 import { sanitizeAttachments } from "./sanitizing/sanitize-attachments.ts";
 import { sanitizeReferences } from "./sanitizing/sanitize-references.ts";
 import { normalizeRestoredQueueCounts } from "./sanitizing/normalize-restored-queue-counts.ts";
-import { normalizeUnknownSends } from "./sanitizing/normalize-unknown-sends.ts";
+import { normalizeSendReceipts } from "./sanitizing/normalize-send-receipts.ts";
 
 export function persistSession(ctx: StorageContext, sessionId: string, changes: SavedSessionChanges = {}) {
   if (!sessionId) return;
@@ -19,7 +19,7 @@ export function persistSession(ctx: StorageContext, sessionId: string, changes: 
     attachments: sanitizeAttachments(changes.attachments || previous.attachments),
     references: sanitizeReferences(changes.references || previous.references),
     restoredQueueCounts: normalizeRestoredQueueCounts(changes.restoredQueueCounts ?? previous.restoredQueueCounts),
-    unknownSends: normalizeUnknownSends(changes.unknownSends ?? previous.unknownSends),
+    sendReceipts: normalizeSendReceipts(changes.sendReceipts ?? previous.sendReceipts),
   };
   storageWrite(ctx, sessionStorageKey(ctx, sessionId), saved);
 }

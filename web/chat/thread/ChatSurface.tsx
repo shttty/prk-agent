@@ -185,7 +185,7 @@ export function ChatSurface({ actions, messageCount, onViewTerminal }: ChatSurfa
               <PendingQueue actions={actions} />
               <ExtensionUI actions={actions} />
               <ComposerDock actions={actions} onFindInPage={findCurrentPage} onSend={followLatest} />
-              <SendStatus actions={actions} />
+              <SendStatus />
               <ModelCatalogAlert />
             </>}
           </Box>

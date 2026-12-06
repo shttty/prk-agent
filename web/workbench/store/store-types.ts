@@ -2,7 +2,7 @@ import type {
   ArchiveGroup, ArchivedSession, EntryRecord, HostedExtensionUiSnapshot, ModelCatalog, NativeActionResult, NativeCatalog, NativeReferenceCandidate, OperationCompletion,
   SessionHostSnapshot, SessionSnapshot, SessionState, ToolContent,
 } from "../../../src/gateway/wire/web-types.ts";
-import type { Presentation, StoredAttachment, StoredReference } from "../session-storage/session-storage-types.ts";
+import type { Presentation, SavedSend, StoredAttachment, StoredReference } from "../session-storage/session-storage-types.ts";
 import type { ToolRun } from "../payloads/tool-runs/tool-run-types.ts";
 import type { UnreadableSession } from "../payloads/payload-types.ts";
 import type { StampedMonitor } from "../../monitor/readings/monitor-types.ts";
@@ -57,25 +57,10 @@ export type BannerTags = Omit<Banner, "text" | "tone">;
 
 export type Notice = { text: string; tone: Tone };
 
-/** The composer's receipt of one send, kept until the Gateway's record settles it. */
-export type LocalMessage = {
-  status: "sending" | "accepted" | "rejected" | "unknown";
-  text: string;
-  streamId: string | null;
+/** One local send until the Gateway and SDK take over its display, or the user retries/edits it. */
+export type LocalMessage = Omit<SavedSend, "status"> & {
+  status: "sending" | "accepted" | "unknown" | "failed";
   operationId?: string;
-  unconfirmable?: true;
-  optimistic?: OptimisticSend;
-};
-
-/**
- * Ordinary text (not control input) the transcript shows from the click until the SDK records it. `taken` says what the
- * send emptied in the composer, so a send that does not go out gives exactly that back.
- */
-export type OptimisticSend = {
-  sentAt: number;
-  attachments: StoredAttachment[];
-  references: StoredReference[];
-  taken: { draft: boolean; attachments: boolean; references: boolean };
 };
 
 export type OperationEntry = {
@@ -103,9 +88,8 @@ export type NativeFeedback = NativeActionReply & { sessionId?: string | null; ca
 export type ReferenceFailure = { reason: string; text: string };
 export type ReferenceCandidates = { value: NativeReferenceCandidate[]; truncated: boolean; loading: boolean; error: ReferenceFailure | null };
 
-/** Text put back into the composer, and why: `undelivered` sends never ran; otherwise a stopped operation's queued inputs. */
-export type RestoredDraft = { count: number; operationId?: string; reason?: "undelivered" };
-
+/** Queued inputs the agent didn't read before stopping. */
+export type RestoredDraft = { count: number; operationId?: string };
 
 export type SessionPendingKey =
   | "stopping" | `stopping:${string}` | "reconnecting" | "sending" | "nativeActionPending"

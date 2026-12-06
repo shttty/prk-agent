@@ -1,3 +1,4 @@
+import { clearSendProgressChecks } from "./clear-send-progress-checks.ts";
 import type { StoreContext } from "../store-context-types.ts";
 import type { SelectedSessionState } from "../store-types.ts";
 import { normalizeSnapshot } from "../../payloads/normalize-snapshot.ts";
@@ -14,7 +15,7 @@ import { restoreReturnedMessages } from "../drafts/restore-returned-messages.ts"
 import { restoredOperations } from "../drafts/restored-operations.ts";
 import { loadNativeCatalog } from "../native-actions/load-native-catalog.ts";
 import { flushScroll } from "../drafts/flush-scroll.ts";
-import { savedUnknownSends } from "../messages/saved-unknown-sends.ts";
+import { savedSendReceipts } from "../messages/saved-send-receipts.ts";
 import { settleUnknownSend } from "../messages/settle-unknown-send.ts";
 import { confirmUnknownSends } from "../messages/confirm-unknown-sends.ts";
 import { rowStateOf } from "./row-state-of.ts";
@@ -42,11 +43,11 @@ export function ingestSnapshot(ctx: StoreContext, value: unknown, observation = 
   const completedOperationIds = new Set<string>();
   const completedRequests = new Set<string>();
   // An unknown send this snapshot lists was taken by the Gateway; settle it after the snapshot lands.
-  const delivered: string[] = [];
+  const delivered = new Map<string, string | undefined>();
   for (const completion of snapshot.recentOperations) {
     if (!completion.operationId) continue;
     for (const requestId of completion.requestIds) completedRequests.add(requestId);
-    delivered.push(...completion.requestIds);
+    for (const requestId of completion.requestIds) delivered.set(requestId, undefined);
     operations = mergeEntry(operations, completion.operationId, { accepted: true, completion });
     if (completion.status === "completed") completedOperationIds.add(completion.operationId);
   }
@@ -54,7 +55,7 @@ export function ingestSnapshot(ctx: StoreContext, value: unknown, observation = 
     const id = snapshot.operation.operationId;
     operations = mergeEntry(operations, id, { accepted: true });
     for (const requestIdValue of snapshot.operation.requestIds) {
-      if (localMessages.get(requestIdValue)?.status === "unknown") delivered.push(requestIdValue);
+      if (localMessages.get(requestIdValue)?.status === "unknown") delivered.set(requestIdValue, id);
       else if (localMessages.has(requestIdValue)) localMessages = mergeEntry(localMessages, requestIdValue, { status: "accepted", operationId: id });
     }
   }
@@ -76,7 +77,7 @@ export function ingestSnapshot(ctx: StoreContext, value: unknown, observation = 
   for (const completion of snapshot.recentOperations) {
     restoreReturnedMessages(ctx, completion.operationId, completion.returnedMessages, ctx.state.selectedSessionId);
   }
-  for (const requestIdValue of delivered) settleUnknownSend(ctx, requestIdValue, "accepted");
+  for (const [requestIdValue, operationId] of delivered) settleUnknownSend(ctx, requestIdValue, "accepted", operationId);
   confirmUnknownSends(ctx);
   if (changedStream && ctx.source) void loadNativeCatalog(ctx);
   return true;
@@ -84,6 +85,7 @@ export function ingestSnapshot(ctx: StoreContext, value: unknown, observation = 
 
 /** The selected session's stream changed (first snapshot, sleep and wake, Gateway restart): start its state over, keeping what outlives a stream. */
 function startStream(ctx: StoreContext, streamId: string) {
+  clearSendProgressChecks(ctx);
   const name = ctx.state.selectedSessionId;
   const wakeWaitingForSnapshot = name ? ctx.wakeRequests.get(name) : undefined;
   if (name && wakeWaitingForSnapshot && wakeWaitingForSnapshot !== streamId) ctx.wakeRequests.delete(name);
@@ -93,16 +95,15 @@ function startStream(ctx: StoreContext, streamId: string) {
   // The selected draft's HTTP send can outlive the sleeping stream it started on.
   const previous = ctx.state.session;
   const sending = previous.pending.has("sending");
-  const undelivered = ctx.state.session.restoredDraft?.reason === "undelivered" ? ctx.state.session.restoredDraft : null;
   replaceSession(ctx, streamId, sending ? { pending: new Set(["sending"]) } : null);
   const saved = ctx.state.selectedSessionId ? ctx.storage.sessionState(ctx.state.selectedSessionId) : null;
-  const localMessages = savedUnknownSends(saved);
+  const localMessages = savedSendReceipts(saved);
   // HTTP may still be in flight or have returned on the sleeping stream before the active snapshot arrives.
-  // Keep the visible receipt, not the old stream's operations or queue. Control input has no visible receipt.
+  // Keep the visible receipt, not the old stream's operations or queue.
   for (const [id, receipt] of previous.localMessages) {
-    if (receipt.optimistic && (receipt.status === "sending" || (receipt.status === "accepted" && previous.snapshot?.state === "sleeping"))) localMessages.set(id, receipt);
+    if (receipt.status === "sending" || (receipt.status === "accepted" && previous.snapshot?.state === "sleeping")) localMessages.set(id, receipt);
   }
-  patchSession(ctx, { connection, localMessages, restoredDraft: undelivered, operations: restoredOperations(saved?.restoredQueueCounts ?? []) });
+  patchSession(ctx, { connection, localMessages, operations: restoredOperations(saved?.restoredQueueCounts ?? []) });
 }
 
 /** A full snapshot without a UI host also retires that host's render and revision; a held newer revision is kept. */

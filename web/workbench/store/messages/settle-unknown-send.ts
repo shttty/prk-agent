@@ -1,32 +1,34 @@
 import type { StoreContext } from "../store-context-types.ts";
 import type { SendStatus } from "./message-types.ts";
 import { patch } from "../updates/patch.ts";
-import { mergeEntry } from "../updates/merge-entry.ts";
 import { addActivity } from "../notices/add-activity.ts";
+import { setNotice } from "../notices/set-notice.ts";
 import { persistCurrentSession } from "../drafts/persist-current-session.ts";
+import { markLocalSendFailed } from "./mark-local-send-failed.ts";
 
-/**
- * Apply the Gateway's answer for one unknown send. Delivered: the composer copy goes (if untouched). Refused: it never
- * ran and never will, so its text stays in (or returns to) the composer. Unknown: an earlier Gateway process may have
- * taken it; only the user can decide.
- */
-export function settleUnknownSend(ctx: StoreContext, requestId: string, status: SendStatus | null) {
+/** Apply the Gateway's answer without touching an ordinary message's composer draft. */
+export function settleUnknownSend(ctx: StoreContext, requestId: string, status: SendStatus, operationId?: string) {
   const entry = ctx.state.session.localMessages.get(requestId);
-  if (entry?.status !== "unknown" || !status) return;
-  if (status === "unknown") {
-    patch(ctx, { session: { ...ctx.state.session, localMessages: mergeEntry(ctx.state.session.localMessages, requestId, { unconfirmable: true }) } });
-    persistCurrentSession(ctx);
-    return;
-  }
-  const localMessages = new Map([...ctx.state.session.localMessages].filter(([key]) => key !== requestId));
-  const session = { ...ctx.state.session, localMessages, transcriptRevision: ctx.state.session.transcriptRevision + 1 };
+  if (entry?.status !== "unknown") return;
   if (status === "refused") {
-    const draft = ctx.state.draft.includes(entry.text) ? ctx.state.draft : [ctx.state.draft, entry.text].filter(Boolean).join("\n\n");
-    patch(ctx, { draft, session: { ...session, restoredDraft: { count: 1, reason: "undelivered" } } });
+    const reason = "消息未送达";
+    markLocalSendFailed(ctx, requestId, reason);
+    if (!entry.optimistic) setNotice(ctx, reason, "warning");
   } else {
-    const untouched = ctx.state.draft === entry.text;
-    patch(ctx, { ...(untouched ? { draft: "", attachments: [], references: [] } : {}), session });
+    const localMessages = new Map(ctx.state.session.localMessages);
+    if (status === "unknown") {
+      localMessages.set(requestId, { ...entry, unconfirmable: true, error: "无法确认是否送达" });
+    } else if (status === "accepted" && operationId && entry.optimistic) {
+      localMessages.set(requestId, { ...entry, status: "accepted", operationId, error: undefined, unconfirmable: undefined });
+    } else {
+      localMessages.delete(requestId);
+    }
+    const clearedCommand = status !== "unknown" && !entry.optimistic && ctx.state.draft === entry.text;
+    patch(ctx, {
+      ...(clearedCommand ? { draft: "", attachments: [], references: [] } : {}),
+      session: { ...ctx.state.session, localMessages, transcriptRevision: ctx.state.session.transcriptRevision + 1 },
+    });
   }
-  addActivity(ctx, { title: status === "refused" ? "发送未送达 · 已放回输入框" : "发送已确认送达", time: new Date().toISOString(), meta: requestId, tone: status === "refused" ? "notice" : "" });
+  if (status !== "unknown") addActivity(ctx, { title: status === "refused" ? "发送未送达" : "发送已确认送达", time: new Date().toISOString(), meta: requestId, tone: status === "refused" ? "notice" : "" });
   persistCurrentSession(ctx);
 }

@@ -1,3 +1,4 @@
+import { clearSendProgressChecks } from "./clear-send-progress-checks.ts";
 import type { SessionHostSnapshot } from "../../../../src/gateway/wire/web-types.ts";
 import type { StoreContext } from "../store-context-types.ts";
 import { isRecord } from "../../payloads/is-record.ts";
@@ -20,7 +21,7 @@ import { advanceRunStage } from "./advance-run-stage.ts";
 import { readStateChange } from "./read-state-change.ts";
 import { handleSessionEvent } from "./handle-session-event.ts";
 import { appendLiveText } from "./append-live-text.ts";
-import { settleUnknownSend } from "../messages/settle-unknown-send.ts";
+import { markLocalSendFailed } from "../messages/mark-local-send-failed.ts";
 
 /** One ordered event of the selected session's host stream; frames of another stream, session or an old sequence are dropped. */
 export function handleHostEvent(ctx: StoreContext, value: unknown) {
@@ -31,6 +32,7 @@ export function handleHostEvent(ctx: StoreContext, value: unknown) {
   const snapshot: SessionHostSnapshot | null = ctx.state.session.snapshot;
   if (event.streamId !== ctx.state.session.streamId || !snapshot || event.sessionId !== snapshot.sessionId
     || event.sequence <= ctx.state.session.lastSequence) return;
+  clearSendProgressChecks(ctx);
   const sequence = event.sequence;
   // Kernel telemetry is ordered but does not invalidate plugin rendering.
   const change = event.type === "state_changed" ? readStateChange(event.details) : {};
@@ -69,10 +71,7 @@ export function handleHostEvent(ctx: StoreContext, value: unknown) {
     }
   } else if (event.type === "request_rejected") {
     const requestIdValue = safeText(event.requestId);
-    if (ctx.state.session.localMessages.get(requestIdValue)?.status === "unknown") settleUnknownSend(ctx, requestIdValue, "refused");
-    else if (requestIdValue && ctx.state.session.localMessages.has(requestIdValue)) {
-      patchSession(ctx, { localMessages: mergeEntry(ctx.state.session.localMessages, requestIdValue, { status: "rejected" }) });
-    }
+    if (requestIdValue) markLocalSendFailed(ctx, requestIdValue, safeText(details.error) || "请求被拒绝，消息未发送。");
     addActivity(ctx, { title: "请求被拒绝", time: event.timestamp, meta: printable(event.details), tone: "error" });
     persistCurrentSession(ctx);
   } else if (event.type === "operation_cancel_requested") {

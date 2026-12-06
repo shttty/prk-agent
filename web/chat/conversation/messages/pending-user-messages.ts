@@ -16,14 +16,16 @@ export function pendingUserMessages(localMessages: ReadonlyMap<string, LocalMess
     if (!local.optimistic || !awaitingRecord(requestId, local, snapshot)) continue;
     const { sentAt, attachments, references } = local.optimistic;
     const views = attachments.flatMap(({ path }) => path === undefined ? [] : [attachmentView(path)]);
-    output.push(makeTextMessage(local.text, `pending-${requestId}`, new Date(sentAt), "user", { pending: true, requestId, attachments: views, references, copyText: local.text }));
+    output.push(makeTextMessage(local.text, `pending-${requestId}`, new Date(sentAt), "user", {
+      pending: true, requestId, attachments: views, references, copyText: local.text,
+      sendState: local.status === "accepted" ? undefined : local.status, sendError: local.error, sendUnconfirmable: local.unconfirmable,
+    }));
   }
   return output;
 }
 
 function awaitingRecord(requestId: string, local: LocalMessage, snapshot: ConversationSnapshot | null | undefined) {
-  if (local.status === "sending") return true;
-  if (local.status !== "accepted") return false;
+  if (local.status !== "accepted") return true;
   const operation = snapshot?.operation;
   if (!operation || operation.operationId !== local.operationId) return true;
   return operation.requestIds[0] === requestId && !operationPromptRecorded(snapshot);

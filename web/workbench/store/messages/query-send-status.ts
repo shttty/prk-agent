@@ -6,8 +6,9 @@ import { isRecord } from "../../payloads/is-record.ts";
 const STATUSES: readonly SendStatus[] = ["accepted", "handled", "refused", "unknown"];
 
 /** The Gateway's record of a requestId; null when it answered with something else. */
-export async function querySendStatus(ctx: StoreContext, sessionId: string, requestId: string, streamId: string | null): Promise<SendStatus | null> {
+export async function querySendStatus(ctx: StoreContext, sessionId: string, requestId: string, streamId: string | null): Promise<{ status: SendStatus; operationId?: string } | null> {
   const result = await postJson(`${ctx.apiRoot}/sessions/${encodeURIComponent(sessionId)}/send-status`, { requestId, streamId });
-  const status = isRecord(result) ? STATUSES.find((candidate) => candidate === result.status) : undefined;
-  return status ?? null;
+  if (!isRecord(result)) return null;
+  const status = STATUSES.find((candidate) => candidate === result.status);
+  return status ? { status, operationId: typeof result.operationId === "string" ? result.operationId : undefined } : null;
 }

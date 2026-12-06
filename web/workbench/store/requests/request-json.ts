@@ -1,23 +1,28 @@
 import { readJsonResponse } from "./read-json-response.ts";
 import { RequestError } from "./request-error.ts";
 
-export type RequestOptions = { method?: string; body?: string | Blob; headers?: Record<string, string> };
+export type RequestOptions = { method?: string; body?: string | Blob; headers?: Record<string, string>; timeoutMs?: number };
 
-/** Same-origin JSON call: the parsed body, or a `RequestError` (status 0 when the service cannot be reached). */
-export async function requestJson(path: string, options: RequestOptions = {}): Promise<unknown> {
+/** Same-origin JSON call: the parsed body, or a `RequestError` (status 0 when the network fails). */
+export async function requestJson(path: string, { timeoutMs, method, body, headers }: RequestOptions = {}): Promise<unknown> {
   const request = new Request(new URL(path, location.href), {
-    ...options,
+    method, body,
+    ...(timeoutMs === undefined ? {} : { signal: AbortSignal.timeout(timeoutMs) }),
     headers: {
       Accept: "application/json",
-      ...(options.body ? { "Content-Type": "application/json" } : {}),
-      ...options.headers,
+      ...(body ? { "Content-Type": "application/json" } : {}),
+      ...headers,
     },
   });
   let response: Response;
-  try { response = await fetch(request); }
-  catch (error) {
-    if (!(error instanceof TypeError) || request.signal.aborted) throw error;
+  let text: string;
+  try {
+    response = await fetch(request);
+    text = await response.text();
+  } catch (error) {
+    if (request.signal.aborted) throw new RequestError("请求超时。", 0, { code: "TIMEOUT" }, { cause: error });
+    if (!(error instanceof TypeError)) throw error;
     throw new RequestError("无法连接工作台服务。", 0, undefined, { cause: error });
   }
-  return readJsonResponse(await response.text(), response.status);
+  return readJsonResponse(text, response.status);
 }

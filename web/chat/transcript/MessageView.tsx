@@ -96,7 +96,7 @@ export function MessageView({ message }: { message: TranscriptMessage }) {
         </> : null}
         {status ? <Text className={`message-status pi-message-status${status.includes("未知") || completionFailed ? " is-error" : ""}`} size="xs">{status}</Text> : null}
       </Box>
-      {actions && !custom.pending && (message.role === "user" || (message.role === "assistant" && showText && !custom.nativeFeedback)) ? <MessageActions role={message.role} custom={custom} content={message.content} actions={actions} /> : null}
+      {actions && (custom.sendState || (!custom.pending && (message.role === "user" || (message.role === "assistant" && showText && !custom.nativeFeedback)))) ? <MessageActions role={message.role} custom={custom} content={message.content} actions={actions} /> : null}
     </MessagePrimitive.Root>
   );
 }

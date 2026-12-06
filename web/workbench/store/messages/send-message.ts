@@ -11,7 +11,7 @@ import { setError } from "../notices/set-error.ts";
 import { setNotice } from "../notices/set-notice.ts";
 
 /** Send `text` to the selected session; the second argument is the queue mode or the whole option set. */
-export async function sendMessage(ctx: StoreContext, text: string, queueOrOptions: SendQueue | SendOptions = ctx.state.queue, options: SendOptions = {}): Promise<boolean> {
+export async function sendMessage(ctx: StoreContext, text: string, queueOrOptions: SendQueue | SendOptions = ctx.state.queue, options: SendOptions = {}, retryOf?: string): Promise<boolean> {
   const name = ctx.state.selectedSessionId;
   if (ctx.state.session.pending.has("sending") || ctx.disposed || !name) return false;
   const token = ctx.selectionToken;
@@ -29,6 +29,7 @@ export async function sendMessage(ctx: StoreContext, text: string, queueOrOption
   // Gateway starts a new runtime for this message. Post it directly, then attach a fresh stream to the new runtime.
   const dormant = ["closed", "unavailable"].includes(hostState(ctx));
   const restarts = dormant || ["failed", "unavailable"].includes(ctx.state.session.snapshot?.kernel?.state ?? "");
+  const waking = hostState(ctx) === "sleeping" || ctx.state.sessions.get(name)?.state === "waking";
   patchSession(ctx, { restoredDraft: null, pending: withPending(ctx.state.session.pending, "sending", true) });
   try {
     if (!dormant && ctx.state.session.connection !== "connected") {
@@ -38,7 +39,7 @@ export async function sendMessage(ctx: StoreContext, text: string, queueOrOption
       return false;
     }
     if (!matches()) return false;
-    const admitted = await admitMessage(ctx, text, queue, sendOptions, matches, draft);
+    const admitted = await admitMessage(ctx, text, queue, sendOptions, matches, draft, restarts || waking ? 30_000 : 15_000, retryOf);
     if (admitted && restarts && matches()) {
       closeEventSource(ctx);
       void selectSession(ctx, name);

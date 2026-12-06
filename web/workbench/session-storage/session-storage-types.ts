@@ -12,11 +12,18 @@ export type PresentationAnchor = { index: number; key: string; role: string; tex
 
 export type Presentation = { scrollTop: number; anchor: PresentationAnchor | null; atEnd?: boolean; openedTools: string[] };
 
-/** A send whose result is still unknown, saved so a reload can ask the Gateway what became of it. */
-export type UnknownSend = { text: string; streamId: string; unconfirmable?: true };
+/** Browser-only receipt. The Gateway remains authoritative for whether a send was admitted. */
+export type SavedSend = {
+  status: "unknown" | "failed";
+  text: string;
+  streamId: string | null;
+  error?: string;
+  unconfirmable?: true;
+  optimistic?: { sentAt: number; attachments: StoredAttachment[]; references: StoredReference[]; mode: "plain" | "auto" };
+};
 
 export type RestoredQueueCount = [operationId: string, count: number];
-export type UnknownSendEntry = [requestId: string, send: UnknownSend];
+export type SavedSendEntry = [requestId: string, send: SavedSend];
 
 /** Everything the page keeps per session across reloads. */
 export type SavedSessionState = {
@@ -26,7 +33,7 @@ export type SavedSessionState = {
   attachments: StoredAttachment[];
   references: StoredReference[];
   restoredQueueCounts: RestoredQueueCount[];
-  unknownSends: UnknownSendEntry[];
+  sendReceipts: SavedSendEntry[];
 };
 
 /** Fields a caller replaces; the rest are read back from what was saved. Values are sanitized on the way in. */
@@ -37,7 +44,7 @@ export type SavedSessionChanges = {
   attachments?: readonly StoredAttachment[];
   references?: readonly StoredReference[];
   restoredQueueCounts?: readonly RestoredQueueCount[];
-  unknownSends?: readonly UnknownSendEntry[];
+  sendReceipts?: readonly SavedSendEntry[];
 };
 
 export type StorageContext = {

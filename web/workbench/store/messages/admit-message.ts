@@ -21,14 +21,15 @@ import { getJson } from "../requests/get-json.ts";
 import { ingestSnapshot } from "../session-stream/ingest-snapshot.ts";
 import { issueLabel } from "../../../instances/configuration-issue/issue-label.js";
 import { confirmUnknownSends } from "./confirm-unknown-sends.ts";
-import { returnedComposer } from "./returned-composer.ts";
+import { watchSendProgress } from "../session-stream/watch-send-progress.ts";
+import { markLocalSendFailed } from "./mark-local-send-failed.ts";
 import { formatAttachmentReferences } from "../../../../shared/attachment-references/format-attachment-references.ts";
 
 const COMPLETED_OR_RUNNING = ["completed", "running"];
 const REJECTED_HEADLINES = { wake: "会话唤醒失败，消息未发送。", runtime: "无法启动会话，消息未发送。", kernel: "无法恢复执行环境，消息未发送。" };
 
-/** Post the message to the selected session and settle its composer receipt; resolves true when the Gateway took it. */
-export async function admitMessage(ctx: StoreContext, message: string, queue: SendQueue, sendOptions: ResolvedSendOptions, matches: () => boolean, capturedDraft: number): Promise<boolean> {
+/** Post the message to the selected session and settle its local receipt; resolves true when the Gateway took it. */
+export async function admitMessage(ctx: StoreContext, message: string, queue: SendQueue, sendOptions: ResolvedSendOptions, matches: () => boolean, capturedDraft: number, timeoutMs: number, retryOf?: string): Promise<boolean> {
   const name = ctx.state.selectedSessionId;
   if (!name) return false;
   const { attachments, references } = sendOptions;
@@ -52,27 +53,27 @@ export async function admitMessage(ctx: StoreContext, message: string, queue: Se
   const mode = sendOptions.mode === "plain" ? "plain" : "auto";
   const payload = { requestId: id, message: body, mode, ...(references.length ? { references } : {}), ...(busy ? { queue: queue === "followUp" ? "followUp" : "steer" } : {}) };
   // The stream this send went out on tells the Gateway whether its record can settle an unknown result.
-  const local: LocalMessage = { status: "sending", text: message, streamId: ctx.state.session.streamId, ...(isControlInput(message, mode) ? {} : { optimistic: {
-    sentAt: Date.now(), attachments, references,
-    taken: { draft: ctx.draftRevision === capturedDraft && ctx.state.draft === message, attachments: attachments.length > 0 && ctx.state.attachments === attachments, references: references.length > 0 && ctx.state.references === references },
-  } }) };
-  // Ordinary text moves from the composer into the transcript at once; control input stays until its result.
-  const { taken } = local.optimistic ?? { taken: null };
-  patch(ctx, {
-    ...(taken?.draft ? { draft: "" } : {}), ...(taken?.attachments ? { attachments: [] } : {}), ...(taken?.references ? { references: [] } : {}),
-    session: { ...ctx.state.session, localMessages: new Map(ctx.state.session.localMessages).set(id, local), transcriptRevision: ctx.state.session.transcriptRevision + 1 },
-  });
-  persistCurrentSession(ctx);
-  const isCurrent = sessionRequestCurrent(ctx);
-  // What a delivered send clears: the composer copy, if the user has not changed it since.
-  const clearedDraft = () => ({
+  const local: LocalMessage = { status: "sending", text: message, streamId: ctx.state.session.streamId, ...(isControlInput(message, mode) ? {} : { optimistic: { sentAt: Date.now(), attachments, references, mode } }) };
+  const localMessages = new Map(ctx.state.session.localMessages);
+  if (retryOf) localMessages.delete(retryOf);
+  localMessages.set(id, local);
+  // Ordinary text moves into the transcript at once. Commands keep their editable input until handled.
+  const clearedDraft = () => retryOf ? {} : {
     ...(ctx.draftRevision === capturedDraft && ctx.state.draft === message ? { draft: "" } : {}),
     ...(ctx.state.attachments === attachments ? { attachments: [] } : {}),
     ...(ctx.state.references === references ? { references: [] } : {}),
+  };
+  patch(ctx, {
+    ...(local.optimistic ? clearedDraft() : {}),
+    session: { ...ctx.state.session, localMessages, transcriptRevision: ctx.state.session.transcriptRevision + 1 },
   });
+  persistCurrentSession(ctx);
+  const isCurrent = sessionRequestCurrent(ctx);
+  const settleWatch = watchSendProgress(ctx);
   try {
-    const result = await postJson(`${ctx.apiRoot}/sessions/${encodeURIComponent(name)}/send`, payload);
+    const result = await postJson(`${ctx.apiRoot}/sessions/${encodeURIComponent(name)}/send`, payload, timeoutMs);
     if (nativeActionResult(result)) {
+      settleWatch(false);
       if (!matches() || !isCurrent()) return COMPLETED_OR_RUNNING.includes(result.status);
       const feedback = await applyNativeActionResult(ctx, result, { requestId: id, action: "command" }, { preserveDraft: ctx.draftRevision !== capturedDraft });
       if (!matches() || !isCurrent()) return COMPLETED_OR_RUNNING.includes(feedback.status);
@@ -91,70 +92,70 @@ export async function admitMessage(ctx: StoreContext, message: string, queue: Se
     }
     const reply: Record<string, unknown> = isRecord(result) ? result : {};
     const operationId = reply.accepted === true && typeof reply.operationId === "string" ? reply.operationId : null;
-    if (!matches()) return operationId !== null;
+    if (!matches()) { settleWatch(false); return operationId !== null; }
     if (operationId) {
-      // A wake can rotate the stream before the HTTP admission arrives. That reply still settles
-      // this draft in the same selection, but only the current stream's events own operation state.
-      if (!isCurrent()) {
-        patch(ctx, clearedDraft());
+      settleWatch(true);
+      const current = ctx.state.session.localMessages.get(id);
+      if (current) {
+        // Wake may rotate the stream before the reply; only the new stream's events own operation state.
+        const operations = isCurrent() ? mergeEntry(ctx.state.session.operations, operationId, { accepted: true }) : ctx.state.session.operations;
+        patch(ctx, { ...(!local.optimistic ? clearedDraft() : {}), session: { ...ctx.state.session, localMessages: new Map(ctx.state.session.localMessages).set(id, { ...current, status: "accepted", operationId }), operations, ...(ctx.state.session.banner?.kind === "send-rejected" ? { banner: null } : {}), transcriptRevision: ctx.state.session.transcriptRevision + 1 } });
         persistCurrentSession(ctx);
-        return true;
       }
-      const operations = mergeEntry(ctx.state.session.operations, operationId, { accepted: true });
-      patch(ctx, { ...clearedDraft(), session: { ...ctx.state.session, localMessages: mergeEntry(ctx.state.session.localMessages, id, { status: "accepted", operationId }), operations, ...(ctx.state.session.banner?.kind === "send-rejected" ? { banner: null } : {}), transcriptRevision: ctx.state.session.transcriptRevision + 1 } });
       addActivity(ctx, { title: "请求已接受 · 等待终态", time: new Date().toISOString(), meta: `${operationId} · ${id}`, tone: "notice" });
-      persistCurrentSession(ctx);
       return true;
     }
+    settleWatch(false);
     if (reply.plainSendAvailable === true) {
       patchSession(ctx, { localMessages: withoutSend(ctx, id), banner: { text: safeText(reply.error) || "未知命令；可作为普通文本发送。", tone: "warning", kind: "send-rejected", plainSendAvailable: true }, transcriptRevision: ctx.state.session.transcriptRevision + 1 });
       persistCurrentSession(ctx);
       return false;
     }
-    patch(ctx, { ...returnedComposer(ctx, local), session: { ...ctx.state.session, localMessages: withoutSend(ctx, id), transcriptRevision: ctx.state.session.transcriptRevision + 1 } });
-    addActivity(ctx, { title: "请求被拒绝 · 未执行", time: new Date().toISOString(), meta: safeText(reply.error) || "服务拒绝了请求。", tone: "error" });
-    setNotice(ctx, safeText(reply.error) || "请求被拒绝；草稿和来源已保留。", "error");
+    if (reply.accepted !== false) throw new Error("服务未确认发送结果。");
+    const reason = safeText(reply.error) || "请求被拒绝，消息未发送。";
+    markLocalSendFailed(ctx, id, reason);
+    addActivity(ctx, { title: "请求被拒绝 · 未执行", time: new Date().toISOString(), meta: reason, tone: "error" });
+    if (!local.optimistic) setNotice(ctx, reason, "error");
     persistCurrentSession(ctx);
     return false;
   } catch (error) {
+    settleWatch(false);
     if (!matches()) return false;
-    // request_accepted already reported this requestId on the current stream: only the reply was lost.
-    if (ctx.state.session.localMessages.get(id)?.operationId) {
-      patch(ctx, clearedDraft());
+    // The stream can accept and even finish this request before the HTTP response arrives.
+    const current = ctx.state.session.localMessages.get(id);
+    if (current?.status === "accepted" || ctx.state.session.snapshot?.recentOperations?.some(({ requestIds }) => requestIds.includes(id))) {
+      if (!local.optimistic) patch(ctx, clearedDraft());
       persistCurrentSession(ctx);
       return true;
     }
-    // The Gateway refused before admitting the message (no runtime could be started, or the session could not
-    // wake): it was definitely not sent. Say why; the composer gets its text back.
     if (error instanceof RequestError && error.details?.submitted === false) {
-      // An instance still missing its command or interpreter refuses with `details.configurationIssue`.
       const issue = isRecord(error.details.configurationIssue) ? { code: safeText(error.details.configurationIssue.code) } : null;
       const reason = issue ? `${issueLabel(issue)}：补全实例设置后再发送。` : safeText(error.details.reason);
       const stage = error.details.stage === "wake" || error.details.stage === "runtime" ? error.details.stage : "kernel";
-      // A failed environment deployment gets one sentence; its reason folds under the banner's details.
-      const deployment = error.code === "DEPLOYMENT_FAILED";
-      const headline = issue ? "消息未发送。" : deployment ? "环境准备失败，消息未发送。" : REJECTED_HEADLINES[stage];
-      patch(ctx, returnedComposer(ctx, local));
-      patchSession(ctx, {
-        localMessages: withoutSend(ctx, id),
-        banner: { text: reason && !deployment ? `${headline} ${reason}` : headline, tone: "error", kind: "send-rejected", stage, submitted: false,
-          ...(issue && typeof issue.code === "string" ? { code: issue.code } : deployment && error.code ? { code: error.code, detail: reason } : {}) },
-        transcriptRevision: ctx.state.session.transcriptRevision + 1,
-      });
+      const headline = error.code === "DEPLOYMENT_FAILED" ? "环境准备失败，消息未发送。" : REJECTED_HEADLINES[stage];
+      markLocalSendFailed(ctx, id, reason || headline);
+      if (!local.optimistic) setNotice(ctx, reason || headline, "error");
       // A failed start leaves the session unavailable; show that state instead of the stale one.
       if (stage !== "wake") void getJson(`${ctx.apiRoot}/sessions/${encodeURIComponent(name)}`).then((value) => { if (matches() && isCurrent()) ingestSnapshot(ctx, value); }, () => {});
       addActivity(ctx, { title: headline, time: new Date().toISOString(), meta: reason || error.message, tone: "error" });
       persistCurrentSession(ctx);
       return false;
     }
-    // Reported once, by the composer status line (SendStatus); the Gateway's record of this requestId settles it.
-    // Until then the text waits in the composer, not in the transcript.
-    patch(ctx, { ...returnedComposer(ctx, local), session: {
-      ...ctx.state.session,
-      localMessages: new Map(ctx.state.session.localMessages).set(id, { status: "unknown", text: message, streamId: local.streamId }),
+    if (current?.status === "failed" || (error instanceof RequestError && error.status >= 400 && error.status < 500 && error.status !== 408)) {
+      const reason = current?.error || (error instanceof RequestError ? error.message : "请求被拒绝，消息未发送。");
+      markLocalSendFailed(ctx, id, reason);
+      if (!local.optimistic) setNotice(ctx, reason, "error");
+      persistCurrentSession(ctx);
+      return false;
+    }
+    const reason = error instanceof RequestError && (error.code === "TIMEOUT" || error.status === 408 || error.status === 504) ? "发送超时，状态未明" : "连接中断，状态未明";
+    const unconfirmable = local.streamId === null ? true : undefined;
+    patchSession(ctx, {
+      localMessages: new Map(ctx.state.session.localMessages).set(id, { ...local, status: "unknown", error: reason, unconfirmable }),
       transcriptRevision: ctx.state.session.transcriptRevision + 1,
-    } });
-    addActivity(ctx, { title: "发送结果未知 · 未自动重发", time: new Date().toISOString(), meta: error instanceof Error ? error.message : "连接失败", tone: "error" });
+    });
+    if (!local.optimistic) setNotice(ctx, reason, "warning");
+    addActivity(ctx, { title: "发送结果未知 · 未自动重发", time: new Date().toISOString(), meta: error instanceof Error ? error.message : reason, tone: "error" });
     persistCurrentSession(ctx);
     confirmUnknownSends(ctx);
     return false;
