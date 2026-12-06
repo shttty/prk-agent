@@ -7,6 +7,7 @@ import { subscribeWorkbench } from "./collection-stream/subscribe-workbench.ts";
 import { subscribeSession } from "./session-stream/subscribe-session.ts";
 import { cleanupStream } from "./lifecycle/cleanup.ts";
 import { refuseStream } from "./lifecycle/refuse.ts";
+import { responseEvent } from "../responses/write-event.ts";
 
 export async function streamEvents(owner: RequestContext, sessionId: string | undefined, response: ServerResponse, fallback: string): Promise<void> {
   const { gateway, http, responses } = owner;
@@ -23,10 +24,8 @@ export async function streamEvents(owner: RequestContext, sessionId: string | un
     return;
   }
   ctx.heartbeat = setInterval(() => {
-    if (ctx.response.destroyed) return;
-    if (ctx.response.writableLength > ctx.http.outputBytes || !ctx.response.write(": keepalive\n\n")) {
-      if (ctx.sessionId === undefined || ctx.response.writableLength > ctx.http.outputBytes) ctx.response.destroy();
-    }
+    responseEvent(ctx.http, ctx.response, "keepalive", {});
+    if (ctx.sessionId === undefined && ctx.response.writableNeedDrain) ctx.response.destroy();
   }, ctx.http.heartbeatMs);
   ctx.heartbeat.unref();
   response.once("close", () => cleanupStream(ctx));

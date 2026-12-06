@@ -11,12 +11,20 @@ import { patch } from "../updates/patch.ts";
 import { errorMessage } from "../requests/error-message.ts";
 import { deferConnectionBanner } from "../lifecycle/defer-connection-banner.ts";
 import { settleResumeGrace } from "../lifecycle/settle-resume-grace.ts";
+import { watchEventSource } from "../observation/watch-event-source.ts";
+import { closeWorkbenchEventSource } from "./close-workbench-event-source.ts";
 
 /** The collection subscription's first snapshot is the workbench base; later snapshots (reconnects) re-base it. */
 export function openWorkbenchEventSource(ctx: StoreContext) {
   if (typeof globalThis.EventSource !== "function" || ctx.workbenchSource) return;
   const current = new EventSource(`${ctx.apiRoot}/sessions/events`);
   ctx.workbenchSource = current;
+  watchEventSource(current, ["snapshot", "collection", "message"], () => {
+    if (ctx.workbenchSource !== current) return;
+    closeWorkbenchEventSource(ctx);
+    if (ctx.state.workbenchLinked) noteLinkLoss(ctx);
+    openWorkbenchEventSource(ctx);
+  });
   current.addEventListener("snapshot", (event) => {
     if (ctx.workbenchSource !== current) return;
     try {
@@ -43,11 +51,10 @@ export function openWorkbenchEventSource(ctx: StoreContext) {
   current.onerror = (event) => {
     if (ctx.workbenchSource !== current) return;
     // Pages waiting on Gateway progress (environment deploys) stop trusting it at once; reconnecting never resumes them.
-    patch(ctx, { workbenchLinkLosses: ctx.state.workbenchLinkLosses + 1, workbenchLinked: false });
+    noteLinkLoss(ctx);
     if (event instanceof MessageEvent && typeof event.data === "string") {
       // The Gateway refused the subscription before its first snapshot; the stream has ended.
-      current.close();
-      ctx.workbenchSource = null;
+      closeWorkbenchEventSource(ctx);
       settleResumeGrace(ctx, true);
       const message = errorMessage(parseEvent(event), 503);
       if (ctx.state.service === "ready") setBanner(ctx, failed, "error", { connection: "workbench" });
@@ -58,4 +65,8 @@ export function openWorkbenchEventSource(ctx: StoreContext) {
     const banner = { connection: "workbench" as const, text: closed ? failed : disconnected, tone: closed ? "error" as const : "warning" as const };
     if (!deferConnectionBanner(ctx, banner)) setBanner(ctx, banner.text, banner.tone, { connection: "workbench" });
   };
+}
+
+function noteLinkLoss(ctx: StoreContext): void {
+  patch(ctx, { workbenchLinkLosses: ctx.state.workbenchLinkLosses + 1, workbenchLinked: false });
 }

@@ -3,6 +3,7 @@ import { postJson } from "../requests/post-json.ts";
 import { nativePath } from "../native-actions/native-path.ts";
 import { requestId } from "../requests/request-id.ts";
 import { patchSession } from "../updates/patch-session.ts";
+import { closeObservedEventSource } from "../observation/close-observed-event-source.ts";
 
 export function closeEventSource(ctx: StoreContext) {
   clearTimeout(ctx.renderTimer);
@@ -18,6 +19,6 @@ export function closeEventSource(ctx: StoreContext) {
     })).catch(() => {});
     patchSession(ctx, { extensionUiClientId: requestId() });
   }
-  if (ctx.source) ctx.source.close();
+  closeObservedEventSource(ctx.source);
   ctx.source = null;
 }

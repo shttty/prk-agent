@@ -10,6 +10,7 @@ import { closeEventSource } from "./close-event-source.ts";
 import { errorMessage } from "../requests/error-message.ts";
 import { deferConnectionBanner } from "../lifecycle/defer-connection-banner.ts";
 import { settleResumeGrace } from "../lifecycle/settle-resume-grace.ts";
+import { watchEventSource } from "../observation/watch-event-source.ts";
 
 /**
  * Subscribe to the selected session (read only). Each connection's first snapshot is the base (ORD-5); the first one
@@ -17,7 +18,7 @@ import { settleResumeGrace } from "../lifecycle/settle-resume-grace.ts";
  * session stays asleep (watching it starts nothing). A refusal arrives as an `error` frame before any snapshot and ends
  * the stream.
  */
-export function openEventSource(ctx: StoreContext, name: string, token: number) {
+export function openEventSource(ctx: StoreContext, name: string, token: number, refreshCatalog = false) {
   if (typeof globalThis.EventSource !== "function") {
     patchSession(ctx, { connection: "disconnected", banner: { text: "浏览器不支持实时连接。", tone: "error" } });
     return;
@@ -25,15 +26,21 @@ export function openEventSource(ctx: StoreContext, name: string, token: number) 
   const current = new EventSource(`${ctx.apiRoot}/sessions/${encodeURIComponent(name)}/events`);
   ctx.source = current;
   const isCurrent = () => token === ctx.selectionToken && ctx.source === current && ctx.state.selectedSessionId === name;
+  watchEventSource(current, ["snapshot", "host", "message"], () => {
+    if (!isCurrent()) return;
+    closeEventSource(ctx);
+    patchSession(ctx, { connection: "connecting", pending: withPending(ctx.state.session.pending, "reconnecting", true) });
+    openEventSource(ctx, name, token, true);
+  });
   const settleReconnecting = () => {
     patchSession(ctx, { connection: "connected", ...(ctx.state.session.banner?.connection === "session" ? { banner: null } : {}), pending: withPending(ctx.state.session.pending, "reconnecting", false) });
     settleResumeGrace(ctx);
   };
   let based = false;
-  let reopened = false;
+  let reopened = refreshCatalog;
   current.addEventListener("open", () => {
     if (!isCurrent()) return;
-    reopened = based;
+    reopened ||= based;
     if (based) settleReconnecting();
   });
   const snapshotHandler = (event: Event) => {
@@ -42,7 +49,7 @@ export function openEventSource(ctx: StoreContext, name: string, token: number) 
     handleSsePayload(ctx, parseEvent(event));
     settleReconnecting();
     // A new stream reloads the catalog while ingesting; a same-stream reconnect may have missed catalog changes.
-    if (reopened && streamId === ctx.state.session.streamId) void loadNativeCatalog(ctx, name, token);
+    if (reopened && streamId !== null && streamId === ctx.state.session.streamId) void loadNativeCatalog(ctx, name, token);
     reopened = false;
     if (based) return;
     based = true;
