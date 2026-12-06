@@ -1,7 +1,5 @@
 import { sessionEntryToContextMessages, type SessionEntry, type SessionManager } from "@earendil-works/pi-coding-agent";
-import type { BranchHistoryPage, HistoryCompressionMark, HistoryPageCursor } from "./history-types.ts";
-import { object } from "../../gateway/wire/is-record.ts";
-import { SHAKE_MARK } from "../../plugins/shake/plugin-identity.ts";
+import type { BranchHistoryPage, HistoryPageCursor } from "./history-types.ts";
 
 const PAGE_TURNS = 50;
 
@@ -43,8 +41,6 @@ export function projectBranchPage(manager: SessionManager, cursor: HistoryPageCu
   if (starts.length <= PAGE_TURNS) starts[Math.max(0, starts.length - 1)] = 0;
   else starts.pop();
 
-  const compactionMarks = projectCompactionMarks(branch);
-  const compactionEntryIds = compactionMarks.map(({ entry }) => entry.entryId);
   const turns: Pick<BranchHistoryPage, "messages" | "messageEntryIds">[] = [];
   let bodyBytes = 0;
   let entryCount = 0;
@@ -62,9 +58,6 @@ export function projectBranchPage(manager: SessionManager, cursor: HistoryPageCu
     const candidate = {
       historyBefore: start ? branch[start]?.id ?? null : null,
       historyForkBefore: previousReply(branch, start),
-      compactions: compactionMarks.filter(({ index, anchor }) =>
-        (anchor >= start && (anchor < end || before === undefined)) || (index >= start && index < end)).map(({ entry }) => entry),
-      compactionEntryIds,
     };
     if (budget) {
       // Count the exact JSON bytes: [] delimiters are in the page shell; two commas join two nonempty groups.
@@ -98,28 +91,6 @@ function previousReply(branch: SessionEntry[], start: number): string | null {
       && !entry.message.content.some((part) => part.type === "toolCall")) return entry.id;
   }
   return null;
-}
-
-function projectCompactionMarks(branch: SessionEntry[]) {
-  const positions = new Map(branch.map((entry, index) => [entry.id, index]));
-  return branch.flatMap<{ index: number; anchor: number; entry: HistoryCompressionMark }>((entry, index) => {
-    const shook = entry.type === "custom" && entry.customType === SHAKE_MARK && object(entry.data) ? entry.data : undefined;
-    if (entry.type !== "compaction" && !shook) return [];
-    // A compaction can refer to bookkeeping or itself when nothing was retained.
-    let anchor = entry.type === "compaction" ? positions.get(entry.firstKeptEntryId ?? "") ?? index : index + 1;
-    while (anchor < branch.length) {
-      const candidate = branch[anchor];
-      if (!candidate) break;
-      if (candidate.type === "message" || candidate.type === "custom_message" || (candidate.type === "branch_summary" && candidate.summary)) break;
-      anchor++;
-    }
-    const beforeEntryId = branch[anchor]?.id ?? null;
-    const entryId = entry.id;
-    if (entry.type === "compaction") return [{ index, anchor, entry: { entryId, beforeEntryId, firstKeptEntryId: entry.firstKeptEntryId, summary: entry.summary } }];
-    if (!shook || typeof shook.count !== "number" || typeof shook.tokensSaved !== "number") return [];
-    const summary = `以上 ${shook.count} 条大内容已收起，模型只看到占位 · 约省 ${shook.tokensSaved.toLocaleString("en-US")} token`;
-    return [{ index, anchor, entry: { entryId, beforeEntryId, kind: "shake", summary } }];
-  });
 }
 
 function jsonBytes(value: unknown): number {

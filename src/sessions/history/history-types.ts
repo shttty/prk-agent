@@ -8,17 +8,11 @@ import type { DelegationLevel } from "../../config/session/delegation-levels.ts"
 export type PersistedThinkingLevel = "off" | "minimal" | "low" | "medium" | "high" | "xhigh" | "max";
 
 export type HistoryPageCursor = { readonly before?: string; readonly through?: string | null };
-
-export type HistoryCompressionMark = { entryId: string; beforeEntryId: string | null; summary: string }
-  & ({ firstKeptEntryId: string | null; kind?: undefined } | { kind: "shake" });
-
 export interface BranchHistoryPage {
   readonly messages: SessionContext["messages"];
   readonly messageEntryIds: readonly string[];
   readonly historyBefore: string | null;
   readonly historyForkBefore: string | null;
-  readonly compactions: HistoryCompressionMark[];
-  readonly compactionEntryIds: readonly string[];
 }
 
 

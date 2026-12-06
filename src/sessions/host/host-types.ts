@@ -47,8 +47,6 @@ export interface SessionHostSnapshot extends SessionAttention {
   readonly messageEntryIds?: readonly (string | null)[];
   readonly historyBefore?: BranchHistoryPage["historyBefore"];
   readonly historyForkBefore?: BranchHistoryPage["historyForkBefore"];
-  readonly compactions?: BranchHistoryPage["compactions"];
-  readonly compactionEntryIds?: BranchHistoryPage["compactionEntryIds"];
   readonly recentOperations?: readonly OperationCompletion[];
   readonly extensionUi?: HostedExtensionUiSnapshot;
 }

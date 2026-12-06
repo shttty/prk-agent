@@ -123,7 +123,7 @@ type SessionLifecycleEvent = {
 `label` 是显示名称；project 字段是分组元数据。
 主动快照请求及 `subscribe` 响应的 `messages` 是当前原生分支最近的有界网页页，与模型上下文无关（[WEB-7](../contract.md)）。每轮从一条用户消息起，到下一条用户消息前结束；第一轮之前的内容随最早一页返回。最多 50 轮，同时按投影后的 JSON UTF-8 字节数从新到旧装入完整轮次；预算默认 3 MiB，由 `limits.historyPageBytes` 配置，且不超过 Unix/HTTP 两侧输出上限较小者的一半。一轮装不下时返回 `TOO_LARGE`，`details` 带 `{entryId,bytes,budgetBytes}`。大工具内容见 [tool-content](tool-content.md)。
 
-`historyPage {sessionId,before}` 返回 `messages` 和下方五个历史字段，不含 `before` 条目；游标不在当前分支或不是用户条目时返回 `NOT_FOUND`。`historyPage {sessionId,through}` 则返回截至该原生条目（含）的最新一页；锚点离开当前分支返回 `NOT_FOUND`，`through:null` 表示空分支。分隔线按 `firstKeptEntryId` 定位；`beforeEntryId` 是该位置起的第一条投影消息，无后续消息时为 `null`。仅分隔线或压缩条目落在本页时附摘要；`/shake` 则返回 `kind:"shake"` 的同类分隔线，锚在执行位置之后的第一条消息，`summary` 是标记文字（无 `firstKeptEntryId`）。历史消息仍是原文；在树导航后按 `compactionEntryIds` 清除已离开分支的分隔线。
+`historyPage {sessionId,before}` 返回 `messages` 和下方三个历史字段，不含 `before` 条目；游标不在当前分支或不是用户条目时返回 `NOT_FOUND`。`historyPage {sessionId,through}` 则返回截至该原生条目（含）的最新一页；锚点离开当前分支返回 `NOT_FOUND`，`through:null` 表示空分支。历史消息保留原文，不插入压缩或 `/shake` 分隔线。
 
 补充 snapshot 字段：
 
@@ -133,8 +133,6 @@ type SessionPresentation = {
   messageEntryIds: string[]; // 与 messages 对齐的原生条目身份
   historyBefore: string | null; // 最早一轮的条目 ID；没有更早一页时为 null
   historyForkBefore: string | null; // 本页前最后一个可分叉的助手消息 ID
-  compactions: {entryId:string;firstKeptEntryId:string;beforeEntryId:string|null;summary:string}[];
-  compactionEntryIds: string[]; // 当前分支所有压缩条目的身份，不含页外摘要
   contextUsage?: {tokens:number;contextWindow:number;percent:number} | null;
   queuedMessages?: {steering:string[];followUp:string[]};
   prompt?: {requests:number}; // 该运行时已发出的模型请求数（含相同重放），第一次请求前缺省；见 sessions.md#prompt
@@ -156,7 +154,7 @@ type SessionPresentation = {
 `state_changed.details` 在每次模型请求被记录后带 `{prompt:{requests}}`（提示词面板据此重取，见 [prompt](sessions.md#prompt)）；执行状态变化包含 `{state,operation:HostOperationSnapshot|null}`；仅内核观测变化仍为 `{kernel}`，不替换执行状态。
 额外 host event types：`snapshot`（`details.snapshot`）、`extension_ui`（`details.extensionUi`）；SDK `queue_update` 位于 `session_event.details.sdkType`。
 `message` 是 SDK 流式增量，仅供展示，`message_end` 与快照里的消息为准（[REQ-12](../contract.md)）：正文增量 `{text}`；思考增量 `{text, details:{part:"thinking", contentIndex}}`，`contentIndex` 是该 assistant 消息内的块序号，同一消息内序号变化即新的思考块。其余流式更新为 `session_event.details` `{sdkType:"message_update", assistantEvent}`（SDK `assistantMessageEvent.type`，如 `toolcall_delta`），不带内容。自动重试为 `session_event.details` `{sdkType:"auto_retry_start", attempt, maxAttempts}`。
-`snapshot` 由 Gateway 在每次 `operation_completed` 之后紧接着推送一次（同流、同 sequence），绑定换代、tree 完成与 reload 后也推（[ORD-23](../contract.md)）。`details.snapshot` 带 `sessionId/streamId/sequence/state/operation?`、当前显示及运行状态（包括 `recentOperations[].returnedMessages`）和 `historyThrough`，**没有** `messages/messageEntryIds/historyBefore/historyForkBefore/compactions/compactionEntryIds`。浏览器收到变更的锚点，主动读取 `historyPage`；`messageEntryIds` 和对应的持久消息一起返回。手动压缩沿用 operation 协议，活动快照及终态带 `kind:"compact"`；工作台的 `compacting:true` 随运行行与 `session_running` 事件发布。`message_end` 等单消息增量不传图片正文；输入图片随主动读取的历史页显示，工具图片通过 `toolContent` 拉取。Web 服务不代客户端取历史（[WEB-53](../contract.md)）。更新前打开的旧页面仍按旧快照格式读取；更新 Web 后硬刷新页面，加载使用新协议的 bundle。
+`snapshot` 由 Gateway 在每次 `operation_completed` 之后紧接着推送一次（同流、同 sequence），绑定换代、tree 完成与 reload 后也推（[ORD-23](../contract.md)）。`details.snapshot` 带 `sessionId/streamId/sequence/state/operation?`、当前显示及运行状态（包括 `recentOperations[].returnedMessages`）和 `historyThrough`，**没有** `messages/messageEntryIds/historyBefore/historyForkBefore`。浏览器收到变更的锚点，主动读取 `historyPage`；`messageEntryIds` 和对应的持久消息一起返回。手动压缩沿用 operation 协议，活动快照及终态带 `kind:"compact"`；工作台的 `compacting:true` 随运行行与 `session_running` 事件发布。`message_end` 等单消息增量不传图片正文；输入图片随主动读取的历史页显示，工具图片通过 `toolContent` 拉取。Web 服务不代客户端取历史（[WEB-53](../contract.md)）。更新前打开的旧页面仍按旧快照格式读取；更新 Web 后硬刷新页面，加载使用新协议的 bundle。
 `shutdown` 的 close acknowledgement 与后续 listener draining / endpoint removal 分属不同 completion boundary。
 
 ## 工具调用标题

@@ -29,7 +29,6 @@ export type MessageRole = "user" | "assistant" | "system";
 /** A `[prk-attachment path=…]` line of a user message: a file in the target's upload library. */
 export type Attachment = { name: string; path: string; image: boolean };
 export type Reference = { type?: string; target?: string; sessionId?: string; source?: string; name?: string; path?: string; text?: string };
-export type Compaction = NonNullable<SessionHostSnapshot["compactions"]>[number];
 export type TerminalEvent = { kind: string; quiet_ms?: number; result: { name: string; status?: string; exit_code?: number } };
 export type KernelEvent = { kind: string; eventId?: string; cellId: string; toolCallId?: string; step?: number; outcome?: string; sessionId?: string };
 export type ExtensionNotification = HostedExtensionUiSnapshot["notifications"][number];
@@ -48,7 +47,6 @@ export type MessageCustom = {
   forkSessionId?: string;
   extensionNode?: HostedNode;
   extensionNotification?: ExtensionNotification;
-  compaction?: Compaction;
   memoryNotice?: MemoryNoticeDetails;
   terminalEvents?: TerminalEvent[];
   kernelEvent?: KernelEvent;
@@ -102,7 +100,7 @@ export type ToolCall = {
 export type ToolRecord = { call: ToolCall; result?: Payload; run?: Partial<ToolRun> };
 
 
-export type ConversationSnapshot = Partial<Pick<SessionHostSnapshot, "sessionId" | "state" | "operation" | "receivingUserText" | "messageEntryIds" | "compactions" | "historyBefore" | "historyForkBefore">> & { messages?: readonly unknown[] };
+export type ConversationSnapshot = Partial<Pick<SessionHostSnapshot, "sessionId" | "state" | "operation" | "receivingUserText" | "messageEntryIds" | "historyBefore" | "historyForkBefore">> & { messages?: readonly unknown[] };
 
 /** The slice of the workbench state the projection reads (Chat selects exactly these fields). */
 export type ConversationState = {

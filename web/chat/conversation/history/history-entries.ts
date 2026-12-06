@@ -33,9 +33,5 @@ export function historyEntries(state: ConversationState) {
       else add(notification.position, rendered);
     }
   }
-  for (const compaction of snapshot?.compactions || []) {
-    const position = compaction.beforeEntryId === null ? messages.length : positions.get(compaction.beforeEntryId);
-    add(position, makeTextMessage(compaction.summary, `compaction-${compaction.entryId}`, dateValue(null, 0), "system", { compaction }));
-  }
   return { entriesByPosition, afterLive };
 }

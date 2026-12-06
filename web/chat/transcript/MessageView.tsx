@@ -54,12 +54,6 @@ export function MessageView({ message }: { message: TranscriptMessage }) {
   // rendered after a turn that is still running must not add a second "generating" row.
   const duplicatePlaceholder = useAuiState((value) => Boolean(message?.metadata?.isOptimistic) && value.thread.messages.some((item) => item.role === "assistant" && !item.metadata?.isOptimistic && item.status?.type === "running"));
   if (duplicatePlaceholder) return null;
-  if (custom.compaction) return <MessagePrimitive.Root className={`message-row pi-message pi-message-system pi-history-compaction system${matchClass}`} data-message-id={message.id} data-entry-id={custom.compaction.entryId} data-first-kept-entry-id={custom.compaction.kind === "shake" ? undefined : custom.compaction.firstKeptEntryId ?? undefined} data-kind={custom.compaction.kind}>
-    {custom.compaction.kind === "shake" ? custom.compaction.summary : <details>
-      <summary onClick={(event) => presentationContext?.preserveDisclosure?.(event.currentTarget.parentElement)}>以上已压缩，模型只看到摘要 · 查看摘要</summary>
-      <pre>{custom.compaction.summary}</pre>
-    </details>}
-  </MessagePrimitive.Root>;
   if (custom.memoryNotice) return <MessagePrimitive.Root className={`message-row pi-message pi-message-system system${matchClass}`} data-message-id={message.id}>
     <MemoryNotice notice={custom.memoryNotice} />
   </MessagePrimitive.Root>;

@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { readdir, readFile } from "node:fs/promises";
+import { join } from "node:path";
 import { fauxAssistantMessage } from "@earendil-works/pi-ai";
 import { gatewayFixture, text } from "../../fixtures/gateway/assemble-gateway.mjs";
 import { until } from "../../fixtures/until.mjs";
@@ -90,6 +92,10 @@ test("sleeping /compact wakes, acknowledges before the model, and persists a com
     assert.equal(done.details.status, "completed");
     const pushed = await until(() => frames.find((event) => event.type === "snapshot" && event.sequence === done.sequence), "compaction snapshot");
     const page = await f.request("historyPage", { sessionId: id, through: pushed.details.snapshot.historyThrough });
-    assert(page.compactions.some((item) => item.summary.includes("Verification summary")));
+    assert.equal(Object.hasOwn(page, "compactions"), false);
+    const dir = join(f.root, "sessions");
+    const file = (await readdir(dir, { recursive: true })).find((name) => name.endsWith(".jsonl"));
+    const entries = (await readFile(join(dir, file), "utf8")).trim().split("\n").map(JSON.parse);
+    assert(entries.some((entry) => entry.type === "compaction" && entry.summary.includes("Verification summary")));
   } finally { release.resolve(); }
 });

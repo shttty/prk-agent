@@ -8,6 +8,5 @@ export function validHistoryPage(page: unknown): page is HistoryPage {
   return isRecord(page) && Array.isArray(page.messages) && isStrings(page.messageEntryIds)
     && page.messageEntryIds.length === page.messages.length
     && (page.historyBefore === null || typeof page.historyBefore === "string")
-    && (page.historyForkBefore === null || typeof page.historyForkBefore === "string") && Array.isArray(page.compactions)
-    && isStrings(page.compactionEntryIds);
+    && (page.historyForkBefore === null || typeof page.historyForkBefore === "string");
 }

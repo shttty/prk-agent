@@ -6,7 +6,7 @@ import { messageForToolCall } from "../../../web/chat/transcript/tool-calls/kern
 const messages = [
   { id: "user", content: [{ type: "text", text: "Have you checked the ALMANAC?" }] },
   { id: "turn", content: [{ type: "tool-call", toolCallId: "cell-call", argsText: '{"code":"almanac"}', result: { details: { lines: ["Moonrise"] } } }] },
-  { id: "note", content: [], metadata: { custom: { compaction: { summary: "Almanac reference" } } } },
+  { id: "note", content: [], metadata: { custom: { copyText: "Almanac reference" } } },
 ];
 
 test("transcript search returns ordered message ids without needing rendered rows", () => {

@@ -15,8 +15,6 @@ export function ingestObservationSnapshot(ctx: StoreContext, value: unknown) {
     messageEntryIds: held?.messageEntryIds ?? [],
     historyBefore: held?.historyBefore,
     historyForkBefore: held?.historyForkBefore,
-    compactions: held?.compactions,
-    compactionEntryIds: held?.compactionEntryIds,
     historyThrough: held?.historyThrough,
   };
   if (ingestSnapshot(ctx, merged, true)) void refreshHistory(ctx, through);

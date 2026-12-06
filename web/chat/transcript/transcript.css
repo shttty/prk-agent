@@ -59,9 +59,6 @@
 }
 
 .pi-search-scope { white-space: nowrap; }
-.pi-history-compaction { border-top: 1px dashed var(--pi-line-strong); padding-block: .5rem; color: var(--pi-muted); font-size: .78rem; }
-.pi-history-compaction summary { cursor: pointer; }
-.pi-history-compaction pre { margin: .65rem 0 0; white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; color: var(--pi-ink); }
 
 @media (max-width: 700px) {
   .pi-transcript-search { flex-wrap: wrap; }

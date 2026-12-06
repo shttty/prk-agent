@@ -90,8 +90,7 @@ test("/shake changes the next model request, keeps raw history, marks the cut an
   const after = await pageResponse.json();
   assert.deepEqual(after.messages, initial.messages);
   assert.deepEqual(after.messageEntryIds, initial.messageEntryIds);
-  assert.deepEqual(after.compactions, [{ entryId: updated.historyThrough, beforeEntryId: null, kind: "shake",
-    summary: `以上 3 条大内容已收起，模型只看到占位 · 约省 ${tokensSaved.toLocaleString("en-US")} token` }]);
+  assert.equal(Object.hasOwn(after, "compactions"), false);
 
   assert.match((await command("  /shake\timages keep=500")).message, /^盖了 1 条/u);
   assert.match((await command("/shake thinking keep=500")).message, /^盖了 1 条/u);
@@ -135,9 +134,7 @@ test("/shake changes the next model request, keeps raw history, marks the cut an
 
   const next = await f.request("subscribe", { sessionId: id });
   const page = await f.request("historyPage", { sessionId: id, through: next.historyThrough });
-  const verificationId = page.messageEntryIds[page.messages.findIndex((message) => text(message) === "Verify the next request")];
-  assert.equal(page.compactions.length, 3);
-  assert(page.compactions.every(({ kind, beforeEntryId }) => kind === "shake" && beforeEntryId === verificationId));
+  assert.equal(Object.hasOwn(page, "compactions"), false);
   const dir = join(f.root, "sessions");
   const file = (await readdir(dir, { recursive: true })).find((name) => name.endsWith(".jsonl"));
   const raw = (await readFile(join(dir, file), "utf8")).trim().split("\n").map(JSON.parse);

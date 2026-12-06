@@ -9,7 +9,7 @@ export function matchTranscriptMessages(messages: readonly TranscriptMessage[], 
   const includes = (text: unknown) => safeText(text).toLocaleLowerCase().includes(needle);
   return messages.filter(({ content, metadata }) => {
     const custom = metadata?.custom;
-    return includes(custom?.copyText) || includes(custom?.compaction?.summary)
+    return includes(custom?.copyText)
       || custom?.attachments?.some(({ name }) => includes(name))
       || custom?.references?.some(({ name, path, text }) => includes(name) || includes(path) || includes(text))
       || content.some((part) => includes(part.type === "tool-call"

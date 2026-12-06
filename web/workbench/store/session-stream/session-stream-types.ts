@@ -6,8 +6,6 @@ export type HistoryPage = {
   messageEntryIds: string[];
   historyBefore: string | null;
   historyForkBefore: string | null;
-  compactions: NonNullable<SessionHostSnapshot["compactions"]>;
-  compactionEntryIds: string[];
 };
 
 /** The fields of a `state_changed` event that move the snapshot; a key is present only when the event carried it. */

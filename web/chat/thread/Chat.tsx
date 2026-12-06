@@ -31,7 +31,6 @@ function Chat({ actions, onViewTerminal }: ChatProps) {
   const conversationReceiving = useWorkbench((state) => state.session.snapshot?.receivingUserText);
   const localMessages = useWorkbench((state) => state.session.localMessages);
   const conversationEntryIds = useWorkbench((state) => transcriptSnapshot(state)?.messageEntryIds);
-  const conversationCompactions = useWorkbench((state) => transcriptSnapshot(state)?.compactions);
   const conversationHistoryBefore = useWorkbench((state) => transcriptSnapshot(state)?.historyBefore);
   const conversationHistoryForkBefore = useWorkbench((state) => transcriptSnapshot(state)?.historyForkBefore);
   const conversationNotifications = useWorkbench((state) => state.session.extensionUi?.notifications);
@@ -56,7 +55,7 @@ function Chat({ actions, onViewTerminal }: ChatProps) {
     running,
     session: {
       streamId,
-      snapshot: { messages: conversationMessages, sessionId: conversationSessionId, operation: conversationOperation, receivingUserText: conversationReceiving, messageEntryIds: conversationEntryIds, compactions: conversationCompactions, historyBefore: conversationHistoryBefore, historyForkBefore: conversationHistoryForkBefore },
+      snapshot: { messages: conversationMessages, sessionId: conversationSessionId, operation: conversationOperation, receivingUserText: conversationReceiving, messageEntryIds: conversationEntryIds, historyBefore: conversationHistoryBefore, historyForkBefore: conversationHistoryForkBefore },
       extensionUi: { notifications: conversationNotifications, hiddenThinkingLabel: conversationHiddenThinkingLabel },
       extensionUiRender: { entries: conversationRenderEntries, messages: conversationRenderMessages, streaming: conversationRenderStreaming, hiddenThinkingLabel: conversationRenderHiddenThinkingLabel },
       toolRuns,
@@ -66,7 +65,7 @@ function Chat({ actions, onViewTerminal }: ChatProps) {
       nativeFeedback,
       localMessages,
     },
-  })), [conversationOperation, conversationReceiving, localMessages, selectedSessionId, running, streamId, conversationMessages, conversationSessionId, conversationEntryIds, conversationCompactions, conversationHistoryBefore, conversationHistoryForkBefore, conversationNotifications, conversationHiddenThinkingLabel, conversationRenderEntries, conversationRenderMessages, conversationRenderStreaming, conversationRenderHiddenThinkingLabel, toolRuns, toolContents, streams, operations, nativeFeedback]);
+  })), [conversationOperation, conversationReceiving, localMessages, selectedSessionId, running, streamId, conversationMessages, conversationSessionId, conversationEntryIds, conversationHistoryBefore, conversationHistoryForkBefore, conversationNotifications, conversationHiddenThinkingLabel, conversationRenderEntries, conversationRenderMessages, conversationRenderStreaming, conversationRenderHiddenThinkingLabel, toolRuns, toolContents, streams, operations, nativeFeedback]);
   const adapter = useMemo(() => ({
     messages: threadMessages(messages),
     isRunning: running,

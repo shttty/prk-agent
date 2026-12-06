@@ -21,9 +21,7 @@ export async function loadHistoryPage(ctx: StoreContext, beforePrepend?: () => v
     if (!validHistoryPage(page)) throw new Error("服务返回的历史分页格式无效。");
     const ids = new Set(latest.messageEntryIds);
     if (page.messageEntryIds.some((id) => ids.has(id)) || page.historyBefore === before) throw new Error("历史分页边界无效。");
-    const compactionIds = new Set(latest.compactionEntryIds);
-    const compactions = new Map([...page.compactions, ...(latest.compactions || [])].filter((entry) => compactionIds.has(entry.entryId)).map((entry) => [entry.entryId, entry]));
-    const merged = { ...latest, messages: [...page.messages, ...latest.messages], messageEntryIds: [...page.messageEntryIds, ...(latest.messageEntryIds ?? [])], historyBefore: page.historyBefore, historyForkBefore: page.historyForkBefore, compactions: [...compactions.values()] };
+    const merged = { ...latest, messages: [...page.messages, ...latest.messages], messageEntryIds: [...page.messageEntryIds, ...(latest.messageEntryIds ?? [])], historyBefore: page.historyBefore, historyForkBefore: page.historyForkBefore };
     beforePrepend?.();
     patchSession(ctx, { snapshot: merged, toolRuns: reconcileHistoryToolRuns(merged, ctx.state.session.toolRuns, sessionId), historyPage: { loading: false, error: "" }, historyPageRevision: ctx.state.session.historyPageRevision + 1 });
     return true;
