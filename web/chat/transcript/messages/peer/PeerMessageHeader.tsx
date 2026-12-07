@@ -19,13 +19,12 @@ export function PeerMessageHeader({ peer, outcome = "" }: { peer: NonNullable<Me
   const open = known && context ? () => { void context.actions.selectSession(peer.sender); } : null;
   return (
     <Group className="pi-peer-header" gap={6} wrap="nowrap">
-      <IconMessageForward size={14} aria-hidden="true" />
-      {outcome ? null : <span>来自{kind}</span>}
+      <IconMessageForward className="pi-peer-icon" size={14} aria-hidden="true" />
+      {outcome ? null : <span className="pi-peer-prefix">来自{kind}</span>}
       {open
         ? <UnstyledButton className="pi-peer-sender" onClick={open} title={`打开「${name}」`}>{name}</UnstyledButton>
         : <span className="pi-peer-sender">{name}</span>}
       {outcome ? <span className="pi-peer-outcome">· {outcome}</span> : null}
-      {peer.replyTo ? <span className="pi-peer-reply">回复</span> : null}
     </Group>
   );
 }

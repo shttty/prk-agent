@@ -1,4 +1,5 @@
 .pi-peer-header {
+  min-width: 0;
   margin-bottom: .2rem;
   font-size: .8rem;
   line-height: 1.4;
@@ -24,15 +25,12 @@ button.pi-peer-sender:hover { color: var(--pi-accent-strong); text-decoration: u
 
 button.pi-peer-sender:focus-visible { outline: 2px solid var(--pi-accent-ring); outline-offset: 2px; }
 
-.pi-peer-reply {
-  padding: 0 .4rem;
-  border: 1px solid var(--pi-line);
-  border-radius: 999px;
-  font-size: .72rem;
-  color: var(--pi-muted);
+.pi-peer-icon,
+.pi-peer-prefix,
+.pi-peer-outcome {
+  flex-shrink: 0;
+  white-space: nowrap;
 }
-
-.pi-peer-outcome { flex-shrink: 0; }
 
 /* A child's result or failure notice: the same quiet row, structured instead of raw JSON. */
 
