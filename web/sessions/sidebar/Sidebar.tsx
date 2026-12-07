@@ -1,4 +1,4 @@
-import { memo, useCallback, useMemo, useState, type MouseEvent } from "react";
+import { Fragment, memo, useCallback, useMemo, useState, type MouseEvent } from "react";
 import { ActionIcon, Box, Button, Flex, Group, SegmentedControl, Text, Tooltip } from "@mantine/core";
 import { IconLayoutSidebarLeftCollapse, IconPlus, IconServer2 } from "@tabler/icons-react";
 import type { PublicExecutionTarget } from "../../../src/gateway/wire/web-types.ts";
@@ -100,47 +100,48 @@ export const Sidebar = memo(function Sidebar({ actions, onCollapse, themeToggle,
       </Flex>
       <Box flex={1} mih={0} className="management-sidebar-list" data-session-list="" aria-label={projectView ? "按项目分组的会话" : "按实例分组的会话"}>
         {groups.length === 1 && !sessionCount && <Text size="sm" c="dimmed" px="xs" py="md">{service === "error" ? "无法读取会话列表。" : "暂无会话。"}</Text>}
-        {showUngroupedDrop ? (
-          <section
-            className="management-group management-drop-ungrouped"
-            data-group="project:ungrouped"
-            data-droppable="true"
-            data-drop-target={dropGroupId === "project:ungrouped" ? "true" : undefined}
-            {...dropProps(ungroupedZone, true)}
-          >
-            <div className="management-drop-zone-label">拖到此处移出项目（未归类）</div>
-          </section>
-        ) : null}
         {groups.map((group) => {
           const top = closedLast(roots(group.sessions));
           const main = group.id === MAIN_GROUP;
           if (projectView && !main && !top.length) return null;
           const ungrouped = projectView && group.id === "project:ungrouped";
           const project = projectView ? projectPayloadForGroup(group) : undefined;
-          const open = ungrouped || openGroups[group.id] !== false;
+          const open = openGroups[group.id] !== false;
           const droppable = projectView && canDropSessionToGroup(draggedSession, group);
           return (
-            <section
-              className="management-group"
-              key={group.id}
-              data-group={group.id}
-              data-group-kind={main ? "main" : ungrouped ? "ungrouped" : project ? "project" : undefined}
-              data-droppable={droppable ? "true" : undefined}
-              data-drop-target={droppable && dropGroupId === group.id ? "true" : undefined}
-              {...dropProps(group, droppable)}
-            >
-              {!ungrouped && <Flex align="center" gap={2} mr={2} pl="var(--tree-row-inset)" pr={4} className="management-group-header-row">
-                <GroupHeader group={group} project={project} open={open} onToggle={() => toggle(group.id)} count={project && open ? undefined : treeSize(top)} state={!open && highestUnder(group.sessions.filter((item) => item.state !== "unreadable"))} />
-                {main ? targetList.some((target) => target.local) && <Tooltip label="新建 main 会话">
-                  <ActionIcon data-action="create-main-session" variant="subtle" color="gray" size="sm" aria-label="新建 main 会话" onClick={() => { setOpenGroups((current) => ({ ...current, [MAIN_GROUP]: true })); onOpen("create-main"); }} disabled={creating}><IconPlus size={16} /></ActionIcon>
-                </Tooltip> : project ? <ProjectGroupActions project={project} creating={creating} onOpen={onOpen} /> : !projectView && <InstanceGroupActions group={group} actions={actions} creating={creating} onOpen={onOpen} />}
-              </Flex>}
-              {open && <div className={`management-group-children${project ? " management-tree-branch" : ""}`}>
-                {top.map((item) => item.state === "unreadable"
-                  ? <UnreadableRow key={item.key} item={item} targets={targets} onOpen={setViewingUnreadable} />
-                  : <SessionRow key={item.sessionId} sessionRow={item} targets={targets} rows={rowContext} onSelected={onSelected} onSessionAction={onSessionAction} projectView={projectView} tree={tree} drag={projectView ? drag : null} />)}
-              </div>}
-            </section>
+            <Fragment key={group.id}>
+              <section
+                className="management-group"
+                data-group={group.id}
+                data-group-kind={main ? "main" : ungrouped ? "ungrouped" : project ? "project" : undefined}
+                data-droppable={droppable ? "true" : undefined}
+                data-drop-target={droppable && dropGroupId === group.id ? "true" : undefined}
+                {...dropProps(group, droppable)}
+              >
+                <Flex align="center" gap={2} mr={2} pl="var(--tree-row-inset)" pr={4} className="management-group-header-row">
+                  <GroupHeader group={group} project={project} open={open} onToggle={() => toggle(group.id)} count={project && open ? undefined : treeSize(top)} state={!open && highestUnder(group.sessions.filter((item) => item.state !== "unreadable"))} />
+                  {main ? targetList.some((target) => target.local) && <Tooltip label="新建 main 会话">
+                    <ActionIcon data-action="create-main-session" variant="subtle" color="gray" size="sm" aria-label="新建 main 会话" onClick={() => { setOpenGroups((current) => ({ ...current, [MAIN_GROUP]: true })); onOpen("create-main"); }} disabled={creating}><IconPlus size={16} /></ActionIcon>
+                  </Tooltip> : project ? <ProjectGroupActions project={project} creating={creating} onOpen={onOpen} /> : !projectView && <InstanceGroupActions group={group} actions={actions} creating={creating} onOpen={onOpen} />}
+                </Flex>
+                {open && <div className={`management-group-children${project ? " management-tree-branch" : ""}`}>
+                  {top.map((item) => item.state === "unreadable"
+                    ? <UnreadableRow key={item.key} item={item} targets={targets} onOpen={setViewingUnreadable} />
+                    : <SessionRow key={item.sessionId} sessionRow={item} targets={targets} rows={rowContext} onSelected={onSelected} onSessionAction={onSessionAction} projectView={projectView} tree={tree} drag={projectView ? drag : null} />)}
+                </div>}
+              </section>
+              {main && showUngroupedDrop && (
+                <section
+                  className="management-group management-drop-ungrouped"
+                  data-group="project:ungrouped"
+                  data-droppable="true"
+                  data-drop-target={dropGroupId === "project:ungrouped" ? "true" : undefined}
+                  {...dropProps(ungroupedZone, true)}
+                >
+                  <div className="management-drop-zone-label">拖到此处移出项目（未归类）</div>
+                </section>
+              )}
+            </Fragment>
           );
         })}
       </Box>
