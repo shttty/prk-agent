@@ -77,7 +77,7 @@ open、bash 重定向与子进程写入不经过文件出口；管理 code 档�
 - `opendir/readdir` 小页只读直接子项元数据，数量和 JSON 字节达到预算就停止并返回 truncated。`@` 路径引用直接复用同一单层 `opendir/readdir` 列举（跳过属主 `exec` 查询，扫描阶段按片段与点文件过滤），按 `references.maxEntries` 与 `references.listingBytes` 截断，不读取正文。
 - 用户明确打开/引用时才 `open` regular file，经打开句柄的 info 预检大小，顺序 bounded pread；最多多取一个溢出检测字节，文件读取中增长不能突破返回上限。UTF-8 原字节保留 BOM/CRLF，invalid UTF-8/NUL 默认 base64，notebook 不解析重写。
 - 上传只发送用户内容，write keep 后顺序 writeChunk，finally close；无8深并发框架。fileChunkBytes 可配置且不得越过协议固有上限，实际 JSON+payload 帧另逐次检查。
-- copy 用目标原生 cp -R -P，保留 symlink，不经 Gateway 中转正文；同名生成 -CopyN，拒绝把目录复制进自身。rename 用 daemon rename，不跨文件系统复制。目录删除用原生 rmdir，非空目录原子拒绝；symlink 删除链接本身。
+- copy 用目标原生 cp -R -P，保留 symlink，不经 Gateway 中转正文；同名生成 -CopyN，拒绝把目录复制进自身。rename 用 daemon rename，不跨文件系统复制。目录删除用 daemon `rm`（`recursive:true, force:false`）递归删除，拒绝删除 `/`、目标 `home`、会话 `cwd` 及其祖先（含规范路径校验）；symlink 仅以 `recursive:false` 删除链接本身。
 - 版本是 `mtime:<mtimeSec*1000+mtimeNsec/1e6>`，保留 JavaScript number 小数，不宣称纳秒精度或 CAS。写前不匹配拒绝；create/rename/copy 的存在性预检仍与外部写入者存在竞态，没有新锁或事务。
 - 操作准入达到配置数量立即 BUSY，不缓存请求。操作期限到达通过 lease.retire 退休该共享连接代次：所有旧消费者失效，副作用未确认则 UNKNOWN，不重放；不直接 close 他人的连接、不在 Promise.race 后放任后台累积。
 

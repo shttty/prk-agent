@@ -30,7 +30,7 @@ export function assembleFiles(options: TargetFilesOptions): TargetFiles {
     create: (context: TargetFileContext, request: Parameters<typeof create>[1]) => withOperation(state, context, (op) => create(op, request)),
     rename: (context: TargetFileContext, path: string, newPath: string) => withOperation(state, context, (op) => rename(op, path, newPath)),
     copy: (context: TargetFileContext, path: string, toDir: string) => withOperation(state, context, (op) => copy(op, path, toDir)),
-    delete: (context: TargetFileContext, path: string) => withOperation(state, context, (op) => deleteFile(op, path)),
+    delete: (context: TargetFileContext, path: string) => withOperation(state, context, (op) => deleteFile(op, path, context.cwd)),
     browse: (context: TargetFileContext, path: string) => withOperation(state, context, async (op) => ({ ...await list(op, path), atRoot: path === "/" })),
     referenceCandidates: (context: TargetFileContext, token = "") => withOperation(state, context, (op) => listCandidates(op, context, token)),
     readReference: (context: TargetFileContext, path: string) => withOperation(state, context, (op) => readReference(op, path)),

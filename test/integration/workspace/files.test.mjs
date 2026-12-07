@@ -13,6 +13,7 @@ import { gatewayFixture } from "../../fixtures/gateway/assemble-gateway.mjs";
 import { verifyInlineImages } from "./verify-inline-images.mjs";
 import { verifyListing } from "./verify-listing.mjs";
 import { verifyReferences } from "./verify-references.mjs";
+import { verifyDelete } from "./verify-delete.mjs";
 
 const requestTimeoutMs = 600;
 const uploadIdleTimeoutMs = 1500;
@@ -53,6 +54,7 @@ for (const remote of [false, true]) {
     await verifyInlineImages(t, f, base, bytes, remote);
     await verifyListing(f, base);
     await verifyReferences(f, base, sessionId);
+    await verifyDelete(f, base);
     const clash = await upload(destination, Buffer.from("replacement"));
     assert.equal(clash.status, 409);
     assert.equal((await clash.json()).code, "CONFLICT");

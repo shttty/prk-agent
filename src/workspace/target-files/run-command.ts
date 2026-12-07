@@ -7,7 +7,6 @@ import { request } from "./request.ts";
 // number of sessions that reference it, so `release` deletes a file once only its `files/` entry is left.
 const SCRIPTS = {
   cp: 'exec cp -R -P -- "$1" "$2"',
-  rmdir: 'exec rmdir -- "$1"',
   link: 'mkdir -p -- "$(dirname -- "$2")" && exec ln -- "$1" "$2"',
   "link-all": '[ -d "$1" ] || exit 0; mkdir -p -- "$2" || exit 1; for f in "$1"/*; do [ -e "$f" ] || continue; ln -- "$f" "$2/" || exit 1; done',
   release: 'd="$1/sessions/$2"; [ -d "$d" ] || exit 0; for f in "$d"/*; do [ -e "$f" ] || continue; id=${f##*/}; rm -f -- "$f" || exit 1;'
