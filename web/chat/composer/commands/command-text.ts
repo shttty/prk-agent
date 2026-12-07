@@ -40,7 +40,7 @@ export const COMMAND_ELSEWHERE: Record<string, string | undefined> = {
   copy: "复制回复用回复下方的复制按钮。",
   tree: "网页不显示会话树；用消息下方的准星或编辑按钮。",
   fork: "在新会话中继续，用回复下方的分支按钮。",
-  session: "统计在会话设置 → 会话详情里；上下文看输入框下方的圆环。",
+  session: "统计在会话设置 → 详情里；上下文看输入框下方的圆环。",
   export: "导出在侧栏会话卡片的菜单里。",
   clone: "复制为新会话在侧栏会话卡片的菜单里。",
   hotkeys: "快捷键在输入框的 ＋ 菜单里。",
