@@ -1,10 +1,10 @@
-"""Typed shapes of what read/edit/write/grep return and edit accepts; the stubs shown to the model render these."""
+"""Typed shapes of what read/edit/write/grep return; the stubs shown to the model render these."""
 from typing import Annotated, Any, Literal, Optional, TypedDict
 
 
 class _ReadLineBase(TypedDict):
     number: int
-    ref: Annotated[str, "N#hhh: pass to edit() as start/end/ref"]
+    ref: Annotated[str, "N#hhh: use in edit() target anchors"]
     text: Annotated[Optional[str], "None when the line is too long to show; its ref still edits the whole line"]
     omitted: bool
 
@@ -37,20 +37,6 @@ class _DiffLineBase(TypedDict):
 
 class DiffLine(_DiffLineBase, total=False):
     bytes: int
-
-
-class ReplaceEdit(TypedDict):
-    op: Literal["replace"]
-    start: Annotated[str, "ref of the first line replaced"]
-    end: Annotated[str, "ref of the last line replaced (inclusive)"]
-    text: Annotated[str, "new lines; an empty string deletes the range"]
-
-
-class InsertEdit(TypedDict):
-    op: Literal["insert"]
-    ref: str
-    where: Literal["before", "after"]
-    text: str
 
 
 class EditResult(TypedDict):

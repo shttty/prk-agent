@@ -1,4 +1,5 @@
 import hashlib
+from pathlib import Path
 from .call_file_tool import _call
 from .hashline_limits import _ROWS, _BUDGET
 from .references.resolve_path import _path
@@ -11,13 +12,33 @@ from .display.assemble_result import _Result
 
 
 _HASH_CHUNK_BYTES = 256 * 1024
+_MISSING = object()
 
 
-def write(ctx, path, content):
-    """Call native write, retire displayed refs, and report post-hook diagnostics."""
+def write(ctx, path, content=_MISSING):
+    """Validate the whole batch before calling native write for any file."""
+    if not isinstance(path, dict):
+        return _write(ctx, _prepare(ctx, path, content), content)
+    if content is not _MISSING or not path:
+        raise ValueError("write(files) requires a nonempty dict of path-to-content strings, with no separate content")
+    prepared = [(_prepare(ctx, name, value), value) for name, value in path.items()]
+    paths = {Path(name) for name, _ in prepared}
+    if len(paths) != len(prepared) or any(paths.intersection(name.parents) for name in paths):
+        raise ValueError("Batch write paths must name distinct files and cannot be parents of one another")
+    return [_write(ctx, name, value) for name, value in prepared]
+
+
+def _prepare(ctx, path, content):
+    if not isinstance(path, str) or not path:
+        raise ValueError("Write path must be a nonempty string")
+    _text(path)
     _text(content)
     path = _path(path)
     verify_write_snapshot(path, ctx.shown.get(path) if path in ctx.read_paths else None)
+    return path
+
+
+def _write(ctx, path, content):
     outcome = _call(ctx, "write", path=path, content=content)
     ctx.invalidate_refs(path)
     actual_path = _path(outcome.get("path") or path)

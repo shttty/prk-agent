@@ -1,13 +1,18 @@
-from prk_tool import host, tool
+from typing import Union
+from prk_tool import tool
 from .file_state import _ctx
 from .file_types import WriteResult
 
-@tool
-def write(path: str, content: str) -> WriteResult:
-    """Write a whole file without open(); overwriting requires a matching read() or grep() in this kernel.
+_MISSING = object()
 
-    Creates missing parent directories. Native write hooks run and old refs are
-    cleared. Use edit() for partial changes.
+@tool
+def write(path: Union[str, dict[str, str]], content: str = _MISSING) -> Union[WriteResult, list[WriteResult]]:
+    """Use write(path, content) or write({path: content, ...}); a nonempty batch returns results in input order. Validate every file before writing; overwrites require a matching read() or grep() in this kernel.
+
+    Creates missing parent directories. Each native write runs its own hooks and
+    clears old refs. A later hook or I/O failure does not undo earlier writes.
+    Use edit() for partial changes.
     """
-    host.trace("write", path)
+    if content is _MISSING:
+        return _ctx._session.write(path)
     return _ctx._session.write(path, content)

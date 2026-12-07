@@ -9,16 +9,26 @@ export function renderKernel(input: KernelPromptInput): string {
   ].join("\n");
   const helpers = input.helpers.filter(({ name, available, moduleOnly }) => available !== false && !moduleOnly && input.kernelCapabilities(name));
   const offered = (name: string) => helpers.some((helper) => helper.name === name);
+  const hasFileModule = helpers.some(({ module }) => module === "files");
+  const fileHelpers = ["read", "write", "edit", "grep", "glob", "ls"].filter(offered);
+  const shellExamples = offered("bash") ? ", or bash() with cat/head/tail/sed/rg/heredocs" : "";
+  const readFirst = fileHelpers.includes("edit") || fileHelpers.includes("write")
+    ? offered("read") ? " Before editing or overwriting an existing file, you MUST read it with read() first." : " Before changing an existing file, enable the read helper and read it first."
+    : "";
   const binLine = input.binaryPrompt();
   return [
     ...(input.kernelScoped === false ? [] : ["Near the kernel memory limit, delete large objects or reset the kernel."]),
-    "In thread and async Python cells, each top-level non-None expression displays automatically; use bare calls to see results or assign to keep them silent.",
     input.asyncExecution
       ? `${yielded}${input.cellTools ? " Call kernel_read and kernel_interrupt as model tools, outside the running cell." : ""}`
       : "Foreground mode: kernel_code waits for completion. Previously yielded cells still report completion; while active, inspect or stop them by cell_id.",
     ...(helpers.length ? ["Target files: use the helpers below from the session cwd. Use help(name) for details and `__prk__.<name>` to recover a shadowed helper."] : []),
     ...(binLine && offered("tool_bin") ? [binLine] : []),
     ...(input.toolLibrary && input.autoTools && offered("tool") ? ["Save only reusable, deterministic, synchronous functions; use a similar name for a new version."] : []),
+    ...(hasFileModule ? [
+      "Prefer preinstalled helpers and Gateway tools. NEVER bypass them with custom put/sub/replace helpers, Path.read_text/Path.write_text, open()" + shellExamples + ".",
+      "For file reads, writes, searches, and edits, you MUST use the offered helpers: " + fileHelpers.join("/") + "." + readFirst,
+      "If a Gateway tool is missing or unlisted, use gateway.search(query) or gateway.describe() to find it. Call gateway.describe(name) to inspect its stub before calling it.",
+    ] : []),
     ...(helpers.length ? [renderStubs(helpers)] : []),
   ].join("\n");
 }

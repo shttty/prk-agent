@@ -21,9 +21,13 @@ test("stubs list TypedDicts then defs, each sorted by name, whatever order the k
 test("a switched-off function takes its stub, and the types only it used, out of the prompt", () => {
   const all = renderKernel(input());
   const withoutEdit = renderKernel(input({ kernelCapabilities: (name) => name !== "edit" }));
-  assert.match(all, /^def edit\(/m);
+  assert.match(all, /^def edit\(path: str, target: str \| list\[tuple\[str, str\]\], text: str = \.\.\.\) -> EditResult:$/m);
+  assert.match(all, /N#hhh\.\.M#hhh replace \(empty text deletes\); before:N#hhh or after:N#hhh insert/);
+  assert.doesNotMatch(all, /class (InsertEdit|ReplaceEdit)\b/);
   assert.doesNotMatch(withoutEdit, /def edit\(|class (EditResult|InsertEdit|ReplaceEdit|DiffLine)\b/);
-  assert.match(withoutEdit, /^def write\(.*-> WriteResult:$/m);
+  assert.match(withoutEdit, /^def write\(path: str \| dict\[str, str\], content: str = \.\.\.\) -> WriteResult \| list\[WriteResult\]:$/m);
+  assert.match(withoutEdit, /write\(\{path: content, \.\.\.\}\)/);
+  assert.match(withoutEdit, /Use the file helpers, not bash, for file reads, writes or searches/);
   assert.match(withoutEdit, /^class ReadLine\(/m);
   assert.doesNotMatch(renderKernel(input({ kernelCapabilities: () => false })), /```python|Target files:/);
 });
@@ -31,7 +35,16 @@ test("a switched-off function takes its stub, and the types only it used, out of
 test("the global constraints sit before the stubs and name the reserved package", () => {
   const section = renderKernel(input());
   assert.match(section, /^Target files: use the helpers below from the session cwd\..*`__prk__\.<name>` to recover a shadowed helper\.$/m);
-  assert(section.indexOf("Target files:") < section.indexOf("```python"));
+  const stubs = section.indexOf("```python");
+  for (const hint of ["Target files:", "NEVER bypass them", "read/write/edit/grep/glob/ls", "MUST read it with read() first", "gateway.search(query)", "Call gateway.describe(name)"]) {
+    const at = section.indexOf(hint);
+    assert(at >= 0 && at < stubs, hint);
+  }
+  const native = renderKernel(input({ kernelCapabilities: (name) => !STATIC_KERNEL_HELPERS.some((helper) => helper.name === name && helper.module === "files") }));
+  assert.match(native, /^def bash\(/m);
+  assert.match(native, /^def glob\(/m);
+  assert.doesNotMatch(native, /NEVER bypass|offered helpers:|If a Gateway tool is missing/);
+  assert.doesNotMatch(renderKernel(input({ language: "bun" })), /NEVER bypass|If a Gateway tool is missing|def bash/);
 });
 
 test("the tool-library hint and the CLI line follow the functions they are about", () => {

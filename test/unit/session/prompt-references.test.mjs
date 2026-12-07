@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { STATIC_KERNEL_HELPERS } from "../../../src/codemode/module-catalog/cold-catalog.ts";
+import { createKernelToolDefinition } from "../../../src/plugins/kernel/create-kernel-tool-definition.ts";
 import { renderKernel } from "../../../src/plugins/kernel/prompt/kernel/render.ts";
 import { renderGatewayCalls } from "../../../src/plugins/kernel/prompt/gateway-calls/render.ts";
 import { renderAsk } from "../../../src/plugins/ask/prompt/render.ts";
@@ -45,10 +46,12 @@ test("code mode prompts name only the tools and kernel helpers the session offer
   assert.deepEqual(codeMode(["ask", "memory"]), []);
 });
 
-test("shared Python cells explain automatic display even without helpers", () => {
-  const input = { ...kernelInput(everyTool), helpers: [] };
-  assert.match(renderKernel(input), /each top-level non-None expression displays automatically; use bare calls to see results or assign to keep them silent/);
-  assert.doesNotMatch(renderKernel({ ...input, language: "bun" }), /non-None expression/);
+test("automatic display instructions live in the Python tool description, not the kernel section", () => {
+  assert.doesNotMatch(renderKernel(kernelInput(everyTool)), /top-level non-None expressions? displays? automatically/);
+  const tool = createKernelToolDefinition("target", true);
+  assert.match(tool.description, /thread and async cells, top-level non-None expressions display formatted output automatically/);
+  assert.match(tool.description, /Do not wrap bash\(\), read\(\), grep\(\), edit\(\), or write\(\) in print\(\.\.\.\)/);
+  assert.doesNotMatch(createKernelToolDefinition("target", true, undefined, "bun").description, /non-None expression|print\(/);
 });
 
 test("every function the kernel stubs define is a helper the kernel really has", () => {

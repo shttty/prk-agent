@@ -2,8 +2,8 @@
   {
     "name": "bash",
     "signature": "(command: str, timeout: float | None = None) -> BashResult",
-    "description": "Run a shell command with stdin closed; bare bash(...) displays formatted stdout, stderr and status, while dict fields stay accessible.",
-    "stub": "def bash(command: str, timeout: float | None = None) -> BashResult:\n    \"\"\"Run a shell command with stdin closed; bare bash(...) displays formatted stdout, stderr and status, while dict fields stay accessible.\"\"\"",
+    "description": "Run a shell command with stdin closed. Use the file helpers, not bash, for file reads, writes or searches.",
+    "stub": "def bash(command: str, timeout: float | None = None) -> BashResult:\n    \"\"\"Run a shell command with stdin closed. Use the file helpers, not bash, for file reads, writes or searches.\"\"\"",
     "types": {
       "BashResult": "class BashResult(TypedDict):\n    exit_code: int\n    stdout: str\n    stderr: str\n    duration_ms: int\n    timed_out: bool\n    truncated: bool  # always False: output is returned whole"
     },
@@ -23,15 +23,13 @@
   },
   {
     "name": "edit",
-    "signature": "(path: str, operations: list[ReplaceEdit | InsertEdit]) -> EditResult",
-    "description": "Edit displayed N#hhh refs from read(path) or grep().",
+    "signature": "(path: str, target: str | list[tuple[str, str]], text: str = ...) -> EditResult",
+    "description": "Use edit(path, target, text) or edit(path, [(target, text), ...]). Targets: N#hhh or N#hhh..M#hhh replace (empty text deletes); before:N#hhh or after:N#hhh insert.",
     "module": "files",
-    "stub": "def edit(path: str, operations: list[ReplaceEdit | InsertEdit]) -> EditResult:\n    \"\"\"Edit displayed N#hhh refs from read(path) or grep().\"\"\"",
+    "stub": "def edit(path: str, target: str | list[tuple[str, str]], text: str = ...) -> EditResult:\n    \"\"\"Use edit(path, target, text) or edit(path, [(target, text), ...]). Targets: N#hhh or N#hhh..M#hhh replace (empty text deletes); before:N#hhh or after:N#hhh insert.\"\"\"",
     "types": {
       "DiffLine": "class DiffLine(TypedDict):\n    number: int\n    ref: str  # N#hhh: '+' and ' ' refs are current, '-' refs are old\n    text: str | None\n    omitted: bool\n    kind: Literal['-', '+', ' ']\n    bytes: NotRequired[int]",
-      "EditResult": "class EditResult(TypedDict):\n    path: str\n    diff: list[DiffLine]\n    truncated: bool\n    tool_content: list[dict[str, Any]]\n    formatted: bool  # a target-side formatter changed the written bytes",
-      "InsertEdit": "class InsertEdit(TypedDict):\n    op: Literal['insert']\n    ref: str\n    where: Literal['before', 'after']\n    text: str",
-      "ReplaceEdit": "class ReplaceEdit(TypedDict):\n    op: Literal['replace']\n    start: str  # ref of the first line replaced\n    end: str  # ref of the last line replaced (inclusive)\n    text: str  # new lines; an empty string deletes the range"
+      "EditResult": "class EditResult(TypedDict):\n    path: str\n    diff: list[DiffLine]\n    truncated: bool\n    tool_content: list[dict[str, Any]]\n    formatted: bool  # a target-side formatter changed the written bytes"
     },
     "available": true
   },
@@ -128,12 +126,12 @@
   },
   {
     "name": "write",
-    "signature": "(path: str, content: str) -> WriteResult",
-    "description": "Write a whole file without open(); overwriting requires a matching read() or grep() in this kernel.",
+    "signature": "(path: str | dict[str, str], content: str = ...) -> WriteResult | list[WriteResult]",
+    "description": "Use write(path, content) or write({path: content, ...}); a nonempty batch returns results in input order. Validate every file before writing; overwrites require a matching read() or grep() in this kernel.",
     "module": "files",
-    "stub": "def write(path: str, content: str) -> WriteResult:\n    \"\"\"Write a whole file without open(); overwriting requires a matching read() or grep() in this kernel.\"\"\"",
+    "stub": "def write(path: str | dict[str, str], content: str = ...) -> WriteResult | list[WriteResult]:\n    \"\"\"Use write(path, content) or write({path: content, ...}); a nonempty batch returns results in input order. Validate every file before writing; overwrites require a matching read() or grep() in this kernel.\"\"\"",
     "types": {
-      "ReadLine": "class ReadLine(TypedDict):\n    number: int\n    ref: str  # N#hhh: pass to edit() as start/end/ref\n    text: str | None  # None when the line is too long to show; its ref still edits the whole line\n    omitted: bool\n    bytes: NotRequired[int]  # size of an omitted line",
+      "ReadLine": "class ReadLine(TypedDict):\n    number: int\n    ref: str  # N#hhh: use in edit() target anchors\n    text: str | None  # None when the line is too long to show; its ref still edits the whole line\n    omitted: bool\n    bytes: NotRequired[int]  # size of an omitted line",
       "WriteResult": "class WriteResult(TypedDict):\n    path: str\n    written: int  # characters written\n    tool_content: list[dict[str, Any]]\n    formatted: NotRequired[bool]\n    lines: NotRequired[list[ReadLine]]  # only when formatted: the file as it is now"
     },
     "available": true

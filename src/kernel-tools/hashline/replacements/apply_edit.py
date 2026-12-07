@@ -22,13 +22,13 @@ def _edit(ctx, path, parsed):
     edit_ctx = assemble_edit(ctx, path, lines, previous)
 
     required = set()
-    for operation, refs in parsed:
-        for number, suffix in refs:
+    for first, last, _, _ in parsed:
+        for number, suffix in (first, last):
             if number not in previous:
                 refuse(edit_ctx, "Unknown or unread reference", number)
             if previous[number] >> 52 != suffix:
                 refuse(edit_ctx, "Reference hash belongs to different content or file", number)
-        start, end = refs[0][0], refs[-1][0]
+        start, end = first[0], last[0]
         if end - start + 1 > len(previous):
             refuse(edit_ctx, "Replace range contains unread lines", start)
         for number in range(start, end + 1):
@@ -37,16 +37,16 @@ def _edit(ctx, path, parsed):
             required.add(number)
     mapping, moved, aligned_windows = align_references(edit_ctx, required)
     prepared = []
-    for operation, refs in parsed:
-        old_start, old_end = refs[0][0], refs[-1][0]
+    for first, last, insert, text in parsed:
+        old_start, old_end = first[0], last[0]
         start, end = mapping[old_start] - 1, mapping[old_end]
         if any(mapping[number] != start + number - old_start + 1
                for number in range(old_start, old_end + 1)):
             refuse(edit_ctx, "Replace range contains changed or inserted interior lines", old_start)
-        if operation["op"] == "insert":
-            start += operation["where"] == "after"
+        if insert:
+            start += insert == "after"
             end = start
-        prepared.append((start, end, operation))
+        prepared.append((start, end, text))
     prepared.sort(key=lambda item: (item[0], item[1]))
     for (a, b, _), (c, d, _) in zip(prepared, prepared[1:]):
         if c < b or a == b == c == d:
@@ -59,10 +59,9 @@ def _edit(ctx, path, parsed):
     newline = next(("\r\n" if line.endswith("\r\n") else "\n" for line in lines if line.endswith("\n")), "\n")
     final_newline = lines[-1].endswith("\n")
     updated, spans, cursor = [], [], 0
-    for start, end, operation in prepared:
+    for start, end, text in prepared:
         updated.extend(lines[cursor:start])
-        text = operation["text"]
-        replacement = [] if text == "" and operation["op"] == "replace" else [
+        replacement = [] if text == "" and start != end else [
             _logical(line) + newline for line in _split(text)]
         new_start = len(updated)
         updated.extend(replacement)
@@ -79,8 +78,15 @@ def _edit(ctx, path, parsed):
                 updated[index] += newline
         if not final_newline:
             generated = any(start <= len(updated) - 1 < end for _, _, start, end in spans)
-            # Remove the separator we added, not a payload's bare EOF CR.
-            updated[-1] = updated[-1][:-len(newline)] if generated else _logical(updated[-1])
+            if generated:
+                # Remove the separator we added, not a payload's bare EOF CR.
+                updated[-1] = updated[-1][:-len(newline)]
+            elif updated[-1].endswith("\n"):
+                # A trailing deletion exposed an unchanged row as the new EOF.
+                updated[-1] = _logical(updated[-1])
+                first_trailing = next(i for i, (_, _, start, _) in enumerate(spans) if start == len(updated))
+                start, end, new_start, new_end = spans[first_trailing]
+                spans[first_trailing] = (start - 1, end, new_start - 1, new_end)
     after = bom + "".join(updated).encode("utf-8")
     changes = [span for span in spans if lines[span[0]:span[1]] != updated[span[2]:span[3]]]
     edits = []
@@ -89,14 +95,9 @@ def _edit(ctx, path, parsed):
         old_text = "".join(lines[start:end]).replace("\r\n", "\n")
         new_text = "".join(updated[new_start:new_end]).replace("\r\n", "\n")
         position = len("".join(lines[:start]).replace("\r\n", "\n"))
-        if start == end:
-            if start:
-                old_text = lines[start - 1].replace("\r\n", "\n")
-                position -= len(old_text)
-                new_text = updated[new_start - 1].replace("\r\n", "\n") + new_text
-            else:
-                old_text = lines[0].replace("\r\n", "\n")
-                new_text += old_text
+        if start == end == len(lines) and not final_newline and not any(a <= start - 1 < b for a, b, _, _ in spans):
+            # Appending after an untouched EOF needs a separator outside the inserted span.
+            new_text = "\n" + new_text
         if working[position:position + len(old_text)] != old_text:
             raise HashlineError("Cannot map the edit to an exact native-tool replacement")
         low, high, radius = position, position + len(old_text), 64

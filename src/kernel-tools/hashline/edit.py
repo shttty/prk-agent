@@ -1,32 +1,47 @@
-from .replacements.apply_edit import _edit
+from .assemble_error import HashlineError
+from .content.validate_text import _text
 from .hashline_limits import _REF
 from .references.resolve_path import _path
-from .content.validate_text import _text
+from .replacements.apply_edit import _edit
+
+_MISSING = object()
 
 
-def edit(ctx, path, operations):
+def edit(ctx, path, target, text=_MISSING):
     """Validate displayed refs, call native edit, and refresh from post-hook disk bytes."""
-    if not isinstance(operations, list) or not operations:
-        raise ValueError("edit requires a nonempty list of operations")
-    parsed = []
-    for operation in operations:
-        if not isinstance(operation, dict):
-            raise ValueError("edit operations must be dictionaries")
-        kind = operation.get("op")
-        keys = {"op", "start", "end", "text"} if kind == "replace" else {"op", "ref", "where", "text"}
-        if kind not in ("replace", "insert") or operation.keys() != keys:
-            raise ValueError("replace requires op/start/end/text; insert requires op/ref/where/text")
-        _text(operation["text"])
-        if kind == "insert" and operation["where"] not in ("before", "after"):
-            raise ValueError("insert where must be before or after")
-        refs = []
-        for key in (("start", "end") if kind == "replace" else ("ref",)):
-            match = _REF.fullmatch(operation[key]) if isinstance(operation[key], str) else None
-            if match is None:
-                raise ValueError("edit references must have the form N#hhh")
-            refs.append((int(match[1]), int(match[2], 16)))
-        if kind == "replace" and refs[1][0] < refs[0][0]:
-            raise ValueError("replace range is reversed")
-        parsed.append((operation, refs))
-    path = _path(path)
-    return _edit(ctx, path, parsed)
+    if isinstance(target, list):
+        if text is not _MISSING or not target:
+            raise ValueError("edit(path, edits) requires a nonempty list of (target, text) tuples, with no separate text")
+        edits = target
+    elif isinstance(target, str) and text is not _MISSING:
+        edits = [(target, text)]
+    else:
+        raise ValueError("Use edit(path, target, text) or edit(path, edits) with (target, text) tuples")
+    return _edit(ctx, _path(path), [_parse_edit(item) for item in edits])
+
+
+def _parse_edit(item):
+    if not isinstance(item, tuple) or len(item) != 2 or not isinstance(item[0], str):
+        raise ValueError("Each edit must be a (target, text) tuple with a string target")
+    target, text = item
+    _text(text)
+    insert, separator, anchor = target.partition(":")
+    if separator:
+        if insert not in ("before", "after"):
+            raise HashlineError("Use N#hhh, N#hhh..M#hhh, before:N#hhh or after:N#hhh as the edit target")
+        start = end = _parse_ref(anchor)
+    else:
+        insert = None
+        first, span, last = target.partition("..")
+        start = _parse_ref(first)
+        end = _parse_ref(last) if span else start
+        if end[0] < start[0]:
+            raise HashlineError("Edit range is reversed")
+    return start, end, insert, text
+
+
+def _parse_ref(anchor):
+    match = _REF.fullmatch(anchor)
+    if not match:
+        raise HashlineError("Use N#hhh, N#hhh..M#hhh, before:N#hhh or after:N#hhh as the edit target")
+    return int(match[1]), int(match[2], 16)

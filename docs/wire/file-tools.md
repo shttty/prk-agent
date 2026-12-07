@@ -7,10 +7,13 @@ Standalone `prk_tools.hashline` 使用 caller-owned `Session(execute=...)`；写
 
 规则：[模块约定](file-tools.md#约定)。
 ```python
-view = read('example.txt', limit=20)
-print(view)
-a = str(view).split('│', 1)[0]  # or copy the ref from print(view)
-print(edit('example.txt', [{'op': 'replace', 'start': a, 'end': a, 'text': 'updated'}]))
+read('example.txt', limit=20)
+```
+
+复制展示出来的引用，在下一个 cell 里替换该行（下面的 hash 只是示例）：
+
+```python
+edit('example.txt', '1#a7f', 'updated')
 ```
 
 Reference rendering：`N#hhh│content`。
@@ -21,23 +24,25 @@ LF separator / CRLF 中的 CR 不属于 logical line；bare CR 属于内容。
 | Helper | Parameters | Result |
 | --- | --- | --- |
 | `read` | `(path,offset=None,limit=None)` | `{path,text,total_lines,truncated,next_offset,tool_content}` for text; image shape unchanged |
-| `edit` | `(path,operations)` | `{path,diff:[{kind,number,ref,text,omitted}],truncated,tool_content,formatted}`，可含 `bytes` |
-| `write` | `(path,content)` | `{path,written:len(content),tool_content,formatted?}`；远程格式化后可带实际 `lines` |
+| `edit` | `(path,target,text)` 或 `(path,[(target,text), ...])` | `{path,diff:[{kind,number,ref,text,omitted}],truncated,tool_content,formatted}`，可含 `bytes` |
+| `write` | `(path,content)` 或 `({path: content, ...})` | `{path,written:len(content),tool_content,formatted?}`；远程格式化后可带实际 `lines`；批量按输入顺序返回结果列表 |
 
 `read.offset` 是 positive integer line number；`limit` 默认/最高 2000，bool 不在 integer 参数域内。
-`read` 的 `text` 保留本页原文及 LF/CRLF，不含 UTF-8 BOM；`total_lines` 在 scan 到 EOF 前是 `None`。`tool_content` 另带原生工具与插件追加文本，`print(result)` 会一并显示。
+`read` 的 `text` 保留本页原文及 LF/CRLF，不含 UTF-8 BOM；`total_lines` 在 scan 到 EOF 前是 `None`。`tool_content` 另带原生工具与插件追加文本，裸 `read(...)` 的格式化输出会一并显示。
 正文和展示分别按 50 KiB 分页，不拆行。超过正文预算的单行单独成页，`text` 原样保留，`next_offset` 指向下一行。长行在打印视图里只显示大小和引用，仍可用此 ref 编辑整行；`truncated` 表示还有下一页或展示有省略。diff 展示仍受 50 KiB cap。
 Empty file 是一条 empty row；BOM 不显示。
 UTF-16/32 BOM、scanned NUL/binary、invalid UTF-8 是错误；未扫描 tail 不在 streaming-read 检测范围。
 
-Operations：
+`target` 有四种写法：
 
-```python
-{'op':'replace','start':'N#hhh','end':'N#hhh','text':'new lines'}
-{'op':'insert','ref':'N#hhh','where':'before'|'after','text':'new lines'}
-```
+| 锚点 | 操作 |
+| --- | --- |
+| `N#hhh` | 替换单行 |
+| `N#hhh..M#hhh` | 替换闭区间，含首尾行 |
+| `before:N#hhh` | 在该行前插入 |
+| `after:N#hhh` | 在该行后插入 |
 
-Replace endpoints inclusive；empty replace text 表示删除；empty insert text 表示插入 blank row。
+替换时 `text=""` 删除，插入时表示插空行。批量编辑传非空 `(target, text)` 元组列表，一次修改同一个文件；锚点不含空格，区间不得颠倒或重叠。
 Display table：`{realpath:{displayed_number:64_bit_hash}}`。
 Alignment search window 为 submitted coordinates ±K，middle 使用 `difflib.SequenceMatcher(...,autojunk=False)`。
 `HashlineError` 兼容 `ValueError`，`.context` 为 nearby current read rows。
@@ -46,7 +51,9 @@ Diff 带两行 context 与同一 output cap。
 
 远程写入统一采用第一处 LF/CRLF 风格并保留既有 BOM；kernel edit 保留 EOF-newline state。
 结果 ending empty row 可使无 newline 原文件获得 EOF newline；一个 terminal payload newline 终止末行。
-Whole write 的 payload 决定 EOF newline，新文件保留 payload bytes。覆盖已有文件前，当前 kernel 必须通过 read 或 grep 展示过行，且所有登记行仍在相同行号、哈希未变；不符时先重新 read。新建不受限。需要追加时用最后一行的 ref 调用 edit insert after。
+Whole write 的 payload 决定 EOF newline，新文件保留 payload bytes。覆盖已有文件前，当前 kernel 必须通过 read 或 grep 展示过行，且所有登记行仍在相同行号、哈希未变；不符时先重新 read。新建不受限。需要追加时用最后一行的 `after:N#hhh` 锚点。
+
+`write({path: content, ...})` 接收非空字典。它先校验全部路径、正文和覆盖授权，再按输入顺序逐个调用原生 `write`；目标路径不得重复，也不能同时是另一个目标的父路径。预检失败不会写入任何文件。开始写入后，后续钩子或 I/O 失败不会回滚已完成的写入。
 
 Defaults：`kernelTools.files:{align_window:2000,max_edit_bytes:209715200}`；旧 lock_timeout 和协作 flock 已删除。
 远程 edit 在目标机单次请求中按顺序执行唯一精确 oldText 替换，匹配时去 BOM、CRLF→LF；空 oldText 只接受空文件，无模糊匹配。kernel 按从后往前的定位生成 edits；重复文本需要时只扩大有界不变上下文以保持唯一，不降级成 whole write。
@@ -72,7 +79,7 @@ print(hits)
 if hits['matches']:
     file = hits['files'][0]
     a = next(row['ref'] for row in file['lines'] if row['match'])
-    print(edit(file['path'], [{'op': 'replace', 'start': a, 'end': a, 'text': 'updated'}]))
+    edit(file['path'], a, 'updated')
 ```
 
 Result：`{files:[{path,lines:[{number,ref,text,omitted,match,truncated,omitted_chars}]}],matches,truncated,limit_reached,output_limited}`。

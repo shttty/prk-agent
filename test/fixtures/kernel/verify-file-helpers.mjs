@@ -6,7 +6,7 @@ const code = (name) => `import os
 _path = os.path.join(os.getcwd(), ${JSON.stringify(name)})
 write(_path, "alpha\\n")
 _ref = str(read(_path)).split("│", 1)[0]
-edit(_path, [{"op": "replace", "start": _ref, "end": _ref, "text": "beta"}])
+edit(_path, _ref, "beta")
 print("file helpers:", read(_path)["text"].rstrip("\\n"), grep("beta", _path)["matches"])`;
 
 export async function verifyFileHelpers(f, sessionId, name, args = {}) {

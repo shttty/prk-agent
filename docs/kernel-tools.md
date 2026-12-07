@@ -155,6 +155,7 @@ filename = "package_name-1.2.3-py3-none-any.whl"
 
 - `src/kernel-tools/hashline/` 只依赖标准库，不认识 PRK。公开 `Session(execute=...)`、`HashlineError`；execute 接收 `(name,args)` 并返回原生 `{content,details,isError?,path?}`。纯库只读取、校验、定位与刷新展示，不实现写文件。普通 Python 可从 `src/kernel-tools` import，kernel 中使用 `prk_tools.hashline`；grep 只接收 `{path,number,text,match}` 行。
 - `src/kernel-tools/files/` 持有一个 `Session`，显式导出 read/edit/write/grep，经 `host.file_call` 的 stdin 回调调用 Pi 公开 `ctx.executeTool`。模块常驻；原生关闭且 `kernel:module:files` 与对应函数开关均开启时，专用回调经 `src/sessions/target-files/` 的目标出口执行。原生开启时在 IO 前拒绝 files，但保留模块及展示引用；Pi 原生工具在远程宿主／本机 Gateway 执行，正常 read 返回正文或图片。rg 按需 `host.tool_bin('rg')`，缺制品只让 PRK grep 调用失败。
+- `edit(path, target, text)` 编一处；`edit(path, [(target, text), ...])` 原子编辑同一文件。`write(path, content)` 写单个文件；`write({path: content, ...})` 整批通过预检后逐文件写入。锚点与批量失败语义见[文件工具](wire/file-tools.md#salted-hashlines)。
 - `Session.shown` 的形状为 `{realpath: {行号: 64位hash}}`。只有当前 kernel 的 read/grep 授权覆盖；write 清掉该授权，格式化回显保留的引用只供 edit。见 [模块约定](wire/file-tools.md#约定)。
 - 配置示例：`{"kernelTools":{"files":{"align_window":2000,"max_edit_bytes":209715200}}}`。窗口／本地编辑读取上限仍由纯库校验；远程目标另有 200 MiB 硬上限。旧 lock_timeout 配置和 flock 写入层已删除，不兼容读取。
 - kernel read 在目标机取原样分页正文，打印时另显示可编辑的引用；只把实际页的 path/offset/limit 发给远程嵌套 execute，供插件钩子使用。覆盖已有文件前由同一 kernel 核对已展示行，不把快照发给 Gateway。写后目标 hash 与钩子完成后的本地文件比对，实际 diff 刷新展示引用；不从 Gateway 接收文件全文。

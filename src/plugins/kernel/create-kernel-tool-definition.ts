@@ -14,7 +14,7 @@ export function createKernelToolDefinition(target: string, codeMode: boolean, ex
   const metadata = pythonToolMetadata(target, codeMode);
   const description = bun
     ? `Run JavaScript/TypeScript in the retained ${target} Bun kernel.`
-    : `${metadata.description} Modes: thread (default, shared variables), async (top-level await, shared loop), isolated (separate process, copies inputs and outputs, same trust boundary). Use isolated for native calls or DNS that may hang.`;
+    : `${metadata.description} Modes: thread (default, shared variables), async (top-level await, shared loop), isolated (separate process, copies inputs and outputs, same trust boundary). Use isolated for native calls or DNS that may hang. In thread and async cells, top-level non-None expressions display formatted output automatically. Do not wrap bash(), read(), grep(), edit(), or write() in print(...).`;
   return defineTool({
     ...metadata,
     description: `${description} ${CELL_TITLE_HINT}`,

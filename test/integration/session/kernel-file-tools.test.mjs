@@ -42,7 +42,7 @@ formatted = write(path, "before\n")
 assert formatted["formatted"] and p.read_bytes() == b"after hook\n"
 blocked("Read the existing file in this kernel")
 ref = formatted["lines"][0]["ref"]
-edit(path, [{"op": "replace", "start": ref, "end": ref, "text": "still editable"}])
+edit(path, ref, "still editable")
 assert p.read_bytes() == b"still editable\n"
 
 path = "page.txt"
@@ -57,10 +57,40 @@ assert "lines" not in long and long["truncated"] and long["next_offset"] == 3
 last = read(path, offset=long["next_offset"])
 assert last["text"] == "last" and last["total_lines"] == 3 and last["next_offset"] is None
 ref = str(long).split("│", 1)[0]
-result = edit(path, [{"op": "replace", "start": ref, "end": ref, "text": "short"}])
+result = edit(path, ref, "short")
 assert "file hook:edit" in str(result)
 assert p.read_bytes() == b"first\r\nshort\r\nlast"
 print("FILE_TOOLS_OK")`;
+
+const batchChecks = String.raw`source = "anchors.txt"
+original = b"\xef\xbb\xbfhead\r\nkeep\r\nbad one\r\nbad two\r\nlast"
+Path(source).write_bytes(original)
+a, b, c, d, e = [line.split("│", 1)[0] for line in str(read(source)).splitlines() if "│" in line]
+rejected(lambda: edit(source, [(f"{b}..{d}", "x"), (c, "y")]), "overlap", ValueError)
+rejected(lambda: edit(source, [(a, "replace"), ("before: 5#abc", "insert")]), "edit target", ValueError)
+rejected(lambda: edit(source, [{"op": "replace", "start": a, "end": a, "text": "old shape"}]), "tuple", ValueError)
+assert Path(source).read_bytes() == original
+
+changed = edit(source, [(f"after:{e}", "END"), (f"{c}..{d}", ""), (f"before:{a}", "START"), (a, "HEAD")])
+assert "file hook:edit" in str(changed) and not changed["formatted"]
+assert Path(source).read_bytes() == b"\xef\xbb\xbfSTART\r\nHEAD\r\nkeep\r\nlast\r\nEND"
+end = next(row["ref"] for row in changed["diff"] if row["kind"] == "+" and row["text"] == "END")
+edit(source, end, "")
+assert Path(source).read_bytes() == b"\xef\xbb\xbfSTART\r\nHEAD\r\nkeep\r\nlast"
+
+first, second = "batch/new/first.txt", "batch-second.txt"
+write(second, "old\n")
+rejected(lambda: write({}), "nonempty dict", ValueError)
+rejected(lambda: write({first: "new\n", second: "new\n"}), "Read the existing file", ValueError)
+rejected(lambda: write({first: "new\n", "batch-third.txt": None}), "UTF-8 string", ValueError)
+assert not Path("batch").exists() and Path(second).read_bytes() == b"old\n"
+old_second = str(read(second)).split("│", 1)[0]
+written = write({first: "first\n", second: "second\n", "third.txt": "third\n"})
+assert [Path(result["path"]).name for result in written] == ["first.txt", "batch-second.txt", "third.txt"]
+assert all("file hook:write" in str(result) for result in written)
+assert Path(first).read_bytes() == b"first\n" and Path(second).read_bytes() == b"second\n"
+rejected(lambda: edit(second, old_second, "stale"), "No displayed references", ValueError)
+print("BATCH_FILE_TOOLS_OK")`;
 
 const rawChecks = String.raw`import builtins, io, os
 
@@ -94,9 +124,8 @@ with raw_io():
         assert stream.read() == b"same\n"
 rejected(lambda: open(raw, "rb"), hint)
 rejected(lambda: write(str(raw), "changed"), "Read the existing file", ValueError)
-replace = lambda token: [{"op": "replace", "start": token, "end": token, "text": "updated"}]
-rejected(lambda: edit(str(raw), replace(ref)), "No displayed references", ValueError)
-edit(str(other), replace(other_ref))
+rejected(lambda: edit(str(raw), ref, "updated"), "No displayed references", ValueError)
+edit(str(other), other_ref, "updated")
 
 # Relative low-level opens may resolve against dir_fd rather than cwd.
 raw.parent.joinpath("scope").mkdir()
@@ -113,7 +142,7 @@ try:
 except RuntimeError as error:
     assert str(error) == "exception exits raw_io"
 rejected(lambda: open(raw, "rb"), hint)
-rejected(lambda: edit(str(other), replace(other_ref)), "No displayed references", ValueError)
+rejected(lambda: edit(str(other), other_ref, "updated"), "No displayed references", ValueError)
 assert Path("scope/new.bin").is_file()
 print("RAW_IO_OK")`;
 
@@ -147,6 +176,8 @@ test("kernel file tools guard writes and require explicit raw I/O for direct ope
   assert.match(output, /^FILE_TOOLS_OK$/m, output);
   const rawOutput = await cell(rawChecks);
   assert.match(rawOutput, /^RAW_IO_OK$/m, rawOutput);
+  const batchOutput = await cell(batchChecks);
+  assert.match(batchOutput, /^BATCH_FILE_TOOLS_OK$/m, batchOutput);
   assert.match(await cell(`import asyncio
 with raw_io():
     await asyncio.sleep(0)

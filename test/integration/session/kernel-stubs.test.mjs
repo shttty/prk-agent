@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFileSync, writeFileSync } from "node:fs";
+import { writeFileSync } from "node:fs";
 import { test } from "node:test";
 import { fauxAssistantMessage, getCurrentSystemMessage, getSystemMessageText } from "@earendil-works/pi-ai";
 import { STATIC_KERNEL_HELPERS } from "../../../src/codemode/module-catalog/cold-catalog.ts";
@@ -23,6 +23,10 @@ def check(value, annotation, where):
         assert annotation.__required_keys__ <= set(value), (where, "missing", sorted(annotation.__required_keys__ - set(value)))
         for key, item in value.items():
             check(item, hints[key], where + "." + key)
+    elif typing.get_origin(annotation) is Union and any(typing.get_origin(part) is list for part in args):
+        candidates = [part for part in args if (typing.get_origin(part) is list) == isinstance(value, list)]
+        assert len(candidates) == 1, (where, annotation, value)
+        check(value, candidates[0], where)
     elif typing.get_origin(annotation) is list:
         for item in value:
             check(item, args[0], where + "[]")
@@ -33,10 +37,11 @@ def verify(function, result):
 folder = tempfile.mkdtemp()
 path = os.path.join(folder, "a.txt")
 verify(write, write(path, "alpha\nbeta\n"))
+verify(write, write({os.path.join(folder, "b.txt"): "batch"}))
 shown = read(path)
 verify(read, shown)
 ref = str(shown).split("│", 1)[0]
-verify(edit, edit(path, [{"op": "replace", "start": ref, "end": ref, "text": "ALPHA"}]))
+verify(edit, edit(path, ref, "ALPHA"))
 verify(grep, grep("beta", path, context=1))
 verify(ls, ls(folder))
 verify(glob, glob("*.txt", folder))
