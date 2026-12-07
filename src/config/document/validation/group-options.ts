@@ -1,9 +1,9 @@
 import { parseCapabilitySwitches } from "../../capabilities/parse-switches.ts";
 import { MIN_GENERATED_ID_CHARS } from "./document-constants.ts";
-import { DELEGATION_LEVELS } from "../../session/delegation-levels.ts";
+import type { DelegationPolicy } from "../../session/delegation-levels.ts";
 import { FILE_CHUNK_BYTES_MAX } from "../../workspace/workspace-options.ts";
 
-export function groupOptions<T extends object>(name: string, value: unknown, defaults: T): T {
+export function groupOptions<T extends object>(name: string, value: unknown, defaults: T, delegationPolicies?: Readonly<Record<string, DelegationPolicy>>): T {
   if (value === undefined) return { ...defaults };
   if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error(`Invalid PRK configuration: ${name} must be an object.`);
   const merged = { ...defaults };
@@ -15,7 +15,9 @@ export function groupOptions<T extends object>(name: string, value: unknown, def
       Object.assign(merged, { capabilities: parseCapabilitySwitches(option) });
       continue;
     }
-    if (field === "remoteHost.nodeArgs" || field === "remoteHost.bunArgs") {
+    if (field === "session.delegation" && delegationPolicies) {
+      if (typeof option !== "string" || !Object.hasOwn(delegationPolicies, option)) throw new Error("Invalid PRK configuration: session.delegation must reference a configured delegation policy.");
+    } else if (field === "remoteHost.nodeArgs" || field === "remoteHost.bunArgs") {
       if (!Array.isArray(option) || option.some((arg) => typeof arg !== "string" || arg.includes("\0"))) {
         throw new Error(`Invalid PRK configuration: ${field} must be an array of strings without NUL.`);
       }
@@ -34,7 +36,6 @@ export function groupOptions<T extends object>(name: string, value: unknown, def
       const choices: readonly string[] | undefined = key === "defaultSendMode" ? ["auto", "plain"]
         : key === "defaultDerivedLifecycle" ? ["temporary", "persistent"]
         : key === "workerTools" ? ["code", "direct"]
-        : field === "session.delegation" ? DELEGATION_LEVELS
         : field === "remoteHost.runtime" ? ["bun", "node"]
         : key === "defaultExportFormat" ? ["jsonl", "html"] : undefined;
       if (typeof option !== "string" || (choices && !choices.includes(option))) {

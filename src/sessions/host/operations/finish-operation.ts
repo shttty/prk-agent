@@ -44,12 +44,13 @@ export function finish(ctx: HostContext, operation: Operation): void {
     ...(operation.kind ? { kind: operation.kind } : {}),
     status,
     requestIds: [...operation.requestIds],
+    ...(operation.resultSubmitted ? { resultSubmitted: true } : {}),
     ...(publicError && status !== "cancelled" ? { error: publicError } : {}),
     ...(operation.returnedMessages.length ? { returnedMessages: [...operation.returnedMessages] } : {}),
   };
+  ctx.recent = [...ctx.recent, completion].slice(-ctx.sessionOptions.recentOperationsMax);
   if (status === "failed" && !operation.aborted) reportProviderFailure(ctx, operation.error ?? "SDK operation failed.");
   ctx.active = undefined;
-  ctx.recent = [...ctx.recent, completion].slice(-ctx.sessionOptions.recentOperationsMax);
   // A failed or unknown outcome belongs to this operation; the session stays usable for the next input.
   setState(ctx, "idle", status === "completed");
   emit(ctx, "operation_completed", { operationId: operation.id, details: { ...completion } });

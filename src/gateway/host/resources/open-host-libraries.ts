@@ -12,7 +12,7 @@ import { ThemeStore } from "../../themes/assemble-theme-store.ts";
 import { createDerivedSessionSchemas } from "../../../plugins/sessions/create-derived-session-schemas.ts";
 import { sanitizeTargets } from "../../instances/format-public-instances.ts";
 import { resolve } from "node:path";
-import { parseDerivationConfig } from "../../../config/derivation/parse-config.ts";
+import { parseDerivationChange } from "../../../config/derivation/parse-change.ts";
 
 export function openHostLibraries(ctx: HostContext): void {
   ctx.packages.extensionConfig = ctx.host.config.extensions;
@@ -34,7 +34,7 @@ export function openHostLibraries(ctx: HostContext): void {
   ctx.derivation.derivationSchemas = createDerivedSessionSchemas(ctx.host.config.limits);
   ctx.lifecycle.sessionIdleTimeoutMs = ctx.host.config.session.idleTimeoutMs;
   ctx.instances.targetConfigPath = ctx.host.paths.instancesPath;
-  ctx.derivation.derivationConfig = ctx.host.options.derivation === undefined ? ctx.host.config.derivation : parseDerivationConfig({ derivation: ctx.host.options.derivation });
+  ctx.derivation.derivationConfig = ctx.host.options.derivation === undefined ? ctx.host.config.derivation : parseDerivationChange({ derivation: ctx.host.options.derivation, delegation: ctx.host.config.session.delegation }).derivation;
   ctx.instances.targets = ctx.host.options.targets === undefined ? [...ctx.host.config.instances] : [...ctx.host.options.targets];
   ctx.instances.publicTargets = sanitizeTargets(ctx.instances.targets);
   ctx.host.historyDirectory = ctx.host.options.historyDir ?? resolve(ctx.host.paths.home, ctx.host.config.session.historyDir);

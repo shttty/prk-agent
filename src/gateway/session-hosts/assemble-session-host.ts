@@ -43,6 +43,7 @@ export function assembleSessionHost(parent: HostContext, sessionId: string): Ses
     getSnapshot: () => snapshot(ctx),
     extensionUiAction: (args) => extensionUiAction(ctx, args),
     subscribe: (listener) => subscribe(ctx, listener),
+    markResultSubmitted: () => ctx.source?.markResultSubmitted(),
     submit: (request, wakeSleeping) => submit(ctx, request, wakeSleeping),
     compact: (requestId, instructions) => requireSource(ctx).compact(requestId, instructions),
     receivePeer: (message, delivery) => receivePeer(ctx, message, delivery),

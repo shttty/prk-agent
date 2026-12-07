@@ -1,3 +1,4 @@
+import { sweepPendingChildren } from "../../derivation/sweep-pending-children.ts";
 import type { HostContext } from "../../host/host-state.ts";
 import { boundedError } from "../../../diagnostics/session-errors/truncate-error-detail.ts";
 import { describeError } from "../../../diagnostics/session-errors/describe-error.ts";
@@ -21,6 +22,7 @@ export async function wake(ctx: HostContext, sessionId: string): Promise<void> {
     ctx.host.history.setSleeping(sessionId, false);
     ctx.lifecycle.recoveryStates.delete(sessionId);
     ctx.methods.sessionHost(sessionId);
+    await sweepPendingChildren(ctx, sessionId, runtime);
     ctx.methods.publish("session_awake", ctx.methods.storedSession(sessionId));
     console.error(`[${new Date().toISOString()}] Session ${sessionId} awake; no previous input was replayed.`);
    } catch (error) {

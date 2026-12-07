@@ -8,7 +8,10 @@ import { createManageTool } from "./tools/manage-session.ts";
 import { createEntrySendTool } from "./tools/send-to-entry.ts";
 import { createMessagingTools } from "./tools/create-messaging-tools.ts";
 import { createSpaceStatusTool } from "./space-status/create-space-status-tool.ts";
+import { createSubscribeSessionTool } from "./tools/subscribe-session.ts";
 import { createOpenSessionTool } from "./tools/open-session.ts";
+import { createReadTool } from "./tools/read-tool.ts";
+import { applyPeerRoster } from "./roster/apply-peer-roster.ts";
 import { renderMain } from "./prompt/main/render.ts";
 
 export function assembleSessionsPlugin(gateway: SessionsGateway | undefined, runtime: {
@@ -19,11 +22,12 @@ export function assembleSessionsPlugin(gateway: SessionsGateway | undefined, run
 }): ExtensionFactory {
   return (pi) => {
     if (gateway) {
-      for (const tool of [createSpaceStatusTool(gateway), createSpawnTool(gateway), createOpenSessionTool(gateway), createResultTool(gateway), createManageTool(gateway), createEntrySendTool(gateway), ...createMessagingTools(gateway)]) pi.registerTool(tool);
+      pi.on("context", (event, context) => applyPeerRoster(event, context, pi, gateway.readPeerRoster));
+      for (const tool of [createSpaceStatusTool(gateway), createSpawnTool(gateway), createOpenSessionTool(gateway), createSubscribeSessionTool(gateway), createResultTool(gateway), createManageTool(gateway), createEntrySendTool(gateway), createReadTool(gateway), ...createMessagingTools(gateway)]) pi.registerTool(tool);
     }
     pi.on("turn_end", () => runtime.flushInbox());
     pi.on("context_with_system", (event) => {
-      const content = runtime.enabled() ? renderSessions(gateway?.identity(), runtime.delegation(), runtime.callableTools(), gateway?.spawnableRoles()) : "";
+      const content = runtime.enabled() ? renderSessions(gateway?.identity(), runtime.delegation(), runtime.callableTools(), gateway?.spawnableRoles(), gateway?.delegationSettings().delegationPolicies) : "";
       return { messages: event.messages.map((message) => message.role !== "system" ? message : {
         ...message, sections: {
           ...message.sections,

@@ -1,3 +1,4 @@
+import type { DelegationPolicy } from "../../config/session/delegation-levels.ts";
 import type { EntryRecord } from "../../../shared/entry-bindings/entry-types.ts";
 import type { ManagedSessionSnapshot } from "../../sessions/collection/collection-types.ts";
 import type { PublicExecutionTarget } from "../instances/instance-types.ts";
@@ -8,6 +9,7 @@ import type { SessionReadIssue } from "../../sessions/history/history-types.ts";
 export type SessionSnapshot = ManagedSessionSnapshot;
 
 export interface WorkbenchSnapshot {
+  readonly delegationPolicies: Readonly<Record<string, DelegationPolicy>>;
   readonly targets: readonly PublicExecutionTarget[];
   readonly sessions: readonly SessionSnapshot[];
   /** Archive: each group is one archiving (root plus the children archived with it). */

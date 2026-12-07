@@ -20,23 +20,32 @@ export async function submit(ctx: DerivationContext, actor: string, summary: str
         if (!valid) throw new Error(`Result output does not match outputSchema: ${JSON.stringify(errors)}`);
       }
       assertSettled(ctx, actor);
-      if (state.result) {
-        const submittedArtifacts = state.result.patch ? state.result.artifacts.filter((path) => path !== state.result!.patch!.path) : state.result.artifacts;
-        if (state.result.summary !== summary || JSON.stringify(submittedArtifacts) !== JSON.stringify(artifacts.filter((path) => path !== state.result!.patch?.path)) || !isDeepStrictEqual(state.result.output, output)) {
+      const previous = state.result;
+      const stalePatch = previous?.patch?.path;
+      if (stalePatch !== undefined) artifacts = artifacts.filter((path) => path !== stalePatch);
+      if (previous) {
+        const submittedArtifacts = previous.artifacts.filter((path) => path !== stalePatch);
+        if (previous.summary === summary && isDeepStrictEqual(submittedArtifacts, artifacts) && isDeepStrictEqual(previous.output, output)) {
+          await deliverResult(ctx, actor, state);
+          ctx.env.markResultSubmitted?.(actor);
+          return { resultId: previous.id, phase: requireInfo(ctx, actor).phase, ...(previous.patch ? { patch: previous.patch } : {}) };
+        }
+        if (state.lifecycle !== "persistent") {
           throw new Error("This task already submitted a different result; the existing result was not overwritten.");
         }
-        await deliverResult(ctx, actor, state);
-        return { resultId: state.result.id, phase: requireInfo(ctx, actor).phase, ...(state.result.patch ? { patch: state.result.patch } : {}) };
       }
-      const patch = state.isolated ? await ctx.env.prepareResult(actor, state) : undefined;
+      const id = randomUUID();
+      const finishedAt = Date.now();
+      const patch = state.isolated ? await ctx.env.prepareResult(actor, state, id) : undefined;
       if (patch && !artifacts.includes(patch.path)) artifacts = [...artifacts, patch.path];
-      const next: DerivedSessionInfo = { ...state, phase: "submitted", result: { id: randomUUID(), summary, artifacts, finishedAt: Date.now(),
+      const next: DerivedSessionInfo = { ...state, phase: "submitted", result: { id, summary, artifacts, finishedAt,
         ...(output === undefined ? {} : { output }), ...(state.startedAt === undefined ? {} : { startedAt: state.startedAt }),
         ...(patch ? { patch } : {}),
       } };
       save(ctx, actor, next);
       await deliverResult(ctx, actor, next);
+      ctx.env.markResultSubmitted?.(actor);
       ctx.env.log(`Derived session ${actor} submitted task ${state.taskId}; delivery is recorded by the parent's receipt.`);
-      return { resultId: next.result!.id, phase: requireInfo(ctx, actor).phase, ...(patch ? { patch } : {}) };
+      return { resultId: id, phase: requireInfo(ctx, actor).phase, ...(patch ? { patch } : {}) };
     });
   }

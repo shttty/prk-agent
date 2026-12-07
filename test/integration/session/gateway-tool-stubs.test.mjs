@@ -7,15 +7,17 @@ import { verifyPromptReferences } from "../../fixtures/prompt/verify-prompt-refe
 
 // session_list is switched to lazy: callable and findable, but not in the catalog.
 const CONFIG = { session: { workerTools: "code", capabilities: { "lazy:tool:session_list": true } } };
-const CELLS = String.raw`import ast, json
+const CELLS = String.raw`import ast, json, re
 names = [item["name"] for item in gateway.describe()]
-assert "session_list" in names and "ask" in names, names
+assert {"session_list", "session_read_tool", "ask"} <= set(names), names
 assert all("\n\n" not in item["description"] for item in gateway.describe()), "descriptions are first paragraphs"
 stub = gateway.describe("session_list")
 assert isinstance(stub, str), stub
 ast.parse(stub)
 print("DESCRIBE_OK", len(names))
-print("STUB", json.dumps(stub))
+assert re.search(r"def session_list\(", stub), stub
+assert re.search('\) -> [^\n]+:\n    """', stub), stub
+print("STUB_SIGNATURE_OK")
 hits = gateway.search("list the sessions I can reach", limit=3)
 assert 1 <= len(hits) <= 3 and set(hits[0]) == {"name", "description", "stub"}, hits
 assert hits[0]["name"] == "session_list", [hit["name"] for hit in hits]
@@ -28,7 +30,13 @@ for call in ("gateway.describe('no_such_tool')", "gateway.search('')"):
         print("ERR", call, type(error).__name__)
 for entry in gateway.describe():
     ast.parse(gateway.describe(entry["name"]))
-print("ALL_STUBS_PARSE")`;
+print("ALL_STUBS_PARSE")
+own = next(row for row in gateway.session_list() if row.get("self"))
+active = next(row for row in gateway.session_list(sessionId=own["sessionId"])["recent"] if row.get("status") == "running")
+inspected = gateway.session_read_tool(sessionId=own["sessionId"], toolCallId=active["toolCallId"], part="args")
+assert inspected["toolName"] == "kernel_code" and inspected["status"] == "running", inspected
+assert inspected["part"] == "args" and "ALL_STUBS_PARSE" in inspected["text"], inspected
+print("READ_TOOL_STRUCTURED")`;
 
 test("gateway.describe(name) returns the stub, describe() every callable tool, search(query) ranked stubs, and the catalog is stable", async (t) => {
   let messages;
@@ -42,7 +50,8 @@ test("gateway.describe(name) returns the stub, describe() every callable tool, s
   const cell = async (code) => {
     const receipt = await f.send(id, `TOOL ${JSON.stringify({ name: "kernel_code", args: { code } })}`);
     assert.equal((await f.complete(id, receipt)).status, "completed");
-    return text(f.state(id).messages.findLast((message) => message.role === "toolResult"));
+    const { toolCallId } = f.state(id).messages.findLast((message) => message.role === "toolResult");
+    return text((await f.request("toolContent", { sessionId: id, toolCallId })).result);
   };
 
   const cold = await catalog("Before any cell");
@@ -52,9 +61,8 @@ test("gateway.describe(name) returns the stub, describe() every callable tool, s
   assert.match(out, /^ERR gateway\.describe\('no_such_tool'\) RuntimeError$/m, out);
   assert.match(out, /^ERR gateway\.search\(''\) RuntimeError$/m, out);
   assert.match(out, /^ALL_STUBS_PARSE$/m, out);
-  const stub = JSON.parse(/^STUB (.*)$/m.exec(out)[1]);
-  assert.match(stub, /def session_list\(/);
-  assert.match(stub, /\) -> [^\n]+:\n    """/);
+  assert.match(out, /^READ_TOOL_STRUCTURED$/m, out);
+  assert.match(out, /^STUB_SIGNATURE_OK$/m, out);
 
   assert.equal(await catalog("After the cell"), cold, "the catalog before the first cell and after it are the same bytes");
   assert.equal(await catalog("Once more"), cold, "the same tool set renders the same bytes");

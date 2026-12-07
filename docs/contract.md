@@ -30,7 +30,7 @@
 - `WEB-21` 网关重启必须由 Web 进程直接调用 systemd，不得经 Gateway 套接字；未配置 unit 名必须拒绝，超时必须报告结果未知且不得重放。
 - `WEB-23` Vite 代理仅在 Origin 为 HTTP(S) 且 host（含端口）等于请求 Host 时才可改写 Origin；其他来源必须原样转发，后端跨站校验不得放宽。
 - `WEB-24` 会话恢复因目标不可达失败时必须返回 `recovery.code:"TARGET_UNREACHABLE"`；客户端只能按该类型值区分，不得解析错误文案。
-- `WEB-25` delegation 原生操作必须只修改所选会话，按 {level} 校验并保存到原生会话状态，设置快照必须返回同名字段。
+- `WEB-25` delegation原生操作必须按已配置delegationPolicies校验{level}并存原生状态，快照必须返回同名字段；已删档位唤醒回退默认。
 - `WEB-26` 懒加载设置必须使用独立 lazy 命名空间，并按会话、实例、全局顺序解析；同层单工具值必须优先于插件分组值。
 - `WEB-27` 能力目录必须返回懒加载状态、继承默认与可用性；懒加载设置不得要求会话重载或更改工具 exposure。
 - `WEB-28` Gateway 必须持久化 main 的原生 ID；只收本机顶层 user，创建时定归属，不得移进移出；不得派生或接收子会话。
@@ -46,8 +46,8 @@
 - `WEB-38` 批量 lazy 可用性必须按整批最终启用状态校验；插件与沉淀工具组必须共享组默认及层级解析，不得按成员名特判。
 - `WEB-39` `/api/derivation`、`/api/settings/metrics` 必须由 Gateway 读写，POST 必须同源；非法值 400，绑定失败 409，状态不变。
 - `WEB-40` 派生必须拒绝未知字段及非法角色、模型、思考档、工具档、委派档、布尔与能力键值；默认与角色能力同校验，maxDepth 必须为 1..10 整数。
-- `WEB-41` 派生设置必须连同全局 delegation 整份替换，写入 session.delegation，保留 config.toml 其余字段并立即更新运行配置。
-- `WEB-42` 派生 GET 必须分开返回配置、delegation 与内置 defaults；space_status 必须同步公开角色描述、工具模式、隔离及深度默认。
+- `WEB-41` 派生设置必须含delegationPolicies与全局delegation整份替换，校验引用完整，立即生效并推derivation_settings_changed。
+- `WEB-42` 派生GET必须分开返回配置、delegation与内置defaults；工作台快照必须下发delegationPolicies，space_status公开角色与深度默认。
 - `WEB-43` 设置类原生操作必须以 completed data 与服务端推送更新，非 completed 回滚乐观字段；不得串行重取快照与目录。
 - `WEB-44` model 必须返回调整后 thinkingLevel；醒态与休眠共用 modelCatalog，未知默认值省略；原生目录不发 `/model` 候选；用户变更先存默认值再返回。
 - `WEB-45` 会话快照、工作台及原生目录不得发布恒定的会话 capability 字段。
@@ -176,13 +176,13 @@
 - `REQ-19` session_spawn 的 cwd 必须在新建会话前按同一绝对路径规则校验，显式值必须传给所选目标。
 - `REQ-20` session_spawn 必须接收 tasks[] 与共享 context，逐项返回准入结果；部分失败不得重放已接受的子任务。
 - `REQ-21` outputSchema 必须随子任务保存，session_result 必须先校验结构化 output，失败不得提交或发布成功结果。
-- `REQ-22` 会话工具必须只发布 session_spawn/send/result/list/manage/open 与 entry_send；entry_read 只读本会话当前分支。
-- `REQ-23` 同伴消息须非阻塞入箱；steer 只在 turn_end，followUp 必须经 SDK 整轮边界。子会话内存申请走此通道，等待直接父模型单次工具决定，取消作废。
+- `REQ-22` 会话工具必须仅发spawn/send/result/list/manage/open/subscribe/read_tool与entry_send；entry_read读本分支。
+- `REQ-23` 同伴消息必须非阻塞入箱，默认下级向严格上级followUp、余steer，显式优先；订阅固定followUp；子内存申请等直接父单次决定。
 - `REQ-24` abort 消息必须先校验控制权，再中断当前操作并合并积压开启新轮；kernel 与变量必须保留。
-- `REQ-25` 结果必须先写父会话原生 receipt 并标为 delivered，再入其收件箱；不得要求确认或重放。
+- `REQ-25` 结果须先写父原生receipt标delivered再入箱，不得重放；persistent可多次新resultId交付；空idle未交卷须单轮回报并去重。
 - `REQ-26` 转交提议必须入接收方收件箱；显式 accept 前不得换 owner，接受后不得改 createdBy。
 - `REQ-27` abort 与管理操作必须只允许 main 或 owner 链祖先；定向 pendingOwner accept 与用户操作除外。
-- `REQ-28` spawn 只收 temporary/persistent，user 升级仅用户；session_open 必须仅供顶层 user，在已有项目或未归类建立无 owner 会话。
+- `REQ-28` spawn必须只收temporary/persistent；session_open限顶层user建无owner会话，subscribe:true限main先订后投。
 - `REQ-29` 内置插件组必须同步开关声明、主题节及 tool_call／gateway.* 权限；组关闭须隐藏并拒绝所属命令。懒加载只隐藏声明，不重建 SDK／kernel 或改调用权限。
 - `REQ-30` session_spawn.tasks[].label 必须为非空字符串，不得接收 toolMode；工具档位必须按 role、派生全局、宿主默认选择。
 - `REQ-31` 默认和角色能力必须按键合并（角色优先），随 toolMode 写入初始原生状态；不得卸载 provider。模型和思考档按请求、角色、父会话选择。
@@ -191,11 +191,11 @@
 - `REQ-34` isolated 必须按请求、role、派生全局、false 选择；非 git 仓库必须拒绝隔离并提示可关闭隔离。
 - `REQ-35` 隔离必须从目标仓库 HEAD 创建 detached worktree，保留 cwd 仓库内相对路径；不得留下子会话分支。
 - `REQ-36` 隔离元数据必须平铺记录 isolated/repoRoot/worktreeRoot/baseCommit；session_result 必须先生成 patch。
-- `REQ-37` 非空 patch 必须附于 result 和父收件箱，字段为 path/bytes/stats；绝对路径必须去重加入 artifacts，空改动不得产物。
+- `REQ-37` 非空patch必须附于result和父收件箱（path/bytes/stats），persistent按resultId独立落盘；空改动不得产物或带旧路径。
 - `REQ-39` 精简 session_list 必须含自身，仅其有 self:true；main 归属必须由 Gateway 发布，不得由客户端推导。
-- `REQ-40` 定向 session_list 必须只准自身、祖先或 main；entry_send 只准顶层 user，限 4000 字，离线或未登记必须拒绝，不排队。
-- `REQ-41` 定向 session_list 必须读取最新权威消息与执行中输出，并限制最近条数与单条文本长度。
-- `REQ-42` 派生必须保留可覆盖的 task/small；省略 role 必须选 task。task 默认可派 task/small，small 默认不可派；受 maxDepth 限制。
+- `REQ-40` 定向session_list、session_read_tool与订阅必须只准自身/祖先/main（订阅禁自订）；entry_send限顶层4000字，离线拒不排队。
+- `REQ-41` 定向session_list必须读当前分支与流式输出并支持翻页；session_read_tool必须复用工具读取且限16000码点与8图/1MiB。
+- `REQ-42` 派生必须保留可覆写task/small及四档派活基线，可派角色取角色与档位spawns交集；订阅须持久化，直聊接纳静默退订，归档推送后清理。
 - `REQ-43` 模型终端输入仅发布`terminal_textsend`/`terminal_keysend`，无旧别名；开关仅用`terminal_set`；运行中普通SSH登录必须追加提示。
 - `REQ-44` `memory`/`memoryChange` 必须收非空 `operations` 并整批校验，任一项非法不得写入；`soulSave` 修订不符不得写入。
 - `ORD-1` 必须仅在计数器不会重来的同一身份内比较序号与修订号。
@@ -219,7 +219,7 @@
 - `ORD-19` 接收端渲染请求序号必须绑定会话选择、`streamId` 与客户端，退休请求不得覆盖当前响应。
 - `ORD-20` 宿主内存与 OOM 计数必须归属同一远程代次；换代必须替换样本，不得跨代累加或用旧样本覆盖新代次。
 - `ORD-21` 工作台行 startedAt 必须为 epoch 毫秒；普通会话来自本次运行准入，子任务与结果必须保留任务开始时间。
-- `ORD-22` 子会话行及结果的 finishedAt 必须为交付或结束的 epoch 毫秒；未结束必须省略，归档不得改写交付时间。
+- `ORD-22` 子会话finishedAt须为最新交付或结束毫秒，归档不得改写；父恢复须兜底扫直属未结子会话入内部消息，同级表按成员变更落盘附新user，均禁入系统提示词。
 - `ORD-23` 宿主操作终态、tree、reload 后必须推一次带分支锚点的轻快照，无消息页或图像；换代用新流。运行态随流不等分支页，持久 entryId 以该页为准，保留原文。
 ## 断线、重启与换代
 - `LIFE-1` 浏览器断开、关页或只重启 Web 服务不得结束 Gateway 拥有的会话与 kernel，也不得停止 Gateway。

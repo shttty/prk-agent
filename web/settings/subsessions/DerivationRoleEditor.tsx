@@ -1,5 +1,5 @@
 import type { CapabilityCatalog } from "../capabilities/capability-types.ts";
-import type { ModelOption, RoleConfig, RoleEditorState } from "./subsession-types.ts";
+import type { DerivationDraft, ModelOption, RoleConfig, RoleEditorState } from "./subsession-types.ts";
 import type { ReactNode } from "react";
 import { useState } from "react";
 import { ActionIcon } from "@mantine/core";
@@ -11,7 +11,7 @@ import { Textarea } from "@mantine/core";
 import { TextInput } from "@mantine/core";
 import { IconChevronLeft } from "@tabler/icons-react";
 import InlineAlert from "../../design-system/inline-alert/InlineAlert.tsx";
-import { DELEGATION_LABEL, DELEGATION_LEVELS, DELEGATION_OPTIONS, DELEGATION_UNSET } from "../../sessions/delegation/delegation-constants.ts";
+import { DELEGATION_LABEL, DELEGATION_UNSET, delegationOptions } from "../../sessions/delegation/delegation-constants.ts";
 import { DelegationHint } from "../../sessions/delegation/DelegationHint.tsx";
 import { CapabilityOverrides } from "./CapabilityOverrides.tsx";
 
@@ -29,11 +29,11 @@ const ALL_THINKING = ["off", "minimal", "low", "medium", "high", "xhigh"];
 type RoleDraft = { name: string; description: string; model: string; thinkingLevel: string; toolMode: string; isolated: string; delegation: string; spawnsLimited: string; spawns: string; instructions: string; capabilities: Record<string, boolean> };
 
 type DerivationRoleEditorProps = {
-  editor: RoleEditorState; existingNames: string[]; models: readonly ModelOption[]; catalog: CapabilityCatalog | null; busy: boolean; saving: boolean; error: string;
+  editor: RoleEditorState; existingNames: string[]; models: readonly ModelOption[]; policies: DerivationDraft["delegationPolicies"]; catalog: CapabilityCatalog | null; busy: boolean; saving: boolean; error: string;
   onSave: (name: string, role: RoleConfig, originalName: string) => void; onCancel: () => void;
 };
 
-export function DerivationRoleEditor({ editor, existingNames, models, catalog, busy, saving, error, onSave, onCancel }: DerivationRoleEditorProps) {
+export function DerivationRoleEditor({ editor, existingNames, models, policies, catalog, busy, saving, error, onSave, onCancel }: DerivationRoleEditorProps) {
   const [draft, setDraft] = useState<RoleDraft>(() => ({
     name: editor.name || "",
     description: editor.role?.description || "",
@@ -70,7 +70,6 @@ export function DerivationRoleEditor({ editor, existingNames, models, catalog, b
     update({ model: nextModel, ...(keepThinking ? {} : { thinkingLevel: "" }) });
   };
 
-  const delegation = DELEGATION_LEVELS.find((value) => value === draft.delegation);
   const canSpawn = draft.spawnsLimited !== "limited" || draft.spawns.split(/[\s,，]+/).some(Boolean);
   const submit = () => {
     const name = draft.name.trim();
@@ -82,7 +81,7 @@ export function DerivationRoleEditor({ editor, existingNames, models, catalog, b
       ...(draft.thinkingLevel ? { thinkingLevel: draft.thinkingLevel } : {}),
       ...(draft.toolMode === "code" || draft.toolMode === "direct" ? { toolMode: draft.toolMode } : {}),
       ...(draft.isolated === "true" ? { isolated: true } : draft.isolated === "false" ? { isolated: false } : {}),
-      ...(canSpawn && delegation ? { delegation } : {}),
+      ...(canSpawn && draft.delegation ? { delegation: draft.delegation } : {}),
       ...(draft.spawnsLimited === "limited" ? { spawns: draft.spawns.split(/[\s,，]+/).filter(Boolean) } : {}),
       ...(draft.instructions.trim() ? { instructions: draft.instructions } : {}),
       ...(Object.keys(draft.capabilities).length ? { capabilities: draft.capabilities } : {}),
@@ -138,8 +137,8 @@ export function DerivationRoleEditor({ editor, existingNames, models, catalog, b
           {draft.spawnsLimited === "limited" ? <TextInput id="role-spawns" label="允许的 Role 名" placeholder="逗号分隔；留空表示不能派生" value={draft.spawns} disabled={busy}
             onChange={(event) => update({ spawns: event.currentTarget.value })} /> : null}
           {canSpawn ? <NativeSelect id="role-delegation" className="subsession-grid-start" label={DELEGATION_LABEL} value={draft.delegation} disabled={busy}
-            data={[{ value: "", label: DELEGATION_UNSET.name }, ...DELEGATION_OPTIONS]} inputWrapperOrder={["label", "input", "description", "error"]}
-            description={<DelegationHint id="role-delegation-hint" level={delegation ?? ""} />}
+            data={[{ value: "", label: DELEGATION_UNSET.name }, ...delegationOptions(policies)]} inputWrapperOrder={["label", "input", "description", "error"]}
+            description={<DelegationHint id="role-delegation-hint" level={draft.delegation} policies={policies} />}
             onChange={(event) => update({ delegation: event.currentTarget.value })} /> : null}
         </SimpleGrid>
       </EditorGroup>

@@ -1,3 +1,4 @@
+import type { KernelSnapshot } from "../../kernel/kernel-types.ts";
 import type { Static } from "typebox";
 import type { PeerDelivery } from "../../../shared/session-messages/message-types.ts";
 import type { LimitsOptions } from "../../config/limits/limits-options.ts";
@@ -43,9 +44,12 @@ export interface AgentPeer {
   readonly derivation?: DerivedSessionInfo;
 }
 
+export type PeerRosterRow = Pick<AgentPeer, "sessionId" | "label" | "state"> & { readonly role?: string };
+
 export interface SessionListRequest {
   readonly sessionId?: string;
   readonly limit?: number;
+  readonly beforeEntryId?: string;
 }
 
 export interface SessionListRow {
@@ -56,6 +60,7 @@ export interface SessionListRow {
   readonly pendingParentSessionId?: string;
   readonly self?: true;
   readonly main?: true;
+  readonly subscribed?: true;
 }
 
 export interface SessionObservation {
@@ -67,11 +72,19 @@ export interface SessionObservation {
   readonly phase?: "working" | "submitted" | "delivered";
   readonly role?: string;
   readonly result?: DerivedSessionInfo["result"];
+  readonly subscribed?: true;
+  readonly attention: { blocked: boolean; asking: boolean; stopped: boolean; retryPending: boolean; background: boolean };
+  readonly kernel?: Pick<KernelSnapshot, "state" | "kernelId">;
+  readonly nextBeforeEntryId?: string;
   readonly recent: Array<{
     role: "user" | "assistant" | "toolResult";
     text: string;
     toolName?: string;
     isError?: boolean;
+    entryId?: string;
+    toolCallId?: string;
+    truncated?: true;
+    status?: "running";
   }>;
 }
 

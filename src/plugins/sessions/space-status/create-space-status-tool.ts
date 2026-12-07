@@ -23,7 +23,7 @@ export function createSpaceStatusTool(gateway: Pick<SessionsGateway, "spaceStatu
     defaultModel: Type.Optional(Type.String()), defaultThinkingLevel: Type.Optional(Type.String()),
     roles: Type.Array(Type.Object({
       name: Type.String(), description: Type.Optional(Type.String()), model: Type.Optional(Type.String()), thinkingLevel: Type.Optional(Type.String()),
-      toolMode: Type.Optional(Type.Union([Type.Literal("code"), Type.Literal("direct")])), isolated: Type.Optional(Type.Boolean()), delegation: Type.Optional(Type.Union([Type.Literal("gated"), Type.Literal("restrained"), Type.Literal("eager")])),
+      toolMode: Type.Optional(Type.Union([Type.Literal("code"), Type.Literal("direct")])), isolated: Type.Optional(Type.Boolean()), delegation: Type.Optional(Type.String({ minLength: 1 })),
     }, { additionalProperties: false })),
     derivationDefaults: Type.Object({
       toolMode: Type.Union([Type.Literal("code"), Type.Literal("direct")]), isolated: Type.Boolean(), maxDepth: Type.Integer({ minimum: 1, maximum: 10 }),

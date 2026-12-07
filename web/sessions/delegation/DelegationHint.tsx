@@ -1,34 +1,43 @@
-import type { DelegationLevel } from "../../../src/gateway/wire/web-types.ts";
-import type { FocusEvent, PointerEvent } from "react";
+import type { DelegationLevel, DelegationPolicy } from "../../../src/gateway/wire/web-types.ts";
+import type { KeyboardEvent } from "react";
 import { useState } from "react";
-import { Popover } from "@mantine/core";
-import { DELEGATION_COPY, DELEGATION_LEVELS, DELEGATION_UNSET } from "./delegation-constants.ts";
+import { Popover, UnstyledButton } from "@mantine/core";
+import { DELEGATION_UNSET, delegationDescription, delegationOptions } from "./delegation-constants.ts";
 import "./delegation.css";
 
-type DelegationHintProps = { level: DelegationLevel | ""; id?: string };
+type DelegationHintProps = {
+  level: DelegationLevel;
+  id?: string;
+  policies: Readonly<Record<string, DelegationPolicy>>;
+};
 
-/**
- * One muted line saying what the selected level does. Mouse hover, keyboard focus or a tap opens all three levels
- * side by side; a second tap, a tap elsewhere or Escape closes it.
- */
-export function DelegationHint({ level, id }: DelegationHintProps) {
+export function DelegationHint({ level, id, policies }: DelegationHintProps) {
   const [opened, setOpened] = useState(false);
-  const copy = level ? DELEGATION_COPY[level] : DELEGATION_UNSET;
-  const hover = (open: boolean) => (event: PointerEvent<HTMLElement>) => { if (event.pointerType === "mouse") setOpened(open); };
-  return <Popover opened={opened} onDismiss={() => setOpened(false)} position="bottom-start" width={340} shadow="md" withinPortal withRoles={false} closeOnEscape={false}>
+  const policy = Object.hasOwn(policies, level) ? policies[level] : undefined;
+  const text = policy ? delegationDescription(policy) : level ? "此档位不在当前档位表中。" : DELEGATION_UNSET.text;
+  const closeOnEscape = (event: KeyboardEvent<HTMLElement>) => {
+    if (event.key !== "Escape" || event.nativeEvent.isComposing || !opened) return;
+    event.stopPropagation();
+    setOpened(false);
+  };
+  return <Popover opened={opened} onDismiss={() => setOpened(false)} position="bottom-start" width="min(340px, calc(100vw - 1rem))" shadow="md" withinPortal withRoles={false} closeOnEscape={false}>
     <Popover.Target>
-      <span id={id} className="delegation-hint" tabIndex={0} role="button" aria-expanded={opened} data-delegation-hint={level || "unset"}
-        onPointerEnter={hover(true)} onPointerLeave={hover(false)}
-        onPointerDown={(event) => { if (event.pointerType !== "mouse") setOpened((value) => !value); }}
-        onFocus={(event: FocusEvent<HTMLElement>) => { if (event.currentTarget.matches(":focus-visible")) setOpened(true); }}
+      <UnstyledButton id={id} className="delegation-hint" ta="start" aria-expanded={opened} data-delegation-hint={level || "unset"}
+        data-mantine-stop-propagation={opened ? "true" : undefined}
+        onPointerEnter={(event) => { if (event.pointerType === "mouse") setOpened(true); }}
+        onPointerLeave={(event) => { if (event.pointerType === "mouse") setOpened(false); }}
+        onClick={() => setOpened((value) => !value)}
+        onFocus={(event) => { if (event.currentTarget.matches(":focus-visible")) setOpened(true); }}
         onBlur={() => setOpened(false)}
-        // Escape on the focused hint closes only the comparison, not the settings modal around it.
-        onKeyDown={(event) => { if (event.key === "Escape" && opened) { event.stopPropagation(); setOpened(false); } }}>{copy.text}</span>
+        onKeyDown={closeOnEscape}>{text}</UnstyledButton>
     </Popover.Target>
-    <Popover.Dropdown className="delegation-compare" data-delegation-compare>
-      {DELEGATION_LEVELS.map((value) => <div key={value} className="delegation-compare-row" data-current={value === level || undefined}>
-        <code>{value}</code><span>{DELEGATION_COPY[value].text}</span>
-      </div>)}
+    <Popover.Dropdown className="delegation-compare" data-delegation-compare onKeyDown={closeOnEscape}>
+      {delegationOptions(policies).map(({ value }) => {
+        const compared = policies[value];
+        return compared && <div key={value} className="delegation-compare-row" data-current={value === level || undefined}>
+          <code>{value}</code><span>{delegationDescription(compared)}</span>
+        </div>;
+      })}
     </Popover.Dropdown>
   </Popover>;
 }

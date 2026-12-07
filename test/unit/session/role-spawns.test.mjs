@@ -4,6 +4,10 @@ import { parseDerivationConfig } from "../../../src/config/derivation/parse-conf
 import { renderSessions } from "../../../src/plugins/sessions/prompt/render.ts";
 import { buildDerivationPayload } from "../../../web/settings/subsessions/build-derivation-payload.js";
 
+const defaultsDraft = {
+  delegation: "eager", delegationPolicies: {}, defaultToolMode: "", defaultIsolated: false, maxDepth: 3,
+  defaultInstructions: "x", defaultCapabilities: {},
+};
 const parse = (roles) => parseDerivationConfig({ derivation: { roles } });
 
 test("role spawns keep their meaning: omitted is unrestricted, empty is none", () => {
@@ -40,15 +44,14 @@ test("a restricted role list shows only what is allowed and never suggests omitt
 });
 
 test("an empty spawns list says the role cannot spawn and a session without session_spawn lists nothing", () => {
-  assert.match(rolesBlock([]), /^Your role has no spawnable roles; handle the task directly\.$/m);
+  assert.match(rolesBlock([]), /^Your role or delegation policy has no spawnable roles; handle the task directly\.$/m);
   assert.doesNotMatch(rolesBlock([]), /Roles for session_spawn/);
   assert.equal(renderSessions(undefined, "eager", ["session_list"], taskAndSmall), "");
   assert.doesNotMatch(renderSessions(undefined, "eager", ["session_spawn"]), /Roles for session_spawn|no spawnable roles/);
 });
 
 test("saving roles from the settings page keeps spawns, including the empty list", () => {
-  const draft = { defaultToolMode: "", defaultIsolated: false, maxDepth: 3, defaultInstructions: "x", defaultCapabilities: {} };
-  const { roles } = buildDerivationPayload(draft, { lead: { spawns: ["task"] }, leaf: { spawns: [], instructions: "" }, open: {} });
+  const { roles } = buildDerivationPayload(defaultsDraft, { lead: { spawns: ["task"] }, leaf: { spawns: [], instructions: "" }, open: {} }, {});
   assert.deepEqual(roles, { lead: { spawns: ["task"] }, leaf: { spawns: [], instructions: "" }, open: {} });
 });
 
@@ -62,18 +65,18 @@ test("derivation default capabilities use the same switch validation as role cap
 });
 
 test("the derivation payload keeps explicit default switches and omits a cleared map", () => {
-  const draft = { defaultToolMode: "", defaultIsolated: false, maxDepth: 3, defaultInstructions: "x", defaultCapabilities: { "tool:session_list": false } };
-  assert.deepEqual(buildDerivationPayload(draft, {}).defaultCapabilities, draft.defaultCapabilities);
-  assert.equal(Object.hasOwn(buildDerivationPayload({ ...draft, defaultCapabilities: {} }, {}), "defaultCapabilities"), false);
+  const draft = { ...defaultsDraft, defaultCapabilities: { "tool:session_list": false } };
+  assert.deepEqual(buildDerivationPayload(draft, {}, {}).defaultCapabilities, draft.defaultCapabilities);
+  assert.equal(Object.hasOwn(buildDerivationPayload(defaultsDraft, {}, {}), "defaultCapabilities"), false);
 });
 
-test("role delegation accepts gated, restrained, and eager and rejects invalid values", () => {
-  for (const level of ["gated", "restrained", "eager"]) {
+test("role delegation accepts factory policy IDs and rejects unconfigured values", () => {
+  for (const level of ["gated", "restrained", "eager", "always"]) {
     assert.equal(parse({ lead: { delegation: level } }).roles.lead.delegation, level);
   }
   assert.equal(parse({ lead: {} }).roles.lead.delegation, undefined);
   for (const invalid of ["", "auto", true, 1, null]) {
-    assert.throws(() => parse({ lead: { delegation: invalid } }), /delegation must be gated, restrained, or eager/);
+    assert.throws(() => parse({ lead: { delegation: invalid } }), /delegation must reference a configured delegation policy/);
   }
 });
 
@@ -87,7 +90,37 @@ test("derived sessions render delegation policy only when their role explicitly 
 });
 
 test("saving roles from the settings page preserves valid delegation and omits blank values", () => {
-  const draft = { defaultToolMode: "", defaultIsolated: false, maxDepth: 3, defaultInstructions: "x", defaultCapabilities: {} };
-  const { roles } = buildDerivationPayload(draft, { lead: { delegation: "eager" }, plain: { delegation: "" } });
-  assert.deepEqual(roles, { lead: { delegation: "eager" }, plain: {} });
+  const custom = { prompt: "Let the lead coordinate." };
+  const draft = { ...defaultsDraft, delegation: "custom", delegationPolicies: { custom } };
+  const { roles } = buildDerivationPayload(draft, { lead: { delegation: "custom" }, plain: { delegation: "" } }, {});
+  assert.deepEqual(roles, { lead: { delegation: "custom" }, plain: {} });
+});
+
+test("peer etiquette and deep observation are gated on the relevant tools, not spawn", () => {
+  const text = renderSessions(undefined, "eager", ["session_send", "session_read_tool"]);
+  assert.match(text, /ask the sibling, peer, or parent/);
+  assert.match(text, /inspect tool arguments and results/);
+  assert.doesNotMatch(text, /session_subscribe|session_spawn/);
+  const push = renderSessions(undefined, "eager", ["session_subscribe"]);
+  assert.match(push, /receive controlled-session state changes without polling/);
+  assert.doesNotMatch(push, /session_read_tool|session_send/);
+});
+
+test("persist custom policies and only changed factory fields, preserving omitted and empty spawns", () => {
+  const builtinPolicies = {
+    always: { description: "Factory summary", prompt: "Factory prompt" },
+    eager: { prompt: "Eager prompt" },
+  };
+  const custom = { prompt: "Only use the lead", spawns: ["task"] };
+  const derivation = buildDerivationPayload({ ...defaultsDraft, delegationPolicies: {
+    ...builtinPolicies,
+    always: { ...builtinPolicies.always, description: "", spawns: [] },
+    custom,
+    open: { prompt: "May spawn any role" },
+  } }, {}, builtinPolicies);
+  assert.deepEqual(derivation.delegationPolicies, {
+    always: { description: "", spawns: [] }, custom, open: { prompt: "May spawn any role" },
+  });
+  assert.deepEqual(parseDerivationConfig({ derivation }).delegationPolicies.custom, custom);
+  assert.equal(Object.hasOwn(buildDerivationPayload({ ...defaultsDraft, delegationPolicies: builtinPolicies }, {}, builtinPolicies), "delegationPolicies"), false);
 });

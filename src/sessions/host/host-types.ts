@@ -137,6 +137,7 @@ export interface SessionHost {
   getSnapshot(includeMessages?: boolean): SessionHostSnapshot;
   subscribe(listener: (event: SessionHostEvent) => void): SessionHostSubscription;
   extensionUiAction?(args: Record<string, unknown>): Promise<unknown>;
+  markResultSubmitted(): void;
   submit(request: SubmitMessageRequest, wakeSleeping?: boolean): Promise<Submission>;
   compact(requestId: string, instructions?: string): AcceptedSubmission;
   receivePeer(message: PeerMessage, delivery?: PeerDelivery): Promise<PeerReceipt>;

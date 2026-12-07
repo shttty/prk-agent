@@ -4,7 +4,7 @@
 
 ### 派活、同伴消息和跨项目交接
 
-`session_spawn` 建自己的子会话；`session_send` 发给现有会话；找不到合适接收者时，顶层 user 用 `session_open` 在已有项目或未归类新开独立会话。`session_result` 交付任务，`session_list` 看同伴和执行状态，`session_manage` 管销毁、转交和项目归属。`entry_send` 是主动推到 IM 的出口，不切换任何入口的绑定。
+`session_spawn` 建自己的子会话；`session_send` 发给现有会话（默认下级向严格上级 `followUp`、其余 `steer`，显式优先）；找不到合适接收者时，顶层 user 用 `session_open` 在已有项目或未归类新开独立会话（`main` 可附 `subscribe:true` 先订后投）。`session_subscribe` 订阅受控会话边沿状态并以 `followUp` 推送末条回复摘要（用户直聊接纳后静默退订）；`session_result` 交付任务（`persistent` 允许多次提交新 `resultId`）；`session_list` 与 `session_read_tool` 构成按需深查闭环；`session_manage` 管销毁、转交和项目归属；`entry_send` 是主动推到 IM 的出口。兄弟子会话与同项目顶层会话在入场新 `user` 消息增量附带同级会话表（`gateway-peer-roster`），父会话恢复时兜底扫描直属未结子会话经内部消息提示，两者均不进系统提示词以保缓存。派活档位改为可配置的 `derivation.delegationPolicies`（内置 4 档 + 自定义档位与可选 `spawns` 交集）。
 
 ### 交付不再要求 acknowledge
 

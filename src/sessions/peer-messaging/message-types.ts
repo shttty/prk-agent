@@ -7,6 +7,7 @@ export interface AgentMessagingEnvironment {
   list(): readonly AgentPeer[];
   /** Append to the recipient-owned inbox; never await its running turn. */
   deliver(to: string, message: PeerMessage, delivery?: PeerDelivery): Promise<PeerReceipt>;
+  isStrictSuperior?(actor: string, target: string): boolean;
   canControl?(actor: string, target: string): boolean;
 }
 

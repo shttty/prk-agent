@@ -1,4 +1,6 @@
 import type { HostContext } from "../host-state.ts";
+import { observeKernelFailure } from "../../session-subscriptions/observe-kernel-failure.ts";
+import { observeOperationCompletion } from "../../session-subscriptions/observe-operation-completion.ts";
 import { createSessionCollection } from "../../../sessions/collection/assemble-collection.ts";
 import { readDerivedSession } from "../../../sessions/derivation/read-derived-session.ts";
 import { readNativeSessionState } from "../../../sessions/history/read-native-session-state.ts";
@@ -104,14 +106,17 @@ export function assembleSessionCollection(ctx: HostContext): void {
         sessions: createSessionsPluginGateway(ctx, sessionId),
         approveKernelMemory: approveKernelMemory.bind(undefined, ctx, pendingKernelMemory, sessionId),
         decideKernelMemory: decideKernelMemory.bind(undefined, pendingKernelMemory, sessionId),
-        ...(persisted ? {
-          onKernelFailure(failure) {
-            if (!ctx.lifecycle.closing) void ctx.derivation.derivation.notifyFailure(sessionId, failure);
-          },
-          onOperationCompletion(completion, interruption) {
-            if (!ctx.lifecycle.closing) void ctx.derivation.derivation.notifyFailure(sessionId, completion, interruption);
-          },
-        } : {}),
+        onKernelFailure(failure) {
+          if (ctx.lifecycle.closing) return;
+          if (persisted) void ctx.derivation.derivation.notifyFailure(sessionId, failure);
+          observeKernelFailure(ctx, sessionId, failure);
+        },
+        onOperationCompletion(completion, interruption) {
+          if (ctx.lifecycle.closing) return;
+          const claimedIdle = persisted ? ctx.derivation.derivation.notifyIdleWithoutResult(sessionId, completion, interruption) : false;
+          if (persisted) void ctx.derivation.derivation.notifyFailure(sessionId, completion, interruption);
+          observeOperationCompletion(ctx, sessionId, completion, interruption, { skipOwnerIdle: claimedIdle });
+        },
       };
     },
   });

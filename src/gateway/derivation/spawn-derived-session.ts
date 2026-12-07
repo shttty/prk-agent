@@ -21,12 +21,12 @@ export async function spawnDerived(ctx: HostContext, parentSessionId: string, re
   const parentEntry = ctx.methods.storedSession(parentSessionId);
   const lifecycle = request.lifecycle ?? ctx.host.config.session.defaultDerivedLifecycle;
   const roleName = request.role ?? DEFAULT_DERIVATION_ROLE;
-  if (!config.roles || !Object.hasOwn(config.roles, roleName)) {
+  if (!Object.hasOwn(config.roles, roleName)) {
     throw new Error(`Unknown configured role ${JSON.stringify(roleName)}. Role is not a task label; call space_status() for configured role names or omit role to use ${DEFAULT_DERIVATION_ROLE}.`);
   }
   const spawnable = readSpawnableRoles(ctx, parentSessionId).map(({ name }) => name);
   if (!spawnable.includes(roleName)) {
-    throw new Error(spawnable.length === 0 ? "This role cannot spawn child sessions." : `This role may only spawn roles: ${spawnable.join(", ")}; requested ${JSON.stringify(roleName)}.`);
+    throw new Error(spawnable.length === 0 ? "This role or delegation policy does not allow spawning child sessions." : `This role and delegation policy may only spawn roles: ${spawnable.join(", ")}; requested ${JSON.stringify(roleName)}.`);
   }
   const role = config.roles[roleName];
   const chosen = selectDerivationModel(config, { ...request, lifecycle }, {

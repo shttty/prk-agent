@@ -4,11 +4,7 @@ import { Type } from "typebox";
 import { WireError } from "../../gateway/wire/create-error.ts";
 import { formatEntryReadCall } from "./format-entry-read-call.ts";
 import { ENTRY_READ_TOOL_NAME } from "./plugin-identity.ts";
-
-const TEXT_PAGE = 16_000;
-const IMAGE_COUNT = 8;
-// Leave room for the text and JSON envelope in the default 2 MiB kernel callback window.
-const IMAGE_BASE64_BYTES = 1024 * 1024;
+import { MODEL_IMAGE_LIMIT, pageModelContent } from "../../gateway/tool-content/page-model-content.ts";
 
 export function registerEntryRead(pi: ExtensionAPI): void {
   pi.registerTool(defineTool({
@@ -26,7 +22,7 @@ export function registerEntryRead(pi: ExtensionAPI): void {
       nextOffset: Type.Optional(Type.Integer({ minimum: 1 })),
       images: Type.Optional(Type.Array(Type.Object({
         type: Type.Literal("image"), mimeType: Type.String(), data: Type.String(),
-      }, { additionalProperties: false }), { maxItems: IMAGE_COUNT,
+      }, { additionalProperties: false }), { maxItems: MODEL_IMAGE_LIMIT,
         description: "In Python, show each image with display({image['mimeType']: image['data']}, raw=True)." })),
       imagesOmitted: Type.Optional(Type.Integer({ minimum: 1 })),
     }, { additionalProperties: false }),
@@ -41,44 +37,27 @@ export function registerEntryRead(pi: ExtensionAPI): void {
         : JSON.stringify(entry);
       const text: string[] = [];
       const images: ImageContent[] = [];
-      let imagesOmitted = 0;
-      let imageBytes = 0;
       if (typeof raw === "string") text.push(raw);
       else for (const part of raw ?? []) {
         if (part.type === "text") text.push(part.text);
         else if (part.type === "thinking") text.push(part.thinking);
         else if (part.type === "toolCall") text.push(JSON.stringify(part));
-        else if (offset === 0) {
-          if (images.length >= IMAGE_COUNT || imageBytes + part.data.length > IMAGE_BASE64_BYTES) imagesOmitted++;
-          else { images.push(part); imageBytes += part.data.length; }
-        }
+        else if (offset === 0) images.push(part);
       }
-      const page = pageText(text.join("\n"), offset);
+      const { text: pageText, nextOffset, images: pageImages, imagesOmitted } = pageModelContent(text.join("\n"), offset, images);
       const content: (TextContent | ImageContent)[] = [];
-      if (page.text) content.push({ type: "text", text: page.text });
-      content.push(...images);
+      if (pageText) content.push({ type: "text", text: pageText });
+      if (pageImages) content.push(...pageImages);
       if (imagesOmitted) content.push({ type: "text", text: `[${imagesOmitted} image(s) omitted: ${ENTRY_READ_TOOL_NAME} image limit.]` });
-      if (page.nextOffset !== undefined) content.push({ type: "text", text:
-        `[Next page: ${formatEntryReadCall(entry_id, page.nextOffset)}]` });
+      if (nextOffset !== undefined) content.push({ type: "text", text:
+        `[Next page: ${formatEntryReadCall(entry_id, nextOffset)}]` });
       if (!content.length) content.push({ type: "text", text: "[No content on this page.]" });
       return { content, details: undefined, structuredContent: {
-        ...page,
-        ...(images.length ? { images: images.map(({ type, mimeType, data }) => ({ type, mimeType, data })) } : {}),
+        text: pageText,
+        ...(nextOffset === undefined ? {} : { nextOffset }),
+        ...(pageImages ? { images: pageImages } : {}),
         ...(imagesOmitted ? { imagesOmitted } : {}),
       } };
     },
   }));
-}
-
-function pageText(text: string, offset: number): { text: string; nextOffset?: number } {
-  let count = 0;
-  let units = 0;
-  let start = 0;
-  for (const point of text) {
-    if (count === offset) start = units;
-    if (count - offset === TEXT_PAGE) return { text: text.slice(start, units), nextOffset: count };
-    units += point.length;
-    count++;
-  }
-  return { text: offset >= count ? "" : text.slice(start) };
 }

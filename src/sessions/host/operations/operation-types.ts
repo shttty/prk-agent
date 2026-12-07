@@ -7,6 +7,7 @@ export interface OperationCompletion {
   readonly status: OperationCompletionStatus;
   readonly requestIds: readonly string[];
   readonly error?: string;
+  readonly resultSubmitted?: boolean;
   readonly returnedMessages?: readonly string[];
 }
 
@@ -36,6 +37,7 @@ export type Operation = {
   error?: string;
   aborted: boolean;
   pythonStarted: boolean;
+  resultSubmitted?: boolean;
   unknown: boolean;
   cancelReason?: string;
   cancelInitiatorSessionId?: string;

@@ -1,11 +1,13 @@
 import type { ThinkingLevel } from "@earendil-works/pi-agent-core";
 import type { AgentSession } from "@earendil-works/pi-coding-agent";
 import type { ToolMode } from "../session/session-options.ts";
-import type { DelegationLevel } from "../session/delegation-levels.ts";
+import type { DelegationLevel, DelegationPolicy } from "../session/delegation-levels.ts";
 import type { CapabilitySwitches } from "../capabilities/capability-types.ts";
 
 export const DEFAULT_DERIVED_INSTRUCTIONS =
-  "Your parent planned the overall work; this piece is yours. Resolve what the repo and tools can answer; message your parent only for decisions you cannot derive or blockers, not progress.";
+  "Your parent planned the overall work; this piece is yours. Resolve what the repo and tools can answer; message your parent only for decisions you cannot derive or blockers, not progress." +
+  " Keep using tools until you submit session_result; do not stop at a plan or a promise, and if blocked, submit what you tried and exactly what prevents progress." +
+  " Write the result for your parent: give the minimum useful conclusion and evidence, not a tool log.";
 export const DEFAULT_MAX_DERIVATION_DEPTH = 3;
 export const DEFAULT_DERIVATION_ROLE = "task";
 
@@ -43,17 +45,24 @@ export interface DerivationConfig {
   readonly defaultInstructions?: string;
   readonly defaultCapabilities?: CapabilitySwitches;
   readonly roles?: Readonly<Record<string, DerivationRole>>;
+  readonly delegationPolicies?: Readonly<Record<string, DelegationPolicy>>;
+}
+
+export interface ResolvedDerivationConfig extends DerivationConfig {
+  readonly roles: Readonly<Record<string, DerivationRole>>;
+  readonly delegationPolicies: Readonly<Record<string, DelegationPolicy>>;
 }
 
 /** `/api/derivation` POST body: the whole derivation table plus the global `session.delegation`. */
-export interface DerivationChange {
-  readonly derivation: DerivationConfig;
+export interface DerivationChange<T extends DerivationConfig = DerivationConfig> {
+  readonly derivation: T;
   readonly delegation: DelegationLevel;
 }
 
-export interface DerivationSettings extends DerivationChange {
+export interface DerivationSettings extends DerivationChange<ResolvedDerivationConfig> {
   readonly defaults: {
     readonly delegation: DelegationLevel;
+    readonly delegationPolicies: Readonly<Record<string, DelegationPolicy>>;
     readonly defaultToolMode: ToolMode;
     readonly defaultIsolated: boolean;
     readonly maxDepth: number;

@@ -2,6 +2,7 @@ import type { HostContext } from "../../host/host-state.ts";
 import type { NativeTarget } from "../../../sessions/native-interaction/native-types.ts";
 import { readNativeSessionState } from "../../../sessions/history/read-native-session-state.ts";
 import type { ToolMode } from "../../../config/session/session-options.ts";
+import { resolveDelegationLevel } from "../../../config/session/resolve-delegation-level.ts";
 import type { DelegationLevel } from "../../../config/session/delegation-levels.ts";
 import type { CapabilityChange } from "../../../config/capabilities/capability-types.ts";
 import { sleepingCapabilities } from "./sleeping-capabilities.ts";
@@ -20,6 +21,7 @@ export function nativeTarget(ctx: HostContext, sessionId: string): NativeTarget 
       ? (path: string) => ctx.workspace.files.readReference(ctx.methods.workspaceContext(sessionId), path)
       : undefined;
     const nativeState = readNativeSessionState(entry.manager, ctx.host.config.limits);
+    const { delegationPolicies } = ctx.derivation.derivationConfig;
     return {
       sessionId: entry.sessionId,
       streamId,
@@ -30,7 +32,8 @@ export function nativeTarget(ctx: HostContext, sessionId: string): NativeTarget 
       toolMode: runtime?.toolMode ?? nativeState.toolMode ?? ctx.host.config.session.workerTools,
       kernelLanguage: nativeState.kernelLanguage ?? "python",
       kernelBusy: runtime?.setKernelLanguage && runtime.kernel.hasInFlightCell?.(),
-      delegation: runtime?.delegation ?? nativeState.delegation ?? ctx.host.config.session.delegation,
+      delegation: runtime?.delegation ?? resolveDelegationLevel(nativeState.delegation, ctx.host.config.session.delegation, delegationPolicies),
+      delegationPolicies,
       localTools: runtime?.localTools ?? nativeState.localTools ?? (configured?.local === true && ctx.capabilities.capabilityDefaults.localTools),
       requiresReload: runtime?.requiresReload ?? false,
       modelRuntime: runtime?.session.modelRuntime ?? ctx.models?.resolvedModelRuntime,

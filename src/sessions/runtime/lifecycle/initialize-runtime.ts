@@ -17,6 +17,7 @@ import { createRuntimeChannels } from "../resources/create-target-channels.ts";
 import { resourceDefaults } from "../resources/create-resource-defaults.ts";
 import { createTargetFileTools } from "../../target-files/create-tools.ts";
 import { resolvePythonRuntime } from "../../../target-environment/python/resolve-python-runtime.ts";
+import { readDelegation } from "../delegation/read-level.ts";
 import { createPromptCapture } from "../../prompt-capture/create-prompt-capture.ts";
 
 export async function initializeRuntime(ctx: RuntimeContext): Promise<void> {
@@ -46,6 +47,7 @@ export async function initializeRuntime(ctx: RuntimeContext): Promise<void> {
   ctx.nativeState = readNativeSessionState(ctx.sessionManager, ctx.dependencies.limits);
   ctx.toolMode = ctx.nativeState.toolMode ?? ctx.sessionOptions.workerTools;
   ctx.delegation = ctx.nativeState.delegation ?? ctx.sessionOptions.delegation;
+  readDelegation(ctx);
   ctx.localOverride = ctx.nativeState.localTools;
   ctx.capabilityOverrides = { ...ctx.nativeState.capabilities };
   ctx.toolInventory = [];

@@ -47,7 +47,7 @@ export async function gatewayFixture(t, { answer, remote = false, web = false, r
     const last = context.messages.at(-1);
     const body = text(last);
     if (last?.role === "user" && body.startsWith("TOOL ")) {
-      const { name, args } = JSON.parse(body.slice(5));
+      const { name, args } = JSON.parse(body.split("\n", 1)[0].slice(5));
       return tool(name, args);
     }
     return answer?.(context, options) ?? fauxAssistantMessage("Controlled reply.");

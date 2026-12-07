@@ -1,7 +1,7 @@
 export const DERIVED_TOOL_METADATA = {
   session_spawn: {
     name: "session_spawn",
-    description: "Spawn children for independent tasks. Admission is per task; retry rejected tasks only.",
+    description: "Spawn children for independent tasks. Children start with no conversation history; put shared context in context and do not repeat it in tasks[].task. Choose the best-fit role, keep investigation and edits for each slice with one child, give parallel tasks non-overlapping files, and integrate shared changes yourself. Admission is per task; retry rejected tasks only.",
   },
   session_result: {
     name: "session_result",

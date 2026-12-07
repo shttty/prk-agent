@@ -14,6 +14,8 @@ import { normalizeEntry } from "../../payloads/normalize-entry.ts";
 import { patch } from "../updates/patch.ts";
 import { applyTargetEnvironment } from "../targets/apply-target-environment.ts";
 import { normalizeEnvironment } from "../../payloads/normalize-environment.ts";
+import { parseDelegationPolicies } from "./parse-delegation-policies.ts";
+import { setError } from "../notices/set-error.ts";
 
 const BACKGROUND_ROW_STATES = new Map<string, SessionRow["state"]>([
   ["session_starting", "starting"],
@@ -26,13 +28,19 @@ const BACKGROUND_ROW_STATES = new Map<string, SessionRow["state"]>([
 const ROW_EVENTS = ["session_derivation_changed", "session_archived", "session_unarchived", "session_purged", "session_renamed", "session_recovered", "session_recovery_failed", "archive_group_updated", "session_project_assigned", "session_project_renamed"];
 const NO_ATTENTION = { blocked: false, asking: false, stopped: false, retryPending: false, background: false };
 
-/** One frame of the collection stream: it moves a row, an entry binding, an instance environment or the selected session. */
+/** One frame of the collection stream: apply the change it carries without reloading the workbench. */
 export function handleCollectionEvent(ctx: StoreContext, current: EventSource, event: Event) {
   if (ctx.workbenchSource !== current) return;
   const payload = parseEvent(event);
   if (!isRecord(payload) || typeof payload.type !== "string") return;
   const { type } = payload;
   const details = isRecord(payload.details) ? payload.details : {};
+  if (type === "derivation_settings_changed") {
+    const delegationPolicies = parseDelegationPolicies(details.delegationPolicies);
+    if (delegationPolicies) patch(ctx, { delegationPolicies });
+    else setError(ctx, "未更新委派档位：工作台推送格式无效。");
+    return;
+  }
   const sessionId = typeof payload.sessionId === "string" ? payload.sessionId : null;
   const selected = ctx.state.selectedSessionId;
   if (type === "entry_changed") {

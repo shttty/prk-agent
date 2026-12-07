@@ -47,3 +47,23 @@ test("tools, messages and raw are the request the provider received, and each re
   assert.equal((await get("/unknown")).status, 404);
   assert.deepEqual(announced, [1, 2], "reading announces nothing");
 });
+
+test("provider receives the delegation gates, peer etiquette and self-contained spawn brief", async (t) => {
+  const endpoint = await startCompletionsEndpoint(t);
+  const f = await gatewayFixture(t, { endpoint });
+  await f.stageArtifacts();
+  const session = await f.create();
+  assert.equal((await f.complete(session, await f.send(session, "Start work"))).status, "completed");
+  const request = endpoint.bodies.at(-1);
+  const prompt = request.messages.find(({ role }) => role === "system").content;
+  assert.match(prompt, /Keep top-level planning yourself/);
+  assert.match(prompt, /Batch independent slices in one session_spawn call/);
+  assert.match(prompt, /do not poll progress, duplicate their work, or edit their files/);
+  assert.match(prompt, /ask the sibling, peer, or parent who owns it via session_send/);
+  assert.match(prompt, /Answer peer questions from what you already know/);
+  assert.match(prompt, /If the answer still leaves a gap, investigate it yourself/);
+  const spawn = request.tools.find(({ function: fn }) => fn.name === "session_spawn").function;
+  assert.match(spawn.description, /no conversation history.*do not repeat it.*non-overlapping files/);
+  assert.match(spawn.parameters.properties.context.description, /no conversation history/);
+  assert.match(spawn.parameters.properties.tasks.items.properties.task.description, /without repeating context.*leave shared changes to the parent/);
+});

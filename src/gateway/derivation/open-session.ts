@@ -3,9 +3,10 @@ import type { SessionsGateway } from "../../plugins/sessions/gateway-types.ts";
 import type { HostContext } from "../host/host-state.ts";
 import { isUserSession } from "./is-user-session.ts";
 
-export async function openSession(ctx: HostContext, actor: string, { project, label, message }: Parameters<SessionsGateway["open"]>[0]) {
+export async function openSession(ctx: HostContext, actor: string, { project, label, message, subscribe = false }: Parameters<SessionsGateway["open"]>[0]) {
   const source = ctx.methods.storedSession(actor);
   if (!isUserSession(ctx, source)) throw new Error("A child session cannot open a top-level session. Hand the work to your parent.");
+  if (subscribe && !ctx.methods.isMainSession(actor)) throw new Error("Only a main session can open with subscribe: true.");
   const body = message.trim();
   if (!body || Buffer.byteLength(body, "utf8") > 16 * 1024 || body.length > ctx.host.config.session.maxMessageChars) throw new Error("Invalid handoff message: provide a non-empty body within the message limit (at most 16 KiB UTF-8).");
   const name = project?.trim();
@@ -17,9 +18,21 @@ export async function openSession(ctx: HostContext, actor: string, { project, la
   const created = await ctx.methods.createManagedSession({ target: existing.target, cwd: existing.cwd, label, ...(membership ? { project: membership } : {}) });
   const { sessionId, label: sessionName } = created.session;
   try {
+    if (subscribe) ctx.methods.manageSubscription(actor, { action: "subscribe", sessionId });
+  } catch (error) {
+    throw new Error(`Session ${sessionId} was created but its subscription could not be saved: ${String(error)}. Inspect it before retrying.`, { cause: error });
+  }
+  try {
     await ctx.peerMessages.messaging.send(actor, { to: sessionId, message: body, expectReply: false });
   } catch (error) {
+    if (subscribe) {
+      try { ctx.methods.manageSubscription(actor, { action: "unsubscribe", sessionId }); }
+      catch (rollback) {
+        console.error(`[${new Date().toISOString()}] Gateway could not roll back handoff subscription for ${sessionId}: ${String(rollback)}`);
+        throw new AggregateError([error, rollback], `Session ${sessionId} did not accept the handoff and its subscription could not be removed. Inspect it before retrying.`);
+      }
+    }
     throw new Error(`Session ${sessionId} was created but did not accept the handoff: ${String(error)}. Inspect it before retrying.`, { cause: error });
   }
-  return { sessionId, sessionName };
+  return { sessionId, sessionName, ...(subscribe ? { subscribed: true as const } : {}) };
 }

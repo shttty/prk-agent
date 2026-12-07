@@ -28,6 +28,7 @@ export function SessionSettings({ actions, opened }: SessionSettingsProps) {
   const nativePending = useWorkbench((state: WorkbenchState) => state.session.pending.has("nativeActionPending"));
   const { live, idle } = resolveSessionSettingsFlags({ connection, hostState, nativePending });
   const delegation = useWorkbench((state: WorkbenchState) => delegationLevel(state.session.snapshot));
+  const delegationPolicies = useWorkbench((state: WorkbenchState) => state.delegationPolicies);
   const catalogCurrent = useWorkbench((state: WorkbenchState) => state.session.nativeCatalog?.value?.target?.current);
   const streamId = useWorkbench((state: WorkbenchState) => state.session.streamId);
   const snapshotSessionId = useWorkbench((state: WorkbenchState) => state.session.snapshot?.sessionId);
@@ -50,7 +51,7 @@ export function SessionSettings({ actions, opened }: SessionSettingsProps) {
   };
   return <Stack component="section" aria-label="会话设置" gap="md">
       <QueueSetting queue={queue} disabled={!selectedSessionId} actions={actions} />
-      {delegation ? <DelegationSetting level={delegation} disabled={!live} actions={actions} /> : null}
+      {delegation ? <DelegationSetting level={delegation} policies={delegationPolicies} disabled={!live} actions={actions} /> : null}
       <LocalToolsSetting actions={actions} blocked={!live} />
       <KernelLanguageSetting actions={actions} blocked={!idle} />
       {SETTING_ROWS.map(([key, title, description]) => <PrkSwitch key={key} id={`setting-${key}`} label={title} description={description} checked={values?.[key] === true} disabled={!idle || !values || Boolean(saving)} onChange={(event) => void change(key, event.currentTarget.checked)} />)}

@@ -7,7 +7,7 @@ import { NativeSelect } from "@mantine/core";
 import { Textarea } from "@mantine/core";
 import InlineAlert from "../../design-system/inline-alert/InlineAlert.tsx";
 import { PrkSwitch } from "../../design-system/switch/PrkSwitch.tsx";
-import { DELEGATION_LABEL, DELEGATION_LEVELS, DELEGATION_OPTIONS } from "../../sessions/delegation/delegation-constants.ts";
+import { DELEGATION_LABEL, delegationOptions } from "../../sessions/delegation/delegation-constants.ts";
 import { DelegationHint } from "../../sessions/delegation/DelegationHint.tsx";
 import { CapabilityOverrides } from "./CapabilityOverrides.tsx";
 
@@ -38,12 +38,9 @@ export function DerivationDefaultsSection({ draft, defaults, catalog, busy, savi
     </div>
     {error ? <InlineAlert id="derivation-defaults-error" data-status="error">{error}</InlineAlert> : null}
     <div className="subsession-card">
-      <Field label={`默认${DELEGATION_LABEL}`} hint={<DelegationHint id="derivation-delegation-hint" level={draft.delegation} />}>
+      <Field label={`默认${DELEGATION_LABEL}`} hint={<DelegationHint id="derivation-delegation-hint" level={draft.delegation} policies={draft.delegationPolicies} />}>
         <NativeSelect id="derivation-default-delegation" className="subsession-select" size="xs" aria-label={`默认${DELEGATION_LABEL}`} value={draft.delegation} disabled={busy}
-          data={DELEGATION_OPTIONS} onChange={(event) => {
-            const level = DELEGATION_LEVELS.find((value) => value === event.currentTarget.value);
-            if (level) onChange({ delegation: level });
-          }} />
+          data={delegationOptions(draft.delegationPolicies)} onChange={(event) => onChange({ delegation: event.currentTarget.value })} />
       </Field>
       <Field label="默认工具档位">
         <NativeSelect id="derivation-default-tool-mode" className="subsession-select" size="xs" aria-label="默认工具档位" value={draft.defaultToolMode} disabled={busy}

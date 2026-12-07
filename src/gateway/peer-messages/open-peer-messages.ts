@@ -14,6 +14,11 @@ export function openPeerMessages(ctx: HostContext): void {
         ...(projectId === undefined ? {} : { projectId }),
         main: ctx.methods.isMainSession(sessionId),
       })),
+    isStrictSuperior(actor, target) {
+      const from = ctx.host.history.get(actor);
+      const to = ctx.host.history.get(target);
+      return !!from && !from.archived && !!to && !to.archived && ctx.methods.isStrictSuperiorSession(actor, target);
+    },
     canControl(actor, target) {
       const peers = ctx.methods.managed();
       const from = peers.find(({ sessionId }) => sessionId === actor);

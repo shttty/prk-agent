@@ -1,5 +1,5 @@
 import type { ExecutionTarget } from "../execution-target/target-types.ts";
-import type { DerivationConfig } from "../derivation/derivation-types.ts";
+import type { ResolvedDerivationConfig } from "../derivation/derivation-types.ts";
 import type { SessionOptions } from "../session/session-options.ts";
 import type { TraceOptions } from "../trace/trace-options.ts";
 import type { GlobalKernelOptions } from "../kernel/kernel-options.ts";
@@ -29,7 +29,7 @@ export interface PrkConfig {
   readonly pythonIndexUrl?: string;
   readonly targetCacheRoot: string;
   readonly targetUploadsRoot: string;
-  readonly derivation: DerivationConfig;
+  readonly derivation: ResolvedDerivationConfig;
   readonly session: SessionOptions;
   readonly trace: TraceOptions;
   readonly codemode: CodeModeOptions;

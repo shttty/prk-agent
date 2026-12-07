@@ -40,6 +40,7 @@ Malformed/repeated query：400；missing call / unknown route：404。
 
 Running result 可以是 partial，返回版本可能随后变化。
 当前原生分支的持久记录优先于 hosted execution observation，含已压缩和尚未分页加载的工具；observation 在 SDK `agent_end` 清理。
+模型侧 `session_read_tool` 复用同一底层读取（只读、不唤醒休眠目标，权限同定向 `session_list`），输出按 16,000 Unicode code points 分页、单次仅在 `offset===0` 且包含结果时附带最多 8 张 / ≤ 1 MiB base64 图片。
 
 ## Renderer hydration
 

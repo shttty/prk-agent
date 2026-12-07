@@ -6,7 +6,8 @@ import { WireError } from "../../wire/create-error.ts";
 import { loadPrkConfig } from "../../../config/document/load-prk-config.ts";
 import { sanitizeTargets } from "../format-public-instances.ts";
 import { ExecutionTargetBusyError } from "../../../sessions/collection/create-execution-target-busy-error.ts";
-import { parseDerivationConfig } from "../../../config/derivation/parse-config.ts";
+import { parseDerivationChange } from "../../../config/derivation/parse-change.ts";
+import { publishCollectionEvent } from "../../collection-events/publish-collection-event.ts";
 
 export async function reloadTargets(ctx: HostContext): Promise<WorkbenchSnapshot> {
       if (ctx.host.options.targets !== undefined) {
@@ -16,7 +17,8 @@ export async function reloadTargets(ctx: HostContext): Promise<WorkbenchSnapshot
         try {
           const nextConfig = await loadPrkConfig(ctx.host.paths.home);
           const nextTargets = [...nextConfig.instances];
-          const nextDerivationConfig = ctx.host.options.derivation === undefined ? nextConfig.derivation : parseDerivationConfig({ derivation: ctx.host.options.derivation });
+          const { delegation } = nextConfig.session;
+          const nextDerivationConfig = ctx.host.options.derivation === undefined ? nextConfig.derivation : parseDerivationChange({ derivation: ctx.host.options.derivation, delegation }).derivation;
           requireLocalMainTargets(ctx, nextTargets);
           const nextPublicTargets = sanitizeTargets(nextTargets);
           if (ctx.lifecycle.closing) throw new WireError("BUSY", "Gateway is shutting down; targets were not reloaded.");
@@ -26,12 +28,14 @@ export async function reloadTargets(ctx: HostContext): Promise<WorkbenchSnapshot
             if (error instanceof ExecutionTargetBusyError) throw new WireError("BUSY", error.message);
             throw error;
           }
+          ctx.derivation.derivationConfig = nextDerivationConfig;
+          ctx.host.config = { ...ctx.host.config, derivation: nextDerivationConfig, session: { ...ctx.host.config.session, delegation } };
           ctx.methods.publishTargets(nextTargets, nextPublicTargets);
           ctx.packages.extensionConfig = nextConfig.extensions;
           ctx.capabilities.instanceExtensionCatalogs.clear();
           ctx.packages.remoteCatalogStatuses.clear();
           for (const session of ctx.host.collection.snapshot()) ctx.methods.publishCapabilities(session.sessionId);
-          ctx.derivation.derivationConfig = nextDerivationConfig;
+          publishCollectionEvent(ctx, { type: "derivation_settings_changed", timestamp: new Date().toISOString(), details: { delegationPolicies: nextDerivationConfig.delegationPolicies } });
           console.error(`[${new Date().toISOString()}] Gateway session targets reloaded (${nextTargets.length}).`);
           return ctx.methods.workbenchSnapshot();
         } catch (error) {

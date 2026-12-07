@@ -19,6 +19,7 @@ import { createSessionProviderPolicy } from "../../model-providers/create-sessio
 import { disabledBuiltins } from "../../session-settings/disabled-builtins.ts";
 import { assembleToolTitlePlugin } from "../../../plugins/tool-title/assemble-tool-title-plugin.ts";
 import { toolTitleEnabled } from "../configuration/read-tool-title.ts";
+import { readDelegation } from "../delegation/read-level.ts";
 import { bindPromptCapture } from "../../prompt-capture/bind-prompt-capture.ts";
 import { bindModelRequestMetrics } from "../../model-metrics/bind-model-request-metrics.ts";
 
@@ -47,7 +48,7 @@ export function createResourceOptions(ctx: RuntimeContext, conversation: Convers
             { name: SESSIONS_PLUGIN_NAME, factory: assembleSessionsPlugin(ctx.dependencies.sessions, {
               enabled: () => capabilityEnabled(ctx, SESSIONS_PLUGIN_GROUP),
               callableTools: () => ctx.callbackSession?.getCallableToolNames().filter((name) => toolEnabled(ctx, name)) ?? [],
-              delegation: () => ctx.delegation,
+              delegation: () => readDelegation(ctx),
               flushInbox: () => conversation.host?.flushPeerInbox(),
             }) },
             ...assembleBusinessPlugins(ctx, sessionManager),

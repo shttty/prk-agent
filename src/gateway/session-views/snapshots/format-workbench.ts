@@ -13,5 +13,5 @@ export function workbenchSnapshot(ctx: HostContext): WorkbenchSnapshot {
     ctx.views.reportedUnreadableSessions.add(identity);
     console.warn(`[${new Date().toISOString()}] WARN unreadable session ${JSON.stringify(issue)}`);
   }
-  return Object.freeze({ targets: ctx.instances.publicTargets.map((target) => ({ ...target, environment: ctx.methods.getTargetEnvironment({ target: target.id }) })), sessions, archive, unreadableSessions, ...ctx.methods.entryList() });
+  return Object.freeze({ delegationPolicies: ctx.derivation.derivationConfig.delegationPolicies, targets: ctx.instances.publicTargets.map((target) => ({ ...target, environment: ctx.methods.getTargetEnvironment({ target: target.id }) })), sessions, archive, unreadableSessions, ...ctx.methods.entryList() });
 }

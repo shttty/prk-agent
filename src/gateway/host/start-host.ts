@@ -28,6 +28,7 @@ import { observeCollection } from "../collection-events/observe-collection.ts";
 import { openDerivation } from "../derivation/open-derivation.ts";
 import { openPeerMessages } from "../peer-messages/open-peer-messages.ts";
 import { startIdleReclamation } from "../session-lifecycle/start-idle-reclamation.ts";
+import { openSessionSubscriptions } from "../session-subscriptions/open-session-subscriptions.ts";
 import { openSessionControl } from "../session-control/open-session-control.ts";
 import { openEntries } from "../entries/open-entries.ts";
 import { backfillProjectRecords } from "../projects/backfill-project-records.ts";
@@ -47,6 +48,8 @@ export async function createGatewayHost(options: GatewayHostOptions, dependencie
   ctx.host.projectDates = new Map();
   backfillProjectRecords(ctx);
   openSessionControl(ctx);
+  ctx.events.listeners = new Set<(event: GatewayCollectionEvent) => void>();
+  openSessionSubscriptions(ctx);
   ctx.models.runtimeDependencies = undefined;
   ctx.models.modelRuntime = undefined;
   ctx.models.modelFallbacks = new Map();
@@ -67,7 +70,6 @@ export async function createGatewayHost(options: GatewayHostOptions, dependencie
     sessionOptions: ctx.host.config.session,
     referencesOptions: ctx.host.config.references,
   });
-  ctx.events.listeners = new Set<(event: GatewayCollectionEvent) => void>();
   ctx.lifecycle.mutationInProgress = false;
   ctx.lifecycle.runtimeChanges = 0;
   ctx.lifecycle.closing = undefined;

@@ -33,6 +33,7 @@ import { soulSave } from "../soul/save-soul.ts";
 import { metricsGet } from "../metrics/read-settings.ts";
 import { metricsSet } from "../metrics/save-settings.ts";
 
+import { assembleSessionSubscriptions } from "../session-subscriptions/assemble-session-subscriptions.ts";
 import { assembleSessionControl } from "../session-control/assemble-session-control.ts";
 export function assembleHost(options: GatewayHostOptions, dependencies: GatewayHostDependencies, paths: HostState["paths"], config: PrkConfig): HostContext {
   const ctx = {
@@ -42,6 +43,7 @@ export function assembleHost(options: GatewayHostOptions, dependencies: GatewayH
     workspace: {},
     derivation: {},
     control: {},
+    subscriptions: {},
     lifecycle: {},
     instances: {},
     models: {},
@@ -65,6 +67,7 @@ export function assembleHost(options: GatewayHostOptions, dependencies: GatewayH
     ...assembleInstances(ctx),
     ...assembleDerivation(ctx),
     ...assembleSessionControl(ctx),
+    ...assembleSessionSubscriptions(ctx),
     ...assembleNativeInteractions(ctx),
     ...assembleProjects(ctx),
     ...assembleArtifacts(ctx),

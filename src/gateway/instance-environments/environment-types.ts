@@ -1,3 +1,4 @@
+import type { DelegationPolicy } from "../../config/session/delegation-levels.ts";
 import type { EntryChangedEvent } from "../../../shared/entry-bindings/entry-types.ts";
 import type { SessionLifecycleEvent } from "../../sessions/collection/collection-types.ts";
 
@@ -24,4 +25,10 @@ export interface TargetEnvironmentEvent {
   details: { environment: TargetEnvironmentSnapshot };
   sessionId?: never;
 }
-export type GatewayCollectionEvent = SessionLifecycleEvent | TargetEnvironmentEvent | EntryChangedEvent;
+export interface DerivationSettingsChangedEvent {
+  type: "derivation_settings_changed";
+  timestamp: string;
+  details: { delegationPolicies: Readonly<Record<string, DelegationPolicy>> };
+  sessionId?: never;
+}
+export type GatewayCollectionEvent = SessionLifecycleEvent | TargetEnvironmentEvent | EntryChangedEvent | DerivationSettingsChangedEvent;

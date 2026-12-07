@@ -1,3 +1,4 @@
+import type { AgentToolResult } from "@earendil-works/pi-agent-core";
 import type { AgentSession, AutocompleteProviderFactory, ExtensionUIContext, ReadonlyFooterDataProvider, WorkingIndicatorOptions, ToolRenderers, Theme } from "@earendil-works/pi-coding-agent";
 import type { AutocompleteProvider, Component, SelectItem, SettingItem, OverlayOptions, TUI } from "@earendil-works/pi-tui";
 import type { AskOutcome, AskQuestion } from "../../plugins/ask/tools/ask-types.ts";
@@ -102,6 +103,7 @@ export interface HostedExtensionUI {
   /** Raise an `ask` card and wait; undefined = cancelled (closed, aborted or the turn stopped). A timeout answers by itself. */
   readonly ask: (questions: readonly AskQuestion[], options: { signal?: AbortSignal; timeoutMs: number }) => Promise<AskOutcome | undefined>;
   readonly userWait: () => UserWait;
+  readonly userWaitSummary: () => string | undefined;
   /** Latest observed tool payload until SDK agent_end; persisted messages always take precedence. */
   readonly toolExecution: (toolCallId: string) => ToolExecutionSnapshot | undefined;
   readonly cancel: (scope?: "operation") => void;
@@ -149,12 +151,9 @@ export type ClientState = { width: number; height: number; expandedToolCallIds: 
 
 export type ToolState = { readonly state: Record<string, unknown>; args: unknown; callComponent?: Component; resultComponent?: Component; callLines?: readonly string[]; resultLines?: readonly string[] };
 
-export type ToolExecution = { toolName: string; parentToolCallId?: string; args: unknown; result?: unknown; partial: boolean; started: boolean; isError: boolean; durationMs?: number };
+export type ToolExecution = { toolName: string; parentToolCallId?: string; args: unknown; result?: AgentToolResult<unknown>; partial: boolean; started: boolean; isError: boolean; durationMs?: number };
 
-export interface ToolExecutionSnapshot {
-  readonly args: unknown;
-  readonly result?: unknown;
-}
+export type ToolExecutionSnapshot = Readonly<Pick<ToolExecution, "toolName" | "args" | "result" | "partial" | "isError">>;
 
 export type SettingsSubmenu = { component?: Component; closed: boolean; readonly close: (selectedValue?: string, options?: { navigateTo?: string }) => void };
 

@@ -10,6 +10,7 @@ export function initialState(): WorkbenchState {
     archive: [],
     unreadableSessions: [],
     entries: [],
+    delegationPolicies: {},
     selectedSessionId: null,
     session: initialSession(),
     extensionUiRenderIntervalMs: null,

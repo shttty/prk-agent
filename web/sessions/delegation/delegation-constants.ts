@@ -1,18 +1,29 @@
-import type { DelegationLevel } from "../../../src/gateway/wire/web-types.ts";
-
-/** Delegation level copy shared by session details, subsession defaults and the role editor. Wording follows the
- * Gateway's prompt policy (src/plugins/sessions/prompt/render-policy.ts). */
-export const DELEGATION_LEVELS: readonly DelegationLevel[] = ["gated", "restrained", "eager"];
+import type { DelegationPolicy } from "../../../src/gateway/wire/web-types.ts";
 
 export const DELEGATION_LABEL = "委派档位";
-
-export const DELEGATION_COPY: Readonly<Record<DelegationLevel, { name: string; text: string }>> = {
-  gated: { name: "按需", text: "仅在明确要求、AGENTS.md 或 skill 指定时派发" },
-  restrained: { name: "克制", text: "先自行摸底，仅在多片独立工作或读集过大时派发" },
-  eager: { name: "积极", text: "方案定下后积极派发独立工作，并行只读调研未知模块" },
-};
 
 /** A role without its own level: no delegation policy reaches its prompt. */
 export const DELEGATION_UNSET = { name: "不注入", text: "不向该角色注入委派策略，默认专注自身切片" };
 
-export const DELEGATION_OPTIONS = DELEGATION_LEVELS.map((value) => ({ value, label: `${value} · ${DELEGATION_COPY[value].name}` }));
+const BUILT_IN_ORDER: readonly string[] = ["gated", "restrained", "eager", "always"];
+
+export function delegationOptions(policies: Readonly<Record<string, DelegationPolicy>>) {
+  const builtIn = BUILT_IN_ORDER.filter((id) => Object.hasOwn(policies, id));
+  const custom = Object.keys(policies).filter((id) => !BUILT_IN_ORDER.includes(id)).sort();
+  return [...builtIn, ...custom].map((value) => {
+    const policy = policies[value];
+    const summary = policy ? compact(delegationDescription(policy), 36) : "";
+    return { value, label: summary ? `${value} · ${summary}` : value };
+  });
+}
+
+export function delegationDescription(policy: DelegationPolicy): string {
+  const description = policy.description?.trim().replace(/\s+/g, " ");
+  if (description) return description;
+  return compact(policy.prompt.trim().replace(/\s+/g, " "), 120);
+}
+
+function compact(text: string, limit: number) {
+  const chars = Array.from(text);
+  return chars.length > limit ? `${chars.slice(0, limit - 1).join("").trimEnd()}…` : text;
+}

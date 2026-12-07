@@ -1,5 +1,4 @@
-import { parseDerivationChange } from "../../../config/derivation/parse-change.ts";
-import { WireError } from "../create-error.ts";
+import { object } from "../is-record.ts";
 import { keys } from "../fields/has-only-fields.ts";
 import { invalid } from "./reject-invalid-request.ts";
 
@@ -7,8 +6,7 @@ export function validateDerivationParams(value: { method: string }, p: Record<st
   if (value.method === "derivationGet") {
     if (!keys(p, [])) return invalid();
   } else if (value.method === "derivationSet") {
-    try { parseDerivationChange(p); }
-    catch (error) { throw new WireError("INVALID_REQUEST", error instanceof Error ? error.message : "Invalid derivation configuration."); }
+    if (!keys(p, ["derivation", "delegation"]) || !object(p.derivation) || typeof p.delegation !== "string") return invalid();
   } else return false;
   return true;
 }

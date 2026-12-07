@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import type { PeerDelivery, PeerMessage } from "../../../shared/session-messages/message-types.ts";
 import type { MessagingContext } from "./message-types.ts";
 
-export async function send(ctx: MessagingContext, actor: string, to: string, message: string, replyTo?: string, expectReply?: boolean, delivery: PeerDelivery = "steer") {
+export async function send(ctx: MessagingContext, actor: string, to: string, message: string, replyTo?: string, expectReply?: boolean, delivery?: PeerDelivery) {
   const target = to.trim();
   const body = message.trim();
   const answering = replyTo?.trim() || undefined;
@@ -10,7 +10,7 @@ export async function send(ctx: MessagingContext, actor: string, to: string, mes
   if (target === actor) throw new Error("Cannot send a message to yourself.");
   if (!body) throw new Error("Message cannot be empty.");
   if (body.length > ctx.sessionOptions.maxMessageChars) throw new Error(`Message is too long: ${body.length} chars exceeds ${ctx.sessionOptions.maxMessageChars}.`);
-  if (!["steer", "followUp", "abort"].includes(delivery)) throw new Error("delivery must be steer, followUp or abort.");
+  if (delivery !== undefined && !["steer", "followUp", "abort"].includes(delivery)) throw new Error("delivery must be steer, followUp or abort.");
   if (answering && ctx.noReply.has(answering)) {
     throw new Error(`Message ${answering} expects no reply; nothing was delivered. Continue your own work. `
       + "Send a new message without replyTo only if you have new information or a real question.");
@@ -22,6 +22,7 @@ export async function send(ctx: MessagingContext, actor: string, to: string, mes
   if (!peers.some((peer) => peer.sessionId === target)) {
     throw new Error(`Unknown session "${target}": it does not exist, has ended or was deleted; nothing was delivered. Call session_list for reachable peers.`);
   }
+  delivery ??= ctx.env.isStrictSuperior?.(target, actor) ? "followUp" : "steer";
   if (delivery === "abort" && !ctx.env.canControl?.(actor, target)) {
     throw new Error("Abort requires control authority: main or an owner-chain ancestor; nothing was delivered.");
   }

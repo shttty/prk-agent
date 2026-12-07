@@ -8,7 +8,7 @@ import { isCapabilityChanges } from "../../config/capabilities/is-changes.ts";
 import { isRecord } from "./metadata/is-history-metadata-record.ts";
 import { modelSpec } from "./metadata/validate-model-spec.ts";
 import { invalid } from "./reject-invalid-history.ts";
-import { DELEGATION_LEVELS, type DelegationLevel } from "../../config/session/delegation-levels.ts";
+import type { DelegationLevel } from "../../config/session/delegation-levels.ts";
 
 const NATIVE_STATE_FIELDS = ["version", "autoCompaction", "autoRetry", "models", "toolMode", "kernelLanguage", "delegation", "localTools", "capabilities"];
 
@@ -32,7 +32,7 @@ export function readNativeSessionState(manager: SessionManager, limits: LimitsOp
     if (entry.data.autoRetry !== undefined && typeof entry.data.autoRetry !== "boolean") invalid("native session state at /autoRetry");
     if (entry.data.toolMode !== undefined && !(TOOL_MODES as readonly unknown[]).includes(entry.data.toolMode)) invalid("native session state at /toolMode");
     if (entry.data.kernelLanguage !== undefined && entry.data.kernelLanguage !== "python" && entry.data.kernelLanguage !== "bun") invalid("native session state at /kernelLanguage");
-    if (entry.data.delegation !== undefined && !(DELEGATION_LEVELS as readonly unknown[]).includes(entry.data.delegation)) invalid("native session state at /delegation");
+    if (entry.data.delegation !== undefined && (typeof entry.data.delegation !== "string" || !entry.data.delegation.trim())) invalid("native session state at /delegation");
     if (entry.data.localTools !== undefined && entry.data.localTools !== null && typeof entry.data.localTools !== "boolean") invalid("native session state at /localTools");
     if (entry.data.capabilities !== undefined && !isCapabilityChanges(entry.data.capabilities)) invalid("native session state at /capabilities");
     if (entry.data.models !== undefined) {
@@ -45,7 +45,7 @@ export function readNativeSessionState(manager: SessionManager, limits: LimitsOp
     if (Array.isArray(entry.data.models)) scopedModels = [...entry.data.models] as string[];
     if (entry.data.toolMode !== undefined) toolMode = entry.data.toolMode as ToolMode;
     if (entry.data.kernelLanguage !== undefined) kernelLanguage = entry.data.kernelLanguage;
-    if (entry.data.delegation !== undefined) delegation = entry.data.delegation as DelegationLevel;
+    if (entry.data.delegation !== undefined) delegation = entry.data.delegation;
     if (entry.data.localTools === null) localTools = undefined;
     else if (typeof entry.data.localTools === "boolean") localTools = entry.data.localTools;
     if (isCapabilityChanges(entry.data.capabilities)) {

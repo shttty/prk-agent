@@ -13,6 +13,7 @@ export function createOperation(ctx: HostContext, kind?: OperationKind): Operati
     cancelled: false,
     aborted: false,
     pythonStarted: false,
+    resultSubmitted: false,
     unknown: false,
     returnedMessages: [],
   };

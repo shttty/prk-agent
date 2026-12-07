@@ -6,7 +6,7 @@ import type { LimitsOptions } from "../../config/limits/limits-options.ts";
 import type { SessionOptions, ToolMode } from "../../config/session/session-options.ts";
 import type { ReferencesOptions } from "../../config/references/references-options.ts";
 import type { CapabilityCatalog, CapabilityChange } from "../../config/capabilities/capability-types.ts";
-import type { DelegationLevel } from "../../config/session/delegation-levels.ts";
+import type { DelegationLevel, DelegationPolicy } from "../../config/session/delegation-levels.ts";
 import type { ModelProviderOwnership, ProviderPolicyError } from "../model-providers/provider-types.ts";
 import type { KernelLanguage, KernelLanguageChange } from "../../kernel/kernel-types.ts";
 
@@ -64,6 +64,7 @@ export interface NativeTarget {
   readonly kernelBusy?: boolean;
   readonly setKernelLanguage?: (language: KernelLanguage) => Promise<KernelLanguageChange>;
   readonly delegation?: DelegationLevel;
+  readonly delegationPolicies?: Readonly<Record<string, DelegationPolicy>>;
   readonly setDelegation?: (level: DelegationLevel) => void;
   readonly localTools?: boolean;
   readonly setLocalTools?: (enabled: boolean) => void;

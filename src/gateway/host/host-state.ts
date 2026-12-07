@@ -28,6 +28,7 @@ import type { MonitorState } from "../monitoring/monitor-state.ts";
 import type { MetricsState } from "../metrics/metrics-state.ts";
 import type { MessageState } from "../peer-messages/message-state.ts";
 import type { GatewayMethods } from "./host-methods.ts";
+import type { SessionSubscriptions } from "../session-subscriptions/subscription-types.ts";
 import type { ControlState } from "../session-control/control-state.ts";
 import type { GatewaySessionHost } from "./host-types.ts";
 
@@ -59,6 +60,7 @@ export interface HostContext {
   workspace: WorkspaceState;
   derivation: DerivationState;
   control: ControlState;
+  subscriptions: SessionSubscriptions;
   entries: EntryState;
   lifecycle: LifecycleState;
   instances: InstanceState;

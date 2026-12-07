@@ -2,6 +2,8 @@ import { createAskTool } from "../../../src/plugins/ask/tools/create-tool.ts";
 import { createTerminalTools } from "../../../src/plugins/terminals/tools/create-tools.ts";
 import { createDiscoveryTools } from "../../../src/plugins/tool-search/create-discovery-tools.ts";
 import { createMessagingTools } from "../../../src/plugins/sessions/tools/create-messaging-tools.ts";
+import { createReadTool } from "../../../src/plugins/sessions/tools/read-tool.ts";
+import { createSubscribeSessionTool } from "../../../src/plugins/sessions/tools/subscribe-session.ts";
 import { createManageTool } from "../../../src/plugins/sessions/tools/manage-session.ts";
 import { createSpawnTool } from "../../../src/plugins/sessions/tools/spawn.ts";
 import { createResultTool } from "../../../src/plugins/sessions/tools/submit-result.ts";
@@ -14,6 +16,6 @@ const gateway = () => new Proxy(function () {}, { get: (_target, key) => (key ==
 export function collectBuiltinTools() {
   return [
     createAskTool({}), ...createTerminalTools(() => ({})), ...createDiscoveryTools(undefined),
-    ...createMessagingTools(gateway()), createManageTool(gateway()), createSpawnTool(gateway()), createResultTool(gateway()), ...createSkillTools(gateway(), () => []),
+    ...createMessagingTools(gateway()), createReadTool(gateway()), createSubscribeSessionTool(gateway()), createManageTool(gateway()), createSpawnTool(gateway()), createResultTool(gateway()), ...createSkillTools(gateway(), () => []),
   ].map(({ name, description, parameters, outputSchema }) => JSON.parse(JSON.stringify({ name, description, parameters, outputSchema })));
 }

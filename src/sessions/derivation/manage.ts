@@ -13,6 +13,7 @@ export async function manage(ctx: DerivationContext, sessionId: string, request:
       if (request.action === "upgrade") {
         const { pendingOwner: _, ...rest } = state;
         save(ctx, sessionId, { ...rest, lifecycle: "user", owner: null });
+        ctx.env.onOwnerChanged?.(sessionId);
       } else if (request.action === "transfer") {
         const owner = ctx.env.get(request.owner).manager.getSessionId();
         validateOwner(ctx, sessionId, owner);

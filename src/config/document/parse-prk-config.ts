@@ -55,7 +55,8 @@ export function parsePrkConfig(value: unknown, instanceDocument: unknown = { ins
   if (gateway.systemdUnit.length > 0 && !/^[A-Za-z0-9:_.@\\][A-Za-z0-9:_.@\\-]*$/u.test(gateway.systemdUnit)) {
     throw new Error("Invalid PRK configuration: gateway.systemdUnit must be empty or a systemd unit name (letters, digits and : _ . @ \\ -; not starting with -).");
   }
-  const session = groupOptions("session", document.session, DEFAULT_SESSION_OPTIONS);
+  const derivation = parseDerivationConfig(document);
+  const session = groupOptions("session", document.session, DEFAULT_SESSION_OPTIONS, derivation.delegationPolicies);
   if (session.historyDir.trim().length === 0 || /\p{Cc}/u.test(session.historyDir)) {
     throw new Error("Invalid PRK configuration: session.historyDir must be a non-empty path (relative paths resolve against the PRK home).");
   }
@@ -71,7 +72,7 @@ export function parsePrkConfig(value: unknown, instanceDocument: unknown = { ins
     targetCacheRoot,
     targetUploadsRoot,
     instances: parseInstanceConfig(instanceValues, limits, kernel),
-    derivation: parseDerivationConfig(document),
+    derivation,
     session,
     trace: parseTraceOptions(document.trace),
     codemode,

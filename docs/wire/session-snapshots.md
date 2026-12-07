@@ -79,6 +79,7 @@ type WorkbenchSnapshot = {
   archive: ArchiveGroup[]; // 见 sessions.md#archive
   unreadableSessions: SessionReadIssue[]; // 总是存在；健康时为空
   entries: EntryRecord[]; // 见 entries.md
+  delegationPolicies: Record<string, { description?: string; prompt: string; spawns?: string[] }>;
 };
 
 type SessionReadIssue = {

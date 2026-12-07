@@ -68,7 +68,7 @@ test("main is a local, persistent space with its own prompt and cross-space hand
   assert.equal((await open(child, { project: null, label: "Must not exist", message: "Ignored." })).isError, true);
   await f.request("manageSession", { sessionId: child, action: "upgrade" });
   await f.complete(child, await f.send(child, "Observe upgraded."));
-  assert.ok(seen.find(({ body }) => body === "Observe upgraded.").tools.includes("session_open"));
+  assert.ok(seen.find(({ body }) => body.split("\n", 1)[0] === "Observe upgraded.").tools.includes("session_open"));
 
   await f.request("archiveSession", { sessionId: otherMain.sessionId, confirm: true });
   assert.deepEqual(await mainIds(), [main.sessionId, otherMain.sessionId]);

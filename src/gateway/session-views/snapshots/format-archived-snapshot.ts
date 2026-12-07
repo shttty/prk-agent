@@ -1,3 +1,4 @@
+import { resolveDelegationLevel } from "../../../config/session/resolve-delegation-level.ts";
 import type { HostContext } from "../../host/host-state.ts";
 import type { StoredSession } from "../../../sessions/history/history-types.ts";
 import type { SessionHostSnapshot } from "../../../sessions/host/host-types.ts";
@@ -19,7 +20,7 @@ export function archivedSnapshot(ctx: HostContext, entry: StoredSession, include
    ...(nativeState.thinkingLevel === undefined ? {} : { thinkingLevel: nativeState.thinkingLevel }),
    toolMode: nativeState.toolMode ?? ctx.host.config.session.workerTools,
    kernelLanguage: nativeState.kernelLanguage ?? "python",
-   delegation: nativeState.delegation ?? ctx.host.config.session.delegation,
+   delegation: resolveDelegationLevel(nativeState.delegation, ctx.host.config.session.delegation, ctx.derivation.derivationConfig.delegationPolicies),
    localTools: nativeState.localTools ?? (ctx.instances.targets.find((target) => target.id === entry.target)?.local === true && ctx.capabilities.capabilityDefaults.localTools),
    scopedModels: nativeState.scopedModels,
    historyThrough: entry.manager.getLeafId(),

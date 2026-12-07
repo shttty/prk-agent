@@ -1,3 +1,4 @@
+import { sweepPendingChildren } from "../../derivation/sweep-pending-children.ts";
 import type { HostContext } from "../../host/host-state.ts";
 import type { GatewaySessionHost } from "../../host/host-types.ts";
 import type { CreatedSession } from "../../session-views/session-view-types.ts";
@@ -78,6 +79,7 @@ export async function recoverSession(ctx: HostContext, sessionId: Parameters<Gat
               details: { version: 1, sessionId: sessionId, mode: "new", retargeted: true },
             }, { triggerTurn: false });
           }
+          await sweepPendingChildren(ctx, sessionId, runtime);
           const recovery = { status: "new", message: recoveryMessage } as const;
           ctx.lifecycle.recoveryStates.set(sessionId, recovery);
           ctx.methods.publish("session_recovered", current);

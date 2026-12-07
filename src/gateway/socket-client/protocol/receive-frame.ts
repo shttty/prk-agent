@@ -47,6 +47,10 @@ export function receiveFrame(ctx: ClientContext, lose: () => void, value: unknow
           || !object(details) || !keys(details, ["entryId", "kind", "label", "sessionId", "lastSeenAt"])
           || typeof details.entryId !== "string" || typeof details.kind !== "string" || typeof details.label !== "string"
           || (details.sessionId !== null && typeof details.sessionId !== "string") || typeof details.lastSeenAt !== "string") { lose(); return; }
+      } else if (value.collection.type === "derivation_settings_changed") {
+        const details = value.collection.details;
+        if (!keys(value.collection, ["type", "timestamp", "details"]) || typeof value.collection.timestamp !== "string"
+          || !object(details) || !keys(details, ["delegationPolicies"]) || !object(details.delegationPolicies)) { lose(); return; }
       } else if (!keys(value.collection, ["type", "sessionId", "timestamp", "details"]) || typeof value.collection.type !== "string" || !value.collection.type.startsWith("session_") || typeof value.collection.sessionId !== "string") { lose(); return; }
       const event = value.collection as unknown as GatewayCollectionEvent;
       queueMicrotask(() => {

@@ -9,7 +9,7 @@ export async function notifyFailure(ctx: DerivationContext, sessionId: string,
   if (ctx.closing.has(sessionId) || (!kernel && failure.status === "completed")) return;
   try {
     const child = info(ctx, sessionId);
-    if (!child?.owner || child.result || child.owner === interruption?.initiatorSessionId) return;
+    if (!child?.owner || (child.lifecycle === "temporary" && child.phase === "delivered") || child.owner === interruption?.initiatorSessionId) return;
     const sessionName = ctx.env.get(sessionId).label;
     const fallback = kernel ? "The kernel became unavailable."
       : failure.status === "unknown" ? "Execution outcome is unknown; check the target before retrying."

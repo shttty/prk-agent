@@ -10,6 +10,7 @@ import { unreadableSelection } from "../selection/unreadable-selection.ts";
 import { clearSelection } from "../selection/clear-selection.ts";
 import { normalizeEntry } from "../../payloads/normalize-entry.ts";
 import { newerEnvironment } from "../targets/newer-environment.ts";
+import { parseDelegationPolicies } from "./parse-delegation-policies.ts";
 import type { ArchiveGroup } from "../../../../src/gateway/wire/web-types.ts";
 
 /** Take a whole workbench (stream snapshot or an instance mutation's answer) as the page's base. Throws when it is not one. */
@@ -17,6 +18,8 @@ export function applyWorkbenchSnapshot(ctx: StoreContext, body: unknown, fromStr
   if (!isRecord(body) || !Array.isArray(body.targets) || !Array.isArray(body.sessions)) {
     throw new Error("配置变更结果未确认。");
   }
+  const delegationPolicies = fromStream ? parseDelegationPolicies(body.delegationPolicies) : null;
+  if (fromStream && !delegationPolicies) throw new Error("工作台快照的委派档位格式无效。");
   const sessions = new Map<string, SessionRow>();
   for (const value of body.sessions) {
     const sessionRow = normalizeSession(value);
@@ -44,8 +47,9 @@ export function applyWorkbenchSnapshot(ctx: StoreContext, body: unknown, fromStr
     sessions,
     archive: Array.isArray(body.archive) ? body.archive.filter((group): group is ArchiveGroup => isRecord(group) && typeof group.group === "string" && Array.isArray(group.sessions)) : [],
     unreadableSessions,
-    // Entry records follow the collection stream, never an out-of-order HTTP mutation snapshot.
+    // Entries and policies follow the collection stream, never an out-of-order HTTP mutation snapshot.
     ...(fromStream && { entries: Array.isArray(body.entries) ? body.entries.map(normalizeEntry).filter((entry) => entry !== null) : [] }),
+    ...(delegationPolicies && { delegationPolicies }),
     service: "ready",
   });
 }

@@ -63,6 +63,7 @@ export function createSessionHost(options: SessionHostOptions): SessionHost {
     get attention() { return readAttention(ctx); },
     getSnapshot: (includeMessages) => snapshot(ctx, includeMessages),
     ...(options.extensionUi ? { extensionUiAction: (args: Record<string, unknown>) => extensionUiAction(ctx, args) } : {}),
+    markResultSubmitted() { if (ctx.active) ctx.active.resultSubmitted = true; },
     submit: (request) => submit(ctx, request),
     compact: (requestId, instructions) => compact(ctx, requestId, instructions),
     receivePeer: (message, delivery) => receivePeer(ctx, message, delivery),

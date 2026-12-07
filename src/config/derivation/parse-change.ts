@@ -1,14 +1,14 @@
 import { object } from "../../gateway/wire/is-record.ts";
-import { DELEGATION_LEVELS, type DelegationLevel } from "../session/delegation-levels.ts";
-import type { DerivationChange } from "./derivation-types.ts";
+import type { DerivationChange, ResolvedDerivationConfig } from "./derivation-types.ts";
 import { parseDerivationConfig } from "./parse-config.ts";
 import { invalid } from "./reject-invalid-config.ts";
 
 /** Parse a `{derivation, delegation}` settings change; any other field is rejected. */
-export function parseDerivationChange(request: unknown): DerivationChange {
+export function parseDerivationChange(request: unknown): DerivationChange<ResolvedDerivationConfig> {
   if (!object(request) || Object.keys(request).some((key) => key !== "derivation" && key !== "delegation") || !object(request.derivation)) {
     invalid("settings require exactly {derivation: object, delegation}");
   }
-  if (!(DELEGATION_LEVELS as readonly unknown[]).includes(request.delegation)) invalid("delegation must be gated, restrained, or eager");
-  return { derivation: parseDerivationConfig(request), delegation: request.delegation as DelegationLevel };
+  const derivation = parseDerivationConfig(request);
+  if (typeof request.delegation !== "string" || !Object.hasOwn(derivation.delegationPolicies, request.delegation)) invalid("delegation must reference a configured delegation policy");
+  return { derivation, delegation: request.delegation };
 }

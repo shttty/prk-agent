@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import test from "node:test";
+import { fauxAssistantMessage, getCurrentSystemMessage } from "@earendil-works/pi-ai";
 import { parse } from "smol-toml";
 import { gatewayFixture } from "../../fixtures/gateway/assemble-gateway.mjs";
 import { until } from "../../fixtures/until.mjs";
@@ -20,6 +21,8 @@ test("/api/derivation reads, validates, saves and applies the global delegation 
   const before = await (await call("GET")).json();
   assert.equal(before.delegation, "eager");
   assert.equal(before.defaults.delegation, "eager");
+  assert.deepEqual(Object.keys(before.defaults.delegationPolicies), ["gated", "restrained", "eager", "always"]);
+  assert.deepEqual(before.derivation.delegationPolicies, before.defaults.delegationPolicies);
   const earlier = await f.create("Before change");
   assert.equal(await level(earlier), "eager");
 
@@ -29,21 +32,77 @@ test("/api/derivation reads, validates, saves and applies the global delegation 
   }
   assert.equal(await readFile(configPath, "utf8"), original, "a rejected request writes nothing");
 
-  const roles = { ...derivation.roles, scout: { description: "Research", delegation: "restrained" } };
-  const saved = await call("POST", { derivation: { ...derivation, maxDepth: 4, roles }, delegation: "gated" });
+  const events = [];
+  t.after(f.client.onCollectionEvent((event) => { if (event.type === "derivation_settings_changed") events.push(event); }));
+  assert.deepEqual((await f.request("subscribeSessions", {})).delegationPolicies, before.defaults.delegationPolicies);
+  const roles = { ...derivation.roles, scout: { description: "Research", delegation: "scout" } };
+  const scout = { prompt: "Delegate to scouts.", spawns: ["scout"] };
+  const saved = await call("POST", { derivation: { ...derivation, maxDepth: 4, roles, delegationPolicies: { scout } }, delegation: "gated" });
   assert.equal(saved.status, 200);
   const body = await saved.json();
   assert.equal(body.delegation, "gated");
   assert.equal(body.defaults.delegation, "eager");
   assert.equal(body.derivation.maxDepth, 4);
+  assert.deepEqual(body.derivation.delegationPolicies.scout, scout);
+  const changed = await until(() => events[0], "derivation settings event on the subscribed socket");
+  assert.deepEqual(changed.details.delegationPolicies, body.derivation.delegationPolicies);
+  assert.deepEqual((await f.request("workbench", {})).delegationPolicies, body.derivation.delegationPolicies);
   assert.equal((await (await call("GET")).json()).delegation, "gated");
 
   const file = parse(await readFile(configPath, "utf8"));
   assert.deepEqual({ ...file.session }, { toolTitle: false, askTimeoutMs: 4321, delegation: "gated" });
   assert.deepEqual({ ...file.metrics }, { enabled: false });
   assert.equal(file.derivation.maxDepth, 4);
-  assert.equal(file.derivation.roles.scout.delegation, "restrained");
+  assert.equal(file.derivation.roles.scout.delegation, "scout");
+  assert.deepEqual({ ...file.derivation.delegationPolicies.scout }, scout);
+
+  for (const rejected of [
+    { derivation: { roles }, delegation: "gated" },
+    { derivation: {}, delegation: "scout" },
+    { derivation: { delegationPolicies: { scout } }, delegation: "gated" },
+  ]) {
+    const invalid = await call("POST", rejected);
+    assert.equal(invalid.status, 400);
+    assert.equal((await invalid.json()).code, "INVALID_REQUEST");
+  }
+  assert.equal(events.length, 1, "rejected settings do not broadcast");
+  assert.deepEqual(parse(await readFile(configPath, "utf8")), file);
 
   assert.equal(await level(await f.create("After change")), "gated", "new sessions start at the saved default");
   assert.equal(f.state(earlier).delegation, "eager", "an existing session keeps its own level");
+});
+
+test("an unconfigured historical delegation falls back without blocking a sleeping session from waking", async (t) => {
+  const prompts = [];
+  const f = await gatewayFixture(t, {
+    config: { session: { workerTools: "direct", idleTimeoutMs: 800 }, derivation: { delegationPolicies: { short: { prompt: "Custom short policy." } } } },
+    answer(context) {
+      prompts.push(getCurrentSystemMessage(context.messages)?.sections?.sessions);
+      return fauxAssistantMessage("Controlled reply.");
+    },
+  });
+  await f.stageArtifacts();
+  const slept = [];
+  t.after(f.client.onCollectionEvent((event) => { if (event.type === "session_sleeping") slept.push(event.sessionId); }));
+  await f.request("subscribeSessions", {});
+  const sessionId = await f.create("Historical policy");
+  const waitForSleep = (count) => until(() => slept.filter((id) => id === sessionId).length === count, `completed idle sleep #${count}`);
+  await waitForSleep(1);
+  const action = (level) => f.request("nativeAction", { sessionId, requestId: crypto.randomUUID(), action: "delegation", args: { level } });
+  const wake = () => f.request("wakeSession", { sessionId });
+  const turn = async (text) => assert.equal((await f.complete(sessionId, await f.send(sessionId, text))).status, "completed");
+  assert.equal((await action("short")).status, "completed", "the sleeping session saves a configured custom ID");
+  assert.equal((await f.request("state", { sessionId })).state, "sleeping", "settings do not wake it");
+  await wake();
+  await turn("Before deletion");
+  assert.match(prompts.at(-1), /^Delegation policy: short\. Custom short policy\.$/m);
+  await waitForSleep(2);
+  await f.request("derivationSet", { delegation: "always", derivation: {} });
+  await assert.rejects(action("short"), { code: "INVALID_REQUEST" });
+  assert.equal((await f.request("state", { sessionId })).delegation, "always");
+  assert.deepEqual(await wake(), { sessionId, sleeping: false });
+  assert.equal(f.state(sessionId).delegation, "always");
+  await turn("After deletion");
+  assert.match(prompts.at(-1), /^Delegation policy: always\./m);
+  assert.doesNotMatch(prompts.at(-1), /Custom short policy/);
 });

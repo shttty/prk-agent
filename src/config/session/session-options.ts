@@ -1,6 +1,6 @@
 import type { SendMode } from "../../gateway/wire/wire-types.ts";
 import type { CapabilitySwitches } from "../capabilities/capability-types.ts";
-import type { DelegationLevel } from "./delegation-levels.ts";
+import { DEFAULT_DELEGATION_LEVEL } from "./delegation-levels.ts";
 
 export const TOOL_MODES = ["code", "direct"] as const;
 export type ToolMode = (typeof TOOL_MODES)[number];
@@ -12,7 +12,7 @@ export const DEFAULT_SESSION_OPTIONS = Object.freeze({
   /** Hand-written soul/persona layer; "" = none. Relative to the PRK home. */
   soulFile: "" as string,
   workerTools: "code" as ToolMode,
-  delegation: "eager" as DelegationLevel,
+  delegation: DEFAULT_DELEGATION_LEVEL,
   localTools: false,
   toolTitle: true,
   capabilities: Object.freeze({}) as CapabilitySwitches,

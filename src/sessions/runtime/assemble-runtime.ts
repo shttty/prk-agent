@@ -15,6 +15,7 @@ import { getTerminalActive } from "./conversation/has-active-terminals.ts";
 import { getToolMode } from "./tools/get-tool-mode.ts";
 import { setToolMode } from "./tools/set-tool-mode.ts";
 import { setKernelLanguage } from "./kernel/set-kernel-language.ts";
+import { readDelegation } from "./delegation/read-level.ts";
 import { setDelegation } from "./delegation/set-level.ts";
 import { getLocalTools } from "./tools/get-local-tools.ts";
 import { setLocalTools } from "./tools/set-local-tools.ts";
@@ -50,7 +51,7 @@ export async function createSessionRuntime(target: ExecutionTarget, dependencies
     get toolMode(): ToolMode { return getToolMode(ctx); },
     setToolMode: setToolMode.bind(undefined, ctx),
     setKernelLanguage: setKernelLanguage.bind(undefined, ctx),
-    get delegation(): DelegationLevel { return ctx.delegation; },
+    get delegation(): DelegationLevel { return readDelegation(ctx); },
     setDelegation: setDelegation.bind(undefined, ctx),
     get localTools(): boolean { return getLocalTools(ctx); },
     setLocalTools: setLocalTools.bind(undefined, ctx),

@@ -1,5 +1,5 @@
 import type {
-  ArchiveGroup, ArchivedSession, EntryRecord, HostedExtensionUiSnapshot, ModelCatalog, NativeActionResult, NativeCatalog, NativeReferenceCandidate, OperationCompletion,
+  ArchiveGroup, ArchivedSession, DelegationPolicy, EntryRecord, HostedExtensionUiSnapshot, ModelCatalog, NativeActionResult, NativeCatalog, NativeReferenceCandidate, OperationCompletion,
   SessionHostSnapshot, SessionSnapshot, SessionState, ToolContent,
 } from "../../../src/gateway/wire/web-types.ts";
 import type { Presentation, SavedSend, StoredAttachment, StoredReference } from "../session-storage/session-storage-types.ts";
@@ -148,6 +148,8 @@ export type WorkbenchState = {
   unreadableSessions: UnreadableSession[];
   /** Bindings from the Gateway collection stream. */
   entries: readonly EntryRecord[];
+  /** Merged delegation policies from the Gateway collection stream. */
+  delegationPolicies: Readonly<Record<string, DelegationPolicy>>;
   selectedSessionId: string | null;
   session: SelectedSessionState;
   extensionUiRenderIntervalMs: number | null;

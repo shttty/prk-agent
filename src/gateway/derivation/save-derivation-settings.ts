@@ -1,3 +1,4 @@
+import { publishCollectionEvent } from "../collection-events/publish-collection-event.ts";
 import { publishConfig } from "../instances/publish-config.ts";
 import { unlink } from "node:fs/promises";
 import type { HostContext } from "../host/host-state.ts";
@@ -11,7 +12,7 @@ import { gatewayLoadablePackages } from "../remote-packages/list-loadable-packag
 import { WireError } from "../wire/create-error.ts";
 
 export async function derivationSet(ctx: HostContext, request: DerivationChange): Promise<DerivationSettings> {
-  let change: DerivationChange;
+  let change: ReturnType<typeof parseDerivationChange>;
   try { change = parseDerivationChange(request); }
   catch (error) { throw new WireError("INVALID_REQUEST", error instanceof Error ? error.message : "Invalid derivation configuration."); }
   const { derivation, delegation } = change;
@@ -19,7 +20,7 @@ export async function derivationSet(ctx: HostContext, request: DerivationChange)
   return ctx.methods.exclusive(async () => {
     const snapshot = await readPrkConfigSnapshot(ctx.host.paths.configPath);
     const document = snapshot.document ?? {};
-    document.derivation = derivation;
+    document.derivation = request.derivation;
     document.session = { ...document.session as Record<string, unknown> | undefined, delegation };
     try { parsePrkConfig(document); }
     catch (error) { throw new WireError("INVALID_REQUEST", error instanceof Error ? error.message : "Invalid PRK configuration."); }
@@ -28,8 +29,8 @@ export async function derivationSet(ctx: HostContext, request: DerivationChange)
       if (ctx.lifecycle.closing) throw new WireError("BUSY", "Gateway is shutting down; derivation settings were not changed.");
       publishConfig(ctx.host.paths.configPath, staged, snapshot.hash);
       ctx.derivation.derivationConfig = derivation;
-      // New and not-yet-attached sessions read the default from here; attached ones keep their own saved level.
-      ctx.host.config = { ...ctx.host.config, session: { ...ctx.host.config.session, delegation } };
+      ctx.host.config = { ...ctx.host.config, derivation, session: { ...ctx.host.config.session, delegation } };
+      publishCollectionEvent(ctx, { type: "derivation_settings_changed", timestamp: new Date().toISOString(), details: { delegationPolicies: derivation.delegationPolicies } });
       return ctx.methods.derivationGet();
     } finally {
       await unlink(staged.temporary).catch(() => {});

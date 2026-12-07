@@ -50,6 +50,7 @@ export interface RuntimeContext {
   nativeState: ReturnType<typeof readNativeSessionState>;
   toolMode: ToolMode;
   delegation: DelegationLevel;
+  reportedMissingDelegation?: DelegationLevel;
   localOverride: boolean | undefined;
   capabilityOverrides: CapabilitySwitches;
   registrationFiles: Map<string, string>;
