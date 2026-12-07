@@ -3,7 +3,9 @@ import { statusPriority } from "../../sessions/sidebar/grouping/status-priority.
 import type { ChildSession } from "./child-sessions.ts";
 
 // Short words for the summary line; states not listed use their sidebar label.
-const WORDS: Record<string, string> = { running: "运行中", blocked: "等待", stopped: "出错", background: "后台运行", done: "有新结果", delivered: "已交付" };
+import { stateLabel } from "../../sessions/sidebar/labels/state-label.ts";
+
+const WORDS: Record<string, string> = { running: "运行中", blocked: "等待", stopped: "出错", background: stateLabel("background"), done: "有新结果", delivered: "已交付" };
 
 /** How many child sessions sit in each sidebar state, as one line in sidebar priority ("1 等待 · 3 运行中 · 2 已交付"),
  * states with none left out. Everything still at work (starting, running, compacting, cancelling) counts as one "运行中". */

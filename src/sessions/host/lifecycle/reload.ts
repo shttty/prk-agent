@@ -1,10 +1,11 @@
 import type { HostContext } from "../host-types.ts";
 import { lifecycle } from "./track-lifecycle.ts";
+import { reconcileBackground } from "../operations/reconcile-background.ts";
 import { emit } from "../subscriptions/publish-event.ts";
 
 export function reload(ctx: HostContext): Promise<void> {
   const kernel = ctx.kernel?.getSnapshot();
-  if (ctx.closing || ctx.active || ctx.pendingCompaction || !ctx.session.isIdle || ctx.session.isCompacting || ctx.session.pendingMessageCount > 0
+  if (ctx.state !== "idle" || ctx.closing || ctx.active || ctx.pendingCompaction || !ctx.session.isIdle || ctx.session.isCompacting || ctx.session.pendingMessageCount > 0
     || ctx.reloading || ctx.kernel?.hasInFlightCell?.() || kernel?.state === "busy" || kernel?.state === "starting") {
     return Promise.reject(new Error("Reload requires an idle host and kernel."));
   }
@@ -21,6 +22,7 @@ export function reload(ctx: HostContext): Promise<void> {
     } finally {
       if (!ctx.closing) ctx.kernel?.resumeAfterHandoff?.();
       ctx.reloading = false;
+      reconcileBackground(ctx);
     }
   });
 }

@@ -96,12 +96,13 @@ export async function admitMessage(ctx: StoreContext, message: string, queue: Se
     if (operationId) {
       settleWatch(true);
       const current = ctx.state.session.localMessages.get(id);
+      const draftChanges = local.optimistic ? null : clearedDraft();
       if (current) {
         // Wake may rotate the stream before the reply; only the new stream's events own operation state.
         const operations = isCurrent() ? mergeEntry(ctx.state.session.operations, operationId, { accepted: true }) : ctx.state.session.operations;
-        patch(ctx, { ...(!local.optimistic ? clearedDraft() : {}), session: { ...ctx.state.session, localMessages: new Map(ctx.state.session.localMessages).set(id, { ...current, status: "accepted", operationId }), operations, ...(ctx.state.session.banner?.kind === "send-rejected" ? { banner: null } : {}), transcriptRevision: ctx.state.session.transcriptRevision + 1 } });
-        persistCurrentSession(ctx);
-      }
+        patch(ctx, { ...draftChanges, session: { ...ctx.state.session, localMessages: new Map(ctx.state.session.localMessages).set(id, { ...current, status: "accepted", operationId }), operations, ...(ctx.state.session.banner?.kind === "send-rejected" ? { banner: null } : {}), transcriptRevision: ctx.state.session.transcriptRevision + 1 } });
+      } else if (draftChanges) patch(ctx, draftChanges);
+      if (current || draftChanges) persistCurrentSession(ctx);
       addActivity(ctx, { title: "请求已接受 · 等待终态", time: new Date().toISOString(), meta: `${operationId} · ${id}`, tone: "notice" });
       return true;
     }

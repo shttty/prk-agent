@@ -1,10 +1,17 @@
 import type { HostContext, HostState } from "../host-types.ts";
+import type { OperationSettlement } from "./operation-types.ts";
 import { emit } from "../subscriptions/publish-event.ts";
 import { snapshotOperation } from "../snapshots/format-operation.ts";
 
-export function setState(ctx: HostContext, next: HostState, completed = false): void {
-  if (ctx.closing && next !== "closed") return;
-  if (ctx.state === next) return;
+export function setState(ctx: HostContext, next: HostState, settlement?: OperationSettlement): void {
+  const previous = ctx.state;
+  if (ctx.closing && next !== "closed" || previous === next) return;
+  const idleSettlement = previous === "background" ? ctx.backgroundSettlement : settlement;
+  const completed = next === "idle" && idleSettlement?.completion.status === "completed";
+  ctx.backgroundSettlement = next === "background" ? settlement : undefined;
   ctx.state = next;
-  emit(ctx, "state_changed", { details: { state: ctx.state, operation: snapshotOperation(ctx) ?? null, ...(completed ? { completed: true } : {}) } });
+  emit(ctx, "state_changed", { details: { state: next, operation: snapshotOperation(ctx) ?? null, ...(completed ? { completed: true } : {}) } });
+  if (next === "idle" && (previous === "running" || previous === "cancel_requested" || previous === "background")) {
+    ctx.options.onSessionIdle?.(previous === "background" ? "background" : "running", idleSettlement);
+  }
 }

@@ -6,6 +6,7 @@ import { editLocalMessage } from "../../../web/workbench/store/messages/edit-loc
 import { resendLocalMessage } from "../../../web/workbench/store/messages/resend-local-message.ts";
 import { restoreSession } from "../../../web/workbench/store/drafts/restore-session.ts";
 import { currentRunStage } from "../../../web/chat/composer/run-stage/current-run-stage.ts";
+import { handleOperationCompletion } from "../../../web/workbench/store/session-stream/handle-operation-completion.ts";
 import { setDraft } from "../../../web/workbench/store/drafts/set-draft.ts";
 
 const sessionId = "session-1";
@@ -107,6 +108,30 @@ test("slash commands have no bubble and retain progress in the operation bar", a
   assert.notEqual(currentRunStage(ctx.state)?.stage, "sending");
 });
 
+
+test("an extension command clears its unchanged draft when completion arrives before POST", async (t) => {
+  for (const replacement of [null, "Next draft"]) {
+    const reply = Promise.withResolvers();
+    const { ctx } = fixture(t, () => reply.promise);
+    setDraft(ctx, "/shake");
+    const send = sendMessage(ctx, "/shake");
+    const [[requestId, local]] = ctx.state.session.localMessages;
+    assert.equal(local.optimistic, undefined);
+    assert.equal(ctx.state.draft, "/shake");
+    if (replacement !== null) setDraft(ctx, replacement);
+    handleOperationCompletion(ctx, { operationId: "op", status: "completed", requestIds: [requestId] }, { timestamp: new Date().toISOString() });
+    assert.equal(ctx.state.session.localMessages.has(requestId), false);
+    reply.resolve(accepted());
+    assert.equal(await send, true);
+    assert.equal(ctx.state.draft, replacement ?? "");
+    assert.deepEqual(ctx.state.attachments, []);
+    assert.deepEqual(ctx.state.references, []);
+    assert.equal(ctx.state.session.localMessages.has(requestId), false);
+    restoreSession(ctx, sessionId);
+    assert.equal(ctx.state.draft, replacement ?? "");
+    t.mock.restoreAll();
+  }
+});
 
 test("editing an unknown send doesn't wait for status or replay the input", async (t) => {
   const status = Promise.withResolvers();

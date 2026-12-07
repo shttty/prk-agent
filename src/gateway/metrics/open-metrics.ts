@@ -6,7 +6,7 @@ import { bindSessionStates } from "../../metrics/instruments/bind-session-states
 export function openMetrics(ctx: HostContext): void {
   const process = assembleProcessMetrics(ctx.host.config.metrics);
   const unbind = bindSessionStates(() => {
-    const counts: Record<SessionState, number> = { idle: 0, starting: 0, running: 0, sleeping: 0, unavailable: 0, closing: 0, closed: 0 };
+    const counts: Record<SessionState, number> = { idle: 0, starting: 0, running: 0, background: 0, sleeping: 0, unavailable: 0, closing: 0, closed: 0 };
     for (const { state } of ctx.host.collection.snapshot()) counts[state]++;
     return counts;
   });

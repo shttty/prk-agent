@@ -4,7 +4,6 @@ import { patchSession } from "../updates/patch-session.ts";
 import { reconnect } from "../session-stream/reconnect.ts";
 import { settleResumeGrace } from "./settle-resume-grace.ts";
 
-const STALE_BACKGROUND_MS = 10_000;
 const RESUME_BANNER_GRACE_MS = 1_500;
 
 export type ConnectionResumeOptions = { refreshOpen?: boolean; now?: number; graceMs?: number };
@@ -23,7 +22,7 @@ function fallbackBanner(ctx: StoreContext) {
   return null;
 }
 
-/** Tracks background time and silently force-reconnects on return (reopening stale OPEN streams after long backgrounding). */
+/** The browser may report a stale OPEN stream after any time in the background; reopen both subscriptions silently. */
 export function handleConnectionResume(ctx: StoreContext, options?: ConnectionResumeOptions) {
   if (ctx.disposed) return;
   const now = options?.now ?? Date.now();
@@ -34,7 +33,7 @@ export function handleConnectionResume(ctx: StoreContext, options?: ConnectionRe
   const awayMs = ctx.hiddenAt !== null ? Math.max(0, now - ctx.hiddenAt) : 0;
   ctx.hiddenAt = null;
   if (typeof globalThis.EventSource !== "function") return;
-  const reopenOpen = options?.refreshOpen === true || awayMs >= STALE_BACKGROUND_MS;
+  const reopenOpen = options?.refreshOpen === true || awayMs > 0;
   const name = ctx.state.selectedSessionId;
   const needsSession = name !== null && !(hostState(ctx) === "closed" && ctx.state.sessions.get(name)?.state === "closed");
   const workbenchNeedsReopen = !ctx.workbenchSource || (reopenOpen ? true : ctx.workbenchSource.readyState !== EventSource.OPEN);

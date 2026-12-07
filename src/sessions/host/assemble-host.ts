@@ -16,6 +16,8 @@ import { extensionUiAction } from "./extensions/act-extension-ui.ts";
 import { subscribe } from "./subscriptions/subscribe.ts";
 import { observeExtensionUi } from "./subscriptions/observe-extension-ui.ts";
 import { observeSdkEvents } from "./sdk-events/observe-sdk-events.ts";
+import { hasManagedBackgroundWork } from "./operations/has-managed-background-work.ts";
+import { reconcileBackground } from "./operations/reconcile-background.ts";
 import { observeKernel } from "./subscriptions/observe-kernel.ts";
 import { readAttention } from "./attention/read-attention.ts";
 import { emit } from "./subscriptions/publish-event.ts";
@@ -31,7 +33,7 @@ export function createSessionHost(options: SessionHostOptions): SessionHost {
     listeners: new Set(),
     lifecycleTasks: new Set(),
     sequence: 0,
-    state: "idle",
+    state: hasManagedBackgroundWork(options) ? "background" : "idle",
     active: undefined,
     recent: [],
     closing: false,
@@ -50,7 +52,14 @@ export function createSessionHost(options: SessionHostOptions): SessionHost {
   ctx.unsubscribeSession = session.subscribe((event) => observeSdkEvents(ctx, event));
   ctx.lastNamespace = undefined;
   ctx.unsubscribeKernel = kernel?.subscribe((snapshot) => observeKernel(ctx, snapshot)) ?? (() => { });
-  ctx.unsubscribeTerminals = options.terminals?.subscribeState((terminals) => emit(ctx, "state_changed", { details: { terminals } })) ?? (() => {});
+  ctx.unsubscribeTerminals = options.terminals?.subscribeState((terminals) => {
+    reconcileBackground(ctx);
+    emit(ctx, "state_changed", { details: { terminals } });
+  }) ?? (() => {});
+  ctx.unsubscribeActiveChildren = options.activeChildren?.subscribe(() => {
+    reconcileBackground(ctx);
+    emit(ctx, "state_changed", { details: { attentionChanged: true } });
+  });
   ctx.unsubscribePrompt = options.promptCapture?.subscribe((requests) => emit(ctx, "state_changed", { details: { prompt: { requests } } })) ?? (() => {});
   return {
     sessionId,

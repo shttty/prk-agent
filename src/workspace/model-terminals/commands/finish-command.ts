@@ -20,7 +20,6 @@ export function finish(ctx: ModelTerminalsContext, entry: ModelTerminal, command
     command.exitCode = exitCode;
     command.cwd = entry.cwd;
     command.ended = Date.now();
-    publishState(ctx);
     clearTimers(command);
     if (!ctx.stopped) {
       ctx.history.set(command.id, command);
@@ -29,4 +28,5 @@ export function finish(ctx: ModelTerminalsContext, entry: ModelTerminal, command
     trimHistory(ctx);
     wake(command);
     publish(ctx, entry, command, kind);
+    publishState(ctx);
   }

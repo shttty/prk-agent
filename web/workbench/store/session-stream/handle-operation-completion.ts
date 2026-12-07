@@ -28,18 +28,14 @@ export function handleOperationCompletion(ctx: StoreContext, details: unknown, e
   const localMessages = new Map([...ctx.state.session.localMessages].filter(([id, entry]) => entry.status === "unknown"
     || (entry.operationId !== operationId && !completion.requestIds.includes(id))));
   let snapshot = ctx.state.session.snapshot;
-  let sessions = ctx.state.sessions;
   if (snapshot) {
     const recentOperations = [...(snapshot.recentOperations || []).filter((item) => item.operationId !== operationId), completion].slice(-MAX_RECENT_OPERATIONS);
     snapshot = { ...snapshot, recentOperations };
-    // A terminal frame can retire its own operation even if the state_changed frame was missed.
-    if (snapshot.operation?.operationId === operationId) {
-      snapshot = { ...snapshot, state: "idle", operation: undefined };
-      if (ctx.state.selectedSessionId) sessions = mergeEntry(sessions, ctx.state.selectedSessionId, { state: "idle", compacting: false, sessionId: ctx.state.selectedSessionId });
-    }
+    // A terminal frame can retire its own operation, but only state_changed and the next snapshot know if the host is idle.
+    if (snapshot.operation?.operationId === operationId) snapshot = { ...snapshot, operation: undefined };
   }
   const banner = ctx.state.session.banner?.operationId === operationId ? null : ctx.state.session.banner;
-  patch(ctx, { sessions, session: { ...ctx.state.session, operations, localMessages, snapshot, banner, transcriptRevision: ctx.state.session.transcriptRevision + 1 } });
+  patch(ctx, { session: { ...ctx.state.session, operations, localMessages, snapshot, banner, transcriptRevision: ctx.state.session.transcriptRevision + 1 } });
   restoreReturnedMessages(ctx, operationId, raw.returnedMessages, event.sessionId || snapshot?.sessionId);
   for (const requestIdValue of completion.requestIds) settleUnknownSend(ctx, requestIdValue, "accepted");
   addActivity(ctx, {

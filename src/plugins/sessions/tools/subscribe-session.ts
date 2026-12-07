@@ -15,7 +15,7 @@ export function createSubscribeSessionTool(gateway: SessionsGateway) {
   return defineTool({
     name: "session_subscribe",
     label: "订阅会话状态",
-    description: "Subscribe to status changes of a session you control, unsubscribe, or list your subscriptions. Omit events to follow all changes. Notifications are follow-ups; a user message sent directly to the target clears its watchers.",
+    description: "Subscribe to status changes of a session you control, unsubscribe, or list your subscriptions. Omit events to follow all supported changes. Background work does not count as idle. Notifications are follow-ups; a user message sent directly to the target clears its watchers.",
     parameters: Type.Union([
       Type.Object({ action: Type.Literal("subscribe"), sessionId: identity, events: Type.Optional(subscriptionEventsSchema) }, strict),
       Type.Object({ action: Type.Literal("unsubscribe"), sessionId: identity }, strict),

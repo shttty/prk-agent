@@ -23,7 +23,7 @@ export async function wake(ctx: HostContext, sessionId: string): Promise<void> {
     ctx.lifecycle.recoveryStates.delete(sessionId);
     ctx.methods.sessionHost(sessionId);
     await sweepPendingChildren(ctx, sessionId, runtime);
-    ctx.methods.publish("session_awake", ctx.methods.storedSession(sessionId));
+    ctx.methods.publish("session_awake", ctx.methods.storedSession(sessionId), { state: ctx.host.collection.stateOf(sessionId) });
     console.error(`[${new Date().toISOString()}] Session ${sessionId} awake; no previous input was replayed.`);
    } catch (error) {
     ctx.host.history.setSleeping(sessionId, true);
@@ -33,6 +33,7 @@ export async function wake(ctx: HostContext, sessionId: string): Promise<void> {
     } catch (cleanupError) {
      console.error(`[${new Date().toISOString()}] Session ${sessionId} wake cleanup failed. ${boundedError(describeError(cleanupError, ctx.host.config.session), ctx.host.config.session.errorDetailChars)}`);
     }
+    ctx.methods.publish("session_sleeping", ctx.methods.storedSession(sessionId));
     console.error(`[${new Date().toISOString()}] Session ${sessionId} wake failed; sleeping identity retained. ${boundedError(describeError(error, ctx.host.config.session), ctx.host.config.session.errorDetailChars)}`);
     // A failed environment deployment is reported by its own code and one-line reason; the log above keeps the stack.
     const deployment = error instanceof WireError && error.code === "DEPLOYMENT_FAILED";

@@ -27,6 +27,7 @@ export function pendingUserMessages(localMessages: ReadonlyMap<string, LocalMess
 function awaitingRecord(requestId: string, local: LocalMessage, snapshot: ConversationSnapshot | null | undefined) {
   if (local.status !== "accepted") return true;
   const operation = snapshot?.operation;
+  // An acceptance can arrive before its snapshot; snapshot ingestion, not this projection, retires stale receipts.
   if (!operation || operation.operationId !== local.operationId) return true;
   return operation.requestIds[0] === requestId && !operationPromptRecorded(snapshot);
 }

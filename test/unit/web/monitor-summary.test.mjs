@@ -9,8 +9,8 @@ const process = (pid, depth, ownership, cpuPercent, rssBytes) => ({ pid, depth, 
 
 test("child summary is one line in sidebar priority, states with none left out", () => {
   const { counts, text } = summarize([{ state: "running" }, { state: "running", compacting: true }, { state: "idle", stopped: true },
-    { state: "idle", derivation: { phase: "delivered" } }, { state: "starting" }, { state: "running", blocked: true }, { state: "idle", background: true }]);
-  assert.equal(text, "1 等待 · 1 出错 · 3 运行中 · 1 后台运行 · 1 已交付");
+    { state: "idle", derivation: { phase: "delivered" } }, { state: "starting" }, { state: "running", blocked: true }, { state: "background" }]);
+  assert.equal(text, "1 等待 · 1 出错 · 3 运行中 · 1 后台运行中 · 1 已交付");
   assert.deepEqual([counts.running, counts.delivered], [3, 1]);
   assert.equal(summarize([{ state: "running" }, { state: "idle", derivation: { phase: "submitted" } }, { state: "idle", derivation: { phase: "delivered" } }]).text,
     "1 运行中 · 2 已交付");

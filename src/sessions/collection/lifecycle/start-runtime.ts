@@ -28,8 +28,8 @@ export function startSession(ctx: CollectionContext, record: SessionRecord): Pro
       record.session = session;
       if (!(record.tombstoned || ctx.closed)) attachObservers(ctx, record, session);
       if (!(record.tombstoned || ctx.closed)) {
-        record.state = "idle";
-        emit(ctx, "session_idle", record);
+        record.state = session.host.state === "background" ? "background" : "idle";
+        emit(ctx, `session_${record.state}`, record);
       }
       if (record.pending === pending) record.pending = undefined;
     }, () => {

@@ -25,7 +25,6 @@ export type SessionRow = Omit<SessionSnapshot, "state" | "monitor" | "compacting
   asking?: boolean;
   stopped?: boolean;
   retryPending?: boolean;
-  background?: boolean;
   done?: boolean;
 };
 

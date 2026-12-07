@@ -65,15 +65,15 @@ Browser selection fragment：`/#sessionId=SESSION_ID`。
 
 两个 SSE（`/api/sessions/events`、`/api/sessions/:sessionId/events`）的首帧是 `snapshot`，客户端以它为唯一底稿，不先 GET `workbench` 或会话快照。单会话首帧是主动 `subscribe` 响应的转发；后续的轻量 `snapshot` 作为普通 SSE `host` 事件转发，历史由浏览器按锚点主动读取（[WEB-49](../contract.md)）。Gateway 在首帧前拒绝订阅时，响应仍为 200 `text/event-stream`，只发一个 `event: error`，data 为 JSON 错误形状 `{error,code?,details?}`（与 JSON 路由相同，`code` 如 `NOT_FOUND`、`BUSY`），随即结束流（[WEB-50](../contract.md)）；客户端收到后关闭 EventSource，不自动重连。
 
-订阅成功后，两个 SSE 都按 `http.heartbeatMs`（默认 15 秒）发送 `event: keepalive`，数据为 `{}`。浏览器只把心跳当作连接活动，不拿它更新快照或序号。页面可见时，每条流在连接打开及收到任意事件时各自重计 35 秒；无活动则关闭并静默重订阅该流。页面隐藏时暂停起算，回到前台重新计时；工作台流确认失联时原有下发等待仍按断线结算。
+订阅成功后，两个 SSE 都按 `http.heartbeatMs`（默认 15 秒）发送 `event: keepalive`，数据为 `{}`。浏览器只把心跳当作连接活动，不拿它更新快照或序号。页面可见时，每条流在连接打开及收到任意事件时各自重计 35 秒；无活动则关闭并静默重订阅该流。页面隐藏时暂停计时；回到前台立即静默重开两条流（即使旧流仍报 `OPEN`），成功后重新计时；超过重连宽限仍失败才显示连接提示。工作台流确认失联时原有下发等待仍按断线结算。
 
 浏览器发 `/send` 时，已活动会话等 15 秒确认，需要唤醒或启动则等 30 秒。超时不重发，按 `sendStatus` 或重连快照结算。接到操作 ID 后，如果本次发送开始到确认后 2.5 秒都没有收到有效会话快照或推进序号的事件，浏览器重开该会话订阅。心跳只证明流有活动，不代替发送进展。
 
-工作台 SSE 的 `collection` 事件以 `sessionId` 和类型更新非选中会话的行状态：`session_starting` → `starting`、`session_running` → `running`、`session_idle`／`session_awake` → `idle`、`session_sleeping` → `sleeping`、`session_closed` → `closed`。这些事件不携带完整会话行或消息，客户端不另开该会话的 SSE，也不重取工作台（[WEB-51](../contract.md)）。
+工作台 SSE 的 `collection` 事件以 `sessionId` 和类型更新非选中会话的行状态：`session_starting` → `starting`、`session_running` → `running`、`session_background` → `background`、`session_idle` → `idle`、`session_awake` → `details.state`、`session_sleeping` → `sleeping`、`session_closed` → `closed`。唤醒失败而保留休眠身份时也发布 `session_sleeping`。这些事件不携带完整会话行或消息，客户端不另开该会话的 SSE，也不重取工作台（[WEB-51](../contract.md)）。
 
-所选及非选中行均通过 `session_attention_changed` 更新关注状态：`details:{blocked:boolean,asking:boolean,stopped:boolean,retryPending:boolean}`。首帧会话快照和工作台行省略为假的标记。`blocked` 表示[等待用户操作](extension-ui.md#waiting-for-user-input)，不改变执行 `state`。模型轮次失败时，`retryPending` 表示可重试的错误正在等待重试宽限；宽限结束仍未恢复即换成 `stopped`。不可重试错误直接 `stopped`，取消及已知继续不进入 `stopped`；下次接受用户输入或 SDK 开始运行清除。宽限只改变展示，不延迟完成应答或拦截新输入。
+所选及非选中行均通过 `session_attention_changed` 更新关注状态：`details:{blocked:boolean,asking:boolean,stopped:boolean,retryPending:boolean,background:boolean}`。首帧会话快照和工作台行省略为假的标记。`blocked` 表示[等待用户操作](extension-ui.md#waiting-for-user-input)，不改变执行 `state`；`background` 只表示有托管后台工作，侧栏状态仍以 `state` 为准。模型轮次失败时，`retryPending` 表示可重试的错误正在等待重试宽限；宽限结束仍未恢复即换成 `stopped`。不可重试错误直接 `stopped`，取消及已知继续不进入 `stopped`；下次接受用户输入或 SDK 开始运行清除。宽限只改变展示，不延迟完成应答或拦截新输入。
 
-`session_idle.details.completed:true` 只标识一次正常完成的运行。浏览器为非当前会话显示「有新结果」，选中后清除；未读只在本页面保存，不随页面刷新恢复。侧栏按等待操作、出错停止、运行（含宽限）、有新结果、空闲或休眠排序显示关注状态；折叠父行和分组保留最高的提示。
+`session_idle.details.completed:true` 只在会话真正空闲且对应运行正常完成时发布；`running → background` 不点亮「有新结果」。浏览器为非当前会话显示「有新结果」，选中后清除；未读只在本页面保存，不随页面刷新恢复。侧栏按等待操作、出错停止、运行（含宽限）、后台运行、有新结果、空闲或休眠排序显示关注状态；折叠父行和分组保留最高的提示。
 
 列表行为 closed 的会话只读一次 `GET /api/sessions/:sessionId/history`：其 `session` 是该会话当前的行，仍 closed 则显示只读历史、不订阅；已被其他观察端恢复则用这一行更新列表并改为订阅，不再先 GET 整份 `workbench` 确认状态。
 

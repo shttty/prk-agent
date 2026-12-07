@@ -32,36 +32,43 @@ export function ingestSnapshot(ctx: StoreContext, value: unknown, observation = 
     ctx.historyRefresh = undefined;
     if (!changedStream || cached) snapshot = mergeLoadedHistory(previous ?? cached?.snapshot ?? null, snapshot);
   }
-  if (changedStream) startStream(ctx, snapshot.streamId);
+  const operation = snapshot.operation;
+  if (changedStream) startStream(ctx, snapshot.streamId, operation?.requestIds ?? []);
   let operations = ctx.state.session.operations;
   const toolRuns = reconcileHistoryToolRuns(snapshot, ctx.state.session.toolRuns, ctx.state.selectedSessionId);
   let banner = ctx.state.session.banner;
-  let localMessages = ctx.state.session.localMessages;
-  const transcriptRevision = ctx.state.session.transcriptRevision + (changedStream || (previous && snapshot.sequence > previous.sequence) ? 1 : 0);
-  const streams = observation && !changedStream && snapshot.operation ? ctx.state.session.streams : new Map();
-  const completedOperationIds = new Set<string>();
+  const heldMessages = ctx.state.session.localMessages;
+  let localMessages = heldMessages;
+  const streams = observation && !changedStream && operation ? ctx.state.session.streams : new Map();
   const completedRequests = new Set<string>();
   // An unknown send this snapshot lists was taken by the Gateway; settle it after the snapshot lands.
   const delivered = new Map<string, string | undefined>();
   for (const completion of snapshot.recentOperations) {
     if (!completion.operationId) continue;
-    for (const requestId of completion.requestIds) completedRequests.add(requestId);
-    for (const requestId of completion.requestIds) delivered.set(requestId, undefined);
+    for (const requestId of completion.requestIds) {
+      completedRequests.add(requestId);
+      delivered.set(requestId, undefined);
+    }
     operations = mergeEntry(operations, completion.operationId, { accepted: true, completion });
-    if (completion.status === "completed") completedOperationIds.add(completion.operationId);
   }
-  if (snapshot.operation?.operationId) {
-    const id = snapshot.operation.operationId;
+  if (operation?.operationId) {
+    const id = operation.operationId;
     operations = mergeEntry(operations, id, { accepted: true });
-    for (const requestIdValue of snapshot.operation.requestIds) {
+    for (const requestIdValue of operation.requestIds) {
       if (localMessages.get(requestIdValue)?.status === "unknown") delivered.set(requestIdValue, id);
       else if (localMessages.has(requestIdValue)) localMessages = mergeEntry(localMessages, requestIdValue, { status: "accepted", operationId: id });
     }
   }
-  if (completedOperationIds.size || completedRequests.size) {
-    localMessages = new Map([...localMessages].filter(([requestId, entry]) => entry.status === "unknown"
-      || (!completedRequests.has(requestId) && !(entry.operationId && completedOperationIds.has(entry.operationId)))));
+  for (const [requestId, entry] of localMessages) {
+    if (entry.status === "unknown") continue; // Settled by request identity below, with user feedback.
+    const retired = entry.status === "accepted" && entry.operationId && entry.operationId !== operation?.operationId;
+    if (retired || completedRequests.has(requestId)) {
+      if (localMessages === heldMessages) localMessages = new Map(heldMessages);
+      localMessages.delete(requestId);
+    }
   }
+  const transcriptChanged = changedStream || localMessages !== heldMessages || (previous && snapshot.sequence > previous.sequence);
+  const transcriptRevision = ctx.state.session.transcriptRevision + (transcriptChanged ? 1 : 0);
   const cancelPending = banner?.kind === "cancel-pending" ? banner.operationId : undefined;
   if (cancelPending && snapshot.recentOperations.some((completion) => completion.operationId === cancelPending)) banner = null;
   const nativeFeedback = nativeFeedbackForSession(ctx, ctx.state.session.nativeFeedback).slice(-128);
@@ -83,7 +90,7 @@ export function ingestSnapshot(ctx: StoreContext, value: unknown, observation = 
 }
 
 /** The selected session's stream changed (first snapshot, sleep and wake, Gateway restart): start its state over, keeping what outlives a stream. */
-function startStream(ctx: StoreContext, streamId: string) {
+function startStream(ctx: StoreContext, streamId: string, activeRequests: readonly string[]) {
   clearSendProgressChecks(ctx);
   const name = ctx.state.selectedSessionId;
   const wakeWaitingForSnapshot = name ? ctx.wakeRequests.get(name) : undefined;
@@ -96,9 +103,8 @@ function startStream(ctx: StoreContext, streamId: string) {
   const sending = previous.pending.has("sending");
   replaceSession(ctx, streamId, sending ? { pending: new Set(["sending"]) } : null);
   const saved = ctx.state.selectedSessionId ? ctx.storage.sessionState(ctx.state.selectedSessionId) : null;
-  // Keep unsent and unresolved receipts as well as admissions in flight during wake, but not the old operations.
-  const localMessages = previous.snapshot?.state === "sleeping" ? previous.localMessages
-    : new Map([...previous.localMessages].filter(([, receipt]) => receipt.status !== "accepted"));
+  // A send that woke the session can already be accepted by the new host. Only its snapshot can prove that.
+  const localMessages = new Map([...previous.localMessages].filter(([id, receipt]) => receipt.status !== "accepted" || activeRequests.includes(id)));
   patchSession(ctx, { connection, localMessages, operations: restoredOperations(saved?.restoredQueueCounts ?? []) });
 }
 

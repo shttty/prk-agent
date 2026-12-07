@@ -3,7 +3,7 @@ import type { ToolDefinition } from "@earendil-works/pi-coding-agent";
 import { createAgentSessionServices } from "@earendil-works/pi-coding-agent";
 import { ModelRuntime } from "@earendil-works/pi-coding-agent";
 import { SessionManager } from "@earendil-works/pi-coding-agent";
-import type { OperationCompletionObserver, SessionHost } from "../host/host-types.ts";
+import type { ActiveChildrenSource, OperationCompletionObserver, SessionHost, SessionIdleObserver } from "../host/host-types.ts";
 import type { HostedExtensionUI } from "../extension-ui/ui-types.ts";
 import type { SessionOptions } from "../../config/session/session-options.ts";
 import type { ToolMode } from "../../config/session/session-options.ts";
@@ -85,6 +85,8 @@ export interface SessionRuntimeDependencies {
   readonly capabilityLayers?: (instance: string) => readonly CapabilitySwitches[];
   readonly globalCapabilityCatalog?: () => CapabilityCatalog;
   readonly onOperationCompletion?: OperationCompletionObserver;
+  readonly onSessionIdle?: SessionIdleObserver;
+  readonly activeChildren?: ActiveChildrenSource;
   readonly onKernelFailure?: PythonToolHooks["onFailure"];
   readonly onCapabilityCatalog?: (catalog: CapabilityCatalog) => void;
   readonly targetChannels?: TargetChannels;

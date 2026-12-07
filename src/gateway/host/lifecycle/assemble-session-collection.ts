@@ -1,6 +1,7 @@
 import type { HostContext } from "../host-state.ts";
+import { activeChildrenSource } from "../../collection-events/active-children-source.ts";
 import { observeKernelFailure } from "../../session-subscriptions/observe-kernel-failure.ts";
-import { observeOperationCompletion } from "../../session-subscriptions/observe-operation-completion.ts";
+import { observeSessionIdle } from "../../session-subscriptions/observe-session-idle.ts";
 import { createSessionCollection } from "../../../sessions/collection/assemble-collection.ts";
 import { readDerivedSession } from "../../../sessions/derivation/read-derived-session.ts";
 import { readNativeSessionState } from "../../../sessions/history/read-native-session-state.ts";
@@ -104,6 +105,7 @@ export function assembleSessionCollection(ctx: HostContext): void {
         ...(nativeState.scopedModels === undefined ? {} : { scopedModels: nativeState.scopedModels }),
         ...(persisted?.instructions ? { roleInstructions: persisted.instructions } : {}),
         sessions: createSessionsPluginGateway(ctx, sessionId),
+        activeChildren: activeChildrenSource(ctx, sessionId),
         approveKernelMemory: approveKernelMemory.bind(undefined, ctx, pendingKernelMemory, sessionId),
         decideKernelMemory: decideKernelMemory.bind(undefined, pendingKernelMemory, sessionId),
         onKernelFailure(failure) {
@@ -113,9 +115,10 @@ export function assembleSessionCollection(ctx: HostContext): void {
         },
         onOperationCompletion(completion, interruption) {
           if (ctx.lifecycle.closing) return;
-          const claimedIdle = persisted ? ctx.derivation.derivation.notifyIdleWithoutResult(sessionId, completion, interruption) : false;
           if (persisted) void ctx.derivation.derivation.notifyFailure(sessionId, completion, interruption);
-          observeOperationCompletion(ctx, sessionId, completion, interruption, { skipOwnerIdle: claimedIdle });
+        },
+        onSessionIdle(previousState, settlement) {
+          observeSessionIdle(ctx, sessionId, previousState, settlement, persisted !== undefined);
         },
       };
     },

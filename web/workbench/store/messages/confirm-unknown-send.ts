@@ -13,11 +13,12 @@ export function confirmUnknownSend(ctx: StoreContext, requestId: string): Promis
   if (!sessionId || entry?.status !== "unknown" || entry.unconfirmable || !entry.streamId) return Promise.resolve(null);
   const query = querySendStatus(ctx, sessionId, requestId, entry.streamId).then((result) => {
     if (!result) return null;
-    if (!ctx.disposed && ctx.state.selectedSessionId === sessionId) {
-      const awaiting = ctx.state.session.localMessages.get(requestId)?.status === "unknown";
-      const completed = ctx.state.session.snapshot?.recentOperations?.some(({ requestIds }) => requestIds.includes(requestId));
-      settleUnknownSend(ctx, requestId, result.status, completed ? undefined : result.operationId);
-      if (awaiting && result.status === "accepted" && !completed && ctx.state.session.snapshot?.operation?.operationId !== result.operationId) {
+    if (!ctx.disposed && ctx.state.selectedSessionId === sessionId && ctx.state.session.localMessages.get(requestId)?.status === "unknown") {
+      const { snapshot, streamId } = ctx.state.session;
+      const sameStream = entry.streamId === streamId;
+      const completed = snapshot?.recentOperations?.some(({ requestIds }) => requestIds.includes(requestId));
+      settleUnknownSend(ctx, requestId, result.status, sameStream && !completed ? result.operationId : undefined);
+      if (sameStream && result.status === "accepted" && snapshot?.operation?.operationId !== result.operationId) {
         void reconnect(ctx, { force: true, reopenOpen: true, sessionOnly: true });
       }
     }

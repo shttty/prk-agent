@@ -10,7 +10,7 @@ import type { DelegationLevel, DelegationPolicy } from "../../config/session/del
 import type { ModelProviderOwnership, ProviderPolicyError } from "../model-providers/provider-types.ts";
 import type { KernelLanguage, KernelLanguageChange } from "../../kernel/kernel-types.ts";
 
-export type NativeState = "idle" | "running" | "cancel_requested" | "sleeping" | "unavailable" | "closing" | "closed";
+export type NativeState = "idle" | "running" | "background" | "cancel_requested" | "sleeping" | "unavailable" | "closing" | "closed";
 export interface NativeCandidate {
   readonly value: string;
   readonly label?: string;

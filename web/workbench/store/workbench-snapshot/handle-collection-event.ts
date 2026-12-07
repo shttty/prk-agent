@@ -20,13 +20,13 @@ import { setError } from "../notices/set-error.ts";
 const BACKGROUND_ROW_STATES = new Map<string, SessionRow["state"]>([
   ["session_starting", "starting"],
   ["session_running", "running"],
+  ["session_background", "background"],
   ["session_idle", "idle"],
   ["session_sleeping", "sleeping"],
-  ["session_awake", "idle"],
   ["session_closed", "closed"],
 ]);
 const ROW_EVENTS = ["session_derivation_changed", "session_archived", "session_unarchived", "session_purged", "session_renamed", "session_recovered", "session_recovery_failed", "archive_group_updated", "session_project_assigned", "session_project_renamed"];
-const NO_ATTENTION = { blocked: false, asking: false, stopped: false, retryPending: false, background: false };
+const NO_ATTENTION = { blocked: false, asking: false, stopped: false, retryPending: false };
 
 /** One frame of the collection stream: apply the change it carries without reloading the workbench. */
 export function handleCollectionEvent(ctx: StoreContext, current: EventSource, event: Event) {
@@ -54,7 +54,7 @@ export function handleCollectionEvent(ctx: StoreContext, current: EventSource, e
   }
   if (type === "target_environment_changed") applyTargetEnvironment(ctx, normalizeEnvironment(details.environment));
   // The selected row lifecycle is already driven by its own host stream.
-  const rowState = BACKGROUND_ROW_STATES.get(type);
+  const rowState = type === "session_awake" ? (details.state === "background" || details.state === "running" || details.state === "idle" ? details.state : undefined) : BACKGROUND_ROW_STATES.get(type);
   if (rowState && sessionId && sessionId !== selected && ctx.state.sessions.has(sessionId)) {
     const done = rowState === "idle" && details.completed === true;
     updateSessionRow(ctx, sessionId, { state: rowState, ...(done ? { done: true } : {}), compacting: details.compacting === true, ...(rowState === "closed" || rowState === "sleeping" ? NO_ATTENTION : {}) });
@@ -71,7 +71,7 @@ export function handleCollectionEvent(ctx: StoreContext, current: EventSource, e
     updateSessionRow(ctx, sessionId, { monitor: stampMonitor(details.monitor) });
   }
   if (type === "session_attention_changed" && sessionId && ctx.state.sessions.has(sessionId)) {
-    updateSessionRow(ctx, sessionId, { blocked: details.blocked === true, asking: details.asking === true, stopped: details.stopped === true, retryPending: details.retryPending === true, background: details.background === true });
+    updateSessionRow(ctx, sessionId, { blocked: details.blocked === true, asking: details.asking === true, stopped: details.stopped === true, retryPending: details.retryPending === true });
   }
   if (type === "session_capabilities_changed" && sessionId) {
     const requiresReload = details.requiresReload === true;

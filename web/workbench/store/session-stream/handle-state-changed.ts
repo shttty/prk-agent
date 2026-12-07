@@ -6,7 +6,7 @@ import { mergeLiveKernel } from "./merge-live-kernel.ts";
 import { readStateChange } from "./read-state-change.ts";
 import { rowStateOf } from "./row-state-of.ts";
 
-const LISTED_STATES = ["running", "idle", "sleeping", "waking", "unavailable", "closing", "closed"];
+const LISTED_STATES = ["running", "background", "idle", "sleeping", "waking", "unavailable", "closing", "closed"];
 
 export function handleStateChanged(ctx: StoreContext, event: SessionHostEvent) {
   const current = ctx.state.session.snapshot;

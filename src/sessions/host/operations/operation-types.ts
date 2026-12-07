@@ -11,7 +11,10 @@ export interface OperationCompletion {
   readonly returnedMessages?: readonly string[];
 }
 
-export type OperationCompletionObserver = (completion: OperationCompletion, interruption: { reason?: string; initiatorSessionId?: string }) => void;
+export type OperationInterruption = { reason?: string; initiatorSessionId?: string };
+export type OperationSettlement = { completion: OperationCompletion; interruption: OperationInterruption };
+export type OperationCompletionObserver = (completion: OperationCompletion, interruption: OperationInterruption) => void;
+export type SessionIdleObserver = (previousState: "running" | "background", settlement?: OperationSettlement) => void;
 
 export interface HostOperationSnapshot {
   readonly operationId: string;

@@ -45,7 +45,7 @@ export function attachObservers(ctx: CollectionContext, record: SessionRecord, s
         const state = host.state;
         const next = state === "running" || state === "cancel_requested" ? "running" : state;
         if (record.state !== next) {
-          const completed = record.state === "running" && next === "idle" && event.details?.completed === true;
+          const completed = (record.state === "running" || record.state === "background") && next === "idle" && event.details?.completed === true;
           record.state = next;
           if (next === "closed") record.tombstoned = true;
           emit(ctx, `session_${next}`, record, completed ? { completed: true } : next === "running" && host.operationKind === "compact" ? { compacting: true } : undefined);

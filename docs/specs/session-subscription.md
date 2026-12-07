@@ -55,15 +55,17 @@
 
 | 事件 | 触发条件（严格边沿） | 源码事件源 | 附带字段 |
 | --- | --- | --- | --- |
-| `idle` | 从 `running` 落回 `idle`，且**排除** `operation.kind === "compact"`、正处于 `retryPending` 或已落入 `stopped` 的失败 | `attach-observers.ts` (`session_idle`) + `finish-operation.ts` | `outcome`: `"completed" \| "cancelled" \| "unknown"` |
+| `idle` | 从 `running` 或 `background` 真正落回 `idle`，且**排除** `operation.kind === "compact"`、正处于 `retryPending` 或已落入 `stopped` 的失败 | 宿主 `onSessionIdle` | `outcome`: `"completed" \| "cancelled" \| "unknown"` |
 | `blocked` | `attention.blocked` 由 `false` → `true`（覆盖 `ask` 与阻塞型插件对话框） | `attach-observers.ts` (`session_attention_changed`) + `read-user-wait.ts` | `asking: boolean`, `waitSummary?: string`（上限 300 字） |
 | `stopped` | `attention.stopped` 由 `false` → `true`（不可重试失败立即落入；可重试失败在 `providerRetryGraceMs` 宽限期满仍未恢复后落入） | `report-provider-failure.ts` (`attentionChanged`) | `error?: string`（直接读取 `recentOperations` 最后一条失败记录的 `error`，上限 500 字；不在 `HostContext` 另存 `stoppedReason` 影子字段） |
 | `kernel_exited` | 非主动请求关闭导致的 kernel 异常退出（`state` 为 `"failed"` 或 `"unavailable"`） | `src/kernel/process/stop.ts` (`onKernelFailure`，须在 `assemble-session-collection.ts:107` 从仅 `persisted` 扩展到全部会话） | `kernelId`, `kernelState`, `reason`（上限 500 字） |
 | `closed` | 会话被显式关闭（`closeSession`），非 `closed` → `closed`，且**非**归档流程触发 | `end-session.ts` / `session_closed` | — |
 | `archived` | 被订阅会话归档或销毁，随最后一条通知自动退订 | `open-derivation.ts` (`destroy`) | `unsubscribed: true` |
 
+`background` 表示无自身运行，但仍有活跃 kernel cell、模型终端命令或未归档的活跃受控后代（含 `starting`、`running`、取消中的运行、`background` 和 `closing`）。`running → background` 只更新观察状态，不发 `idle`。最后的工作如果唤醒模型，等后续 `running → idle` 时发一次，`previousState:"running"`、`outcome` 取该次操作终态。若最后的工作不唤醒模型，直接 `background → idle` 发一次，`previousState:"background"`；`outcome` 取进入后台前的操作终态，`failed` 映射为 `unknown`；由 `idle` 独立进入后台且无对应操作也报 `unknown`。两种路径同样排除压缩、重试宽限和已停止状态。
+
 明确**不触发**推送的状态：
-- `running`（开跑）、`compacting`（压缩）、`sleeping`（30 分钟空闲自动休眠）；
+- `running`（开跑）、`background`（仍有托管工作）、`compacting`（压缩）、`sleeping`（空闲自动休眠）；
 - `blocked: true → false`（用户作答后恢复运行，等下一终态再推）；
 - `retryPending: true`（可重试失败宽限期内不推送，避免一次性瞬时错误噪声）；
 - 主动 `kernelRestart` / `kernelClear` / 切换 kernel 语言 / 休眠回收 / 归档关闭引起的 kernel 退出（`stop.ts` 中存在 `request`，不走 `onKernelFailure`）。
@@ -168,7 +170,7 @@
   - 扫描全部未归档且 `derived.owner === parentSessionId` 的直属子会话；
   - 满足以下任一条件即归入待处理清单：
     1. **异常 / 挂起态**：当前 `attention.stopped === true`、`attention.blocked === true`、`kernel?.state` 为 `"failed" | "unavailable"`，或会话处于 `unavailable` / `closed`（含重启中断未恢复）；
-    2. **空 `idle` 未交卷**：当前非 `running`（`idle` 或 `sleeping`），且满足：从未提交过 `result`（`!derived.result`）但分支内已存在助手输出或已执行过轮次；或曾提交过 `result`（如 `persistent` 返工），但目标分支中最后一条非空 `assistant` 消息的条目位置晚于最近一次带 `result` 的 `gateway-derived-session` 条目（即上次交卷后又跑出了新回复却未再提交 `session_result`）。
+    2. **空 `idle` 未交卷**：当前为 `idle` 或 `sleeping`（仍在 `background` 不算未交卷终态），且满足：从未提交过 `result`（`!derived.result`）但分支内已存在助手输出或已执行过轮次；或曾提交过 `result`（如 `persistent` 返工），但目标分支中最后一条非空 `assistant` 消息的条目位置晚于最近一次带 `result` 的 `gateway-derived-session` 条目（即上次交卷后又跑出了新回复却未再提交 `session_result`）。
   - 正在 `running` 或已交付且之后无新助手输出的安静子会话不列入。
 - **注入方式（严禁写入系统提示词）**：
   - 名下无待处理子会话时静默跳过，不注入任何消息；
@@ -246,7 +248,7 @@
   - Pi SDK 1.4.0 的 `before_agent_start` 不覆盖 `steer` 与 `followUp`；因此不能依赖 `before_agent_start` 插入 custom message，也不能修改系统提示词或回头改写历史消息。
   - 在 `sessions` 插件的 `context` 钩子中处理，并以原生 custom entry（`customType: "gateway-peer-roster"`，经 `pi.appendEntry` 写入会话 JSONL 分支，不参与投影与摘要）保存已下发快照 `{ anchorTimestamp, fingerprint, text }`：
     1. **触发点**：仅当 `messages` 末尾为新进入的 `user` 消息（即其后尚无 `assistant` 消息，天然覆盖普通用户输入、`steer`、`followUp` 与 `session_open` 开场交接，同时数学上排除工具循环中间轮次，绝不回头改动已有回复跟随的旧消息），且该 `lastUser.timestamp` 尚未作为锚点记录过时，计算当前同级表并与本分支最近一次 `gateway-peer-roster` 的 `fingerprint` 比对（若最近一次记录在最新 compaction 之前，则视作本上下文窗口尚未下发过）。
-    2. **变化判定**：`fingerprint` 仅由当前同级成员按 `sessionId` 排序后的 `(sessionId, label)` 列表决定——只在**成员集合增减**（新建、归档、销毁、转交、改项目）或**名称变化**时触发；忽略 `running ↔ idle`、`sleeping` 等状态抖动，避免反复重发。初始即无同级成员时不下发；从非空变为空时下发一次空表提示，避免模型继续向已消失的同级发消息。
+    2. **变化判定**：`fingerprint` 仅由当前同级成员按 `sessionId` 排序后的 `(sessionId, label)` 列表决定——只在**成员集合增减**（新建、归档、销毁、转交、改项目）或**名称变化**时触发；忽略 `running`、`background`、`idle`、`sleeping` 等状态变化，避免反复重发。初始即无同级成员时不下发；从非空变为空时下发一次空表提示，避免模型继续向已消失的同级发消息。
     3. **固化与重放**：判定有变化时，一次性渲染最新完整同级表文本，写入 `pi.appendEntry("gateway-peer-roster", { anchorTimestamp: lastUser.timestamp, fingerprint, text })`；每次 `context` 投影只对**最近一次 compaction 之后**仍留在当前上下文里的已落盘记录，按 `anchorTimestamp` **原样**拼入对应 `user` 消息末尾。历史消息字节级稳定，新变化只落在新一轮 `user` 消息尾部，保护 prompt 缓存。
 - **下发内容**：每次变化直接给出**最新完整同级表**（每项含 `sessionId`、名称 `label`、当前简要状态 `state` 及派生 `role`，无需模型自行做 diff 计算）；无变化则不附带。
 

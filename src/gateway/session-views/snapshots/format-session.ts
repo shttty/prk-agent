@@ -33,6 +33,5 @@ export function managedSessionSnapshot(ctx: HostContext, entry: StoredSession, r
       ...readTaskTiming(derived, entry.archived?.at),
       ...(liveRecovery === undefined && archivedRecovery === undefined ? {} : { recovery: liveRecovery ?? archivedRecovery }),
       ...(monitor ? { monitor } : {}),
-      ...(!entry.sleeping && monitor?.processes.some((row) => row.ownership === "detached") ? { background: true } : {}),
     } as ManagedSessionSnapshot);
   }

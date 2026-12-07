@@ -9,12 +9,6 @@ export function openMonitor(ctx: HostContext): void {
     options: ctx.host.config.monitor,
     channels: ctx.host.channels,
     processRoots: processRoots.bind(undefined, ctx),
-    onDetachedChanged: (sessionId, detached) => {
-      const entry = ctx.host.history.get(sessionId);
-      const attention = ctx.host.collection.get(sessionId)?.host.attention;
-      if (!entry || entry.sleeping || entry.archived || !attention || attention.background) return;
-      ctx.methods.publish("session_attention_changed", entry, { ...attention, background: detached });
-    },
     customMetrics: (instance) => ctx.instances.targets.find((target) => target.id === instance)?.customMetrics ?? [],
     agentChanges: (sessionId) => agentChanges(ctx.methods.branchOf(sessionId)),
     agentDiff: (sessionId, path) => agentDiff(ctx.methods.branchOf(sessionId), path),

@@ -36,15 +36,16 @@ export function observeSessionEvent(ctx: HostContext, event: GatewayCollectionEv
     case "session_running":
       observed.state = "running";
       break;
+    case "session_background":
+      observed.state = "background";
+      break;
     case "session_idle":
-      // For a run, its completion callback owns this edge and has authoritative outcome and kind.
-      if (observed.state !== "running") observed.state = "idle";
+      // onSessionIdle owns both active-to-idle edges and carries their authoritative operation settlement, if any.
+      if (observed.state !== "running" && observed.state !== "background") observed.state = "idle";
       break;
     case "session_awake":
-      observed.state = "idle";
-      break;
     case "session_recovered":
-      observed.state = ctx.host.history.get(id)?.sleeping ? "sleeping" : "idle";
+      observed.state = ctx.host.history.get(id)?.sleeping ? "sleeping" : ctx.host.collection.stateOf(id) ?? "idle";
       break;
     case "session_sleeping":
     case "session_recovery_failed":

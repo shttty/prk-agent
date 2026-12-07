@@ -1,3 +1,4 @@
+import { hasManagedBackgroundWork } from "./has-managed-background-work.ts";
 import type { HostContext, Operation, OperationCompletionStatus, OperationCompletion } from "../host-types.ts";
 import { reportProviderFailure } from "../attention/report-provider-failure.ts";
 import { boundedError } from "../../../diagnostics/session-errors/truncate-error-detail.ts";
@@ -52,12 +53,13 @@ export function finish(ctx: HostContext, operation: Operation): void {
   if (status === "failed" && !operation.aborted) reportProviderFailure(ctx, operation.error ?? "SDK operation failed.");
   ctx.active = undefined;
   // A failed or unknown outcome belongs to this operation; the session stays usable for the next input.
-  setState(ctx, "idle", status === "completed");
-  emit(ctx, "operation_completed", { operationId: operation.id, details: { ...completion } });
-  ctx.options.onOperationCompletion?.(completion, {
+  const interruption = {
     ...(operation.cancelReason === undefined ? {} : { reason: operation.cancelReason }),
     ...(operation.cancelInitiatorSessionId === undefined ? {} : { initiatorSessionId: operation.cancelInitiatorSessionId }),
-  });
+  };
+  setState(ctx, hasManagedBackgroundWork(ctx.options) ? "background" : "idle", { completion, interruption });
+  emit(ctx, "operation_completed", { operationId: operation.id, details: { ...completion } });
+  ctx.options.onOperationCompletion?.(completion, interruption);
   operation.completion.resolve(structuredClone(completion));
   if (ctx.inbox.length && !ctx.closing) void flushPeerInbox(ctx);
 }

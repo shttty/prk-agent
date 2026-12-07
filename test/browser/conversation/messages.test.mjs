@@ -79,7 +79,7 @@ test("sidebar shows a background child running, then waiting even under its fold
   const f = await browserFixture(t, { answer: async (context) => {
     const last = context.messages.at(-1);
     if (last?.role === "toolResult" && last.toolName === "session_spawn") return fauxAssistantMessage("Spawn settled");
-    if (text(last) === "Background request") await release.promise;
+    if (text(last) === "Background request") { await release.promise; return fauxAssistantMessage("Child-only full reply"); }
     if (text(last) === "Background provider error") return fauxAssistantMessage([], { stopReason: "error", errorMessage: "401 Unauthorized" });
     return fauxAssistantMessage("Background done");
   } });
@@ -100,11 +100,16 @@ test("sidebar shows a background child running, then waiting even under its fold
     const receipt = await f.send(background, "Background request");
     assert(receipt.accepted);
     await pill("running").waitFor();
+    await parent.locator('[data-state="background"]').waitFor();
+    const composer = f.page.locator(input);
+    await composer.fill("Still sendable");
+    assert(await f.page.locator(send).isEnabled());
+    await composer.clear();
     assert.equal(await f.page.locator(idle).count(), 1);
     release.resolve();
     await pill("done").waitFor();
     assert.equal((await f.complete(background, receipt)).status, "completed");
-    await f.page.locator("#messages").getByText("Background done").waitFor({ state: "detached" });
+    assert.equal(await f.page.locator("#messages .pi-message-assistant").getByText("Child-only full reply", { exact: true }).count(), 0);
     assert(new URL(f.page.url()).hash.includes(active));
 
     await row.locator('[data-action="select-session"]').click();
@@ -118,7 +123,7 @@ test("sidebar shows a background child running, then waiting even under its fold
     assert(ask.accepted);
     const inherited = parent.locator('[data-descendant-state="blocked"] [data-tone="warn"]');
     await inherited.waitFor();
-    await parent.locator('[data-state="idle"]').waitFor();
+    await parent.locator('[data-state="background"]').waitFor();
     await toggle.click();
     await inherited.waitFor({ state: "detached" });
     await pill("blocked").waitFor();

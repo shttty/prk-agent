@@ -3,6 +3,7 @@ export const STATUS_LABELS: Record<string, string> = {
   sleeping: "休眠",
   starting: "启动中",
   running: "执行中",
+  background: "后台运行中",
   cancel_requested: "取消请求中",
   closing: "关闭中",
   closed: "已关闭",

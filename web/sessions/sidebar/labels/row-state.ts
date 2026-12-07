@@ -12,7 +12,7 @@ export function rowState(sessionRow: SessionRow): RowState {
   if (sessionRow.blocked) return { key: "blocked", label: "等待处理", tone: "warn" };
   if (sessionRow.stopped) return { key: "stopped", label: "出错停下", tone: "error" };
   if (sessionRow.retryPending) return { key: "running", label: stateLabel("running"), tone: stateTone("running") };
-  if (sessionRow.background && sessionRow.state === "idle") return { key: "background", label: "后台运行中", tone: "run" };
+  if (sessionRow.state === "background") return { key: "background", label: stateLabel("background"), tone: "idle" };
   if (sessionRow.done && (sessionRow.state === "idle" || sessionRow.state === "sleeping")) return { key: "done", label: "有新结果", tone: "ok" };
   if (sessionRow.state === "running" && sessionRow.compacting) return { key: "compacting", label: "压缩中", tone: stateTone("running") };
   const phase = sessionRow.derivation?.phase;

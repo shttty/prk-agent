@@ -26,8 +26,10 @@ conversation.host = createSessionHost({
         sessionOptions: ctx.dependencies.sessionOptions,
         kernel: ctx.python,
         terminals: ctx.modelTerminals,
+        activeChildren: ctx.dependencies.activeChildren,
         promptCapture: ctx.promptCapture,
         dispose: disposeConversation.bind(undefined, ctx, conversation),
+        ...(ctx.dependencies.onSessionIdle ? { onSessionIdle: ctx.dependencies.onSessionIdle } : {}),
         ...(ctx.dependencies.onOperationCompletion ? { onOperationCompletion: ctx.dependencies.onOperationCompletion } : {}),
       });
 await bindHostedExtensions(session, conversation.host, extensionUi);

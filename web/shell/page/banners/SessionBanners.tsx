@@ -74,7 +74,7 @@ export const SessionBanners = memo(function SessionBanners({ actions, onBottom }
       <Text size="sm" id="recovery-status">无法启动。{sessionRow.recovery?.message ? ` ${sessionRow.recovery.message}` : ""}</Text>
     </Alert> : null,
     sessionRow && (sessionRow.requiresReload || snapshotRequiresReload) ? <Alert key="reload" color="gray" icon={<IconInfoCircle size={18} />} data-requires-reload="true" role="status">
-      <BannerRow actions={reload}><Text size="sm">会话资源有更新，重载会话后生效（可能丢失缓存命中）</Text></BannerRow>
+      <BannerRow actions={reload}><Text size="sm">会话资源有更新，重载会话后生效（可能丢失缓存命中）。{status === "background" ? "等后台任务结束后可重载。" : null}</Text></BannerRow>
     </Alert> : null,
   ].filter((item) => item !== null);
   // Another session never inherits a fold: drop it during this render, before anything is drawn from it.

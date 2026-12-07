@@ -19,7 +19,7 @@ export async function extensionUiAction(ctx: StoreContext, operation: string, ar
   if (!name || ctx.state.session.connection !== "connected") return null;
   const hostState = ctx.state.session.snapshot?.state;
   const background = operation === "render" || operation === "editor" || (operation === "autocomplete" && args.autocompleteOperation !== "apply");
-  if (background && hostState !== "idle" && hostState !== "running" && hostState !== "cancel_requested") return null;
+  if (background && hostState !== "idle" && hostState !== "background" && hostState !== "running" && hostState !== "cancel_requested") return null;
   const report = (status: string, detail: string) => {
     if (background && status === "unavailable") return;
     const fact = background ? "插件界面更新失败。" : status === "unavailable" ? "插件界面已失效。" : "插件操作失败。";

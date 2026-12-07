@@ -27,7 +27,6 @@ export interface MonitorDeps {
   readonly options: MonitorOptions;
   readonly channels: TargetChannels;
   readonly processRoots: (sessionId: string) => readonly ProcessRoot[];
-  readonly onDetachedChanged: (sessionId: string, detached: boolean) => void;
   readonly customMetrics?: (instance: string) => readonly CustomMetric[];
   /** The "agent write/edit" changes of a session whose cwd has no git, derived from its SDK history. */
   agentChanges(sessionId: string): AgentChanges;

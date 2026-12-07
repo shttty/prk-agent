@@ -33,6 +33,12 @@ export function createSessionCollection(targets: readonly ExecutionTarget[], opt
     previewTargets: previewTargets.bind(undefined, ctx),
     replaceTargets: replaceTargets.bind(undefined, ctx),
     get: get.bind(undefined, ctx),
+    stateOf: (sessionId) => records.get(sessionId)?.state,
+    *activeSessionIds() {
+      for (const { sessionId, state } of records.values()) {
+        if (state === "starting" || state === "running" || state === "background" || state === "closing") yield sessionId;
+      }
+    },
     create: create.bind(undefined, ctx),
     reset: reset.bind(undefined, ctx),
     reload: reload.bind(undefined, ctx),

@@ -259,7 +259,7 @@ Workbench rows 的 optional `monitor`：
 
 `session_monitor` 的 `details:{monitor}` 替换 row monitor。
 Sleeping row 清空进程树并保留末次主机读数，`state:"stopped"`。
-工作台行的 `background:true` 表示存在已 yield 的 kernel cell、运行中的模型终端命令或最近样本中的脱管进程；沿 `session_attention_changed.details.background` 更新原行，无新订阅。网页只在会话空闲时显示后台标记。
+活跃 kernel cell、运行中的模型终端命令和受控活跃后代都算托管后台工作。会话没有自身运行时，Gateway 发布 `state:"background"`，而不是 `idle`；模型运行时仍可同时有 `attention.background`（工作台行和宿主快照中为 `background:true`）。脱管进程只在 `monitor.processes` 显示，不进入这两个状态。会触发模型的 cell 或终端终态先交给 Pi，再清活跃项；`background` 直接变成 `running`，不插入假的 `idle`。终端命令完成/退出会立即投递积存通知，单独的 quiet/warning 仍可合并。
 `gitReason` 是首行 stderr，`gitUnavailable` 区分无法判断与普通 non-repository。
 Alerts 对应 failed/unavailable kernel、positive `memory.oomKill`、`workingSet/memoryMax*100 >= monitor.memoryAlertPercent`。
 

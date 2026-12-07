@@ -2,6 +2,8 @@
 
 ## Published shapes and identities
 
+`state:"background"` 表示当前没有会话操作，但仍有托管后台工作（活跃 cell、模型终端命令或受控活跃后代）。此时没有 `operation`。`operation_completed` 只结算它自己的操作；宿主状态以 `state_changed` 和快照为准，不得推断为空闲。集合流用 `session_background` 发布该状态。
+
 ```ts
 type PublicExecutionTarget = {
   id: string;       // immutable internal instance routing identity
@@ -33,7 +35,7 @@ type ManagedSessionSnapshot = {
   projectId?: string; // optional project membership identity
   projectName?: string;
   projectCreated?: string; // project.json created timestamp, when available
-  state: "idle" | "starting" | "running" | "sleeping" | "unavailable" | "closing" | "closed";
+  state: "idle" | "starting" | "running" | "background" | "sleeping" | "unavailable" | "closing" | "closed";
   history?: true;     // retained history is available; state may still be active
   kernel?: KernelSnapshot;
   recovery?: {        // execution recovery reason when state is "unavailable"
@@ -45,6 +47,8 @@ type ManagedSessionSnapshot = {
   startedAt?: number;  // epoch ms the session started its current task
   finishedAt?: number; // epoch ms a child submitted its result (phase submitted/delivered)
 };
+
+type HostState = "idle" | "running" | "background" | "cancel_requested" | "sleeping" | "unavailable" | "closing" | "closed";
 
 type HostOperationSnapshot = {
   operationId: string;

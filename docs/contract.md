@@ -54,9 +54,9 @@
 - `WEB-46` 原生name与renameSession必须允许忙时改名并先发session_renamed再返回；SDK改名事件必须携带重读行。
 - `WEB-47` 结构化改名参数必须各在 HTTP、socket 入站校验；send 文本必须仅在解析为内建 name 后校验名称。
 - `WEB-48` `/new` 必须在源 target/cwd 独立新建；醒着的源须空闲，关闭或休眠的源不得唤醒。Web auto 不得执行 `/new`，plain 必须保留。
-- `WEB-49` 客户端启动、选中与重连必须以订阅首帧快照为唯一底稿，不得先 GET 快照或工作台；展示缓存不得参与流判序；遇流结束、连接恢复或停滞才可重开。
+- `WEB-49` 启动、选中、重连必须以订阅首帧为准，禁预取、缓存判序；结束/停滞/恢复可重开，回前台须重开OPEN流；同流回执不符只重开会话流。
 - `WEB-50` SSE 首帧前拒绝必须只发 JSON `error` 并结束，不得改 HTTP 状态；订阅成功后必须按配置周期发 `keepalive`（`{}`）。
-- `WEB-51` 集合事件只携变更行或状态；必须按 sessionId 与事件类型更新（含 requiresReload、background 等关注状态），不得重取工作台或增订阅。
+- `WEB-51` 集合按 sessionId 和类型应用行或状态，不得重取或增订阅；有托管工作但无自身运行必须发 session_background，真空闲才报 idle。
 - `WEB-52` Gateway 必须独占持久入口绑定；入口用稳定 ID 报到，绑定只许未归档会话。归档、销毁须解绑；首帧与变更须发布，绑定不授予控制权。
 - `WEB-53` 透传不拉页；终端/yield活cell禁轮询，activeCells整替；桥接WS同源；CDP临时127.0.0.1，含Origin拒403，掉线/停机关；ZIP必须GET无参。
 - `WEB-54` 轻量设置必须以会话快照为客户端唯一来源，乐观写入与回滚不得同时改目录 current 或工作台行。
@@ -163,7 +163,7 @@
 - `REQ-6` 超时或断线后未确认的请求必须标为 `unknown`，不得推断远端没有副作用。Web send 超时：活跃 15 秒，需启动 30 秒。
 - `REQ-7` 未确认请求必须按重连快照结算；重发未知 send 必须先用 `sendStatus` 确认拒绝；进程未见的 requestId 必须撤销后答 refused。
 - `REQ-8` 输入、模型请求、`kernel_code` 执行，以及 send、cancel、closeSession、shutdown 都不得自动重放。
-- `REQ-9` `failed` 与 `unknown` 必须保留为操作结果，SDK 空闲后会话必须回到 idle。
+- `REQ-9` failed/unknown 必须保留为操作结果；SDK 空闲视托管工作报 background 或 idle。旧流或快照已不在运行该操作的已接纳气泡必须清除。
 - `REQ-10` 需醒态的命令必须与普通输入共用唤醒准入，再按实态执行；启动失败必须以 `submitted:false` 拒绝并给原因，保留会话可读。 `reload` 不得唤醒或创建运行时。
 - `REQ-11` shutdown 应答不得代替对进程退出与端点移除的观察。
 - `REQ-12` 进度与流式增量不得累加成最终结果；思考增量必须带 `details.part:"thinking"` 发布，客户端不得并入正文。

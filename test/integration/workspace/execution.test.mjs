@@ -80,7 +80,7 @@ test("model terminal foreground command settles with exit status, output and man
   assert(terminal);
   await until(async () => {
     const row = (await f.request("workbench", {})).sessions.find((session) => session.sessionId === id);
-    return row.state === "idle" && row.background
+    return row.state === "background" && row.background
       && row.monitor?.processes.some((proc) => proc.command === "sleep 20" && proc.ownership === "managed");
   }, "foreground PTY process and managed background attention", 5000);
   const { name, generation, runningCommand } = terminal;
@@ -92,7 +92,7 @@ test("model terminal foreground command settles with exit status, output and man
 });
 
 
-test("a subprocess that outlives its kernel cell appears as detached and clears the sidebar attention when it exits", async (t) => {
+test("a subprocess that outlives its kernel cell appears only as detached monitor data", async (t) => {
   const f = await gatewayFixture(t, { remote: true, config: { monitor: { enabled: true, fastIntervalMs: 500, slowIntervalMs: 500 } } });
   await f.stageArtifacts();
   const id = await f.create();
@@ -114,9 +114,9 @@ print(background_probe.pid)` });
     return value.monitor?.processes?.find((process) => process.pid === pid) && value;
   }, "target proc sample", 5000);
   assert.equal(observed.state, "idle");
-  assert.equal(observed.background, true);
+  assert.equal(observed.background, undefined);
   assert.equal(observed.monitor.processes.find((process) => process.pid === pid).ownership, "detached");
-  assert(attention.includes(true));
+  assert(!attention.includes(true));
   const stop = await call(f, id, "kernel_code", { code: `background_probe.terminate()
 background_probe.wait()` });
   assert.equal((await f.complete(id, stop)).status, "completed");
@@ -124,7 +124,7 @@ background_probe.wait()` });
     const value = await row();
     return value.monitor?.processes?.length && !value.monitor.processes.some((process) => process.pid === pid) && !value.background;
   }, "detached process removal and sidebar clear", 5000);
-  assert.equal(attention.at(-1), false);
+  assert(!attention.includes(true));
 });
 
 

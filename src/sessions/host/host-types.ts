@@ -8,15 +8,15 @@ import type { HostedExtensionUI, HostedExtensionUiSnapshot } from "../extension-
 import type { ExtensionHandlerScope } from "../extension-invocation/invocation-types.ts";
 import type { PeerDelivery, PeerMessage } from "../../../shared/session-messages/message-types.ts";
 import type { CancelRequest, CancelResult, KernelInterruptRequest, KernelInterruptResult } from "./operations/cancel-types.ts";
-import type { HostOperationSnapshot, Operation, OperationCompletion, OperationCompletionObserver, OperationKind } from "./operations/operation-types.ts";
-export type { HostOperationSnapshot, Operation, OperationCompletion, OperationCompletionObserver, OperationCompletionStatus, OperationKind } from "./operations/operation-types.ts";
+import type { HostOperationSnapshot, Operation, OperationCompletion, OperationCompletionObserver, OperationKind, OperationSettlement, SessionIdleObserver } from "./operations/operation-types.ts";
+export type { HostOperationSnapshot, Operation, OperationCompletion, OperationCompletionObserver, OperationCompletionStatus, OperationKind, SessionIdleObserver } from "./operations/operation-types.ts";
 import type { KernelCellDelivery } from "../history/kernel-cells/delivery-types.ts";
 import type { ModelTerminals } from "../../workspace/model-terminals/model-terminals-types.ts";
 import type { TerminalSummary } from "../../workspace/terminals/terminals-types.ts";
 import type { PromptCapture } from "../prompt-capture/create-prompt-capture.ts";
 
 // "sleeping" and "unavailable" are Gateway projections for a session without a runtime; a live host never enters them.
-export type HostState = "idle" | "running" | "cancel_requested" | "sleeping" | "unavailable" | "closing" | "closed";
+export type HostState = "idle" | "running" | "background" | "cancel_requested" | "sleeping" | "unavailable" | "closing" | "closed";
 export interface SessionHostSnapshot extends SessionAttention {
   readonly main?: boolean;
   readonly sessionId: string;
@@ -149,16 +149,23 @@ export interface SessionHost {
   reload(): Promise<void>;
   close(): Promise<void>;
 }
+export type ActiveChildrenSource = {
+  get(): boolean;
+  subscribe(listener: () => void): () => void;
+};
+
 export interface SessionHostOptions {
   readonly session: AgentSession;
   readonly sessionOptions?: SessionOptions;
   readonly kernel?: KernelObservationSource & Partial<Pick<PythonToolClient, "interruptCell">>;
   readonly terminals?: Pick<ModelTerminals, "getSnapshot" | "subscribeState">;
+  readonly activeChildren?: ActiveChildrenSource;
   readonly promptCapture?: Pick<PromptCapture, "requests" | "subscribe">;
   readonly extensionUi?: HostedExtensionUI;
   readonly extensionHandlers?: ExtensionHandlerScope;
   readonly dispose?: () => Promise<void>;
   readonly onOperationCompletion?: OperationCompletionObserver;
+  readonly onSessionIdle?: SessionIdleObserver;
 }
 
 export interface HostContext {
@@ -173,6 +180,7 @@ export interface HostContext {
   sequence: number;
   state: HostState;
   active?: Operation;
+  backgroundSettlement?: OperationSettlement;
   retryGrace?: NodeJS.Timeout;
   stopped?: true;
   pendingCompaction?: Operation;
@@ -196,5 +204,6 @@ export interface HostContext {
   unsubscribeSession?: () => void;
   unsubscribeKernel?: () => void;
   unsubscribeTerminals?: () => void;
+  unsubscribeActiveChildren?: () => void;
   unsubscribePrompt?: () => void;
 }

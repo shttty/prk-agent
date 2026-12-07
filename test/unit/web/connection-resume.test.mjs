@@ -111,7 +111,8 @@ test("short background return skips backoff on CONNECTING streams and suppresses
   });
 });
 
-test("long background return (>=10s) replaces zombie OPEN streams and reveals the banner if reconnect stalls past grace", async () => {
+test("even 1 ms of backgrounding replaces apparently OPEN streams, with a banner only after grace", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
   await withFakeEnv(async (doc) => {
     const ctx = createContext("s-1");
     openWorkbenchEventSource(ctx);
@@ -121,24 +122,26 @@ test("long background return (>=10s) replaces zombie OPEN streams and reveals th
     sess1.readyState = FakeEventSource.OPEN;
     ctx.state = { ...ctx.state, workbenchLinked: true, session: { ...ctx.state.session, connection: "connected" } };
 
-    // Brief 2s hide leaves healthy OPEN streams untouched.
+    // No elapsed time: a synchronous visibility flip leaves OPEN streams untouched.
     doc.visibilityState = "hidden";
     handleConnectionResume(ctx, { now: 10_000 });
     doc.visibilityState = "visible";
-    handleConnectionResume(ctx, { now: 12_000, graceMs: 30 });
+    handleConnectionResume(ctx, { now: 10_000, graceMs: 30 });
     assert.equal(FakeEventSource.instances.length, 2);
 
-    // Long 15s hide replaces zombie OPEN streams on return; if still unconnected after grace, banner shows.
+    // Both connections can report OPEN after a real background interval, yet be unusable.
     doc.visibilityState = "hidden";
     handleConnectionResume(ctx, { now: 20_000 });
     doc.visibilityState = "visible";
-    handleConnectionResume(ctx, { now: 35_000, graceMs: 30 });
+    handleConnectionResume(ctx, { now: 20_001, graceMs: 30 });
     assert.equal(wb1.closed, true);
     assert.equal(sess1.closed, true);
     assert.equal(FakeEventSource.instances.length, 4);
     assert.equal(ctx.state.session.banner, null);
 
-    await new Promise((resolve) => setTimeout(resolve, 60));
+    t.mock.timers.tick(29);
+    assert.equal(ctx.state.session.banner, null);
+    t.mock.timers.tick(1);
     assert.equal(ctx.state.session.banner?.connection, "session");
     assert.equal(ctx.state.session.banner?.tone, "warning");
   });

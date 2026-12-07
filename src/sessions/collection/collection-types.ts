@@ -11,7 +11,7 @@ import type { SessionMonitor } from "../../monitor/session-monitor/session-monit
 import type { LimitsOptions } from "../../config/limits/limits-options.ts";
 import type { createSessionRuntime } from "../runtime/assemble-runtime.ts";
 
-export type SessionState = "idle" | "starting" | "running" | "sleeping" | "unavailable" | "closing" | "closed";
+export type SessionState = "idle" | "starting" | "running" | "background" | "sleeping" | "unavailable" | "closing" | "closed";
 
 export interface SessionRecovery {
   readonly status: "available" | "unavailable" | "new";
@@ -67,6 +67,8 @@ export interface SessionCreateOptions {
 export interface SessionCollection {
   list(): readonly ManagedSessionSnapshot[];
   get(sessionId: string): SessionRuntime | undefined;
+  stateOf(sessionId: string): SessionState | undefined;
+  activeSessionIds(): Iterable<string>;
   /** Reuse a retained identity, or create an independent identity on the configured target. */
   create(target: string, sessionManager: SessionManager, options: SessionCreateOptions): Promise<SessionRuntime>;
   /** Dispose one runtime while retaining its durable SDK identity for explicit recovery. */

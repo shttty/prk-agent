@@ -8,7 +8,7 @@ test("the sidebar shows the highest-priority state in a folded subtree", () => {
   const blocked = { ...stopped, sessionId: "grandchild", blocked: true };
   const done = { sessionId: "sibling", state: "idle", done: true };
   const running = { sessionId: "other", state: "running" };
-  const background = { sessionId: "background", state: "idle", background: true, done: true };
+  const background = { sessionId: "background", state: "background", done: true };
   const tree = new Map([[stopped.sessionId, [blocked]]]);
   assert.equal(rowState(blocked).tone, "warn");
   assert.equal(rowState(stopped).tone, "error");

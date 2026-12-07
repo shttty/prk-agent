@@ -27,11 +27,9 @@ export function start(ctx: MonitorContext, machine: MachineRecord): void {
     machine.watched = "";
     machine.custom.reset();
     if (state.state === "ok") sync(ctx, machine);
-    else for (const [sessionId, rec] of ctx.sessions) {
+    else for (const rec of ctx.sessions.values()) {
       if (rec.machine !== machine.id) continue;
-      const hadDetached = rec.processes.some((row) => row.ownership === "detached");
       rec.processes = []; rec.processesTruncated = false;
-      if (hadDetached) ctx.deps.onDetachedChanged(sessionId, false);
     }
     publishMachine(ctx, machine);
   });
