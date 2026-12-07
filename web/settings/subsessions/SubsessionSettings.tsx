@@ -38,9 +38,10 @@ export default function SubsessionSettings({ actions }: { actions: PageActions; 
   const [error, setError] = useState("");
   const generation = useRef(0);
   const invalidate = useCallback(() => { generation.current++; }, []);
-  const applyResponse = useCallback(({ derivation, defaults }: DerivationSettings) => {
+  const applyResponse = useCallback(({ derivation, delegation, defaults }: DerivationSettings) => {
     setDefaults(defaults);
     setDraft({
+      delegation,
       defaultToolMode: derivation.defaultToolMode ?? "",
       defaultIsolated: derivation.defaultIsolated ?? defaults.defaultIsolated,
       maxDepth: derivation.maxDepth ?? defaults.maxDepth,
@@ -81,7 +82,7 @@ export default function SubsessionSettings({ actions }: { actions: PageActions; 
     setError("");
     try {
       const payload = buildDerivationPayload(nextDraft, nextRoles);
-      const response = await actions.api.post<DerivationSettings>("/derivation", { derivation: payload });
+      const response = await actions.api.post<DerivationSettings>("/derivation", { derivation: payload, delegation: nextDraft.delegation });
       if (current !== generation.current) return;
       applyResponse(response);
       onSuccess?.();
@@ -148,6 +149,7 @@ export default function SubsessionSettings({ actions }: { actions: PageActions; 
       onAdd={() => { setSaved(false); setError(""); setEditor({ mode: "create", name: "", originalName: "", role: {} }); }}
       onEdit={(name) => { setSaved(false); setError(""); setEditor({ mode: "edit", name, originalName: name, role: roles[name] || {}, builtin: Object.hasOwn(defaults.roles, name) }); }}
       onDelete={(name) => {
+        // Dropping a built-in role from the table brings back its built-in definition.
         const nextRoles = { ...roles };
         delete nextRoles[name];
         void persist(draft, nextRoles);

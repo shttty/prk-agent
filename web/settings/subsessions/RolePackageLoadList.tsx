@@ -4,13 +4,13 @@ import { PackageLoadSwitch } from "../plugins/PackageLoadSwitch.tsx";
 import { PLUGIN_LOCATIONS } from "../plugins/plugin-locations.ts";
 import { RoleRestoreButton } from "./RoleRestoreButton.tsx";
 
-type RolePackageLoadListProps = { catalog: CapabilityCatalog | null; capabilities: Record<string, boolean>; disabled: boolean; onWrites: (writes: CapabilityChange[]) => void };
+type RolePackageLoadListProps = { catalog: CapabilityCatalog | null; capabilities: Record<string, boolean>; query: string; disabled: boolean; onWrites: (writes: CapabilityChange[]) => void };
 
 /** 插件 tab of the role panel: one 加载 switch per package; the role's own value sits over the global default. */
-export function RolePackageLoadList({ catalog, capabilities, disabled, onWrites }: RolePackageLoadListProps) {
-  const packages = catalog?.packages ?? [];
-  if (!packages.length) return <Text size="sm" c="dimmed" py="sm">暂无可配置项</Text>;
-  return <div className="subsession-capabilities-body" data-role-packages>
+export function RolePackageLoadList({ catalog, capabilities, query, disabled, onWrites }: RolePackageLoadListProps) {
+  const packages = (catalog?.packages ?? []).filter((pkg) => !query || pkg.name.toLowerCase().includes(query));
+  if (!packages.length) return <Text size="sm" c="dimmed" py="md">{query ? "没有匹配项" : "暂无可配置项"}</Text>;
+  return <div data-role-packages>
     <div className="capability-rows">
       {packages.map((pkg) => {
         const own = capabilities[pkg.load.id];

@@ -46,8 +46,8 @@
 - `WEB-38` 批量 lazy 可用性必须按整批最终启用状态校验；插件与沉淀工具组必须共享组默认及层级解析，不得按成员名特判。
 - `WEB-39` `/api/derivation`、`/api/settings/metrics` 必须由 Gateway 读写，POST 必须同源；非法值 400，绑定失败 409，状态不变。
 - `WEB-40` 派生必须拒绝未知字段及非法角色、模型、思考档、工具档、委派档、布尔与能力键值；默认与角色能力同校验，maxDepth 必须为 1..10 整数。
-- `WEB-41` 派生设置必须整份替换，保留 config.toml 其余字段并立即更新运行配置。
-- `WEB-42` 派生 GET 必须分开返回配置与内置 defaults；space_status 必须同步公开角色描述、工具模式、隔离及深度默认。
+- `WEB-41` 派生设置必须连同全局 delegation 整份替换，写入 session.delegation，保留 config.toml 其余字段并立即更新运行配置。
+- `WEB-42` 派生 GET 必须分开返回配置、delegation 与内置 defaults；space_status 必须同步公开角色描述、工具模式、隔离及深度默认。
 - `WEB-43` 设置类原生操作必须以 completed data 与服务端推送更新，非 completed 回滚乐观字段；不得串行重取快照与目录。
 - `WEB-44` model 必须返回调整后 thinkingLevel；醒态与休眠共用 modelCatalog，未知默认值省略；原生目录不发 `/model` 候选；用户变更先存默认值再返回。
 - `WEB-45` 会话快照、工作台及原生目录不得发布恒定的会话 capability 字段。

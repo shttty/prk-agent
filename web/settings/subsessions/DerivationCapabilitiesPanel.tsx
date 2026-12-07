@@ -1,51 +1,42 @@
 import type { CapabilityCatalog, CapabilityChange, CapabilityEntry, CapabilityGroup } from "../capabilities/capability-types.ts";
 import type { ToolModeName } from "../capabilities/panel/tool-mode.ts";
 import { useState } from "react";
-import { ActionIcon } from "@mantine/core";
-import { Badge } from "@mantine/core";
 import { Tabs } from "@mantine/core";
 import { Text } from "@mantine/core";
-import { IconChevronDown } from "@tabler/icons-react";
-import { PrkSwitch } from "../../design-system/switch/PrkSwitch.tsx";
-import { PrkTriSwitch } from "../../design-system/switch/PrkTriSwitch.tsx";
-import { firstSentence } from "../capabilities/panel/first-sentence.ts";
+import { TextInput } from "@mantine/core";
+import { IconSearch } from "@tabler/icons-react";
 import { modeChanges } from "../capabilities/panel/mode-changes.ts";
-import { toolMode } from "../capabilities/panel/tool-mode.ts";
 import { overlayRoleCapabilities } from "./overlay-role-capabilities.ts";
 import { RolePackageLoadList } from "./RolePackageLoadList.tsx";
-import { RoleRestoreButton } from "./RoleRestoreButton.tsx";
+import { CapabilityGroupRows } from "./CapabilityGroupRows.tsx";
 import "../capabilities/capabilities.css";
 
-const stopOf = (mode: ToolModeName) => (mode === "resident" ? "on" : mode);
+const matches = (needle: string, ...texts: (string | undefined)[]) => texts.some((text) => text?.toLowerCase().includes(needle));
 
-function lazyReason(item: CapabilityEntry | CapabilityGroup, isGroup: boolean) {
-  if (!item.lazy) return "不支持懒加载";
-  if ("exposure" in item && item.exposure === "model-only") return "仅模型内部使用的工具不能懒加载";
-  if (item.lazy.available === true || item.enabled === false) return "";
-  return isGroup ? "组内没有可懒加载的工具" : "该工具不支持懒加载";
-}
+type DerivationCapabilitiesPanelProps = { id: string; catalog: CapabilityCatalog | null; capabilities: Record<string, boolean>; disabled?: boolean; onChange: (capabilities: Record<string, boolean>) => void };
 
-type DerivationCapabilitiesPanelProps = { id?: string; catalog: CapabilityCatalog | null; capabilities: Record<string, boolean>; disabled?: boolean; onChange: (capabilities: Record<string, boolean>) => void };
-
-export function DerivationCapabilitiesPanel({ id = "role-capabilities", catalog, capabilities, disabled = false, onChange }: DerivationCapabilitiesPanelProps) {
+/** Tools, Skills and plugin loading for the defaults or one role: each value sits over the global settings. */
+export function DerivationCapabilitiesPanel({ id, catalog, capabilities, disabled = false, onChange }: DerivationCapabilitiesPanelProps) {
   const [tab, setTab] = useState("tools");
+  const [query, setQuery] = useState("");
   const [collapsed, setCollapsed] = useState(() => new Set<string>());
   const { groups, entriesByGroup } = overlayRoleCapabilities(catalog, capabilities, tab);
-  const overrideCount = Object.keys(capabilities || {}).length;
-  const isTools = tab === "tools";
-  const isPlugins = tab === "plugins";
+  const needle = query.trim().toLowerCase();
+  const sections = groups.map((group) => {
+    const all = entriesByGroup.get(group.id) || [];
+    const shown = !needle || matches(needle, group.name) ? all : all.filter((entry) => matches(needle, entry.name, entry.description));
+    return { group, all, shown };
+  }).filter(({ shown }) => shown.length > 0);
 
   const applyWrites = (writes: CapabilityChange[]) => {
-    const next = { ...(capabilities || {}) };
-    for (const { id, enabled } of writes) {
-      if (enabled === null || enabled === undefined) delete next[id];
-      else next[id] = Boolean(enabled);
+    const next = { ...capabilities };
+    for (const { id: key, enabled } of writes) {
+      if (enabled === null || enabled === undefined) delete next[key];
+      else next[key] = Boolean(enabled);
     }
     onChange(next);
   };
-
-  const restoreIds = (ids: string[]) => applyWrites(ids.map((id) => ({ id, enabled: null })));
-
+  const restoreIds = (ids: string[]) => applyWrites(ids.map((key) => ({ id: key, enabled: null })));
   const pickToolStop = (item: CapabilityEntry | CapabilityGroup, stop: "off" | "lazy" | "on") => {
     const nextMode: ToolModeName = stop === "on" ? (item.lazy ? "resident" : "on") : stop;
     const writes = modeChanges(item, nextMode);
@@ -55,19 +46,14 @@ export function DerivationCapabilitiesPanel({ id = "role-capabilities", catalog,
     }
     applyWrites(writes);
   };
-
-  const toggleCollapse = (id: string) => setCollapsed((prev) => {
+  const toggleCollapse = (key: string) => setCollapsed((prev) => {
     const next = new Set(prev);
-    if (next.has(id)) next.delete(id); else next.add(id);
+    if (next.has(key)) next.delete(key); else next.add(key);
     return next;
   });
 
   return <section id={id} className="subsession-capabilities" data-kind={tab}>
-    <div className="subsession-capabilities-head">
-      <div className="subsession-capabilities-title">
-        <span>工具、Skills 与插件加载覆盖</span>
-        <Badge size="xs" variant="light" color={overrideCount > 0 ? "accent" : "gray"} tt="none" data-override-count={overrideCount}>{overrideCount > 0 ? `已覆盖 ${overrideCount} 项` : "未覆盖"}</Badge>
-      </div>
+    <div className="subsession-capabilities-bar">
       <Tabs value={tab} onChange={(next) => { if (next) setTab(next); }} className="subsession-capabilities-tabs">
         <Tabs.List>
           <Tabs.Tab value="tools" id={`${id}-tab-tools`} data-role-cap-tab="tools">工具</Tabs.Tab>
@@ -75,69 +61,15 @@ export function DerivationCapabilitiesPanel({ id = "role-capabilities", catalog,
           <Tabs.Tab value="plugins" id={`${id}-tab-plugins`} data-role-cap-tab="plugins">插件</Tabs.Tab>
         </Tabs.List>
       </Tabs>
+      <TextInput className="subsession-capabilities-search" size="xs" aria-label="筛选" placeholder="筛选" data-action="filter-capabilities"
+        leftSection={<IconSearch size={14} />} value={query} onChange={(event) => setQuery(event.currentTarget.value)} />
     </div>
-    {isPlugins ? <RolePackageLoadList catalog={catalog} capabilities={capabilities} disabled={disabled} onWrites={applyWrites} /> : <div className="subsession-capabilities-body">
-      {!groups.length ? <Text size="sm" c="dimmed" py="sm">暂无可配置项</Text> : groups.map((group) => {
-        const members = entriesByGroup.get(group.id) || [];
-        const isCollapsed = collapsed.has(group.id);
-        const memberModes = isTools ? new Set(members.map(toolMode)) : null;
-        const mode: ToolModeName | null | undefined = !isTools ? undefined : !group.enabled ? "off" : memberModes && memberModes.size > 1 ? null : memberModes?.size === 1 ? [...memberModes][0] ?? toolMode(group) : toolMode(group);
-        const groupOwned = [group.overridden ? group.id : null, group.lazy?.overridden ? group.lazy.id : null].filter((id) => id !== null);
-        return <section key={group.id} className="capability-section" data-provider-section={group.id}>
-          <header className="capability-group capability-line" data-capability-group={group.id} data-state={!group.enabled ? "off" : mode === null ? "mixed" : "on"}>
-            <div className="capability-copy">
-              <div className="capability-copy-head">
-                <h4 className="capability-group-name" title={group.name}>{group.name}</h4>
-                <span className="capability-count" data-count={members.length}>{members.length} 项</span>
-                <ActionIcon className="capability-members-toggle" data-action="toggle-members" data-collapsed={String(isCollapsed)} size="sm" variant="subtle" color="gray" aria-expanded={!isCollapsed} aria-label={isCollapsed ? "展开组员" : "折叠组员"} onClick={() => toggleCollapse(group.id)}>
-                  <IconChevronDown size={15} stroke={1.8} />
-                </ActionIcon>
-              </div>
-            </div>
-            {isTools ? group.id === "group:tools:local" ? null : (
-              <span className="capability-mode" data-mode={mode ?? "mixed"} data-lazy-available={String(group.lazy?.available === true)}>
-                <PrkTriSwitch label={`${group.name} 加载方式`} value={mode === null ? null : stopOf(mode ?? "off")} lazyReason={lazyReason(group, true) || undefined}
-                  disabled={disabled || group.available === false}
-                  leading={<RoleRestoreButton ids={groupOwned} capabilityId={group.id} lazyOverridden={group.lazy?.overridden} disabled={disabled} onRestore={restoreIds} />}
-                  onChange={(stop) => pickToolStop(group, stop)} />
-              </span>
-            ) : (
-              <span className="capability-pair">
-                <RoleRestoreButton ids={group.overridden ? [group.id] : []} capabilityId={group.id} disabled={disabled} onRestore={restoreIds} />
-                <PrkSwitch data-action="toggle-group" aria-label={group.name} checked={group.enabled === true} disabled={disabled || group.available === false}
-                  onChange={(event) => applyWrites([{ id: group.id, enabled: event.currentTarget.checked }])} />
-              </span>
-            )}
-          </header>
-          {isCollapsed ? null : <div className="capability-rows" data-group-enabled={String(group.enabled !== false)}>
-            {members.map((entry) => {
-              const entryMode = isTools ? toolMode(entry) : undefined;
-              const entryOwned = [entry.overridden ? entry.id : null, entry.lazy?.overridden ? entry.lazy.id : null].filter((id) => id !== null);
-              const rowDisabled = disabled || entry.locked === true || entry.available === false || entry.groupEnabled === false;
-              return <div key={entry.id} className="capability-row capability-line" data-capability={entry.id} data-enabled={String(Boolean(entry.enabled))} data-group-enabled={String(entry.groupEnabled !== false)}>
-                <div className="capability-copy">
-                  <div className="capability-copy-head"><span className="capability-name" data-name={entry.name}>{entry.name}</span></div>
-                  {entry.description ? <div className="capability-summary">{firstSentence(entry.description)}</div> : null}
-                </div>
-                {isTools ? (
-                  <span className="capability-mode" data-mode={entryMode ?? "off"} data-lazy-available={String(entry.lazy?.available === true)}>
-                    <PrkTriSwitch label={`${entry.name} 加载方式`} value={stopOf(entryMode ?? "off")} lazyReason={lazyReason(entry, false) || undefined}
-                      disabled={rowDisabled}
-                      leading={<RoleRestoreButton ids={entryOwned} capabilityId={entry.id} lazyOverridden={entry.lazy?.overridden} disabled={disabled} onRestore={restoreIds} />}
-                      onChange={(stop) => pickToolStop(entry, stop)} />
-                  </span>
-                ) : (
-                  <span className="capability-pair">
-                    <RoleRestoreButton ids={entry.overridden ? [entry.id] : []} capabilityId={entry.id} disabled={disabled} onRestore={restoreIds} />
-                    <PrkSwitch size="sm" data-action="toggle-capability" aria-label={entry.name} checked={entry.locked === true || entry.configured === true} disabled={rowDisabled}
-                      onChange={(event) => applyWrites([{ id: entry.id, enabled: event.currentTarget.checked }])} />
-                  </span>
-                )}
-              </div>;
-            })}
-          </div>}
-        </section>;
-      })}
-    </div>}
+    <div className="subsession-capabilities-body">
+      {tab === "plugins" ? <RolePackageLoadList catalog={catalog} capabilities={capabilities} query={needle} disabled={disabled} onWrites={applyWrites} />
+        : !sections.length ? <Text size="sm" c="dimmed" py="md">{needle ? "没有匹配项" : "暂无可配置项"}</Text>
+          : sections.map(({ group, all, shown }) => <CapabilityGroupRows key={group.id} group={group} all={all} shown={shown} tools={tab === "tools"}
+            collapsed={!needle && collapsed.has(group.id)} disabled={disabled} onToggle={() => toggleCollapse(group.id)}
+            onRestore={restoreIds} onWrites={applyWrites} onPickStop={pickToolStop} />)}
+    </div>
   </section>;
 }

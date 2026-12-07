@@ -47,7 +47,7 @@ import type { TerminalSnapshot } from "../../workspace/terminals/terminals-types
 import type { GatewayCollectionEvent, TargetEnvironmentSnapshot } from "../instance-environments/environment-types.ts";
 import type { PrkConfig } from "../../config/document/document-types.ts";
 import type { ExecutionTarget } from "../../config/execution-target/target-types.ts";
-import type { DerivationConfig } from "../../config/derivation/derivation-types.ts";
+import type { DerivationChange, DerivationConfig } from "../../config/derivation/derivation-types.ts";
 import type { DerivationSettings } from "../../config/derivation/derivation-types.ts";
 import type { RemoteExtensionObservers } from "../../remote-extensions/session-load/load-types.ts";
 import type { SessionRuntimeDependencies } from "../../sessions/runtime/runtime-types.ts";
@@ -68,7 +68,7 @@ export interface GatewaySessionHost extends Pick<ReturnType<typeof assembleEntri
   getTargetEnvironment(request: { target: string }): TargetEnvironmentSnapshot;
   deployTargetEnvironment(request: { target: string; bunPackages?: BunPackagePins }): TargetEnvironmentSnapshot;
   derivationGet(): DerivationSettings;
-  derivationSet(request: { readonly derivation: DerivationConfig }): Promise<DerivationSettings>;
+  derivationSet(request: DerivationChange): Promise<DerivationSettings>;
   kernelExecutionGet(): KernelExecutionSettings;
   kernelExecutionSet(request: KernelExecutionSettings): Promise<KernelExecutionSettings>;
   toolTitleGet(): ToolTitleSettings;

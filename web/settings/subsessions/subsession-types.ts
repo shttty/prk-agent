@@ -6,7 +6,7 @@ export type RoleConfig = { description?: string; model?: string; thinkingLevel?:
 export type ToolModeChoice = "" | "code" | "direct";
 
 /** The global defaults form. */
-export type DerivationDraft = { defaultToolMode: ToolModeChoice; defaultIsolated: boolean; maxDepth: number; defaultInstructions: string; defaultCapabilities: CapabilitySwitches };
+export type DerivationDraft = { delegation: DelegationLevel; defaultToolMode: ToolModeChoice; defaultIsolated: boolean; maxDepth: number; defaultInstructions: string; defaultCapabilities: CapabilitySwitches };
 
 /** The Gateway's own defaults (`/derivation` `defaults`), with its built-in roles. */
 export type DerivationDefaults = DerivationSettings["defaults"];

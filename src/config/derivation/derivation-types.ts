@@ -45,9 +45,15 @@ export interface DerivationConfig {
   readonly roles?: Readonly<Record<string, DerivationRole>>;
 }
 
-export interface DerivationSettings {
+/** `/api/derivation` POST body: the whole derivation table plus the global `session.delegation`. */
+export interface DerivationChange {
   readonly derivation: DerivationConfig;
+  readonly delegation: DelegationLevel;
+}
+
+export interface DerivationSettings extends DerivationChange {
   readonly defaults: {
+    readonly delegation: DelegationLevel;
     readonly defaultToolMode: ToolMode;
     readonly defaultIsolated: boolean;
     readonly maxDepth: number;

@@ -1,7 +1,7 @@
 import type { PeerContext, Respond } from "../connection/peer-state.ts";
 import type { Request } from "../../wire/wire-types.ts";
 import type { CapabilitySettingsChange } from "../../../config/capabilities/capability-types.ts";
-import type { DerivationConfig } from "../../../config/derivation/derivation-types.ts";
+import type { DerivationChange } from "../../../config/derivation/derivation-types.ts";
 import type { KernelExecutionSettings } from "../../../config/kernel/kernel-options.ts";
 import type { ToolTitleSettings } from "../../../config/session/session-options.ts";
 import type { MetricsSettings } from "../../../config/metrics/metrics-options.ts";
@@ -13,7 +13,7 @@ export async function dispatchCatalogs(ctx: PeerContext, respond: Respond, reque
    if (method === "modelCatalog") { respond(id, await host.modelCatalog()); return; }
       if (method === "reloadTargets") { respond(id, await host.reloadTargets()); return; }
       if (method === "derivationGet") { respond(id, host.derivationGet()); return; }
-      if (method === "derivationSet") { respond(id, await host.derivationSet(params as unknown as { derivation: DerivationConfig })); return; }
+      if (method === "derivationSet") { respond(id, await host.derivationSet(params as unknown as DerivationChange)); return; }
       if (method === "kernelExecutionGet") { respond(id, host.kernelExecutionGet()); return; }
       if (method === "kernelExecutionSet") { respond(id, await host.kernelExecutionSet(params as unknown as KernelExecutionSettings)); return; }
       if (method === "toolTitleGet") { respond(id, host.toolTitleGet()); return; }

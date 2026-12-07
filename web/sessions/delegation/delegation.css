@@ -1,0 +1,7 @@
+.delegation-hint { display: inline-block; max-width: 100%; color: var(--pi-muted); font-size: 12px; line-height: 1.45; cursor: help;
+  text-decoration: underline dotted color-mix(in srgb, var(--pi-muted) 50%, transparent); text-underline-offset: 3px; overflow-wrap: anywhere; }
+.delegation-hint:focus-visible { outline: 2px solid var(--pi-accent-ring); outline-offset: 2px; border-radius: var(--pi-radius-sm); }
+.delegation-compare { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; font-size: 12px; line-height: 1.45; color: var(--pi-ink-2); }
+.delegation-compare-row { display: grid; grid-template-columns: 78px minmax(0, 1fr); gap: 8px; color: var(--pi-muted); }
+.delegation-compare-row[data-current] { color: var(--pi-ink); font-weight: 600; }
+.delegation-compare-row code { font-family: var(--pi-font-mono); font-variant-ligatures: none; }

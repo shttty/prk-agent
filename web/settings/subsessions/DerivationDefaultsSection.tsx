@@ -1,16 +1,26 @@
 import type { DerivationDefaults, DerivationDraft, ToolModeChoice } from "./subsession-types.ts";
-import { Badge } from "@mantine/core";
+import type { CapabilityCatalog } from "../capabilities/capability-types.ts";
+import type { ReactNode } from "react";
 import { Button } from "@mantine/core";
+import { Group } from "@mantine/core";
 import { NativeSelect } from "@mantine/core";
 import { Textarea } from "@mantine/core";
 import InlineAlert from "../../design-system/inline-alert/InlineAlert.tsx";
 import { PrkSwitch } from "../../design-system/switch/PrkSwitch.tsx";
-import type { CapabilityCatalog } from "../capabilities/capability-types.ts";
-import { DerivationCapabilitiesPanel } from "./DerivationCapabilitiesPanel.tsx";
+import { DELEGATION_LABEL, DELEGATION_LEVELS, DELEGATION_OPTIONS } from "../../sessions/delegation/delegation-constants.ts";
+import { DelegationHint } from "../../sessions/delegation/DelegationHint.tsx";
+import { CapabilityOverrides } from "./CapabilityOverrides.tsx";
 
 const toolModeChoice = (value: string): ToolModeChoice => (value === "code" || value === "direct" ? value : "");
-
 const DEPTH_OPTIONS = Array.from({ length: 10 }, (_, index) => ({ value: String(index + 1), label: `${index + 1}` }));
+const TOOL_MODE_OPTIONS = [{ value: "", label: "跟随会话默认" }, { value: "code", label: "code" }, { value: "direct", label: "direct" }];
+
+function Field({ label, hint, children }: { label: string; hint?: ReactNode; children: ReactNode }) {
+  return <div className="subsession-field">
+    <div className="subsession-field-label"><span>{label}</span>{hint}</div>
+    <div className="subsession-field-control">{children}</div>
+  </div>;
+}
 
 type DerivationDefaultsSectionProps = {
   draft: DerivationDraft; defaults: DerivationDefaults; catalog: CapabilityCatalog | null; busy: boolean; saving: boolean; saved: boolean; error: string;
@@ -20,47 +30,44 @@ type DerivationDefaultsSectionProps = {
 export function DerivationDefaultsSection({ draft, defaults, catalog, busy, saving, saved, error, onChange, onSave }: DerivationDefaultsSectionProps) {
   return <section className="settings-section subsession-section" data-section="derivation-defaults">
     <div className="subsession-section-head">
-      <div className="subsession-section-title">
-        <h3 className="pi-settings-heading">全局默认设置</h3>
-        {saved ? <Badge id="derivation-defaults-status" data-status="saved" role="status" component="span" variant="light" color="green" size="sm" tt="none">已保存</Badge> : null}
-      </div>
-      <Button id="save-derivation-defaults" size="xs" loading={saving} disabled={busy} onClick={onSave}>保存默认设置</Button>
+      <h3 className="pi-settings-heading">全局默认</h3>
+      <Group gap={10} wrap="nowrap">
+        {saved ? <span id="derivation-defaults-status" className="subsession-status" data-status="saved" role="status">已保存</span> : null}
+        <Button id="save-derivation-defaults" size="xs" loading={saving} disabled={busy} onClick={onSave}>保存</Button>
+      </Group>
     </div>
     {error ? <InlineAlert id="derivation-defaults-error" data-status="error">{error}</InlineAlert> : null}
     <div className="subsession-card">
-      <div className="subsession-field">
-        <div className="subsession-field-label"><span>默认工具档位</span></div>
-        <div className="subsession-field-control">
-          <NativeSelect id="derivation-default-tool-mode" className="subsession-select-sm" size="xs" aria-label="默认工具档位" value={draft.defaultToolMode} disabled={busy}
-            data={[{ value: "", label: "跟随会话默认" }, { value: "code", label: "code" }, { value: "direct", label: "direct" }]}
-            onChange={(event) => onChange({ defaultToolMode: toolModeChoice(event.currentTarget.value) })} />
-        </div>
-      </div>
-      <div className="subsession-field">
-        <div className="subsession-field-label"><span>默认 worktree 隔离</span></div>
-        <div className="subsession-field-control">
-          <PrkSwitch id="derivation-default-isolated" aria-label="默认 worktree 隔离" checked={Boolean(draft.defaultIsolated)} disabled={busy}
-            onChange={(event) => onChange({ defaultIsolated: event.currentTarget.checked })} />
-        </div>
-      </div>
-      <div className="subsession-field">
-        <div className="subsession-field-label"><span>最大嵌套深度</span></div>
-        <div className="subsession-field-control">
-          <NativeSelect id="derivation-max-depth" className="subsession-select-sm" size="xs" aria-label="最大嵌套深度" value={String(draft.maxDepth)} disabled={busy}
-            data={DEPTH_OPTIONS} onChange={(event) => onChange({ maxDepth: Number(event.currentTarget.value) })} />
-        </div>
-      </div>
+      <Field label={`默认${DELEGATION_LABEL}`} hint={<DelegationHint id="derivation-delegation-hint" level={draft.delegation} />}>
+        <NativeSelect id="derivation-default-delegation" className="subsession-select" size="xs" aria-label={`默认${DELEGATION_LABEL}`} value={draft.delegation} disabled={busy}
+          data={DELEGATION_OPTIONS} onChange={(event) => {
+            const level = DELEGATION_LEVELS.find((value) => value === event.currentTarget.value);
+            if (level) onChange({ delegation: level });
+          }} />
+      </Field>
+      <Field label="默认工具档位">
+        <NativeSelect id="derivation-default-tool-mode" className="subsession-select" size="xs" aria-label="默认工具档位" value={draft.defaultToolMode} disabled={busy}
+          data={TOOL_MODE_OPTIONS} onChange={(event) => onChange({ defaultToolMode: toolModeChoice(event.currentTarget.value) })} />
+      </Field>
+      <Field label="默认 worktree 隔离">
+        <PrkSwitch id="derivation-default-isolated" aria-label="默认 worktree 隔离" checked={draft.defaultIsolated} disabled={busy}
+          onChange={(event) => onChange({ defaultIsolated: event.currentTarget.checked })} />
+      </Field>
+      <Field label="最大嵌套深度">
+        <NativeSelect id="derivation-max-depth" className="subsession-select" size="xs" aria-label="最大嵌套深度" value={String(draft.maxDepth)} disabled={busy}
+          data={DEPTH_OPTIONS} onChange={(event) => onChange({ maxDepth: Number(event.currentTarget.value) })} />
+      </Field>
+      <CapabilityOverrides id="derivation-default-capabilities" scope="全局默认" fallback="未覆写，跟随工具与 Skills 设置" catalog={catalog}
+        capabilities={draft.defaultCapabilities} disabled={busy} onChange={(defaultCapabilities) => onChange({ defaultCapabilities })} />
       <div className="subsession-field is-column">
         <div className="subsession-field-head">
           <span className="subsession-field-label">默认子会话提示词</span>
-          <Button id="reset-derivation-instructions" size="compact-xs" variant="subtle" disabled={busy}
-            onClick={() => onChange({ defaultInstructions: defaults.defaultInstructions })}>恢复默认</Button>
+          {draft.defaultInstructions !== defaults.defaultInstructions ? <Button id="reset-derivation-instructions" size="compact-xs" variant="subtle" color="gray" disabled={busy}
+            onClick={() => onChange({ defaultInstructions: defaults.defaultInstructions })}>恢复默认</Button> : null}
         </div>
-        <Textarea id="derivation-default-instructions" aria-label="默认子会话提示词" autosize minRows={2} maxRows={5} value={draft.defaultInstructions} disabled={busy}
+        <Textarea id="derivation-default-instructions" aria-label="默认子会话提示词" autosize minRows={2} maxRows={4} value={draft.defaultInstructions} disabled={busy}
           onChange={(event) => onChange({ defaultInstructions: event.currentTarget.value })} />
       </div>
     </div>
-    <DerivationCapabilitiesPanel id="derivation-default-capabilities" catalog={catalog} capabilities={draft.defaultCapabilities} disabled={busy}
-      onChange={(defaultCapabilities) => onChange({ defaultCapabilities })} />
   </section>;
 }
