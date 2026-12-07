@@ -5,6 +5,7 @@ import { join } from "node:path";
 import test from "node:test";
 import { SessionManager } from "@earendil-works/pi-coding-agent";
 import { buildReport } from "../../../scripts/session-activity/build-report.mjs";
+import { parseSince } from "../../../scripts/session-activity/parse-since.mjs";
 
 const timestamp = "2026-01-01T00:00:00.000Z";
 
@@ -118,7 +119,7 @@ test("reads real SessionManager output and does not reassign its branched copy's
   const id = source.getSessionId();
   source.appendCustomEntry("gateway-session-binding", { version: 4, sessionId: id, target: "local", cwd: home });
   source.appendMessage(startTurn("u").message);
-  const assistantEntry = source.appendMessage(assistant("a", call("native", "read")).message);
+  const assistantEntry = source.appendMessage({ ...assistant("a", { type: "thinking", thinking: "wait" }, call("native", "read")).message, model: "fixture-model" });
   const resultEntry = source.appendMessage(result("r", "native", "read", { durationMs: 10001, content: [] }).message);
   const reply = source.appendMessage(assistant("reply", { type: "text", text: "finished" }).message);
   const clone = SessionManager.open(source.createBranchedSession(reply), directory);
@@ -131,4 +132,40 @@ test("reads real SessionManager output and does not reassign its branched copy's
   assert.equal(report.main.longOperations.length, 1);
   assert.equal(report.main.longOperations[0].call.entryId, assistantEntry);
   assert.equal(report.main.longOperations[0].result.entryId, resultEntry);
+  assert.deepEqual(report.ergonomics.byModel["fixture-model"].cognitiveTax.thinkingBeforeToolCall.read, { calls: 1, characters: 4, averageCharacters: 4 });
+});
+
+test("parses positive durations and ISO dates independently of local time", () => {
+  const now = Date.parse("2026-01-09T00:00:00Z");
+  assert.equal(parseSince("7d", now), Date.parse("2026-01-02T00:00:00Z"));
+  assert.equal(parseSince("24h", now), Date.parse("2026-01-08T00:00:00Z"));
+  assert.equal(parseSince("30m", now), Date.parse("2026-01-08T23:30:00Z"));
+  assert.equal(parseSince("2026-01-09T08:00:00+08:00"), now);
+  assert.equal(parseSince("2026-01-09"), now);
+  for (const value of ["", "0h", "-3m", "5w", "999999999999d", "yesterday", "2026-02-30", "2026-01-09T00:00:00", "2026-01-09T00:00:00+bad"]) {
+    assert.throws(() => parseSince(value), /Invalid --since/);
+  }
+});
+
+test("the inclusive since window follows the issuing assistant entry, not the result or conversation date", async (t) => {
+  const { home, directory, putSession } = await fixture(t);
+  await writeFile(join(home, "main-sessions.json"), JSON.stringify(["main-id", "idle-id"]));
+  const boundary = "2026-01-02T00:00:00.000Z";
+  await putSession("main-id", [
+    binding("main-id"), startTurn("u"), assistant("old", call("q", "kernel_code", { code: "gateway.search('old')" })),
+    { ...result("rq", "q", "kernel_code", { durationMs: 20000, content: [{ type: "text", text: 'No callable Gateway tool named "old"' }] }), timestamp: boundary },
+    { ...assistant("new", call("k", "kernel_code", { code: "gateway.search('now')" })), timestamp: boundary },
+    { ...result("rk", "k", "kernel_code", { durationMs: 12000, nestedCalls: { complete: true, calls: [{ id: "k/1", name: "read", status: "ok" }] } }), timestamp: "2026-01-02T00:00:02.000Z" },
+  ]);
+  await putSession("idle-id", [binding("idle-id")]);
+  const full = await buildReport(home, directory);
+  assert.equal(full.window, undefined);
+  assert.equal(full.main.longOperations.length, 2);
+  assert.equal(full.ergonomics.totals.discovery.consecutiveSearchStreaks, 1);
+  const report = await buildReport(home, directory, parseSince(boundary));
+  assert.deepEqual(report.window, { since: boundary });
+  assert.deepEqual(report.unreadMainSessions, []);
+  assert.deepEqual(report.groups.main, { sessions: 2, tools: { kernel_code: 1, read: 1 } });
+  assert.deepEqual(report.main.longOperations.map((op) => op.toolCallId), ["k"]);
+  assert.deepEqual(report.ergonomics.totals.discovery, { noCallableToolErrors: 0, gatewaySearchCalls: 1, consecutiveSearchStreaks: 0 });
 });

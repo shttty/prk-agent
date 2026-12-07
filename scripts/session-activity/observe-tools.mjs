@@ -1,4 +1,7 @@
-import { isAbsolute, normalize, resolve } from "node:path";
+import { collectErgonomics } from "./ergonomics/collect-ergonomics.mjs";
+import { observeErgonomics } from "./ergonomics/observe-ergonomics.mjs";
+import { fileWrites } from "./file-operation-constants.mjs";
+import { resolveArgumentPath } from "./resolve-argument-path.mjs";
 import { findMultiFileRounds } from "./find-multi-file-rounds.mjs";
 
 const LIMIT_MS = 10_000;
@@ -6,12 +9,14 @@ const LIMIT_MS = 10_000;
 export function observeTools(file, sessionId, main) {
   const tools = new Map();
   const tree = new Map();
+  const ergonomics = collectErgonomics();
+  const evidence = observeErgonomics(ergonomics.bucket);
   const writeHeads = new Set();
   const longOperations = [];
   const sessionFragment = `#${new URLSearchParams({ sessionId })}`;
   let callsWithDuration = 0, incompleteNestedResults = 0;
 
-  function note(entry, line, countActivity, cwd) {
+  function note(entry, line, owned, inWindow, cwd) {
     let state = tree.get(entry.parentId);
     const message = entry.type === "message" ? entry.message : undefined;
     const locate = () => ({ entryId: entry.id, line, timestamp: entry.timestamp });
@@ -19,13 +24,20 @@ export function observeTools(file, sessionId, main) {
       state = main ? { turn: locate() } : undefined;
     } else if (message?.role === "assistant") {
       const calls = new Map();
-      if (countActivity) for (const part of message.content) {
+      const model = message.model || "unknown";
+      let thinkingChars = 0;
+      let branch = state?.branch;
+      if (owned && inWindow) for (const part of message.content) {
+        if (part.type === "thinking" && !part.redacted && typeof part.thinking === "string") {
+          for (const _ of part.thinking) thinkingChars++;
+        }
         if (part.type !== "toolCall") continue;
         count(part.name);
-        calls.set(part.id, { name: part.name, entry: main ? locate() : undefined, path: main ? filePath(part.name, part.arguments, cwd) : undefined });
+        branch = evidence.called(branch, model, part, thinkingChars);
+        calls.set(part.id, { name: part.name, model, entry: main ? locate() : undefined, path: resolveArgumentPath(part.arguments, cwd) });
       }
-      state = { turn: state?.turn, lastWrite: state?.lastWrite, calls };
-    } else if (countActivity && message?.role === "toolResult") {
+      state = { ...state, branch, calls };
+    } else if (owned && message?.role === "toolResult") {
       const call = state?.calls?.get(message.toolCallId);
       if (call && call.name === message.toolName) state = result(state, message, call, locate(), cwd);
     }
@@ -33,12 +45,13 @@ export function observeTools(file, sessionId, main) {
   }
 
   function result(state, message, call, entry, cwd) {
+    state = { ...state, branch: evidence.result(state.branch, message, call, cwd) };
     const toolCallId = message.toolCallId;
     if (main) {
       const loc = { tool: call.name, toolCallId, call: call.entry, result: entry };
       const ended = duration(message.durationMs, loc);
       if (ended && !call.hasDuration) { call.hasDuration = true; callsWithDuration++; }
-      if (message.isError === false && call.path) state = wrote(state, call.path, loc);
+      if (message.isError === false && fileWrites.has(call.name) && call.path) state = wrote(state, call.path, loc);
       if (message.nestedCalls?.complete === false) incompleteNestedResults++;
     }
     for (const nested of message.nestedCalls?.calls ?? []) {
@@ -46,7 +59,7 @@ export function observeTools(file, sessionId, main) {
       if (!main) continue;
       const loc = { tool: nested.name, toolCallId: nested.id, parentToolCallId: toolCallId, call: call.entry, result: entry };
       if (duration(nested.durationMs, loc)) callsWithDuration++;
-      const path = filePath(nested.name, nested.arguments, cwd);
+      const path = fileWrites.has(nested.name) && resolveArgumentPath(nested.arguments, cwd);
       if (path && nested.status === "ok") state = wrote(state, path, loc);
     }
     return state;
@@ -71,12 +84,9 @@ export function observeTools(file, sessionId, main) {
   function results() {
     const missingDurationCalls = main ? [...tools.values()].reduce((total, count) => total + count, 0) - callsWithDuration : 0;
     const scope = { sessionId, sessionFragment, file };
-    return { tools, longOperations, multiFileRounds: findMultiFileRounds(writeHeads, scope), missingDurationCalls, incompleteNestedResults };
+    evidence.finish();
+    return { tools, longOperations, multiFileRounds: findMultiFileRounds(writeHeads, scope), missingDurationCalls, incompleteNestedResults,
+      ergonomics: ergonomics.byModel };
   }
   return { note, results };
-}
-
-function filePath(name, args, cwd) {
-  if ((name !== "edit" && name !== "write") || typeof args?.path !== "string" || !args.path) return undefined;
-  return !isAbsolute(args.path) && typeof cwd === "string" && isAbsolute(cwd) ? resolve(cwd, args.path) : normalize(args.path);
 }

@@ -4,7 +4,7 @@ import { BINDING_TYPE, PROJECT_TYPE, SESSION_RETARGET_TYPE } from "../../src/ses
 import { DERIVED_DETACHED_TYPE, DERIVED_SESSION_TYPE } from "../../src/plugins/sessions/derivation-protocol.ts";
 import { observeTools } from "./observe-tools.mjs";
 
-export async function scanSession(file, mainIds) {
+export async function scanSession(file, mainIds, since) {
   const input = createReadStream(file, { encoding: "utf8" });
   const lines = createInterface({ input, crlfDelay: Infinity });
   let header, tools, cwd, line = 0, managed = false, project = false, child = false;
@@ -37,7 +37,9 @@ export async function scanSession(file, mainIds) {
         }
       }
       // A fork keeps the copied prefix before its own binding; it did not execute those calls.
-      tools.note(entry, line, !header.parentSession || managed, cwd);
+      const owned = !header.parentSession || managed;
+      const inWindow = since === undefined || Date.parse(entry.timestamp) >= since;
+      tools.note(entry, line, owned, inWindow, cwd);
     }
   } catch (error) {
     // JSON.parse errors can echo conversation text. The file and line are enough to find it locally.

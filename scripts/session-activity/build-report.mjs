@@ -1,18 +1,21 @@
 import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
+import { collectErgonomics } from "./ergonomics/collect-ergonomics.mjs";
 import { scanSession } from "./scan-session.mjs";
 
-export async function buildReport(home, directory) {
+export async function buildReport(home, directory, since) {
   const mainIds = await readMainIds(join(home, "main-sessions.json"));
   const groups = Object.fromEntries(["main", "project", "unclassified", "child"].map((name) => [name, { sessions: 0, tools: new Map() }]));
   const main = { longOperations: [], multiFileRounds: [], missingDurationCalls: 0, incompleteNestedResults: 0 };
   const seen = new Set();
+  const ergonomics = collectErgonomics();
   for (const file of (await readdir(directory, { withFileTypes: true })).filter((item) => item.isFile() && item.name.endsWith(".jsonl")).map((item) => item.name).sort()) {
     const path = join(directory, file);
-    const session = await scanSession(path, mainIds);
+    const session = await scanSession(path, mainIds, since);
     if (!session) continue;
     if (seen.has(session.id)) throw new Error(`${path}: duplicate native session ID ${session.id}`);
     seen.add(session.id);
+    ergonomics.merge(session.ergonomics);
     const bucket = groups[session.group];
     bucket.sessions++;
     for (const [tool, count] of session.tools) bucket.tools.set(tool, (bucket.tools.get(tool) ?? 0) + count);
@@ -23,7 +26,10 @@ export async function buildReport(home, directory) {
     main.incompleteNestedResults += session.incompleteNestedResults;
   }
   for (const bucket of Object.values(groups)) bucket.tools = Object.fromEntries([...bucket.tools].sort(([a], [b]) => a.localeCompare(b)));
-  return { groups, main, unreadMainSessions: [...mainIds].filter((id) => !seen.has(id)) };
+  return {
+    ...(since === undefined ? {} : { window: { since: new Date(since).toISOString() } }),
+    groups, main, unreadMainSessions: [...mainIds].filter((id) => !seen.has(id)), ergonomics: ergonomics.report(),
+  };
 }
 
 async function readMainIds(path) {
