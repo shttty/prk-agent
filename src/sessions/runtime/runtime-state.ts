@@ -17,6 +17,7 @@ import type { ToolLibraryRegistration } from "../../plugins/tool-library/registr
 import type { LearningOptions } from "../../config/learning/learning-options.ts";
 import type { MemoryStore } from "../memory/memory-types.ts";
 import type { MemoryReview } from "../memory-review/review-types.ts";
+import type { LearningReview } from "../learning-review/review-types.ts";
 import type { MemoryOptions } from "../../config/memory/memory-options.ts";
 import type { ModelTerminals } from "../../workspace/model-terminals/model-terminals-types.ts";
 import type { TerminalEventBinding } from "../../workspace/terminal-notifications/notification-types.ts";
@@ -42,6 +43,7 @@ export interface RuntimeContext {
   memoryOptions: MemoryOptions;
   memoryStore: MemoryStore | undefined;
   memoryReview: MemoryReview | undefined;
+  learningReview: LearningReview | undefined;
   promptCapture: PromptCapture;
   modelTerminals: ModelTerminals | undefined;
   terminalEvents: TerminalEventBinding | undefined;

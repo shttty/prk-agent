@@ -8,8 +8,15 @@ import { resetCount } from "./reset-count.ts";
 import { closeReview } from "./close-review.ts";
 
 /** Only counters and the in-flight review are owned here; Pi owns the context snapshot and review loop. */
-export function createMemoryReview(session: AgentSession, modelRuntime: ModelRuntime, store: MemoryStore, scope: Omit<MemoryScope, "source">, thresholds: Pick<ReviewSettings, "userTurns" | "toolCalls">): MemoryReview {
-  const ctx: MemoryReviewContext = { session, modelRuntime, store, scope, thresholds, turns: 0, toolCalls: 0, closed: false };
+export function createMemoryReview(
+  session: AgentSession,
+  modelRuntime: ModelRuntime,
+  store: MemoryStore,
+  scope: Omit<MemoryScope, "source">,
+  thresholds: Pick<ReviewSettings, "userTurns" | "toolCalls">,
+  enabled: () => boolean = () => true,
+): MemoryReview {
+  const ctx: MemoryReviewContext = { session, modelRuntime, store, scope, thresholds, enabled, turns: 0, toolCalls: 0, closed: false };
   const unsubscribe = session.subscribe((event) => observeSettled(ctx, event));
   return {
     input(source): void { countInput(ctx, source); },

@@ -49,7 +49,7 @@ List 按配置顺序含每个层：无作用域层一份；instance 层含 confi
 ## Background review and lightweight notices
 
 计数：公开 input source 中非 `extension` 输入，与会话的 `tool_execution_end`；successful main-model memory call 重置两者。
-自上次复盘起用户输入达 `[review].userTurns` 或工具调用达 `[review].toolCalls`，在 main reply settled 时安排至多一个 review；review 使用该 session model 与 public SDK context snapshot，tool set 只有 `memory`，只能写 `review = true` 的层。`config.toml` 的 `memory.review = false` 关闭本网关的复盘。
+自上次复盘起用户输入达 `[review].userTurns` 或工具调用达 `[review].toolCalls`，且会话启用了 `memory` 能力（`tool:memory` / `group:tools:package:<inline:memory>`）时，在 main reply settled 时安排至多一个 review；review 使用该 session model 与 public SDK context snapshot，带主会话 `sessionId` 与 `cacheRetention: "none"`，tool set 只有 `memory`，只能写 `review = true` 的层。`config.toml` 的 `memory.review = false` 关闭本网关的复盘。
 
 Notices 使用 SDK custom message：
 
@@ -71,7 +71,7 @@ Public delivered-message source 的限制见 [design notes](../design-notes.md#�
 - 记忆 `replace`、`remove` 的 `old_text` 必须唯一匹配一个条目。
 - 模型实例层与项目层的写入必须绑定当前会话的实例与项目，不得任意指定。
 - 后台记忆复查只能写 `review = true` 的层。
-- 后台记忆复查必须仅在主回复结束后用当前会话模型、上下文快照及记忆工具运行。
+- 后台记忆复查必须仅在会话启用 `memory` 能力且主回复结束后用当前会话模型、上下文快照、`sessionId`、`cacheRetention: "none"` 及记忆工具运行。
 - 同一会话的记忆复查不得重叠。
 - 记忆复查不得递归触发。
 - 记忆复查失败不得使主回合失败。

@@ -78,6 +78,7 @@ export interface SessionRuntimeDependencies {
   readonly skillLibrary?: SkillLibrary;
   readonly memoryStore?: MemoryStore;
   readonly memoryOptions?: MemoryOptions;
+  readonly detachedReviewSignal?: AbortSignal;
   readonly pluginConfig?: PluginConfigStore;
   readonly modelTerminals?: (context: TargetFileContext) => ModelTerminals;
   readonly capabilityDefaults?: (instance: string) => { capabilities: CapabilitySwitches; localTools: boolean };
@@ -122,6 +123,7 @@ export interface SessionRuntime {
   readonly requiresReload: boolean;
   reload(): Promise<void>;
   readonly terminalActive: boolean;
+  onResultSubmitted?(): void;
   close(): Promise<void>;
 }
 

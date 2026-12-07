@@ -26,6 +26,7 @@ export async function initializeRuntime(ctx: RuntimeContext): Promise<void> {
   ctx.memoryOptions = ctx.dependencies.memoryOptions ?? DEFAULT_MEMORY_OPTIONS;
   ctx.memoryStore = ctx.memoryOptions.enabled ? ctx.dependencies.memoryStore : undefined;
   ctx.memoryReview = undefined;
+  ctx.learningReview = undefined;
   ctx.promptCapture = createPromptCapture();
   ctx.terminalEvents = undefined;
   ctx.cwd = ctx.target.kernel.cwd;

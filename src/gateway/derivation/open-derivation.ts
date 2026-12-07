@@ -15,7 +15,7 @@ export function openDerivation(ctx: HostContext): void {
     get: ctx.methods.storedSession,
     spawn: ctx.methods.spawnDerived,
     prepareResult: (sessionId, state, resultId) => prepareResultPatch(ctx, sessionId, state, resultId),
-    markResultSubmitted: (sessionId) => ctx.host.collection.get(sessionId)?.host.markResultSubmitted(),
+    markResultSubmitted: (sessionId) => { const runtime = ctx.host.collection.get(sessionId); runtime?.host.markResultSubmitted(); runtime?.onResultSubmitted?.(); },
     async destroy(names, group) {
       const batch = new Set(names);
       for (const sessionId of batch) ctx.subscriptions.archiving.add(sessionId);
