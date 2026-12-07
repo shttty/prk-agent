@@ -21,14 +21,14 @@ async function probeFixture(t, probes, { remote = false, modelProviders } = {}) 
   const turn = async (sessionId, message) => assert.equal((await f.complete(sessionId, await f.send(sessionId, message))).status, "completed");
   // One plain turn, one tool call and one slash command; returns the markers they appended, the tool result and the command receipt.
   const exercise = async (sessionId, probe) => {
-    const before = (await probe.markers()).length;
+    const before = (await probe.markers(sessionId)).length;
     await turn(sessionId, "Plain turn");
     await turn(sessionId, `TOOL ${JSON.stringify({ name: probe.tool, args: {} })}`);
     const result = f.state(sessionId).messages.findLast((message) => message.role === "toolResult");
     const command = await f.send(sessionId, `/${probe.command}`);
     if (command.accepted) await f.complete(sessionId, command);
     await delay(300);
-    return { result, command, markers: (await probe.markers()).slice(before) };
+    return { result, command, markers: (await probe.markers(sessionId)).slice(before) };
   };
   const catalog = async (sessionId) => (await native(sessionId, "capabilities")).data;
   return { f, probes: written, loadId: (probe) => `load:package:${probe.dir}`, native, catalog, exercise };
