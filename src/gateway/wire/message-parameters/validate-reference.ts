@@ -1,5 +1,6 @@
 import type { LimitsOptions } from "../../../config/limits/limits-options.ts";
 import type { WireReference } from "../wire-types.ts";
+import { validateHomePath } from "../../../workspace/target-paths/validate-home-path.ts";
 import { object } from "../is-record.ts";
 import { keys } from "../fields/has-only-fields.ts";
 import { fieldText } from "../fields/is-field-text.ts";
@@ -12,7 +13,12 @@ export function validReference(value: unknown, limits: LimitsOptions): value is 
     const candidate = value[key];
     if (candidate !== undefined && !fieldText(candidate, key === "text" ? limits.referenceTextChars : limits.referenceFieldChars)) return false;
   }
-  if (value.type === "target-file" && (value.source !== "session-target" || typeof value.path !== "string" || value.path.includes("\\") || value.path.startsWith("/") || value.path.split("/").some((part) => part === "." || part === ".."))) return false;
+  if (value.type === "target-file" && (value.source !== "session-target" || typeof value.path !== "string" || !isTargetPath(value.path))) return false;
   if (value.type === "text" && typeof value.text !== "string") return false;
   return true;
+}
+
+function isTargetPath(path: string): boolean {
+  try { validateHomePath(path); return true; }
+  catch { return false; }
 }

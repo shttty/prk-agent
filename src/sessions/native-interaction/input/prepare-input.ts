@@ -15,9 +15,10 @@ export async function prepareInput(target: NativeTarget, request: ExtendedSendRe
       const path = pathReference(reference, target);
       if (!target.readReference) throw new WireError("INVALID_REQUEST", "Target-file reference content is unavailable for this exact target session.");
       const loaded = await target.readReference(path);
-      if (loaded.path !== path || !(TEXT_TYPES as readonly string[]).includes(loaded.type) || Buffer.byteLength(loaded.content, "utf8") > referencesOptions.maxBytes) throw new WireError("INVALID_REQUEST", "Target-file reference must resolve to bounded text content at send time.");
+      const pathMatches = path.startsWith("~/") ? loaded.path.startsWith("/") && loaded.path.endsWith(path.slice(1)) : loaded.path === path;
+      if (!pathMatches || !(TEXT_TYPES as readonly string[]).includes(loaded.type) || Buffer.byteLength(loaded.content, "utf8") > referencesOptions.maxBytes) throw new WireError("INVALID_REQUEST", "Target-file reference must resolve to bounded text content at send time.");
       total += Buffer.byteLength(loaded.content, "utf8");
-      textParts.push(`[target-file target=${JSON.stringify(target.target)} session=${JSON.stringify(target.sessionId)} path=${JSON.stringify(path)}]\n${loaded.content}\n[/target-file]`);
+      textParts.push(`[target-file target=${JSON.stringify(target.target)} session=${JSON.stringify(target.sessionId)} path=${JSON.stringify(loaded.path)}]\n${loaded.content}\n[/target-file]`);
     } else if (reference.type === "text" && reference.source === "user" && reference.text !== undefined) {
       const bytes = Buffer.byteLength(reference.text, "utf8");
       total += bytes;

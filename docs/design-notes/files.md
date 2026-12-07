@@ -70,11 +70,11 @@ open、bash 重定向与子进程写入不经过文件出口；管理 code 档�
 
 ## S2 工作区目标文件候选
 
-`src/workspace/target-files/assemble-files.ts` 装配文件 CRUD、直接目录浏览及引用；`target-paths/` 负责绝对路径、引用 token 和文档化 listFiles payload 投影。与上述 kernel hashline 出口无关，不替换 Pi 七工具。
+`src/workspace/target-files/assemble-files.ts` 装配文件 CRUD、直接目录浏览及引用；`target-paths/` 负责绝对路径、`~` 展开与引用候选/读取。与上述 kernel hashline 出口无关，不替换 Pi 七工具。
 
 - local 与 office 都使用 S1 所有的真实 pi-env daemon Connection；没有 Gateway 本地 fs 旁路。操作获取所属目标 lease，所有 handle 使用原 Reply.session，结束关闭 handle 并释放自己的 lease。
 - 使用公开 `Connection.request` 与 pi-env 1.6.0 `docs/protocol.md` 文件操作，不新增目标 fs 协议。Chord 1.6.0 已放宽 ws peer 范围；升级保持既有文件调用路径。
-- `opendir/readdir` 小页只读直接子项元数据，数量和 JSON 字节达到预算就停止并返回 truncated。递归引用用已有 listFiles 的目标侧数量/字节/时间预算，并限制候选投影字节，不读取正文。
+- `opendir/readdir` 小页只读直接子项元数据，数量和 JSON 字节达到预算就停止并返回 truncated。`@` 路径引用直接复用同一单层 `opendir/readdir` 列举（跳过属主 `exec` 查询，扫描阶段按片段与点文件过滤），按 `references.maxEntries` 与 `references.listingBytes` 截断，不读取正文。
 - 用户明确打开/引用时才 `open` regular file，经打开句柄的 info 预检大小，顺序 bounded pread；最多多取一个溢出检测字节，文件读取中增长不能突破返回上限。UTF-8 原字节保留 BOM/CRLF，invalid UTF-8/NUL 默认 base64，notebook 不解析重写。
 - 上传只发送用户内容，write keep 后顺序 writeChunk，finally close；无8深并发框架。fileChunkBytes 可配置且不得越过协议固有上限，实际 JSON+payload 帧另逐次检查。
 - copy 用目标原生 cp -R -P，保留 symlink，不经 Gateway 中转正文；同名生成 -CopyN，拒绝把目录复制进自身。rename 用 daemon rename，不跨文件系统复制。目录删除用原生 rmdir，非空目录原子拒绝；symlink 删除链接本身。

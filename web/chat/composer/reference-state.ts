@@ -4,7 +4,9 @@ export function referenceState({ composerText, candidates, popupDismissed }: { c
   const referenceQuery = referenceToken(composerText);
   const references = candidates;
   const referenceMenuOpen = !popupDismissed && referenceQuery !== null;
-  // What the user typed up to the last "/" (relative or /abs): picked names are appended to it as written.
-  const referenceBase = referenceQuery === null ? "" : referenceQuery.slice(0, referenceQuery.lastIndexOf("/") + 1);
+  // What the user typed up to the last "/" (relative, /abs, or ~/): picked names are appended to it as written.
+  const referenceBase = referenceQuery === null ? ""
+    : referenceQuery === "~" ? "~/"
+    : referenceQuery.slice(0, referenceQuery.lastIndexOf("/") + 1);
   return { referenceQuery, references, referenceMenuOpen, referenceBase };
 }

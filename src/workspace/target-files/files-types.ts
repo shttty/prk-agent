@@ -31,6 +31,14 @@ export interface FileOperation {
 }
 export type FileRead = WorkspaceFileMetadata & { content: string; format: WorkspaceFileFormat };
 export type FileListing = { path: string; entries: WorkspaceFileMetadata[]; truncated: boolean };
+export interface ListOptions {
+  readonly includeOwners?: boolean;
+  readonly filter?: (name: string) => boolean;
+  readonly maxEntries?: number;
+  readonly maxBytes?: number;
+  readonly envelopeBytes?: number;
+  readonly measure?: (entry: WorkspaceFileMetadata) => number;
+}
 
 export type DownloadMetadata = { name: string; size: number };
 export type DownloadChunk = { data: string };

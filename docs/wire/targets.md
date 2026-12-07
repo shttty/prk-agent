@@ -33,7 +33,7 @@ Public target shape 见 [sessions](sessions.md#published-shapes-and-identities)�
 
 `browseTarget.path` / entry paths 是规范化目标绝对 POSIX 路径；根是 `/`，`atRoot` 只标记 `/`。
 Browse lists bounded direct children only; it never reads file bodies. Interpreter selection allows files, followed by inspect with python to verify the actual executable/version (minimum 3.9).
-相对引用仅以保存的会话 cwd 解析一次，候选/read 使用同一绝对 path；不展开 `~/`。
+相对引用仅以保存的会话 cwd 解析一次，候选与 read 支持 `~` / `~/` 展开到目标机 `home`，最终均落到规范化目标绝对路径。
 Draft inspection works before saving, does not create a session or REPL, and closes its owned discovery lease. Omitted cwd uses `/`; supplied cwd is validated on target. Python checking executes in `/`, independently of the selected workspace. Candidates are discovered executable paths, not a fixed catalog.
 
 The connection command runs verbatim in local `/bin/sh -c`; probe, deployment and daemon exec travel through stdin. Interactive passwords, OTP/MFA menus and taking over a manual login are unsupported. See [target environment](../design-notes/target-environment.md).
@@ -45,15 +45,15 @@ The connection command runs verbatim in local `/bin/sh -c`; probe, deployment an
 `action:"reference-read"`，`args:{target,sessionId,path}` → reference content。
 
 `@` token 最后一个 `/` 之前是目录，之后是 case-insensitive name filter。
-空 token 对应 cwd；相对目录以保存 cwd 解析，绝对目录保持目标绝对路径。
-Candidate `path` 为目标绝对路径；composer 保留用户键入的相对/绝对拼法，read 不再二次拼 cwd。
+空 token 对应 cwd；`~` 与 `~/` 展开到目标机 `home`；相对目录以保存 cwd 解析，绝对目录保持目标绝对路径。
+Candidate `path` 为目标绝对路径；composer 保留用户键入的相对、绝对或 `~/` 拼法（`@~` 选中后补为 `@~/`），`reference-read` 与 `target-file` 引用接受规范化绝对路径及 `~/...`（按目标机 `home` 展开），不再二次拼 cwd。
 Name fragment 以 `.` 开头时返回 matching dot entries；仅目录名含点不改变 children filter。
-候选经 pi-env 文档化 `listFiles` 有界递归枚举，再投影当前目录的匹配项；不把递归结果当直接目录扫描。
-数量、枚举字节、最终 JSON 字节和时间上限任一截断均透传 `truncated:true`，候选不预读正文。
+候选复用文件管理器的单层 `opendir` + `readdir` 直接目录列举（跳过属主 `exec` 查询），目录优先按名称排序，悬空软链容错标为不可选；不递归扫描子目录。
+匹配条目数或最终 JSON 字节达到预算时停止扫描并透传 `truncated:true`，候选不预读正文。
 
 | `details.reason` | HTTP |
 | --- | --- |
-| `invalid-path` / `home-unsupported` / `not-directory` | 400 |
+| `invalid-path` / `not-directory` | 400 |
 | `not-found` | 404 |
 | `forbidden` / `unreachable` / `failed` | 503 |
 

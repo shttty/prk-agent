@@ -21,7 +21,7 @@ Option changes: [模块约定](../wire/targets.md#约定)、[模块约定](../co
 
 ## `references`
 
-`maxBytes=262144` bounds explicitly referenced UTF-8 file content; `maxEntries=1000`, `listingBytes=262144` and `timeoutMs=10000` bound target recursive candidate enumeration. The final candidate JSON also uses listingBytes; truncation is never discarded by native-action/HTTP/UI projections. Defaults and validation belong only to `src/config/references/references-options.ts`.
+`maxBytes=262144` bounds explicitly referenced UTF-8 file content; `maxEntries=1000` and `listingBytes=262144` bound single-level target reference candidate listing (operation deadline uses `targetConnection.requestTimeoutMs`). The final candidate JSON also uses listingBytes; truncation is never discarded by native-action/HTTP/UI projections. Defaults and validation belong only to `src/config/references/references-options.ts`.
 
 
 ## `terminal`
