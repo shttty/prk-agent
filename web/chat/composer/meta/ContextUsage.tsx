@@ -47,7 +47,7 @@ export function ContextUsage({ usage, actions, sessionKey, short, ringOnly }: Co
       <Popover.Dropdown className="pi-usage-popover">
         <Text className="pi-usage-title">会话用量</Text>
         <UsageFacts stats={stats} contextUsage={usage} loading={loading} failed={failed} />
-        <Text className="pi-usage-note">更多信息在会话详情里。</Text>
+        <Text className="pi-usage-note">更多信息在会话设置 → 会话详情里。</Text>
       </Popover.Dropdown>
     </Popover>
   );

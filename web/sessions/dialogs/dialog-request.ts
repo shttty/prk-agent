@@ -11,7 +11,7 @@ function oneOf<Kind extends string>(kinds: readonly Kind[], type: string): type 
   return kinds.some((kind) => kind === type);
 }
 
-/** The session dialog's request for the shell's open dialog, or null for kinds drawn elsewhere (details, tools, instance settings). */
+/** The session dialog's request for the shell's open dialog, or null for kinds drawn elsewhere (settings, tools, instance settings). */
 export function dialogRequest(dialog: OpenDialogState | null): DialogRequest | null {
   if (!dialog) return null;
   const { type, project } = dialog;

@@ -48,16 +48,13 @@ export function SessionSettings({ actions, opened }: SessionSettingsProps) {
       if (ok) setLoaded((prev) => ({ key: sessionKey, data: { ...((prev?.key === sessionKey ? prev.data : values) || {}), [key]: checked } }));
     } finally { setSaving(""); }
   };
-  return <section className="session-section" aria-label="会话设置">
-    <Text className="session-section-title">会话设置</Text>
-    <Stack gap="sm">
+  return <Stack component="section" aria-label="会话设置" gap="md">
       <QueueSetting queue={queue} disabled={!selectedSessionId} actions={actions} />
       {delegation ? <DelegationSetting level={delegation} disabled={!live} actions={actions} /> : null}
       <LocalToolsSetting actions={actions} blocked={!live} />
       <KernelLanguageSetting actions={actions} blocked={!idle} />
       {SETTING_ROWS.map(([key, title, description]) => <PrkSwitch key={key} id={`setting-${key}`} label={title} description={description} checked={values?.[key] === true} disabled={!idle || !values || Boolean(saving)} onChange={(event) => void change(key, event.currentTarget.checked)} />)}
       <Text size="xs" c="dimmed">{idle ? "只影响这个会话。" : "会话空闲时可以修改。"}</Text>
-    </Stack>
-  </section>;
+  </Stack>;
 }
 

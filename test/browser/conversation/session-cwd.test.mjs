@@ -24,7 +24,7 @@ test("the session menu switches cwd on its own instance and only offers applicab
   const openMenu = async (id) => {
     await row(id).hover();
     await row(id).locator('[data-action="session-menu"]').click();
-    await page.locator('#session-details').waitFor();
+    await page.locator('#session-settings').waitFor();
   };
   const capture = async (name, selector = ".management-session-dropdown") => {
     const folder = process.env.PI_TEST_WEB_EVIDENCE;
@@ -65,9 +65,17 @@ test("the session menu switches cwd on its own instance and only offers applicab
   await dialog.waitFor({ state: "hidden" });
   await row(member).locator(`[data-action="select-session"][title$="${cwd}"]`).waitFor();
   await openMenu(member);
-  await page.locator('#session-details').click();
-  await page.locator('#session-cwd').filter({ hasText: cwd }).waitFor();
-  await page.locator('#close-session-details').click();
+  await page.locator('#session-settings').click();
+  const settings = page.locator('[role="dialog"]:has(#close-session-settings)');
+  await settings.locator('#setting-autoCompaction').waitFor();
+  await settings.locator('#kernel-language').waitFor();
+  assert.equal(await settings.locator('[data-session-view="settings"]').getAttribute("aria-selected"), "true");
+  assert.equal(await settings.locator('#session-cwd').count(), 0);
+  await settings.locator('[data-session-view="details"]').click();
+  await settings.locator('#session-cwd').filter({ hasText: cwd }).waitFor();
+  assert.equal(await settings.locator('#setting-autoCompaction').count(), 0);
+  await page.locator('#close-session-settings').click();
+  await settings.waitFor({ state: "hidden" });
   const receipt = await f.send(member, "Hold the turn open");
   try {
     await row(member).and(page.locator('[data-status="running"]')).waitFor();

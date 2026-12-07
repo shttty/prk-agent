@@ -7,7 +7,7 @@ import type { RowContext, SessionAction } from "./sidebar-types.ts";
 
 type SessionMenuProps = { sessionRow: SessionRow; rows: RowContext; onSessionAction: SessionAction };
 
-/** A session row's "…" menu: details, tools, recovery, export, project, entry and archive. */
+/** A session row's "…" menu: settings, tools, recovery, export, project, entry and archive. */
 export function SessionMenu({ sessionRow, rows, onSessionAction }: SessionMenuProps) {
   const { sessionId, state } = sessionRow;
   const [binding, setBinding] = useState(false);
@@ -30,7 +30,8 @@ export function SessionMenu({ sessionRow, rows, onSessionAction }: SessionMenuPr
       <Menu.Target><ActionIcon className="management-session-menu" data-action="session-menu" variant="subtle" color="gray" size={30} radius="md" mr={6} aria-label={`${sessionRow.label || sessionId}的会话设置`}><IconDots size={16} /></ActionIcon></Menu.Target>
       <Menu.Dropdown className="management-session-dropdown">
         <Menu.Label>{sessionRow.label || sessionId}</Menu.Label>
-        <Menu.Item id="session-details" onClick={act("details")}>会话详情</Menu.Item>
+        {/* An archived session has nothing to set: the same dialog opens on its details. */}
+        <Menu.Item id="session-settings" onClick={act("settings")}>{closed ? "会话详情" : "会话设置"}</Menu.Item>
         {entries.map((entry) => <Menu.Item key={entry.entryId} data-action="bind-entry" data-entry-id={entry.entryId} title={entry.entryId} disabled={binding} onClick={() => void bind(entry.entryId)}>
           绑定 {entry.label}{entries.some((other) => other.entryId !== entry.entryId && other.label === entry.label) ? ` · ${entry.entryId}` : ""}
         </Menu.Item>)}

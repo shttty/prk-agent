@@ -7,7 +7,7 @@ import { Modal } from "@mantine/core";
 import { useWorkbench } from "../../../workbench/subscription/use-workbench.js";
 import Management from "../../../sessions/dialogs/SessionDialogs.jsx";
 import { dialogRequest } from "../../../sessions/dialogs/dialog-request.ts";
-import { SessionDetails } from "../../../sessions/details/SessionDetails.jsx";
+import { SessionSettingsDialog } from "../../../sessions/details/SessionSettingsDialog.tsx";
 import CapabilitiesPanel from "../../../settings/capabilities/CapabilitiesPanel.tsx";
 import { InstanceSettings } from "../../../instances/settings/InstanceSettings.jsx";
 import SettingsDialog from "../../../settings/dialog/SettingsDialog.tsx";
@@ -17,17 +17,17 @@ type AppDialogsProps = {
 };
 
 /**
- * The page's dialogs: session management, 会话详情, session tools/Skills, instance settings and the settings window.
+ * The page's dialogs: session management, 会话设置, session tools/Skills, instance settings and the settings window.
  * `dialog` is the open session/instance dialog (`dialogMatches`: it belongs to the selected session).
  */
 export const AppDialogs = memo(function AppDialogs({ dialog, dialogMatches, dialogSerial, actions, dialogActions, mobile, onCloseDialog, settingsOpen, settingsSection, onCloseSettings, onReset, layoutContext }: AppDialogsProps) {
   const toolsDialog = dialogMatches && dialog && (dialog.type === "tools" || dialog.type === "skills") ? dialog : null;
   const instance = dialog?.type === "instance" ? dialog : null;
   const instanceLabel = useWorkbench((state: WorkbenchState) => state.targets.find((target: PublicExecutionTarget) => target.id === dialog?.targetName)?.label);
-  const detailsProps = { actions, sessionId: dialog?.sessionId ?? "", opened: dialogMatches && dialog?.type === "details", onClose: onCloseDialog };
+  const settingsProps = { actions, sessionId: dialog?.sessionId ?? "", opened: dialogMatches && dialog?.type === "settings", onClose: onCloseDialog };
   return <>
     <Management contentKey={dialogSerial} actions={dialogActions} dialog={dialogMatches ? dialogRequest(dialog) : null} mobile={mobile} onClose={onCloseDialog} />
-    <SessionDetails {...detailsProps} />
+    <SessionSettingsDialog {...settingsProps} />
     <Modal id="session-capabilities-dialog" opened={Boolean(toolsDialog)} onClose={onCloseDialog} title={dialog?.type === "skills" ? "会话 Skills" : "会话工具"} size="min(1000px, 94vw)" fullScreen={mobile} centered closeButtonProps={{ id: "close-session-capabilities", "aria-label": "关闭会话工具设置" }}>
       {toolsDialog?.sessionId ? <SessionCapabilities key={`${toolsDialog.sessionId}:${toolsDialog.type}`} kind={toolsDialog.type === "skills" ? "skills" : "tools"} sessionId={toolsDialog.sessionId} actions={actions} mobile={mobile} /> : null}
     </Modal>

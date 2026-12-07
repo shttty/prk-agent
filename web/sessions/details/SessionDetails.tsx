@@ -1,29 +1,19 @@
-import "./details.css";
-import { memo } from "react";
-import { Modal } from "@mantine/core";
 import { Stack } from "@mantine/core";
-import { label } from "./status-label.ts";
-import { SessionUsage } from "./SessionUsage.tsx";
-import { SessionSettings } from "./SessionSettings.tsx";
-import { SessionResources } from "./SessionResources.tsx";
 import { Text } from "@mantine/core";
 import { Group } from "@mantine/core";
+import { label } from "./status-label.ts";
+import { SessionUsage } from "./SessionUsage.tsx";
+import { SessionResources } from "./SessionResources.tsx";
 import { useWorkbench } from "../../workbench/subscription/use-workbench.js";
 import { issueLabel } from "../../instances/configuration-issue/issue-label.ts";
 import type { PublicExecutionTarget } from "../../../src/gateway/wire/web-types.ts";
 import type { WorkbenchActions } from "../workbench-actions-types.ts";
 import type { Activity } from "../../workbench/store/store-types.ts";
 import type { WorkbenchState } from "../../workbench/store/store-types.ts";
-/** 会话详情 of `sessionId`; the body (and its subscriptions, e.g. the event sequence) exists only while open. */
-type SessionDetailsProps = { actions: WorkbenchActions; sessionId: string; opened: boolean; onClose: () => void };
+type SessionDetailsProps = { actions: WorkbenchActions; sessionId: string; opened: boolean };
 
-export const SessionDetails = memo(function SessionDetails({ actions, sessionId, opened, onClose }: SessionDetailsProps) {
-  return <Modal opened={opened} onClose={onClose} closeButtonProps={{ "aria-label": "关闭会话详情", id: "close-session-details" }} title="会话详情" size="lg">
-    <SessionDetailsBody actions={actions} sessionId={sessionId} opened={opened} />
-  </Modal>;
-});
-
-function SessionDetailsBody({ actions, sessionId, opened }: Omit<SessionDetailsProps, "onClose">) {
+/** The read-only 会话详情 of `sessionId`: facts, usage, loaded resources and the activity log. */
+export function SessionDetails({ actions, sessionId, opened }: SessionDetailsProps) {
   const sessionRow = useWorkbench((state: WorkbenchState) => state.sessions.get(sessionId));
   const sessions = useWorkbench((state: WorkbenchState) => state.sessions);
   const targets: PublicExecutionTarget[] = useWorkbench((state: WorkbenchState) => state.targets);
@@ -61,7 +51,6 @@ function SessionDetailsBody({ actions, sessionId, opened }: Omit<SessionDetailsP
       {derivation && <><dt>生命周期</dt><dd>{derivation.lifecycle || "—"} · {derivation.phase || "—"} · {derivation.model || "—"}</dd></>}
     </dl>
     <SessionUsage actions={actions} opened={opened} sessionKey={`${sessionRow?.sessionId || ""}:${streamId || ""}:${snapshotSessionId || ""}`} contextUsage={contextUsage} />
-    {sessionRow?.state !== "closed" ? <SessionSettings actions={actions} opened={opened} /> : null}
     {sessionRow?.sessionId === selectedSessionId && sessionRow?.state !== "closed" ? <SessionResources /> : null}
     <details className="diagnostics"><summary>运行记录</summary>
       <div id="activity-feed" className="activity-feed" aria-label="运行记录">
