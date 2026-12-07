@@ -193,8 +193,8 @@ export default function FileTree({ api, sessionId, target, environment, activePa
     <input id="file-upload-input" ref={uploadInput} type="file" multiple hidden onChange={(event) => void onUpload(event)} />
     <FileMenu menu={menu} groups={fileActionGroups(menu?.entry ?? null, Boolean(clip))} showHidden={showHidden} onAction={(id: FileActionId) => act(id)} onClose={() => setMenu(null)} />
     <Modal opened={Boolean(removing)} onClose={() => setRemoving(null)} title={removing ? `删除 ${removing.name}？` : ""} size="sm" centered>
-      {removing && isDir(removing) ? <Text size="sm">只能删除空目录。</Text> : null}
-      {removingDirty ? <Text size="sm">有未保存的修改。</Text> : null}
+      {removing && isDir(removing) ? <Text size="sm">将删除该目录及其全部内容，不可恢复。</Text> : null}
+      {removingDirty ? <Text size="sm" mt={removing && isDir(removing) ? "xs" : undefined}>有未保存的修改。</Text> : null}
       <Group justify="flex-end" gap="xs" mt="md">
         <Button variant="default" onClick={() => setRemoving(null)}>取消</Button>
         <Button id="confirm-file-delete" color="red" onClick={confirmRemove}>删除</Button>

@@ -94,7 +94,7 @@ Timestamp conflict：`{code:"CONFLICT",message,details:{last_modified:<current t
 版本字符串为 `mtime:<mtimeMs>`，mtimeMs 保留 pi-env stat 的 JavaScript number 小数；客户端原样传回，不用 Date.parse。
 时间戳/存在性检查不是 CAS；写失败可能已有部分副作用，不自动重放。冲突必须重读后再决定覆盖。
 直接目录按小页累计条目数和 JSON 字节，停止时明确 truncated；隐藏开关仍在客户端。
-同名 copy 生成 `name-CopyN.ext`；cp -R -P 在目标复制（保留 symlink），rename 在目标完成；非空目录由 rmdir 拒绝删除。
+同名 copy 生成 `name-CopyN.ext`；cp -R -P 在目标复制（保留 symlink），rename 在目标完成；目录经 daemon `rm`（`recursive:true, force:false`）递归删除，拒绝删除 `/`、目标 `home`、会话 `cwd` 及其祖先，symlink 仅删除链接本身（`recursive:false`）。
 文件操作达到在途数上限立即 BUSY；超时经目标连接 owner 退休共享代次，所有旧消费者失效，未确认副作用报 UNKNOWN。
 Terminal names scoped to session，bound 为 `limits.identityChars`。可选 `shell`、`fallbackShell` 是不含控制字符、长度 ≤ `limits.cwdChars` 的绝对 POSIX 路径，原样发往所属目标；目标按 `shell`、`fallbackShell`、内置 Bash 选择第一个可执行文件；缺省项不尝试，跳过已配置项必须在 PTY 输出提示。已存在的同名终端不换 shell。
 Rows / columns 为 positive safe integers。
