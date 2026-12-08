@@ -51,6 +51,8 @@ export const palette: Record<"light" | "dark", Scheme> = {
       "ok-ring": "rgb(36 115 74 / 45%)",
       "danger": "#B3261E",
       "warn": "#8A5300",
+      "background": "#315DB3",
+      "detached": "#83628A",
       // code
       "code-bg": "#F6F8FA",
       "code-ink": "#1F2328",
@@ -123,6 +125,8 @@ export const palette: Record<"light" | "dark", Scheme> = {
       "ok-ring": "rgb(174 202 151 / 40%)",
       "danger": "#EFAEB3",
       "warn": "#EBCB8B",
+      "background": "#8CACFA",
+      "detached": "#C39DCE",
       // code
       "code-bg": "#272C36",
       "code-ink": "#D8DEE9",

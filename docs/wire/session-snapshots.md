@@ -4,6 +4,8 @@
 
 `state:"background"` 表示当前没有会话操作，但仍有托管后台工作（活跃 cell、模型终端命令或受控活跃后代）。此时没有 `operation`。`operation_completed` 只结算它自己的操作；宿主状态以 `state_changed` 和快照为准，不得推断为空闲。集合流用 `session_background` 发布该状态。
 
+脱管 kernel 后代沿用工作台快照和集合事件 `session_monitor` 的 `monitor.processes`（`kind:"kernel"`、`ownership:"detached"`）。会话若仍为 `idle`，侧栏显示「脱管进程」，不计数、不改变宿主或工作台的 `state`，也不限制空闲时可用的操作。执行中或有托管后台工作时仍显示原状态。
+
 ```ts
 type PublicExecutionTarget = {
   id: string;       // immutable internal instance routing identity
@@ -70,7 +72,7 @@ type SessionHostSnapshot = {
   model?: string;          // effective session model
   thinkingLevel?: string;  // effective session thinking level
   sequence: number;
-  state: "idle" | "running" | "cancel_requested" | "sleeping" | "unavailable" | "closing" | "closed";
+  state: HostState;
   operation?: HostOperationSnapshot;
   kernel?: KernelSnapshot;
   messages: PiSdkMessages;

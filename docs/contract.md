@@ -163,7 +163,7 @@
 - `REQ-6` 超时或断线后未确认的请求必须标为 `unknown`，不得推断远端没有副作用。Web send 超时：活跃 15 秒，需启动 30 秒。
 - `REQ-7` 未确认请求必须按重连快照结算；重发未知 send 必须先用 `sendStatus` 确认拒绝；进程未见的 requestId 必须撤销后答 refused。
 - `REQ-8` 输入、模型请求、`kernel_code` 执行，以及 send、cancel、closeSession、shutdown 都不得自动重放。
-- `REQ-9` failed/unknown 必须保留为操作结果；SDK 空闲视托管工作报 background 或 idle。旧流或快照已不在运行该操作的已接纳气泡必须清除。
+- `REQ-9` failed/unknown 必须保留为操作结果；SDK 空闲按托管工作报 background 或 idle，脱管不计。旧流或快照已不运行该操作时，须清除对应接纳气泡。
 - `REQ-10` 需醒态的命令必须与普通输入共用唤醒准入，再按实态执行；启动失败必须以 `submitted:false` 拒绝并给原因，保留会话可读。 `reload` 不得唤醒或创建运行时。
 - `REQ-11` shutdown 应答不得代替对进程退出与端点移除的观察。
 - `REQ-12` 进度与流式增量不得累加成最终结果；思考增量必须带 `details.part:"thinking"` 发布，客户端不得并入正文。

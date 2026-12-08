@@ -4,6 +4,7 @@ export const STATUS_LABELS: Record<string, string> = {
   starting: "启动中",
   running: "执行中",
   background: "后台运行中",
+  detached: "脱管进程",
   cancel_requested: "取消请求中",
   closing: "关闭中",
   closed: "已关闭",

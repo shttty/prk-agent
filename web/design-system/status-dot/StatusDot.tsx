@@ -1,9 +1,17 @@
 import { Badge, Loader } from "@mantine/core";
 
-type StatusTone = "ok" | "error" | "warn" | "idle" | "sleep" | "run";
+export type StatusTone = "ok" | "error" | "warn" | "idle" | "sleep" | "run" | "background" | "detached";
 type StatusDotProps = { tone: StatusTone; size?: number; className?: string };
 
-const COLORS: Record<Exclude<StatusTone, "run">, string> = { ok: "var(--pi-ok)", error: "var(--pi-danger)", warn: "var(--pi-warn)", idle: "var(--pi-faint)", sleep: "var(--pi-warn)" };
+const COLORS: Record<Exclude<StatusTone, "run">, string> = {
+  ok: "var(--pi-ok)",
+  error: "var(--pi-danger)",
+  warn: "var(--pi-warn)",
+  idle: "var(--pi-faint)",
+  sleep: "var(--pi-warn)",
+  background: "var(--pi-background)",
+  detached: "var(--pi-detached)",
+};
 
 export default function StatusDot({ tone, size = 8, ...props }: StatusDotProps) {
   if (tone === "run") return <Loader type="oval" size={size + 2} color="var(--pi-accent)" data-tone="run" aria-hidden="true" {...props} />;

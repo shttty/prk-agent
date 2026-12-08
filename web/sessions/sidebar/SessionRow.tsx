@@ -34,7 +34,7 @@ type SessionRowProps = {
 };
 
 // Project rows say nothing for an ordinary state; these are the ones worth a word there.
-const NOTABLE_IN_PROJECT_VIEW = ["delivered", "compacting", "blocked", "stopped", "background", "done"];
+const NOTABLE_IN_PROJECT_VIEW = ["delivered", "compacting", "blocked", "stopped", "background", "detached", "done"];
 
 export function SessionRow({ sessionRow, targets, rows, onSelected, onSessionAction, projectView, tree, depth = 0, drag = null }: SessionRowProps) {
   const { sessions } = rows;
