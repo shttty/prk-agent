@@ -23,6 +23,12 @@ UI 属于独立 `web/` npm package；同源 Vite proxy 的运行方式见 [desig
 | `POST /api/settings/soul` | exactly `{content:string,revision:string}`; no query | `soulSave` → `SoulView`; `CONFLICT` (409) when the file changed since `revision`, `INVALID_REQUEST` when unconfigured or over `limits.contextFileBytes` |
 | `GET /api/settings/metrics` | none | `metricsGet` → `MetricsView` |
 | `POST /api/settings/metrics` | `{enabled:boolean,port:integer 1024..65535,host?:IP literal}`; no query | `metricsSet` → `MetricsView`; `CONFLICT` (409) when the host or port cannot be bound |
+| `GET /api/settings/provider-auth` | none; no query | `providerAuthList` → `ProviderAuthList`（只返回脱敏状态，不回传凭据） |
+| `POST /api/settings/provider-auth/login` | exactly `{providerId,type:"oauth"|"api_key"}`; no query | `providerAuthLoginStart` → `ProviderLoginSnapshot`；同 provider 并发登录报 `CONFLICT` (409) |
+| `GET /api/settings/provider-auth/login/:loginId` | none; no query | `providerAuthLoginGet` → `ProviderLoginSnapshot` |
+| `POST /api/settings/provider-auth/login/:loginId/respond` | exactly `{promptId,value}`; no query | `providerAuthLoginRespond` → `ProviderLoginSnapshot`；输入仅透传给 SDK `interaction.prompt` |
+| `POST /api/settings/provider-auth/login/:loginId/cancel` | exactly `{}`; no query | `providerAuthLoginCancel` → `ProviderLoginSnapshot` |
+| `POST /api/settings/provider-auth/logout` | exactly `{providerId}`; no query | `providerAuthLogout` → `ProviderLogoutResult` |
 | `POST /api/gateway/restart` | `{}` | 不转发 Gateway；Web 进程执行 `systemctl --user restart -- <gateway.systemdUnit>`，见下 |
 | `GET /api/sessions/events` | none | `subscribeSessions`；SSE 工作台集合事件 |
 | `POST /api/sessions` | `{target,cwd?,label?,project?:{id,name}|{name}}`，或 `{main:true,target?,cwd?,label?}` | `createSession` |
@@ -110,6 +116,7 @@ Browser selection fragment：`/#sessionId=SESSION_ID`。
 - [Gateway memory](memory.md#operator-routes)
 - [Plugin config](plugin-config.md#operator-routes)
 - [Artifacts](artifacts.md)
+- [Provider auth](provider-auth.md)
 
 ## Browser request boundary
 

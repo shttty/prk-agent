@@ -51,6 +51,9 @@ export function receiveFrame(ctx: ClientContext, lose: () => void, value: unknow
         const details = value.collection.details;
         if (!keys(value.collection, ["type", "timestamp", "details"]) || typeof value.collection.timestamp !== "string"
           || !object(details) || !keys(details, ["delegationPolicies"]) || !object(details.delegationPolicies)) { lose(); return; }
+      } else if (value.collection.type === "model_catalog_changed") {
+        if (!keys(value.collection, ["type", "timestamp", "details"]) || typeof value.collection.timestamp !== "string"
+          || !object(value.collection.details) || !keys(value.collection.details, [])) { lose(); return; }
       } else if (!keys(value.collection, ["type", "sessionId", "timestamp", "details"]) || typeof value.collection.type !== "string" || !value.collection.type.startsWith("session_") || typeof value.collection.sessionId !== "string") { lose(); return; }
       const event = value.collection as unknown as GatewayCollectionEvent;
       queueMicrotask(() => {

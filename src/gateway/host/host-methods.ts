@@ -2,6 +2,7 @@ import type { assembleEntries } from "../entries/assemble-entries.ts";
 import type { close } from "./lifecycle/close-host.ts";
 import type { RemotePackagesMethods } from "../remote-packages/remote-packages-methods.ts";
 import type { ModelsMethods } from "../models/models-methods.ts";
+import type { ProviderAuthMethods } from "../provider-auth/provider-auth-methods.ts";
 import type { WorkspaceMethods } from "../workspace/workspace-methods.ts";
 import type { MonitoringMethods } from "../monitoring/monitoring-methods.ts";
 import type { SessionViewsMethods } from "../session-views/session-views-methods.ts";
@@ -44,4 +45,4 @@ export interface HostMethods {
   metricsSet: WithoutContext<typeof metricsSet>;
 }
 
-export interface GatewayMethods extends RemotePackagesMethods, ModelsMethods, WorkspaceMethods, MonitoringMethods, SessionViewsMethods, ArchivesMethods, CapabilitiesMethods, SessionLifecycleMethods, InstancesMethods, DerivationMethods, NativeInteractionsMethods, ProjectsMethods, ArtifactsMethods, ToolLibraryMethods, SkillLibraryMethods, ThemesMethods, MemoriesMethods, PluginConfigurationMethods, CollectionEventsMethods, ControlMethods, SubscriptionMethods, HostMethods, ReturnType<typeof assembleEntries> {}
+export interface GatewayMethods extends RemotePackagesMethods, ModelsMethods, ProviderAuthMethods, WorkspaceMethods, MonitoringMethods, SessionViewsMethods, ArchivesMethods, CapabilitiesMethods, SessionLifecycleMethods, InstancesMethods, DerivationMethods, NativeInteractionsMethods, ProjectsMethods, ArtifactsMethods, ToolLibraryMethods, SkillLibraryMethods, ThemesMethods, MemoriesMethods, PluginConfigurationMethods, CollectionEventsMethods, ControlMethods, SubscriptionMethods, HostMethods, ReturnType<typeof assembleEntries> {}

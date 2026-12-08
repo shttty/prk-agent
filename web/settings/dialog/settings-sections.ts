@@ -11,12 +11,14 @@ import { IconBook2 } from "@tabler/icons-react";
 import { IconNotes } from "@tabler/icons-react";
 import { IconArchive } from "@tabler/icons-react";
 import { IconUserHeart } from "@tabler/icons-react";
+import { IconKey } from "@tabler/icons-react";
 type Section = { id: string; label: string; Icon: Icon; hook: string };
 
 export const sections: Section[] = [
   { id: "general", label: "通用", Icon: IconSettings, hook: "open-general" },
   { id: "visual-effects", label: "视觉效果", Icon: IconSparkles, hook: "open-visual-effects" },
   { id: "targets", label: "实例", Icon: IconServer2, hook: "open-targets" },
+  { id: "provider-auth", label: "账号登录", Icon: IconKey, hook: "open-provider-auth" },
   { id: "entries", label: "入口", Icon: IconLink, hook: "open-entries" },
   { id: "subsessions", label: "子会话", Icon: IconGitBranch, hook: "open-subsessions" },
   { id: "tools", label: "工具", Icon: IconTool, hook: "open-tool-library" },

@@ -38,6 +38,7 @@ export function close(ctx: HostContext): Promise<void> {
     for (const binding of ctx.sessionHosts.hostBindings.values()) binding.dispose();
     ctx.sessionHosts.hostBindings.clear();
         try { await ctx.host.collection.close(); } catch (error) { failures.push(error); }
+        try { await ctx.methods.closeProviderAuth(); } catch (error) { failures.push(error); }
         if (ctx.models.modelRuntime) await Promise.allSettled([ctx.models.modelRuntime]);
         try { await ctx.models.providerRuntime?.dispose(); } catch (error) { failures.push(error); }
         const unsubscribeCollection = ctx.events.unsubscribeCollection;

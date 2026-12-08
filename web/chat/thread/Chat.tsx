@@ -19,9 +19,9 @@ import { contentText } from "../conversation/content-text.ts";
 import { extensionUiInitializing } from "./extension-ui-initializing.ts";
 import { ChatSurface } from "./ChatSurface.tsx";
 /** Chat region: projects the selected session's conversation from the fields it selects and hosts the assistant-ui runtime. */
-type ChatProps = { actions: ChatActions; onViewTerminal: (sessionId: string, task: TerminalTask) => void };
+type ChatProps = { actions: ChatActions; onViewTerminal: (sessionId: string, task: TerminalTask) => void; onOpenSettings: (section: string) => void };
 
-function Chat({ actions, onViewTerminal }: ChatProps) {
+function Chat({ actions, onViewTerminal, onOpenSettings }: ChatProps) {
   const store = useWorkbenchStore();
   const selectedSessionId = useWorkbench((state) => state.selectedSessionId);
   const streamId = useWorkbench((state) => state.session.streamId);
@@ -88,7 +88,7 @@ function Chat({ actions, onViewTerminal }: ChatProps) {
   const runtime = useExternalStoreRuntime<ThreadMessage>(adapter);
   return (
     <AssistantRuntimeProvider runtime={runtime}>
-      <ChatSurface actions={actions} messageCount={messages.length} onViewTerminal={onViewTerminal} />
+      <ChatSurface actions={actions} messageCount={messages.length} onViewTerminal={onViewTerminal} onOpenSettings={onOpenSettings} />
     </AssistantRuntimeProvider>
   );
 }

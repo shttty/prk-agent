@@ -25,7 +25,7 @@ const PANEL_PLACEMENT: PopoverProps["middlewares"] = { flip: false, size: { padd
 type ChatColumnProps = {
   mobile: boolean; actions: PageActions; sessionRow: SelectedRow; selectedSessionId: string | null; banners: ReactNode; bannerBottom: number;
   expandSessionBar: ReactNode; chatWidth: number; monitor: "chip" | "panel" | "overlay"; monitorUnfolded: boolean; monitorPanel: ReactNode;
-  onToggleMonitor: () => void; onViewTerminal: (sessionId: string, terminal: TerminalTask) => void;
+  onToggleMonitor: () => void; onViewTerminal: (sessionId: string, terminal: TerminalTask) => void; onOpenSettings: (section: string) => void;
 };
 
 /** The conversation column. Desktop: a card whose top is one control strip, a row laid out by Flex: the session sidebar's
@@ -33,7 +33,7 @@ type ChatColumnProps = {
  * (the panel unfolds from it) and, while the chat holds the stage's top-right corner, the stage's buttons (StageCorner).
  * Phone: the bare column. `chatWidth` is the column's width as laid out; `monitor` is the folding state ("chip" |
  * "panel" | "overlay"). */
-export function ChatColumn({ mobile, actions, sessionRow, selectedSessionId, banners, bannerBottom, expandSessionBar, chatWidth, monitor, monitorUnfolded, monitorPanel, onToggleMonitor, onViewTerminal }: ChatColumnProps) {
+export function ChatColumn({ mobile, actions, sessionRow, selectedSessionId, banners, bannerBottom, expandSessionBar, chatWidth, monitor, monitorUnfolded, monitorPanel, onToggleMonitor, onViewTerminal, onOpenSettings }: ChatColumnProps) {
   const corner = useContext(StageCorner);
   const style: CssVars = { "--pi-banner-bottom": `${bannerBottom}px` };
   return <div className={`pi-chatcol${mobile ? "" : " has-float"}`} style={style} data-monitor={mobile ? undefined : monitor}>
@@ -48,6 +48,6 @@ export function ChatColumn({ mobile, actions, sessionRow, selectedSessionId, ban
       {corner && <div className="pi-chat-corner" ref={corner} />}
     </Flex>}
     {/* Another session cross-fades in (opaque layers, plus-lighter, one curve); the transcript itself never animates. */}
-    <Crossfade className="pi-chat-fade" layerKey={selectedSessionId ?? ""}><Chat key={selectedSessionId} actions={actions} onViewTerminal={onViewTerminal} /></Crossfade>
+    <Crossfade className="pi-chat-fade" layerKey={selectedSessionId ?? ""}><Chat key={selectedSessionId} actions={actions} onViewTerminal={onViewTerminal} onOpenSettings={onOpenSettings} /></Crossfade>
   </div>;
 }

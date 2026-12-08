@@ -47,9 +47,9 @@ import type { FormEvent, KeyboardEvent } from "react";
  * prompt recall, attachments, sending). It subscribes to its own store fields, so typing re-renders only this region.
  * `onFindInPage` opens the transcript search; `onSend` lets the transcript follow the message being sent.
  */
-type ComposerDockProps = { actions: ChatActions; onFindInPage: () => void; onSend: () => void };
+type ComposerDockProps = { actions: ChatActions; onFindInPage: () => void; onSend: () => void; onOpenSettings: (section: string) => void };
 
-export const ComposerDock = memo(function ComposerDock({ actions, onFindInPage, onSend }: ComposerDockProps) {
+export const ComposerDock = memo(function ComposerDock({ actions, onFindInPage, onSend, onOpenSettings }: ComposerDockProps) {
   const aui = useAui();
   const composerText = useWorkbench((state) => state.draft);
   const selectedSessionId = useWorkbench((state) => safeText(state.selectedSessionId));
@@ -92,6 +92,7 @@ export const ComposerDock = memo(function ComposerDock({ actions, onFindInPage, 
   useEffect(() => { return resetExtensionIndexBody({ setExtensionIndex }); }, [extensionCompletion]);
   useEffect(() => { return revealExtensionSelectionBody({ extensionListRef }); }, [extensionIndex]);
   const completionRequest = useRef(0);
+  const { setComposerText } = useComposerText({ aui, actions });
   const { normalizedComposerText, candidateOptions, activeCommand, commandElsewhere, commandMenuOpen } = useCommandMenu({ composerText, commands: catalog?.commands, popupDismissed });
   const { referenceQuery, references, referenceMenuOpen, referenceBase } = referenceState({ composerText, candidates: referenceCandidates.value, popupDismissed });
   useEffect(() => { return resetReferenceIndexBody({ setReferenceIndex, references }); }, [references]);
@@ -100,13 +101,12 @@ export const ComposerDock = memo(function ComposerDock({ actions, onFindInPage, 
   useEffect(() => { return loadExtensionCompletionBody({ completionRequest, setExtensionCompletion, autocomplete, composerText, extensionCursor, actions }); }, [actions, composerText, extensionCursor, selectedSessionId, streamId, autocomplete]);
   useEffect(() => { return loadReferenceCandidatesBody({ referenceQuery, actions }); }, [actions, referenceQuery, selectedSessionId, streamId, snapshotSessionId, rowTarget]);
   useLayoutEffect(() => { return syncComposerTextBody({ aui, composerText }); }, [aui, composerText, selectedSessionId]);
-  const { setComposerText } = useComposerText({ aui, actions });
   const applyExtensionCompletion = useCallback((item: ExtensionCompletionItem) => { return applyExtensionCompletionBody({ composerText, extensionCursor, actions, extensionCompletion: { prefix: extensionCompletion?.prefix ?? "" }, setComposerText, setExtensionCompletion, setPopupDismissed, setExtensionCursor }, item); }, [actions, composerText, extensionCompletion?.prefix, extensionCursor, setComposerText]);
-  const selectCandidate = useCallback((candidate: ComposerCommand | undefined) => { return selectCandidateBody({ setComposerText, setCandidateIndex, setPopupDismissed }, candidate); }, [setComposerText]);
+  const selectCandidate = useCallback((candidate: ComposerCommand | undefined) => { return selectCandidateBody({ setComposerText, setCandidateIndex, setPopupDismissed, onOpenSettings }, candidate); }, [setComposerText, onOpenSettings]);
   /** A directory opens in place (`@<dir>/`, menu stays); a file ends the token (`@<file> `) and becomes a reference. */
   const selectReference = useCallback((reference: ReferenceCandidateView | undefined) => { return selectReferenceBody({ referenceBase, setComposerText, composerText, setPopupDismissed, rowTarget, rowSessionId, snapshotSessionId, attachedReferences, actions }, reference); }, [actions, composerText, referenceBase, setComposerText, attachedReferences, snapshotSessionId, rowTarget, rowSessionId]);
   const replaceReference = useCallback((reference: StoredReference, index: number) => { return replaceReferenceBody({ composerText, actions, attachedReferences, setComposerText, setPopupDismissed }, reference, index); }, [actions, composerText, setComposerText, attachedReferences]);
-  const sendDraft = useCallback((sendQueue: QueueMode = queueMode) => { if (compacting) return; return sendDraftBody({ composerText, composingRef, selectedSessionId, submitting, uiLoading, onSend: sendFolds, actions, plainMode, attachments, attachedReferences, setPlainMode, setHistoryCursor }, sendQueue); }, [actions, compacting, composerText, plainMode, queueMode, selectedSessionId, submitting, uiLoading, sendFolds, attachments, attachedReferences]);
+  const sendDraft = useCallback((sendQueue: QueueMode = queueMode) => { return sendDraftBody({ composerText, composingRef, selectedSessionId, submitting, uiLoading, compacting, onSend: sendFolds, actions, plainMode, attachments, attachedReferences, setPlainMode, setHistoryCursor, setComposerText, onOpenSettings }, sendQueue); }, [actions, compacting, composerText, plainMode, queueMode, selectedSessionId, submitting, uiLoading, sendFolds, attachments, attachedReferences, setComposerText, onOpenSettings]);
   const submitDraft = useCallback((event: FormEvent) => { return submitDraftBody({ sendDraft }, event); }, [sendDraft]);
   const { promptHistory } = usePromptHistory({ messages });
   const setComposerValue = useCallback((value: unknown) => { return setComposerValueBody({ setComposerText, setPopupDismissed }, value); }, [setComposerText]);

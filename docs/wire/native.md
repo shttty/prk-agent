@@ -233,7 +233,7 @@ Unsupported capability limits 见 [design notes](../design-notes.md#未开放的
 - 已识别内建控制命令必须经原生分发器执行。
 - 未知斜线命令或禁用的 `shell` 前缀必须拒绝并标为未执行。
 - 普通文本必须经明确纯文本通道交给 `SDK`，不得因透传字符串而声称控制命令已执行。
-- 聊天中的 `shell`、`trust`、`login`、`logout` 不得产生敏感宿主或外部副作用。
+- 聊天中的 `shell`、`trust`、`login`、`logout` 不得产生敏感宿主或外部副作用；Web 输入框的 `/login`、`/logout` 仅作为前端快捷入口打开设置中的账号登录页，不发送至 Gateway、不写入会话记录、不唤醒休眠会话。
 - 聊天中的 `share`、`debug`、`import`、`llama` 不得产生敏感宿主或外部副作用。
 - 敏感命令不可用时必须返回原因，不得伪造执行成功。
 - 输入法组字期间不得用回车提交消息或命令。

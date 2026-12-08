@@ -20,6 +20,7 @@ import type { LifecycleState } from "../session-lifecycle/lifecycle-state.ts";
 import type { InstanceState } from "../instances/instance-state.ts";
 import type { EntryState } from "../entries/entry-state.ts";
 import type { ModelState } from "../models/model-state.ts";
+import type { ProviderAuthState } from "../provider-auth/auth-state.ts";
 import type { SessionHostsState } from "../session-hosts/host-binding-state.ts";
 import type { ViewState } from "../session-views/view-state.ts";
 import type { InteractionState } from "../native-interactions/interaction-state.ts";
@@ -65,6 +66,7 @@ export interface HostContext {
   lifecycle: LifecycleState;
   instances: InstanceState;
   models: ModelState;
+  providerAuth: ProviderAuthState;
   sessionHosts: SessionHostsState;
   views: ViewState;
   native: InteractionState;

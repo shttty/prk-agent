@@ -16,6 +16,7 @@ import { applyTargetEnvironment } from "../targets/apply-target-environment.ts";
 import { normalizeEnvironment } from "../../payloads/normalize-environment.ts";
 import { parseDelegationPolicies } from "./parse-delegation-policies.ts";
 import { setError } from "../notices/set-error.ts";
+import { loadModelCatalog } from "./load-model-catalog.ts";
 
 const BACKGROUND_ROW_STATES = new Map<string, SessionRow["state"]>([
   ["session_starting", "starting"],
@@ -43,6 +44,12 @@ export function handleCollectionEvent(ctx: StoreContext, current: EventSource, e
   }
   const sessionId = typeof payload.sessionId === "string" ? payload.sessionId : null;
   const selected = ctx.state.selectedSessionId;
+  if (type === "model_catalog_changed") {
+    // A provider login or logout changed which models exist; the open session's command catalog follows its models.
+    void loadModelCatalog(ctx);
+    if (selected) void loadNativeCatalog(ctx, selected);
+    return;
+  }
   if (type === "entry_changed") {
     const entry = normalizeEntry(details);
     if (entry) {

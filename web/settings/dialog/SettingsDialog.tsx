@@ -22,6 +22,8 @@ import ArtifactsPanel from "../artifacts/ArtifactsPanel.tsx";
 import PluginsPanel from "../plugins/PluginsPanel.tsx";
 import { ArchiveDialog } from "../../sessions/archive/ArchiveDialog.jsx";
 import CapabilitiesPanel from "../capabilities/CapabilitiesPanel.tsx";
+import ProviderAuthSettings from "../provider-auth/ProviderAuthSettings.tsx";
+import { SettingsEscapeHold } from "./settings-escape-context.ts";
 import "./settings-dialog.css";
 // Desktop: first-level navigation | page. Phone: the full-screen list folds into an icon rail as the page slides in
 // over it (transform/opacity only); a tap on the rail's empty part goes back. Page switches cross-fade (Crossfade).
@@ -40,6 +42,7 @@ function SettingsDialog({ opened, onClose, fullScreen, initialSection, actions, 
     setSection(first); setShown(first);
   }, [opened, initialSection, fullScreen]);
   const open = (id: string) => { setSection(id); setShown(id); };
+  const [escapeHeld, setEscapeHeld] = useState(false);
   // A plugin's 在工具页查看 opens the tools page on that plugin's source.
   const [toolsFocus, setToolsFocus] = useState<string | null>(null);
   const openTools = (provider: string) => { setToolsFocus(provider); open("tools"); };
@@ -49,12 +52,12 @@ function SettingsDialog({ opened, onClose, fullScreen, initialSection, actions, 
   // Phone: entering a page from the list only slides it in; switching pages from the rail cross-fades.
   const wasContent = useRef(false);
   useEffect(() => { wasContent.current = mode === "content"; });
-  return <Modal id="settings-dialog" className="pi-settings" opened={opened} onClose={onClose} centered fullScreen={fullScreen} size="min(1100px, 94vw)" closeButtonProps={{ id: "close-settings", "aria-label": "关闭设置" }}
+  return <Modal id="settings-dialog" className="pi-settings" opened={opened} onClose={onClose} closeOnEscape={!escapeHeld} centered fullScreen={fullScreen} size="min(1100px, 94vw)" closeButtonProps={{ id: "close-settings", "aria-label": "关闭设置" }}
     title={<span className="pi-settings-titlebar" data-mode={mode}>
       <ActionIcon id="settings-back" className="pi-settings-back" variant="subtle" color="gray" aria-label="返回" tabIndex={mode === "content" ? 0 : -1} onClick={() => setSection(null)}><IconChevronLeft size={18} /></ActionIcon>
       <span className="pi-settings-title-root">设置</span><span className="pi-settings-title-page">{title}</span>
     </span>}>
-    <div className="pi-settings-shell" data-mode={mode}>
+    <SettingsEscapeHold value={setEscapeHeld}><div className="pi-settings-shell" data-mode={mode}>
       <nav id="settings-navigation" className="pi-settings-nav" aria-label="设置分类" onClick={(event) => { if (mode === "content" && !(event.target instanceof Element && event.target.closest("button"))) setSection(null); }}>
         {sections.map(({ id, label, Icon, hook }) => <button key={id} id={hook} type="button" data-settings-section={id} aria-current={section === id ? "page" : undefined} aria-label={label} onClick={() => open(id)}>
           <span className="pi-settings-nav-icon"><span><Icon size={18} stroke={1.7} /></span></span>
@@ -65,6 +68,7 @@ function SettingsDialog({ opened, onClose, fullScreen, initialSection, actions, 
         {page === "general" ? <div className="pi-settings-page"><GeneralSettings onReset={onReset} layoutContext={layoutContext} gatewayRestartUnit={gatewayRestartUnit} api={actions.api} /></div> : null}
         {page === "visual-effects" ? <div className="pi-settings-page"><VisualEffectsSettings setShowImages={actions.setShowImages} /></div> : null}
         {page === "targets" ? <div className="pi-settings-page" id="settings-targets"><TargetManagement actions={actions} mobile={fullScreen} /></div> : null}
+        {page === "provider-auth" ? <div className="pi-settings-page" id="settings-provider-auth"><ProviderAuthSettings api={actions.api} /></div> : null}
         {page === "entries" ? <div className="pi-settings-page"><EntriesSettings api={actions.api} /></div> : null}
         {page === "subsessions" ? <div className="pi-settings-page" id="settings-subsessions"><SubsessionSettings actions={actions} mobile={fullScreen} /></div> : null}
         {page === "soul" ? <div className="pi-settings-page" id="settings-soul"><SoulSettings api={actions.api} /></div> : null}
@@ -74,7 +78,7 @@ function SettingsDialog({ opened, onClose, fullScreen, initialSection, actions, 
         {page === "archive" ? <div className="pi-settings-page" id="settings-archive"><ArchiveDialog actions={actions} onViewHistory={onClose} /></div> : null}
         {page === "tools" || page === "skills" ? <CapabilitiesPanel key={page} kind={page} actions={actions} mobile={fullScreen} initialProvider={page === "tools" ? toolsFocus ?? undefined : undefined} /> : null}
       </Crossfade>
-    </div>
+    </div></SettingsEscapeHold>
   </Modal>;
 }
 export default memo(SettingsDialog);
