@@ -75,7 +75,7 @@ For managed Python, prepare the official [uv 0.9.17 musl archive](https://github
 
 Uploads use the existing same-origin API, not a standalone service. Temporary staging files may remain after an abrupt process termination; there is no background scavenger or external-source synchronization.
 
-The file tools `grep` (`src/kernel-tools/files/`) and `glob` (`19-glob.py`) use `tool_bin('rg')`; upload rg through Settings → 远程工具 (or the one-time legacy importer) and select a current version for the target platform. They share the manifest/store with other distributed CLIs. Missing rg or an unsupported target fails explicitly; no Python/PATH fallback or download. The files module resolves rg only when grep is called, so its other tools remain available without rg. Signatures and limits come from the kernel catalog independently of the optional CLI-wrapper prompt above. See the [hashline grep contract](../wire/file-tools.md#hashline-grep) and [glob contract](../wire/file-tools.md#glob).
+`grep()` uses `tool_bin('rg')` for content; `find()` uses `tool_bin('fd')` for paths and metadata. Upload the binaries through Settings → 远程工具 and select a current version for each target platform. A missing artifact fails its helper call; neither helper downloads a binary or falls back to PATH. See [grep](../wire/file-tools.md#hashline-grep) and [find](../wire/file-tools.md#find).
 
 ## `targetConnection`
 

@@ -34,26 +34,29 @@
     "available": true
   },
   {
-    "name": "glob",
-    "signature": "(pattern: str, path: str = '.', hidden: bool = False, gitignore: bool = True, limit: int = 100) -> GlobResult",
-    "description": "Find paths matching an rg glob, sorted; up to 1000 files / 50KB.",
-    "stub": "def glob(\n    pattern: str,\n    path: str = '.',\n    hidden: bool = False,\n    gitignore: bool = True,\n    limit: int = 100,\n) -> GlobResult:\n    \"\"\"Find paths matching an rg glob, sorted; up to 1000 files / 50KB.\"\"\"",
+    "name": "find",
+    "signature": "(pattern: str, path: str = '.', hidden: bool = False, gitignore: bool = True, limit: int = 100, *, include_dirs: bool = False, max_depth: int | None = None, modified_after: float | None = None, sort: Literal['name', 'mtime', 'size'] = 'name', reverse: bool = False) -> FindResult",
+    "description": "Find paths with kind, byte size, and modification time; up to 1000 entries / 50KB.",
+    "stub": "def find(\n    pattern: str,\n    path: str = '.',\n    hidden: bool = False,\n    gitignore: bool = True,\n    limit: int = 100,\n    *,\n    include_dirs: bool = False,\n    max_depth: int | None = None,\n    modified_after: float | None = None,\n    sort: Literal['name', 'mtime', 'size'] = 'name',\n    reverse: bool = False,\n) -> FindResult:\n    \"\"\"Find paths with kind, byte size, and modification time; up to 1000 entries / 50KB.\"\"\"",
     "types": {
-      "GlobResult": "class GlobResult(TypedDict):\n    files: list[str]\n    truncated: bool\n    limit_reached: bool\n    output_limited: bool"
+      "FindEntry": "class FindEntry(TypedDict):\n    path: str\n    kind: Literal['file', 'dir', 'symlink']\n    size: int\n    mtime: float",
+      "FindResult": "class FindResult(TypedDict):\n    entries: list[FindEntry]\n    truncated: bool\n    limit_reached: bool\n    output_limited: bool"
     },
     "source": "PRK kernel prelude",
     "available": true
   },
   {
     "name": "grep",
-    "signature": "(pattern: str, path: str = '.', glob: str | None = None, ignore_case: bool = False, literal: bool = False, context: int = 0, limit: int = 100) -> GrepResult",
-    "description": "Search files with ripgrep. Hits and context include refs usable by edit().",
+    "signature": "(pattern: str, path: str = '.', glob: str | None = None, ignore_case: bool = False, literal: bool = False, context: int = 0, limit: int = 100, *, mode: Literal['lines', 'files', 'count'] = 'lines', gitignore: bool = True) -> GrepResult | GrepSummaryResult",
+    "description": "Search content: lines with edit() refs, matching files, or per-file matching-line counts. Respects ignore rules; use gitignore=False or point path into an ignored dependency directory.",
     "module": "files",
-    "stub": "def grep(\n    pattern: str,\n    path: str = '.',\n    glob: str | None = None,\n    ignore_case: bool = False,\n    literal: bool = False,\n    context: int = 0,\n    limit: int = 100,\n) -> GrepResult:\n    \"\"\"Search files with ripgrep. Hits and context include refs usable by edit().\"\"\"",
+    "stub": "def grep(\n    pattern: str,\n    path: str = '.',\n    glob: str | None = None,\n    ignore_case: bool = False,\n    literal: bool = False,\n    context: int = 0,\n    limit: int = 100,\n    *,\n    mode: Literal['lines', 'files', 'count'] = 'lines',\n    gitignore: bool = True,\n) -> GrepResult | GrepSummaryResult:\n    \"\"\"Search content: lines with edit() refs, matching files, or per-file matching-line counts. Respects ignore rules; use gitignore=False or point path into an ignored dependency directory.\"\"\"",
     "types": {
+      "GrepCount": "class GrepCount(TypedDict):\n    path: str\n    count: int  # matching lines in this file, not occurrences",
       "GrepFile": "class GrepFile(TypedDict):\n    path: str\n    lines: list[GrepLine]",
       "GrepLine": "class GrepLine(TypedDict):\n    number: int\n    ref: str  # N#hhh: editable like a read() ref\n    text: str\n    omitted: bool\n    match: bool\n    truncated: bool\n    omitted_chars: int",
-      "GrepResult": "class GrepResult(TypedDict):\n    files: list[GrepFile]  # empty when nothing matched\n    matches: int\n    truncated: bool\n    limit_reached: bool\n    output_limited: bool"
+      "GrepResult": "class GrepResult(TypedDict):\n    files: list[GrepFile]  # empty when nothing matched\n    matches: int\n    truncated: bool\n    limit_reached: bool\n    output_limited: bool",
+      "GrepSummaryResult": "class GrepSummaryResult(TypedDict):\n    files: list[str] | list[GrepCount]  # paths in files mode, per-file counts in count mode\n    truncated: bool\n    limit_reached: bool\n    output_limited: bool"
     },
     "available": true
   },
@@ -63,17 +66,6 @@
     "description": "Reload saved tools and return their entries. Call loaded functions directly in the cell.",
     "stub": "def library_sync() -> list[dict[str, Any]]:\n    \"\"\"Reload saved tools and return their entries. Call loaded functions directly in the cell.\"\"\"",
     "types": {},
-    "source": "PRK kernel prelude",
-    "available": true
-  },
-  {
-    "name": "ls",
-    "signature": "(path: str = '.', offset: int = 1, limit: int = 500) -> LsResult",
-    "description": "List direct children, including hidden names.",
-    "stub": "def ls(path: str = '.', offset: int = 1, limit: int = 500) -> LsResult:\n    \"\"\"List direct children, including hidden names.\"\"\"",
-    "types": {
-      "LsResult": "class LsResult(TypedDict):\n    entries: list[str]  # names in case-sensitive order; directories end in '/'\n    total: int\n    truncated: bool\n    next_offset: int | None  # pass as offset to continue; None at the end"
-    },
     "source": "PRK kernel prelude",
     "available": true
   },
@@ -126,10 +118,10 @@
   },
   {
     "name": "write",
-    "signature": "(path: str | dict[str, str], content: str = ...) -> WriteResult | list[WriteResult]",
-    "description": "Use write(path, content) or write({path: content, ...}); a nonempty batch returns results in input order. Validate every file before writing; overwrites require a matching read() or grep() in this kernel.",
+    "signature": "(path: str | dict[str, str], content: str = ..., *, reason: str | None = None) -> WriteResult | list[WriteResult]",
+    "description": "Write new files or overwrite after reading every page; use edit() for partial changes. A reason permits intentional replacement without a full read and is logged.",
     "module": "files",
-    "stub": "def write(path: str | dict[str, str], content: str = ...) -> WriteResult | list[WriteResult]:\n    \"\"\"Use write(path, content) or write({path: content, ...}); a nonempty batch returns results in input order. Validate every file before writing; overwrites require a matching read() or grep() in this kernel.\"\"\"",
+    "stub": "def write(\n    path: str | dict[str, str],\n    content: str = ...,\n    *,\n    reason: str | None = None,\n) -> WriteResult | list[WriteResult]:\n    \"\"\"Write new files or overwrite after reading every page; use edit() for partial changes. A reason permits intentional replacement without a full read and is logged.\"\"\"",
     "types": {
       "ReadLine": "class ReadLine(TypedDict):\n    number: int\n    ref: str  # N#hhh: use in edit() target anchors\n    text: str | None  # None when the line is too long to show; its ref still edits the whole line\n    omitted: bool\n    bytes: NotRequired[int]  # size of an omitted line",
       "WriteResult": "class WriteResult(TypedDict):\n    path: str\n    written: int  # characters written\n    tool_content: list[dict[str, Any]]\n    formatted: NotRequired[bool]\n    lines: NotRequired[list[ReadLine]]  # only when formatted: the file as it is now"

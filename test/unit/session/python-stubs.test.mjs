@@ -105,7 +105,7 @@ test("generated TypedDict names carry the tool's name and an Args/Output marker,
   const kernelTypes = new Set(STATIC_KERNEL_HELPERS.flatMap(({ types }) => Object.keys(types ?? {})));
   assert(kernelTypes.size > 8 && kernelTypes.has("ReadResult"));
   const tools = [...collectBuiltinTools(), ...EDGE_SCHEMAS.map(([name, parameters]) => ({ name: name.replace(/\W+/g, "_"), description: "Edge.", parameters })),
-    ...["read", "grep", "edit", "write", "ls", "glob", "bash", "disk_usage", "read_line", "diff_line"].map((name) => ({ name, description: "Kernel-like name.", parameters: object({ a: object({ b: { type: "string" } }) }), outputSchema: object({ c: object({}) }) }))];
+    ...["read", "grep", "edit", "write", "find", "bash", "disk_usage", "read_line", "diff_line"].map((name) => ({ name, description: "Kernel-like name.", parameters: object({ a: object({ b: { type: "string" } }) }), outputSchema: object({ c: object({}) }) }))];
   const generated = tools.flatMap((item) => [...renderToolStub(item, "summary").classes.keys()]);
   assert(generated.length > 40, `saw ${generated.length} classes`);
   assert.deepEqual(generated.filter((name) => kernelTypes.has(name)), []);

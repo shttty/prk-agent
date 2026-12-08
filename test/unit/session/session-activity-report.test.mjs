@@ -124,11 +124,11 @@ test("reads real SessionManager output and does not reassign its branched copy's
   const reply = source.appendMessage(assistant("reply", { type: "text", text: "finished" }).message);
   const clone = SessionManager.open(source.createBranchedSession(reply), directory);
   clone.appendCustomEntry("gateway-session-binding", { version: 4, sessionId: clone.getSessionId(), target: "local", cwd: home });
-  clone.appendMessage(assistant("new", call("clone-ls", "ls")).message);
+  clone.appendMessage(assistant("new", call("clone-find", "find")).message);
   await writeFile(join(home, "main-sessions.json"), JSON.stringify([id]));
   const report = await buildReport(home, directory);
   assert.deepEqual(report.groups.main, { sessions: 1, tools: { read: 1 } });
-  assert.deepEqual(report.groups.unclassified, { sessions: 1, tools: { ls: 1 } });
+  assert.deepEqual(report.groups.unclassified, { sessions: 1, tools: { find: 1 } });
   assert.equal(report.main.longOperations.length, 1);
   assert.equal(report.main.longOperations[0].call.entryId, assistantEntry);
   assert.equal(report.main.longOperations[0].result.entryId, resultEntry);

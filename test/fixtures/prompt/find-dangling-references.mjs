@@ -3,7 +3,7 @@
  *
  * `known` is every callable name that could be mentioned (tools and kernel helpers); `available` is the subset the
  * session really offers. A snake_case name counts wherever it appears; a one-word name (read, bash) counts only as a
- * call `name(`, in backticks, or inside a slash list such as `grep/read/glob`, so ordinary prose does not match.
+ * call `name(`, in backticks, or inside a slash list such as `grep/read/find`, so ordinary prose does not match.
  */
 export function findDanglingReferences(texts, { known, available }) {
   const found = new Map();

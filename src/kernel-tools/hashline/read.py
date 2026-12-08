@@ -1,8 +1,13 @@
+import hashlib
+import os
+from .assemble_error import HashlineError
 from .call_file_tool import _call
-from .hashline_limits import _ROWS, _BUDGET, _BYTES
+from .hashline_limits import _BOM, _ROWS, _BUDGET, _BYTES
 from .references.resolve_path import _path
 from .content.scan_page import _scan
 from .content.read_image import _read_image
+from .content.read_version import read_version
+from .content.record_read_page import record_read_page
 from .display.create_display_row import _row
 from .display.measure_display_row import _size
 from .display.assemble_result import _Result
@@ -21,6 +26,7 @@ def read(ctx, path, offset=None, limit=None):
     rows, served, size, total, following = [], {}, 0, None, None
     page = bytearray()
     with open(path, "rb") as stream:
+        version = read_version(os.fstat(stream.fileno()))
         for number, digest, text, length, eof, raw in _scan(stream, path, first, capture_text=True):
             if eof:
                 total = number
@@ -34,17 +40,24 @@ def read(ctx, path, offset=None, limit=None):
                 page.extend(raw)
             else:
                 page = raw
+                start = stream.tell() - len(raw)
             rows.append(row)
             served[number] = digest
             size += _size(row)
             if len(rows) == limit or len(page) >= _BYTES:
                 following = None if eof else number + 1
                 break
+        if read_version(os.fstat(stream.fileno())) != version:
+            raise HashlineError(f"{path} changed while reading; read it again")
     if not rows:
         raise ValueError("read offset is beyond the last line")
     outcome = _call(ctx, "read", path=path, offset=first, limit=len(rows))
     ctx.shown.setdefault(path, {}).update(served)
-    ctx.read_paths.add(path)
+    prefix = _BOM if first == 1 and start else b""
+    digest = hashlib.sha256(prefix)
+    digest.update(page)
+    span = (start - len(prefix), len(prefix) + len(page), digest.digest())
+    record_read_page(ctx, path, version, first, rows[-1]["number"], total, span)
     result = _Result(path=path, text=page.decode("utf-8"), total_lines=total,
                      truncated=following is not None or any(row["omitted"] for row in rows),
                      next_offset=following, tool_content=outcome.get("content", []))

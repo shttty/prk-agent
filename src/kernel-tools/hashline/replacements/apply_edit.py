@@ -112,7 +112,9 @@ def _edit(ctx, path, parsed):
         working = working[:low] + new_text + working[high:]
         edits.append({"oldText": old_text, "newText": new_text})
     outcome = _call(ctx, "edit", path=path, edits=edits)
+    ctx.read_coverage.pop(path, None)
     actual_path = _path(outcome.get("path") or path)
+    ctx.read_coverage.pop(actual_path, None)
     actual, _, actual_lines, _ = _load(actual_path, ctx.max_edit_bytes)
     details = outcome.get("details") or {}
     formatted = bool(details.get("hash") and hashlib.sha256(actual).hexdigest() != details["hash"])

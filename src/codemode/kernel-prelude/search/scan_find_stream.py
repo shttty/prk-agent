@@ -1,10 +1,10 @@
-import contextlib as _glob_contextlib
-import tempfile as _glob_tempfile
+import contextlib as _find_contextlib
+import tempfile as _find_tempfile
 
 
-@_glob_contextlib.contextmanager
-def _glob_scan(command, path):
-    with _glob_tempfile.TemporaryFile() as errors:
+@_find_contextlib.contextmanager
+def _find_scan(command, path):
+    with _find_tempfile.TemporaryFile() as errors:
         child = _subprocess.Popen(command, cwd=path, stdin=_subprocess.DEVNULL,
                                   stdout=_subprocess.PIPE, stderr=errors)
 
@@ -30,7 +30,7 @@ def _glob_scan(command, path):
             child.wait()
             errors.seek(0)
             diagnostic = errors.read(4096).decode("utf-8", "replace").strip()
-            if diagnostic or (child.returncode not in (0, 1) and not stopped):
-                raise RuntimeError(f"glob: rg exited {child.returncode}: {diagnostic}")
+            if diagnostic or (child.returncode != 0 and not stopped):
+                raise RuntimeError(f"find: fd exited {child.returncode}: {diagnostic}")
 
 

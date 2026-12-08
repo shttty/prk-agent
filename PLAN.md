@@ -175,7 +175,7 @@
 - 显式 `@prk_tool.tool` 导出同步函数，kernel inspect 签名／docstring 上报为实际 catalog。无 kernel 时静态列旧 helper 与待加载模块，不猜函数签名、不为目录启动 kernel。运行报告按 home／实例内存缓存；工具页、模型说明和既有能力开关共用此目录，模块错误独立显示。
 - SDK 提供 config、tool_bin、Gateway 回调、trace 与 UI-only progress。模块配置为 `kernelTools.<模块名>`，默认配置在 import 边界合并校验；同进程 prelude 重装保留模块与内存，源码／配置变更重启 kernel 生效。二进制依赖复用 manifest/store＋stdin SHA256 下发，不建第二套存储。
 - STEER1：不限制只能标准库；允许成熟 Python 包／二进制依赖。Python wheel 分发本阶段按授权延期，保留声明并明确报该模块不可用；纯 Python wheel、兼容标签、目标缓存及后续复用制品协议方案见 [模块契约](docs/kernel-tools.md)。没有联网 pip 或伪安装成功。
-- A 阶段 STEER2 当时暂停文件工具；现由上方获批 PRK-FILETOOLS 一次性迁移取代。bash/glob/ls/phase/tool_bin/memory/namespace/trace/library 仍不迁移；模型生成工具统一包格式及 staging／转正／使用计数方案仍只写契约。
+- A 阶段 STEER2 的文件工具暂停已由 PRK-FILETOOLS 取代；模型生成工具统一包格式及 staging／转正／使用计数方案仍只写契约。
 - A 的历史验证使用隔离真实 Jupyter／Gateway／faux、工具开关／工具页及冒烟检查；不付费、不 push／合入、不重启 daily。历史暂停草稿不作为 B 验收成果。
 - A 候选验收全部通过：新 tool-modules 真实链路 6.57 秒、capability-switches 5.24 秒、完整 capability-ui（含实例 mock 前置 smoke）142.98 秒、最终 config 6.31 秒；quick 全通过 49.9 秒，超 30 秒目标但未新增 quick 注册／改调度。独立浏览器打开真实自有 UI，验证模块成功／失败目录、错误详情及开关状态；截图与逐次失败／fixture 修正记录见当时的任务报告（未随仓库发布）。仅修正既有 mock 缺失的 monitor history/focus 与 themes/list 契约，未删基线断言。
 
@@ -196,25 +196,17 @@
 - 当时的聚焦用例通过真实 SDK／Gateway／Jupyter／Vite／Chromium＋faux：模型与网页分流、长 traceback 尾、CR／×N／空行、Unicode 长行省略计数、无重复原文、变量与内存后缀、懒加载及刷新后 ANSI 语义色。纯函数追加 CR 原文坐标与有界缺口原子性；不新增 quick 注册，不运行 full、不部署 daily。
 - 候选验收：真实 kernel-output 可见性版 10.84 秒、共享输出纯函数 12/12、累计终端长行／字段／说明 5.18 秒、已修改 Jupyter 捕获用例 12.38 秒均通过；冒烟检查全通过，42.5 秒（超既定 30 秒目标，未新增 quick 注册／调整调度）。完整证据见当时的任务报告（未随仓库发布）；不合入、不 push、不重启 daily。
 
-## PRK-LS：kernel 目录分页（2026-10-29）
+## Kernel 文件查找与安全覆盖（2026-12-08）
 
-- `ls(path=".", offset=1, limit=500)` 替换旧列表返回，结构为 entries/total/truncated/next_offset；只列目标机直接子项，含隐藏项和 ignored 项，按原始名称大小写敏感排序，目录（含指向目录的 symlink）加 `/`。
-- Python 标准库 `os.scandir`；默认 500、封顶 2000 项／50×1024 UTF-8 字节含提示。print 逐行转义名字，截断返回下一项的 1-based offset；保持同一路径续读，不承诺目录变化时的快照稳定性。无递归树、mtime、彩色、stat 表或 rg 依赖。
-- 已有调用者改读 entries，模型说明与 [wire 契约](docs/wire/file-tools.md#directory-listing) 同步。真实 SDK/Gateway/Jupyter 的 `check-kernel-codemode.mjs` 加聚焦分页用例，改前先确认红测；不新增 quick 注册，不动 Pi 原生 Gateway-host ls。
-
-## PRK-GLOB：kernel 文件路径查找（2026-10-29）
-
-- 新增 `glob(pattern, path=".", hidden=False, gitignore=True, limit=100)`，独立 prelude `19-glob.py`；模型说明补用法，沿用现有 helper 静态发现与能力开关，不新增 Gateway 工具或 find 同义工具。
-- 后端仅 `tool_bin('rg')` 的 argv `rg --files --glob`，无 shell／Python／PATH 回退。只列文件，返回相对根的标准化路径；`**` 跨零或多层目录，按 rg `--sort=path` 的稳定逐目录路径顺序，不按 mtime。
-- 隐藏项默认排除、ignore 默认遵守；`.git` 始终排除，不跟随目录 symlink。rg 正向 glob 会覆盖 ignore，因此默认将两个排序 rg 流（glob 命中／遵守 ignore 的清单）增量求交，不自行解析规则；`gitignore=False` 直接 `--no-ignore` 单流。
-- 结果映射为 files/truncated/limit_reached/output_limited，打印逐行路径；默认 100、封顶 1000、50×1024 UTF-8 字节含提示。额外取一项确认真的截断，恰好 limit 项不误报；无结果 files=[]，缺路径／非法模式／无 rg 抛异常。详见 [wire 契约](docs/wire/file-tools.md#glob)。
-- 当时的聚焦用例通过隔离真实 Jupyter 与真实 rg，下发复用现有通道。候选任务不付费、不 push／合入／重启 daily。
+- `find()` 用制品库的 `fd` 查路径、目录和元数据，并支持修改时间过滤和排序。目录与文件使用同一个入口；保留隐藏、忽略、数量和字节预算以及截断提示。
+- `grep()` 支持匹配行、文件名和逐文件计数；`write()` 默认要求当前完整读页，显式整份替换可附 `reason` 并随写入 trace 留痕。
+- 调用方式与模块约定见 [文件工具](docs/wire/file-tools.md)。
 
 ## PRK-GREP：目录搜索与可编辑锚点（2026-10-29）
 
 - kernel `grep(pattern, path=".", glob=None, ignore_case=False, literal=False, context=0, limit=100)` 完全替换旧单文件 Python re/tuple 实现；使用 `tool_bin('rg')` 下发的 rg JSON，不写 Python/PATH 回退。文件/目录共用，保留 rg 默认 ignore、隐藏和二进制规则（`.gitignore` 通常要求 Git 仓库）；错误抛异常，无命中返回正常空结果。
 - 命中与上下文现在复用 `prk_tools.files` 的稀疏 hashline 展示表，实际返回行可直接 edit，未返回行不授权。结果按文件分组，结构为 files/path/lines 及 number/ref/text/match/truncated/omitted_chars，聚合 matches/truncated/limit_reached/output_limited，详见 [wire 契约](docs/wire/file-tools.md#hashline-grep)。
-- context 封顶 10，默认 100 命中、limit 封顶 1000；渲染总量 50 KiB（含文件头／标记／提示），单行显示前 2000 字符并标省略数，仍保留整行引用。达到上限即停止，不另扫剩余数量、不做 count/files/type、多行或伪分页。
+- 行模式 context 封顶 10，渲染总量 50 KiB，单行显示前 2000 字符并标省略数，仍保留整行引用。
 - 旧 prelude `18-anchor-grep.py` 已删除；适配模块拥有 rg 进程，纯 hashline 库只格式化并登记命中。BOM／CRLF 与 read 一致，裸 CR 是行内容；晚出现 NUL 的候选文件也不返回引用，不建全文身份表或搜索缓存。
 - 验证用隔离真实 Jupyter、仓库外真实 rg 15.2.0 资产、现有 tool_bin 分块下发及 SHA256 比对；faux SDK/Gateway 执行实际模型说明中的 grep→edit 示例。当时只跑新用例、指定 hashedit/codemode 与冒烟检查，不付费、不 push／合入／重启 daily。
 - 候选验证全部通过：新 grep 真实 kernel 9.03 秒，hashedit 9.05 秒，codemode 18.00 秒，冒烟检查 49.5 秒（指定检查同批运行）；quick 超过 30 秒目标，保持原调度并报告。完整证据与保守取舍见当时的任务报告（未随仓库发布）。

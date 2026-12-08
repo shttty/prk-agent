@@ -1,0 +1,39 @@
+import os
+from pathlib import Path
+from .read_search_records import search_records
+
+
+class _Summary(dict):
+    def __str__(self):
+        lines = [_summary_line(row) for row in self["files"]] or ["[No matches returned.]"]
+        if self["truncated"]:
+            lines.append("[Search output limited; narrow the search.]")
+        return "\n".join(lines)
+
+    __repr__ = __str__
+
+    def _repr_pretty_(self, printer, cycle):
+        printer.text(str(self))
+
+
+def summarize_search(stream, includes, limit, counts):
+    result = _Summary(files=[], truncated=False, limit_reached=False, output_limited=False)
+    size = 0
+    for raw, count in search_records(stream, counts=counts):
+        if not includes(raw):
+            continue
+        if len(result["files"]) >= limit:
+            result["limit_reached"] = result["truncated"] = True
+            break
+        path = str(Path(os.fsdecode(raw)).resolve())
+        row = {"path": path, "count": count} if counts else path
+        size += len((_summary_line(row) + "\n").encode("utf-8"))
+        if size > 50 * 1024 - 256:
+            result["output_limited"] = result["truncated"] = True
+            break
+        result["files"].append(row)
+    return result
+
+
+def _summary_line(row):
+    return repr(row) if isinstance(row, str) else f"{row['count']:>7}  {row['path']!r}"

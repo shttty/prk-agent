@@ -1,5 +1,5 @@
 """Typed shapes of what read/edit/write/grep return; the stubs shown to the model render these."""
-from typing import Annotated, Any, Literal, Optional, TypedDict
+from typing import Annotated, Any, Literal, Optional, TypedDict, Union
 
 
 class _ReadLineBase(TypedDict):
@@ -76,6 +76,16 @@ class GrepFile(TypedDict):
 class GrepResult(TypedDict):
     files: Annotated[list[GrepFile], "empty when nothing matched"]
     matches: int
+    truncated: bool
+    limit_reached: bool
+    output_limited: bool
+
+class GrepCount(TypedDict):
+    path: str
+    count: Annotated[int, "matching lines in this file, not occurrences"]
+
+class GrepSummaryResult(TypedDict):
+    files: Annotated[Union[list[str], list[GrepCount]], "paths in files mode, per-file counts in count mode"]
     truncated: bool
     limit_reached: bool
     output_limited: bool

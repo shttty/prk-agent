@@ -18,18 +18,26 @@ def check(value, annotation, where):
     if typing.get_origin(annotation) is Annotated:
         return check(value, args[0], where)
     if hasattr(annotation, "__required_keys__"):
+        assert isinstance(value, dict), (where, value)
         hints = typing.get_type_hints(annotation, include_extras=True)
         assert set(value) <= set(hints), (where, "undeclared", sorted(set(value) - set(hints)))
         assert annotation.__required_keys__ <= set(value), (where, "missing", sorted(annotation.__required_keys__ - set(value)))
         for key, item in value.items():
             check(item, hints[key], where + "." + key)
-    elif typing.get_origin(annotation) is Union and any(typing.get_origin(part) is list for part in args):
-        candidates = [part for part in args if (typing.get_origin(part) is list) == isinstance(value, list)]
-        assert len(candidates) == 1, (where, annotation, value)
-        check(value, candidates[0], where)
+    elif typing.get_origin(annotation) is Union:
+        for part in args:
+            try:
+                check(value, part, where)
+                return
+            except AssertionError:
+                pass
+        raise AssertionError((where, annotation, value))
     elif typing.get_origin(annotation) is list:
+        assert isinstance(value, list), (where, value)
         for item in value:
             check(item, args[0], where + "[]")
+    elif annotation in (str, bool, int, float):
+        assert type(value) is annotation, (where, annotation, value)
 
 def verify(function, result):
     check(result, typing.get_type_hints(function, include_extras=True)["return"], function.__name__)
@@ -43,8 +51,24 @@ verify(read, shown)
 ref = str(shown).split("│", 1)[0]
 verify(edit, edit(path, ref, "ALPHA"))
 verify(grep, grep("beta", path, context=1))
-verify(ls, ls(folder))
-verify(glob, glob("*.txt", folder))
+
+repo = os.path.join(folder, "repo")
+os.makedirs(os.path.join(repo, ".git"))
+write({os.path.join(repo, ".gitignore"): "node_modules/\n",
+       os.path.join(repo, "a.txt"): "needle needle\nneedle\n",
+       os.path.join(repo, "node_modules", "b.txt"): "needle\n"})
+a, b = (os.path.join(repo, name) for name in ("a.txt", "node_modules/b.txt"))
+visible = grep("needle", repo, glob="*.txt", mode="files", limit=1)
+verify(grep, visible)
+assert visible["files"] == [a] and not visible["limit_reached"] and str(visible) == repr(a)
+assert grep("needle", repo, glob="*.txt")["matches"] == 2
+summaries = grep("needle", repo, glob="*.txt", mode="count", gitignore=False)
+verify(grep, summaries)
+assert {row["path"]: row["count"] for row in summaries["files"]} == {a: 2, b: 1}
+assert f"2  {a!r}" in str(summaries)
+assert grep("needle", os.path.dirname(b), mode="files")["files"] == [b]
+assert grep("needle", repo, mode="files", gitignore=False, limit=1)["limit_reached"]
+verify(find, find("*.txt", folder))
 verify(bash, bash("echo hi"))
 png = os.path.join(folder, "p.png")
 with raw_io(), open(png, "wb") as stream:
@@ -114,7 +138,7 @@ test("the cold catalog is the kernel's own report, results match their TypedDict
   }
   assert.deepEqual(described(STATIC_KERNEL_HELPERS), runtime, "cold-catalog.json is stale: run with PRK_UPDATE_COLD_CATALOG=1");
   assert.equal(renderStubs(STATIC_KERNEL_HELPERS), renderStubs(kernelToolCatalog(f.root, f.target)));
-  assert.deepEqual(runtime.map(({ name }) => name), ["bash", "disk_usage", "edit", "glob", "grep", "library_sync", "ls", "phase", "raw_io", "read", "tool", "tool_bin", "write"]);
+  assert.deepEqual(runtime.map(({ name }) => name), ["bash", "disk_usage", "edit", "find", "grep", "library_sync", "phase", "raw_io", "read", "tool", "tool_bin", "write"]);
   assert.match(getSystemMessageText(getCurrentSystemMessage(messages)), /^def read\(/m, "code mode offers the kernel stubs");
   await verifyPromptReferences(f, id, messages);
 });

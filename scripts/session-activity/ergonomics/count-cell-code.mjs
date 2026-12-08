@@ -1,5 +1,5 @@
 const tokens = /#[^\r\n]*|(?:[rubf]{1,2})?(?:"{3}(?:\\[\s\S]|(?!"{3})[^\\])*"{3}|'{3}(?:\\[\s\S]|(?!'{3})[^\\])*'{3}|"(?:\\[\s\S]|[^"\\\r\n])*"|'(?:\\[\s\S]|[^'\\\r\n])*')|[A-Za-z_]\w*|\d+|[^\s]/gi;
-const fileCalls = new Set(["read", "write", "edit", "grep", "glob", "ls"]);
+const fileCalls = new Set(["read", "write", "edit", "grep", "find"]);
 const printedCalls = new Set(["bash", "read", "grep", "edit", "write"]);
 const helperName = /^(?:put|sub|replace|(?:read|write|edit|load|save|patch|replace|put|append|update)_(?:file|text|path|bytes))$/i;
 const fileShellCommand = /(?:^|[;|&\n(])\s*(?:(?:command|sudo|env)\s+)*(?:[\w./-]+\/)?(?:cat|head|tail|sed|rg)(?=\s|[<>;|&)]|$)|\{\s*tool_bin\(\s*["'](?:cat|head|tail|sed|rg)["']\s*\)\s*\}|<</;

@@ -15,7 +15,7 @@ import { findDanglingReferences } from "../../fixtures/prompt/find-dangling-refe
 const helpers = STATIC_KERNEL_HELPERS;
 const everyTool = ["kernel_code", "kernel_read", "kernel_interrupt", "terminal_textsend", "ask", "memory", "skill_read", "skill_manage", "tool_search", "tool_call",
   "session_spawn", "session_list", "session_send", "session_result"];
-const known = new Set([...everyTool, ...helpers.map(({ name }) => name), "read", "write", "edit", "grep", "glob", "ls", "bash"]);
+const known = new Set([...everyTool, ...helpers.map(({ name }) => name), "read", "write", "edit", "grep", "find", "bash"]);
 const skills = [{ name: "visible", description: "A skill.", filePath: "/skills/visible/SKILL.md" }];
 const layers = [{ name: "control", explicitOnly: true }, { name: "user" }, { name: "project" }];
 
@@ -70,8 +70,8 @@ test("direct mode delegation policy names no kernel helper the native tools lack
 });
 
 test("the checker reads snake_case names, calls, backticks and slash lists but not prose or attribute calls", () => {
-  const options = { known: new Set(["tool_call", "bash", "glob", "read"]), available: new Set() };
+  const options = { known: new Set(["tool_call", "bash", "find", "read"]), available: new Set() };
   const names = (text) => findDanglingReferences([["t", text]], options).map(({ name }) => name).sort();
-  assert.deepEqual(names("Use tool_call, `bash`, glob(x) and read/glob."), ["bash", "glob", "read", "tool_call"]);
+  assert.deepEqual(names("Use tool_call, `bash`, find(x) and read/find."), ["bash", "find", "read", "tool_call"]);
   assert.deepEqual(names("Read the bash manual; file.read(x); a read of tool calls"), []);
 });

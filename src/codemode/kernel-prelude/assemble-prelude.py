@@ -10,16 +10,12 @@ from contextvars import Context as _Context
 from types import MethodType as _MethodType, SimpleNamespace as _SimpleNamespace
 
 
-class _LsResult(dict):
-    __str__ = _directory_result_string
-    __repr__ = __str__
-    _repr_pretty_ = _directory_result_pretty
 
 
-class _GlobResult(dict):
-    __str__ = _glob_result_string
+class _FindResult(dict):
+    __str__ = _find_result_string
     __repr__ = __str__
-    _repr_pretty_ = _glob_result_pretty
+    _repr_pretty_ = _find_result_pretty
 
 
 class _BashResult(dict):
@@ -32,8 +28,8 @@ _exports = ["gateway"]
 _shutdown = []
 _helper_functions = {}
 gateway = _create_gateway(_callback, _gateway_call_async)
-_exports.extend(["bash", "ls", "phase"])
-_exports.extend(["glob", "raw_io"])
+_exports.extend(["bash", "phase"])
+_exports.extend(["find", "raw_io"])
 
 # The retained audit callback owns this trace state even after prelude replacement.
 _trace = _SimpleNamespace(

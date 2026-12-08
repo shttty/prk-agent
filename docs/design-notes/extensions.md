@@ -46,7 +46,7 @@
 - 沿用唯一 `localTools` 开关及原持久化、UI。七个同版Pi公开definition在会话创建时始终注册；本机与远程均经所属目标独立宿主执行。无target插件／项目扩展时，首次真正原生调用才启动宿主；已有插件宿主仍共享同一代次及原装事件总线。
 - kernel bootstrap 始终加载 `prk_tools.files`；原生开启时不列其提示／可调用目录，并在函数执行前拒绝。模块和 hashline 展示表留在同一 Python kernel，关闭原生后恢复使用，不做导入卸载或变量清空。
 - PRK 文件出口只给专用 kernel 文件回调使用，沿用 [PRK 文件模式](files.md#已实施设计kernel-文件写入对插件可见) 的 hashline、元数据 read、写后 hash 与插件契约。同名工具的声明及普通调用权限属于原生组，不因 PRK 出口而放行。
-- 其他 kernel helper（bash、glob、ls、memory 等）不变。不会根据名字或调用来源增加第二套 read 规则：原生开时，模型、`gateway.read()` 和插件 `ctx.executeTool("read")` 都真正读目标文件，返回 Pi 正文或图片。
+- 其他 kernel helper（bash、find、memory 等）不变。不会根据名字或调用来源增加第二套 read 规则：原生开时，模型、`gateway.read()` 和插件 `ctx.executeTool("read")` 都真正读目标文件，返回 Pi 正文或图片。
 
 ### 公开定义与插件事件
 

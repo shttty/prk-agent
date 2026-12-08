@@ -10,10 +10,10 @@ export function renderKernel(input: KernelPromptInput): string {
   const helpers = input.helpers.filter(({ name, available, moduleOnly }) => available !== false && !moduleOnly && input.kernelCapabilities(name));
   const offered = (name: string) => helpers.some((helper) => helper.name === name);
   const hasFileModule = helpers.some(({ module }) => module === "files");
-  const fileHelpers = ["read", "write", "edit", "grep", "glob", "ls"].filter(offered);
-  const shellExamples = offered("bash") ? ", or bash() with cat/head/tail/sed/rg/heredocs" : "";
-  const readFirst = fileHelpers.includes("edit") || fileHelpers.includes("write")
-    ? offered("read") ? " Before editing or overwriting an existing file, you MUST read it with read() first." : " Before changing an existing file, enable the read helper and read it first."
+  const fileHelpers = ["read", "write", "edit", "grep", "find"].filter(offered);
+  const shellExamples = offered("bash") ? ", or bash() with cat/head/tail/sed/rg/find/heredocs" : "";
+  const readFirst = fileHelpers.includes("write") && offered("read")
+    ? " Before overwriting, follow read()'s next_offset through EOF."
     : "";
   const binLine = input.binaryPrompt();
   return [

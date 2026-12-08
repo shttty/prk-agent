@@ -46,7 +46,7 @@ print(read('fixture'))
 print(grep('term'))
 print(edit('fixture', []))
 print(__prk__.write('fixture', payload))
-print(glob('*.mjs')); ls('.')
+print(find('*.mjs'))
 bash(command="sed -n '1p' fixture")
 bash(f"{tool_bin('rg')} term fixture")
 bash('tail fixture')
@@ -56,8 +56,8 @@ bash('echo "head is not a command here"')`;
   t.cell("patterns", code);
   const { totals } = t.report();
   assert.deepEqual(totals.workarounds, {
-    properCalls: 6, bypassEvents: 10,
-    bypasses: { customFileHelpers: 2, pathTextMethods: 2, directOpen: 1, shellFileCommands: 5 }, bypassRatio: 10 / 16,
+    properCalls: 5, bypassEvents: 10,
+    bypasses: { customFileHelpers: 2, pathTextMethods: 2, directOpen: 1, shellFileCommands: 5 }, bypassRatio: 10 / 15,
   });
   assert.equal(totals.redundancy.printWrappedCalls, 5);
   assert.equal(totals.discovery.gatewaySearchCalls, 0);
@@ -86,13 +86,13 @@ test("links consecutive errors by tool or normalized file, records all three kin
 
 test("uses exact emitted notices and counts search streaks within and across cells", () => {
   const t = trace();
-  const single = "[PRK] `glob` was overwritten or deleted; the preinstalled function is still `__prk__.glob(...)`.";
-  const plural = "[PRK] `grep`, `ls` were overwritten or deleted; the preinstalled functions are still `__prk__.<name>(...)`.";
+  const single = "[PRK] `find` was overwritten or deleted; the preinstalled function is still `__prk__.find(...)`.";
+  const plural = "[PRK] `grep`, `phase` were overwritten or deleted; the preinstalled functions are still `__prk__.<name>(...)`.";
   t.cell("one", "gateway.search('foo')", [], { content: [text(single)], details: { rawOutput: `${single}\nRuntimeError: No callable Gateway tool named "fixture"` } });
   t.cell("two", "gateway.search('other'); gateway.search('third')", [], { content: [text(plural)] });
   t.cell("three", "gateway.search('before'); gateway.describe(); gateway.search('after'); gateway.search('once more')", [], { content: [text('No callable Gateway tool named "fixture"; call gateway.search(query)')] });
-  t.reply("a", call("outer-tool", "ls"));
-  t.cell("four", "gateway.search('isolated by ls')");
+  t.reply("a", call("outer-tool", "find"));
+  t.cell("four", "gateway.search('isolated by find')");
   t.cell("five", "gateway.search('different model')", [], {}, "b");
   const { totals, byModel } = t.report();
   assert.deepEqual(totals.redundancy, { printWrappedCalls: 0, shadowedHelperWarnings: 2 });
@@ -104,7 +104,7 @@ test("thinking samples are ordered within the issuing assistant message and tota
   const t = trace();
   t.reply("a", thought("雪✨😀"), call("first", "read"), { ...thought("hidden"), redacted: true }, thought("123"), call("second", "read"), call("write", "write"), thought("too late"));
   t.reply("b", call("zero", "read"));
-  t.reply("b", thought("X"), call("separate", "ls"));
+  t.reply("b", thought("X"), call("separate", "find"));
   const { totals, byModel } = t.report();
   assert.deepEqual(byModel.a.cognitiveTax.thinkingBeforeToolCall, {
     read: { calls: 2, characters: 9, averageCharacters: 4.5 }, write: { calls: 1, characters: 6, averageCharacters: 6 },

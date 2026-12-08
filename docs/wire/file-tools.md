@@ -51,7 +51,9 @@ Diff 带两行 context 与同一 output cap。
 
 远程写入统一采用第一处 LF/CRLF 风格并保留既有 BOM；kernel edit 保留 EOF-newline state。
 结果 ending empty row 可使无 newline 原文件获得 EOF newline；一个 terminal payload newline 终止末行。
-Whole write 的 payload 决定 EOF newline，新文件保留 payload bytes。覆盖已有文件前，当前 kernel 必须通过 read 或 grep 展示过行，且所有登记行仍在相同行号、哈希未变；不符时先重新 read。新建不受限。需要追加时用最后一行的 `after:N#hhh` 锚点。
+Whole write 的 payload 决定 EOF newline，新文件保留 payload bytes。常规覆盖必须在同一个 kernel `read()` 当前文件的全部文本页；可乱序读取，但 `1` 到 EOF 之间不能缺行。按 `next_offset` 读完后拼接各页 `text`，不要把第一页当全文。`grep()` 只提供编辑引用。
+
+确实要整份替换而不读全时，传非空 `reason`（批写使用同一个理由）。它明确跳过读取覆盖和版本检查，随现有写入操作 trace 留痕，不传给原生写入钩子。新建不需要这些步骤；局部修改用 `edit()`。
 
 `write({path: content, ...})` 接收非空字典。它先校验全部路径、正文和覆盖授权，再按输入顺序逐个调用原生 `write`；目标路径不得重复，也不能同时是另一个目标的父路径。预检失败不会写入任何文件。开始写入后，后续钩子或 I/O 失败不会回滚已完成的写入。
 
@@ -71,7 +73,7 @@ Defaults：`kernelTools.files:{align_window:2000,max_edit_bytes:209715200}`；�
 ## Hashline grep
 
 规则：[模块约定](file-tools.md#约定)。
-`grep(pattern,path=".",glob=None,ignore_case=False,literal=False,context=0,limit=100)`。
+`grep(pattern,path=".",glob=None,ignore_case=False,literal=False,context=0,limit=100,*,mode="lines",gitignore=True)`。
 
 ```python
 hits = grep('needle', 'src', glob='*.py', context=2)
@@ -82,71 +84,45 @@ if hits['matches']:
     edit(file['path'], a, 'updated')
 ```
 
-Result：`{files:[{path,lines:[{number,ref,text,omitted,match,truncated,omitted_chars}]}],matches,truncated,limit_reached,output_limited}`。
-`context` 默认 0 / 最高 10；`limit` 默认 100 / 最高 1000，计 matching rows。
-Paths 是 realpaths；files 保留 rg stream order；file 内 row 按 number 排序并合并重叠 context。
-Render：quoted path、`>N#hhh│match`、无 `>` 的 context rows。
-Long row preview 2000 Unicode characters；完整 rendered output cap 50 KiB。
-No-match：`files=[],matches=0,truncated=False`。
-Regex 使用 rg 语法，`literal=True` 为 fixed strings。
-Default rg ignore / hidden / binary 规则生效。
+- `mode="lines"`（默认）返回 `files:[{path,lines:[{number,ref,text,omitted,match,truncated,omitted_chars}]}]` 及总 `matches`。`context` 最多 10 行，重叠区合并，文件内按行号排序。裸执行显示 `>N#hhh│match` 与可编辑的上下文行，长行预览截到 2000 字符。
+- `mode="files"` 如 `rg -l`：`files` 是命中文件绝对路径列表。
+- `mode="count"` 如 `rg -c`：`files` 是 `[{path,count}]`，`count` 统计匹配行，不统计同一行内的匹配次数。
 
-## Glob
+所有模式返回 `truncated`、`limit_reached` 和 `output_limited`。`limit` 默认 100、封顶 1000，按模式限制命中行数或文件数；结果展示上限 50 KiB。无命中返回 `files=[]`。`literal=True` 为固定字符串。默认遵守 rg 忽略、隐藏和二进制规则；要搜忽略的依赖目录，直接将 `path` 指进去或设置 `gitignore=False`。
 
-规则：[模块约定](file-tools.md#约定)。
-`glob(pattern,path=".",hidden=False,gitignore=True,limit=100)` → `{files,truncated,limit_reached,output_limited}`。
-`files` 是相对 `path` 的 `/`-separated normalized paths；quoted rendering 一行一项。
-`limit` 默认 100 / 最高 1000；output cap 50×1024 UTF-8 bytes，256 bytes reserved for notices。
+## Find
 
-| Pattern | Selection |
-| --- | --- |
-| `*.py` | recursive basenames |
-| `src/*.py` | direct children in src |
-| `src/**/*.py` | src and descendants，`**` 可跨零层目录 |
-
-rg argv：`--no-config --files --null --sort=path --glob ...`。
-`gitignore=False` 对应 `--no-ignore`；`hidden` 是独立开关；`.git` 不在结果域内。
-Ordering 为 rg stable per-directory path traversal，不是 mtime 或全字符串 byte sort。
-No-match：`files=[],truncated=False`，display `[]`。
-
-## Directory listing
-
-规则：[模块约定](file-tools.md#约定)。
-`ls(path=".",offset=1,limit=500)` → `{entries,total,truncated,next_offset}`。
-`entries` 为 direct child names，包括 hidden / ignored；directory（含 directory symlink）附 `/`。
-Names 按 Python case-sensitive string order 排序后再加 suffix。
-`offset` 为 positive 1-based entry position；`limit` 默认 500 / 最高 2000。
-Output cap 50×1024 UTF-8 bytes，256 bytes reserved for continuation hint。
-Beyond-total offset 是 `ValueError`；empty directory 接受 offset 1：`entries=[],total=0,truncated=False,next_offset=None`。
+列出 `src` 的直接子项，包括隐藏、忽略项和目录：
 
 ```python
-page = ls('src', limit=100)
-print(page)
-if page['next_offset'] is not None:
-    print(ls('src', offset=page['next_offset'], limit=100))
+find("*", path="src", hidden=True, gitignore=False, include_dirs=True, max_depth=1)
 ```
 
-维护边界与验证入口见 [design notes](../design-notes.md#目标文件工具的取舍与限制)。
+默认递归找文件和符号链接，跳过隐藏项、忽略项和 `.git`；符号链接不跟随。`include_dirs=True` 加入目录，`max_depth=1` 只看直接子项。`modified_after` 接收 UTC Unix 秒，仅保留严格晚于该时间的条目。
 
+通配区分大小写：`*.py` 匹配任意深度的文件名；含 `/` 的模式从 `path` 起匹配，`src/*.py` 只匹配直接子项，`src/**/*.py` 也匹配后代。使用 `fd` 的 glob 语义（`!` 不表示排除），遵守 `.fdignore` 等忽略规则。
+
+`sort="name"` 按路径分段排序；`sort="mtime"` 最新在前，`sort="size"` 最大在前，同值按路径排列。`reverse=True` 倒转整个顺序。`entries` 每项包含相对根的 `path`、`kind`（file/dir/symlink）、字节 `size` 与 Unix 秒 `mtime`。裸执行按列显示。
+
+`limit` 默认 100、封顶 1000；输出最多 50 KiB。返回 `truncated`、`limit_reached` 和 `output_limited` 区分截断原因。缺 `fd` 或路径无效时抛错，不回退到其他实现。
+
+维护边界与验证入口见 [design notes](../design-notes.md#目标文件工具的取舍与限制)。
 
 ## 约定
 
 - PRK 文件出口预算只定义在 `target-channel/target-files/file-limits.json`；Gateway schema／结果边界直接读取，部署时由同一数据生成 Python 常量前缀后与源码拼接，不在目标机读取或写入该 JSON。
 - 逐行编辑只能由当前 `Session` 已展示行的完整 64 位加盐哈希授权，不得仅凭 12 位后缀、未展示行或重启前展示表写入。
 - 逐行编辑必须验证替换区间每一行。
-- kernel whole write 覆盖已有文件前必须验证当前已展示行仍在原位置且哈希未变，不借 edit 的重定位授权覆盖；新建不需要引用。
+- kernel whole write 默认只接受同版本从第一行到 EOF 的完整 `read()` 覆盖，写前流式核对已读页原字节摘要（含 BOM、行尾）。这不是与原生写入合并的原子比较交换。非空 `reason` 显式放行整份替换；新建不需要引用。
 - 远程编辑批次必须先完整校验展示引用，再调用目标机原生 edit 一次；目标机必须检查存活本地编辑器锁、完整匹配后原子替换，不得另建协作锁或写入队列。
 - 重定位歧义、区间冲突或校验失败时不得部分写入。
 - `grep` 必须由目标 `tool_bin` 的真实 `rg` 执行。
 - 搜索必须仅授权实际返回的完整 `UTF-8` 匹配行和上下文行。
 - 搜索、编码或工具缺失错误不得伪装成无匹配成功。
-- 文件匹配必须按 `rg` 通配语义独立应用隐藏和忽略开关。
+- `find` 必须用目标 `tool_bin` 的 `fd` 处理通配和忽略规则，`hidden` 与 `gitignore` 独立。
 - 目标文件列表必须稳定并报告数量或字节截断，不得静默裁剪路径。
 - 文件匹配不得跟随目录符号链接。
 - 工具和路径错误不得当作空结果。
-- 目录列举必须用目标 `os.scandir` 按名称返回直接子项。
-- 位置分页必须在同一路径按 `next_offset` 继续，不得视为冻结快照。
-- 目录列举不得裁剪名称或越过数量与 `UTF-8` 输出上限。
 - 文件工具的已展示行状态必须保留在所属内核模块内，同进程清理或前导库重装不得丢失该状态。
 - 内核重启或休眠后必须重新读取文件行。
 - 辅助模块导入时必须一次合并并校验 `kernelTools` 配置，新值必须经内核重启加载。

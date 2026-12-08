@@ -15,30 +15,36 @@ _HASH_CHUNK_BYTES = 256 * 1024
 _MISSING = object()
 
 
-def write(ctx, path, content=_MISSING):
+def write(ctx, path, content=_MISSING, *, reason=None):
     """Validate the whole batch before calling native write for any file."""
+    if reason is not None:
+        _text(reason)
+        if not reason.strip():
+            raise ValueError("Write reason must be nonempty")
     if not isinstance(path, dict):
-        return _write(ctx, _prepare(ctx, path, content), content)
+        return _write(ctx, _prepare(ctx, path, content, reason), content, reason)
     if content is not _MISSING or not path:
         raise ValueError("write(files) requires a nonempty dict of path-to-content strings, with no separate content")
-    prepared = [(_prepare(ctx, name, value), value) for name, value in path.items()]
+    prepared = [(_prepare(ctx, name, value, reason), value) for name, value in path.items()]
     paths = {Path(name) for name, _ in prepared}
     if len(paths) != len(prepared) or any(paths.intersection(name.parents) for name in paths):
         raise ValueError("Batch write paths must name distinct files and cannot be parents of one another")
-    return [_write(ctx, name, value) for name, value in prepared]
+    return [_write(ctx, name, value, reason) for name, value in prepared]
 
 
-def _prepare(ctx, path, content):
+def _prepare(ctx, path, content, reason):
     if not isinstance(path, str) or not path:
         raise ValueError("Write path must be a nonempty string")
     _text(path)
     _text(content)
     path = _path(path)
-    verify_write_snapshot(path, ctx.shown.get(path) if path in ctx.read_paths else None)
+    verify_write_snapshot(ctx, path, reason)
     return path
 
 
-def _write(ctx, path, content):
+def _write(ctx, path, content, reason):
+    if ctx.trace is not None:
+        ctx.trace("write", path, *((reason,) if reason is not None else ()))
     outcome = _call(ctx, "write", path=path, content=content)
     ctx.invalidate_refs(path)
     actual_path = _path(outcome.get("path") or path)

@@ -1,7 +1,7 @@
 import type { ToolSource } from "../../codemode/tool-library/library-types.ts";
 
 const BUILTIN_HELPER_NAMES = new Set([
-  "bash", "read", "write", "edit", "glob", "grep", "ls", "disk_usage",
+  "bash", "read", "write", "edit", "find", "grep", "disk_usage",
   "phase", "raw_io", "tool", "tool_bin", "library_sync",
 ]);
 const IMPORT_LINE = /^(?:import\s+[A-Za-z_][A-Za-z0-9_.,\s]*|from\s+[A-Za-z_.][A-Za-z0-9_.]*\s+import\s+[A-Za-z0-9_.*,\s()]+)$/;

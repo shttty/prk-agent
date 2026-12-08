@@ -36,13 +36,13 @@ test("the global constraints sit before the stubs and name the reserved package"
   const section = renderKernel(input());
   assert.match(section, /^Target files: use the helpers below from the session cwd\..*`__prk__\.<name>` to recover a shadowed helper\.$/m);
   const stubs = section.indexOf("```python");
-  for (const hint of ["Target files:", "NEVER bypass them", "read/write/edit/grep/glob/ls", "MUST read it with read() first", "gateway.search(query)", "Call gateway.describe(name)"]) {
+  for (const hint of ["Target files:", "NEVER bypass them", "read/write/edit/grep/find", "follow read()'s next_offset through EOF", "gateway.search(query)", "Call gateway.describe(name)"]) {
     const at = section.indexOf(hint);
     assert(at >= 0 && at < stubs, hint);
   }
   const native = renderKernel(input({ kernelCapabilities: (name) => !STATIC_KERNEL_HELPERS.some((helper) => helper.name === name && helper.module === "files") }));
   assert.match(native, /^def bash\(/m);
-  assert.match(native, /^def glob\(/m);
+  assert.match(native, /^def find\(/m);
   assert.doesNotMatch(native, /NEVER bypass|offered helpers:|If a Gateway tool is missing/);
   assert.doesNotMatch(renderKernel(input({ language: "bun" })), /NEVER bypass|If a Gateway tool is missing|def bash/);
 });

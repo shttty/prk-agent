@@ -95,7 +95,7 @@ Gateway 工具与 kernel 函数用同一种呈现：```python 块里 `class … 
 
 ## 保留包 `__prk__`
 
-- 所有预装函数的唯一实体是 `sys.modules["__prk__"]` 的属性：前导库的 `bash/ls/glob/phase/tool/library_sync/tool_bin/disk_usage`、`gateway`、已加载的沉淀工具，以及文件等模块工具（loader 把它们绑到同一模块）。用户全局里的同名只是别名；cell 命名空间预绑定 `__prk__`，`from __prk__ import read` 与 `__prk__.read(...)` 在别名被覆盖或 `del` 后仍指向预装函数。
+- 所有预装函数的唯一实体是 `sys.modules["__prk__"]` 的属性：前导库的 `bash/find/phase/tool/library_sync/tool_bin/disk_usage`、`gateway`、已加载的沉淀工具，以及文件等模块工具（loader 把它们绑到同一模块）。用户全局里的同名只是别名；cell 命名空间预绑定 `__prk__`，`from __prk__ import read` 与 `__prk__.read(...)` 在别名被覆盖或 `del` 后仍指向预装函数。
 - 不自动恢复被覆盖的别名。cell 结束时若某个别名不再是预装对象，输出末尾追加一行 `[PRK] ...`，列出名字并给出 `__prk__.<name>(...)`；每个名字每次覆盖只提示一次，别名重新指回预装函数后再覆盖会再提示；未覆盖时没有提示；isolated cell 不检查。
 - kernel 重启（reset）重建模块与别名；同进程 `/reload` 保留命名空间，也不替用户恢复被覆盖的别名，不重复提示。
 
@@ -144,7 +144,7 @@ filename = "package_name-1.2.3-py3-none-any.whl"
 | 现有能力 | 后续归属 |
 | --- | --- |
 | `read/edit/write/grep` | 已迁入 `src/kernel-tools/files/`，通过公开 `prk_tools.hashline` API 复用纯库；见下方文件模块契约。 |
-| `bash/glob/ls` | 按业务分别模块化，二进制只走 SDK／制品通道。 |
+| `bash/find` | 按业务分别模块化，二进制只走 SDK／制品通道。 |
 | `phase/tool_bin` | 公开工具外壳可模块化，宿主通道保留在 SDK 实现。 |
 | memory／namespace／trace | kernel 生命周期宿主服务，不按普通模块复制权威状态；公共操作再决定是否做工具外壳。 |
 | `50-library.py` / `@tool(persist=True)` | 当前不动；下一步把源码改为同一模块包格式，生命周期元数据继续归现有 ToolLibrary。 |
@@ -156,16 +156,16 @@ filename = "package_name-1.2.3-py3-none-any.whl"
 - `src/kernel-tools/hashline/` 只依赖标准库，不认识 PRK。公开 `Session(execute=...)`、`HashlineError`；execute 接收 `(name,args)` 并返回原生 `{content,details,isError?,path?}`。纯库只读取、校验、定位与刷新展示，不实现写文件。普通 Python 可从 `src/kernel-tools` import，kernel 中使用 `prk_tools.hashline`；grep 只接收 `{path,number,text,match}` 行。
 - `src/kernel-tools/files/` 持有一个 `Session`，显式导出 read/edit/write/grep，经 `host.file_call` 的 stdin 回调调用 Pi 公开 `ctx.executeTool`。模块常驻；原生关闭且 `kernel:module:files` 与对应函数开关均开启时，专用回调经 `src/sessions/target-files/` 的目标出口执行。原生开启时在 IO 前拒绝 files，但保留模块及展示引用；Pi 原生工具在远程宿主／本机 Gateway 执行，正常 read 返回正文或图片。rg 按需 `host.tool_bin('rg')`，缺制品只让 PRK grep 调用失败。
 - `edit(path, target, text)` 编一处；`edit(path, [(target, text), ...])` 原子编辑同一文件。`write(path, content)` 写单个文件；`write({path: content, ...})` 整批通过预检后逐文件写入。锚点与批量失败语义见[文件工具](wire/file-tools.md#salted-hashlines)。
-- `Session.shown` 的形状为 `{realpath: {行号: 64位hash}}`。只有当前 kernel 的 read/grep 授权覆盖；write 清掉该授权，格式化回显保留的引用只供 edit。见 [模块约定](wire/file-tools.md#约定)。
+- `Session.shown` 的形状为 `{realpath: {行号: 64位hash}}`，只授权局部 `edit`。whole `write` 另检查同一文件版本的 `read` 分页是否读全；`reason` 可显式放行未读全的整份替换，并随现有操作 trace 留痕。见 [模块约定](wire/file-tools.md#约定)。
 - 配置示例：`{"kernelTools":{"files":{"align_window":2000,"max_edit_bytes":209715200}}}`。窗口／本地编辑读取上限仍由纯库校验；远程目标另有 200 MiB 硬上限。旧 lock_timeout 配置和 flock 写入层已删除，不兼容读取。
-- kernel read 在目标机取原样分页正文，打印时另显示可编辑的引用；只把实际页的 path/offset/limit 发给远程嵌套 execute，供插件钩子使用。覆盖已有文件前由同一 kernel 核对已展示行，不把快照发给 Gateway。写后目标 hash 与钩子完成后的本地文件比对，实际 diff 刷新展示引用；不从 Gateway 接收文件全文。
+- kernel read 在目标机取原样分页正文，打印时另显示可编辑的引用；只把实际页的 path/offset/limit 发给远程嵌套 execute，供插件钩子使用。覆盖检查在目标完成，不把快照发给 Gateway。写后目标 hash 与钩子完成后的本地文件比对，实际 diff 刷新展示引用；不从 Gateway 接收文件全文。
 - 传输、换行／EOF、结构化结果与短 hash 限制见 [文件工具 wire 契约](wire/file-tools.md#salted-hashlines)，边界规则见 [KER-13～16、TGT-20～22](contract.md)。
 
 ## Python 直接文件 I/O
 
 - 在 cell 中直接调用 `open()`、`io.open()` 或 `os.open()` 一律拒绝；查看或改文件用 `read/edit/write`。库内部发起的调用不受影响。
 - thread／async cell 需要直接处理数据或二进制时用 `with raw_io():`，可嵌套；isolated 不提供 `raw_io()`，直接打开须切回默认 thread 模式。
-- 块内直接以写模式打开时，放行前清掉该文件的已展示引用和 `write()` 覆盖授权；相对路径的 `os.open()` 写操作因审计事件没有 `dir_fd` 而清掉全部引用和授权。退出后按原规则重新 `read()` 或 `grep()`。
+- 块内直接以写模式打开时，放行前清掉该文件的已展示引用和 `write()` 覆盖授权；相对路径的 `os.open()` 写操作因审计事件没有 `dir_fd` 而清掉全部引用和授权。退出后用 `read()` 或 `grep()` 取新引用；`grep()` 不授权整文件覆盖。
 - 报表可扫描 Pi 会话 JSONL 的 `message.details.traces[]`，按 `event:"raw_io"` 筛选：`time` 是 UTC 时间，`operation` 为 `enter`／`read`／`write`；进入时 `args:[]`，直接打开时 `args` 是路径与模式（`os.open()` 记录数值 flags）的 Python 表示。沿用 cell trace 的记录与参数预算，预算外省略，不影响打开或引用作废。
 
 ## 派生会话工具
