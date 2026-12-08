@@ -40,6 +40,6 @@ export function useDialogRouting({ sessionRequest, setDialog, actions, setSideba
     };
     // The store actions report their own failures (banner, notice); nothing is left to catch here.
     const sessionAction = (type: string, name: string) => { void routeSessionAction(type, name); };
-    return { selectSession, open, openSettings: () => showSettings(null), sessionAction };
+    return { selectSession, open, openSettings: () => showSettings(null), openSettingsSection: (section: string) => showSettings(section), sessionAction };
   }, [sessionRequest, setDialog, actions, setSidebarOpen, setSettingsSection, setSettingsOpen, setDialogSerial, store]);
 }

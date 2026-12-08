@@ -115,7 +115,7 @@ export default function App({ store }: { store: PageStore }) {
     if (dialog?.sessionId && dialog.sessionId !== selectedSessionId) setDialog(null);
   }, [dialog, selectedSessionId]);
   useEffect(() => { if (!mobile) setSidebarOpen(false); }, [mobile]);
-  const { selectSession, open, openSettings, sessionAction } = useDialogRouting({ sessionRequest, setDialog, actions, setSidebarOpen, setSettingsSection, setSettingsOpen, setDialogSerial, store });
+  const { selectSession, open, openSettings, openSettingsSection, sessionAction } = useDialogRouting({ sessionRequest, setDialog, actions, setSidebarOpen, setSettingsSection, setSettingsOpen, setDialogSerial, store });
   const dialogMatches = !dialog?.sessionId || dialog.sessionId === selectedSessionId;
   // Stable per dialog: dialogs key their data loading on `actions`, so a fresh object on every
   // App render (any store update) would refetch, unmount open dropdowns and reset selections.
@@ -176,7 +176,7 @@ export default function App({ store }: { store: PageStore }) {
   // Session banners float over the top of the conversation column (the empty view when there is no session).
   const banners = <SessionBanners actions={actions} onBottom={setBannerBottom} />;
   const chatColumn = sessionRow ? <ChatColumn mobile={mobile} actions={actions} sessionRow={sessionRow} selectedSessionId={selectedSessionId} banners={banners} bannerBottom={bannerBottom} expandSessionBar={sessionFloat ? expandSessionBar : null}
-    chatWidth={chatWidth} monitor={monitorUnfolded ? (monitorNarrow ? "overlay" : "panel") : "chip"} monitorUnfolded={monitorUnfolded} monitorPanel={monitorPanel} onToggleMonitor={toggleMonitor} onViewTerminal={viewTerminal} /> : null;
+    chatWidth={chatWidth} monitor={monitorUnfolded ? (monitorNarrow ? "overlay" : "panel") : "chip"} monitorUnfolded={monitorUnfolded} monitorPanel={monitorPanel} onToggleMonitor={toggleMonitor} onViewTerminal={viewTerminal} onOpenSettings={openSettingsSection} /> : null;
   const shellStyle: CssVars = { "--pi-card-gap": `${CARD_GAP}px`, ...(fit?.session ? { "--pi-sidebar-width": `${fit.session}px` } : {}) };
   return <div className="workbench" id="app-shell" ref={shell} data-desktop-stage={!mobile && sessionRow ? "" : undefined} style={shellStyle}>
     <AskAlert onOpen={selectSession} />

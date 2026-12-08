@@ -59,9 +59,9 @@ const DOCUMENT_INTENTS = ["keydown", "pointerup", "pointercancel"];
  * The chat column: transcript (scroll restore/follow, search, plugin header/footer) and the composer row. It reads
  * only transcript fields; the composer row's parts subscribe to their own, so typing never re-renders it.
  */
-type ChatSurfaceProps = { actions: ChatActions; messageCount: number; onViewTerminal: (sessionId: string, task: TerminalTask) => void };
+type ChatSurfaceProps = { actions: ChatActions; messageCount: number; onViewTerminal: (sessionId: string, task: TerminalTask) => void; onOpenSettings: (section: string) => void };
 
-export function ChatSurface({ actions, messageCount, onViewTerminal }: ChatSurfaceProps) {
+export function ChatSurface({ actions, messageCount, onViewTerminal, onOpenSettings }: ChatSurfaceProps) {
   const aui = useAui();
   const renderedMessageCount = useAuiState(({ thread: { messages } }) => {
     // assistant-ui adds its own pending assistant row; it is not part of the projected message count.
@@ -184,7 +184,7 @@ export function ChatSurface({ actions, messageCount, onViewTerminal }: ChatSurfa
             {archived ? <Button id="find-current-page" size="compact-sm" variant="subtle" onClick={findCurrentPage}>查找已加载的历史</Button> : <>
               <PendingQueue actions={actions} />
               <ExtensionUI actions={actions} />
-              <ComposerDock actions={actions} onFindInPage={findCurrentPage} onSend={followLatest} />
+              <ComposerDock actions={actions} onFindInPage={findCurrentPage} onSend={followLatest} onOpenSettings={onOpenSettings} />
               <SendStatus />
               <ModelCatalogAlert />
             </>}

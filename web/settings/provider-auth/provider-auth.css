@@ -1,0 +1,9 @@
+/* 设置 → 账号登录: a plain divided list; state is grey text, actions are quiet buttons. */
+.provider-auth-list { border: 1px solid var(--pi-line); border-radius: var(--pi-radius); }
+.provider-auth-row { padding: 10px 12px; }
+.provider-auth-row + .provider-auth-row { border-top: 1px solid var(--pi-line); }
+.provider-auth-list:empty { display: none; }
+.provider-login-url { min-width: 0; overflow-wrap: anywhere; }
+.provider-login-option { display: block; width: 100%; padding: 8px 10px; border: 1px solid var(--pi-line); border-radius: var(--pi-radius-sm); }
+.provider-login-option:hover { background: var(--pi-sidebar-hover); }
+.provider-login-option:disabled { opacity: .6; cursor: default; }
