@@ -49,8 +49,8 @@ test("code mode prompts name only the tools and kernel helpers the session offer
 test("automatic display instructions live in the Python tool description, not the kernel section", () => {
   assert.doesNotMatch(renderKernel(kernelInput(everyTool)), /top-level non-None expressions? displays? automatically/);
   const tool = createKernelToolDefinition("target", true);
-  assert.match(tool.description, /thread and async cells, top-level non-None expressions display formatted output automatically/);
-  assert.match(tool.description, /Do not wrap bash\(\), read\(\), grep\(\), edit\(\), or write\(\) in print\(\.\.\.\)/);
+  assert.match(tool.description, /thread and async cells, every top-level non-None expression displays automatically \(not just the last line\)/);
+  assert.match(tool.description, /omit print\(\.\.\.\) for helpers, gateway calls, and bare labels/);
   assert.doesNotMatch(createKernelToolDefinition("target", true, undefined, "bun").description, /non-None expression|print\(/);
 });
 
