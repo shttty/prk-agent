@@ -2,12 +2,17 @@
 
 | Key | Default | Meaning |
 | --- | --- | --- |
-| `autoTools` | `true` | Include proactive reusable-Python-tool learning guidance in the system prompt. |
-| `autoSkills` | `true` | Include proactive reusable-knowledge/skill learning guidance in the system prompt. |
+| `autoTools` | `true` | Include proactive reusable-Python-tool learning guidance in the system prompt and enable Python tool saving in background learning reviews. |
+| `autoSkills` | `true` | Include proactive reusable-knowledge/skill learning guidance in the system prompt and enable skill crystallization in background learning reviews. |
+| `review` | `true` | Boolean. Whether this gateway runs background skill/tool learning reviews. |
+| `reviewToolCalls` | `40` | Positive integer. Tool-call threshold since the last learning review or explicit save before a settled reply triggers a background skill/tool review. |
+| `reviewOnResult` | `true` | Boolean. Whether a derived child session triggers at most one detached async skill/tool review after submitting `session_result` (without blocking result delivery or temporary-session archival). |
 
 Guidance switches: [模块约定](../configuration.md#约定); startup configuration boundary: [模块约定](../wire/targets.md#约定)、[模块约定](../configuration.md#约定).
 The guidance distinguishes `control` (standing work rules), `user` (user facts), `memory` (general durable facts), `instance` (machine facts), skills (task-class procedures), and tools (reusable deterministic functions).
 The model-facing descriptions are in `src/plugins/memory/tool-metadata.ts`, `src/plugins/skill-tools/tool-metadata.ts`, and the renderers `src/plugins/kernel/prompt/kernel/render.ts`, `src/plugins/memory/prompt/render.ts`, and `src/plugins/skill-tools/prompt/render.ts`.
+
+Background skill/tool reviews (`src/sessions/learning-review/`) share the one-off review runner (`src/sessions/background-review/`) with memory reviews and always pass the session's `sessionId` with `cacheRetention: "none"` so stateful providers can fork ephemeral review turns without evicting warm connections and HTTP providers skip cache writes. Only enabled capabilities are mounted (`skill_manage`/`skill_read` when `autoSkills` and `skill-tools` are enabled; `prk_library_save` when `autoTools`, `toolLibrary`, Python kernel, and tool-library capabilities are enabled); `memory` is never mounted. When a review writes staging skills or tools to an open session, it emits a `learning-notice` custom message (`display: true`, `triggerTurn: false`); otherwise it exits silently.
 
 ## `memory`
 

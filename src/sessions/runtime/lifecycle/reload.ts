@@ -16,6 +16,7 @@ export async function reload(ctx: RuntimeContext): Promise<void> {
       if (file && existsSync(file)) ctx.sessionManager.setSessionFile(file);
       ctx.callbackSession = undefined;
       ctx.memoryReview = undefined;
+      ctx.learningReview = undefined;
       try {
         ctx.active = await createConversation(ctx);
         ctx.python.resumeAfterHandoff();

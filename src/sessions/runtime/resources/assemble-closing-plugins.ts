@@ -39,7 +39,7 @@ export function assembleClosingPlugins(ctx: RuntimeContext, conversation: Conver
     }) },
     { name: TOOL_LIBRARY_PLUGIN_NAME, factory: assembleToolLibraryPlugin(ctx.dependencies.toolLibrary, {
       target: ctx.target.id, python: () => ctx.python, sessionId: () => sessionManager.getSessionId(),
-      allowed: (name) => toolEnabled(ctx, name), registered: (registration) => { ctx.disposeLibrary = registration; },
+      allowed: (name) => toolEnabled(ctx, name), saved: () => { ctx.learningReview?.saved(); }, registered: (registration) => { ctx.disposeLibrary = registration; },
     }) },
     { name: TOOL_SEARCH_PLUGIN_NAME, factory: assembleToolSearchPlugin({
       declarations: () => toolDeclarations(ctx),

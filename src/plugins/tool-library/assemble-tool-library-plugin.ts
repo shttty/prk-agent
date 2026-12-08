@@ -9,11 +9,12 @@ export function assembleToolLibraryPlugin(library: ToolLibrary | undefined, runt
   python(): PythonToolClient;
   sessionId(): string;
   allowed?(name: string): boolean;
+  saved?(): void;
   registered?(registration: ToolLibraryRegistration): void;
 }): ExtensionFactory {
   return (pi) => {
     if (library) {
-      const registration = registerToolLibrary(pi, library, runtime.target, runtime.python, runtime.sessionId, runtime.allowed);
+      const registration = registerToolLibrary(pi, library, runtime.target, runtime.python, runtime.sessionId, runtime.allowed, runtime.saved);
       runtime.registered?.(registration);
     }
   };

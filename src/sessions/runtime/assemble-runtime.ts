@@ -64,6 +64,7 @@ export async function createSessionRuntime(target: ExecutionTarget, dependencies
     refreshRegistration: refreshRegistration.bind(undefined, ctx),
     get requiresReload(): boolean { return observedCatalog().requiresReload; },
     reload: reload.bind(undefined, ctx),
+    onResultSubmitted(): void { ctx.learningReview?.resultSubmitted(); },
     close: close.bind(undefined, ctx),
   };
 }

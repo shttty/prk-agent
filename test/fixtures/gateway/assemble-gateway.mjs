@@ -52,7 +52,7 @@ export async function gatewayFixture(t, { answer, remote = false, web = false, r
     }
     return answer?.(context, options) ?? fauxAssistantMessage("Controlled reply.");
   }));
-  const parsed = parsePrkConfig({ monitor: { enabled: false }, memory: { review: false }, targetCacheRoot: join(root, "target"), targetUploadsRoot: join(root, "uploads"), session: { workerTools: "direct" }, ...config }, { instances });
+  const parsed = parsePrkConfig({ monitor: { enabled: false }, memory: { review: false }, learning: { review: false }, targetCacheRoot: join(root, "target"), targetUploadsRoot: join(root, "uploads"), session: { workerTools: "direct" }, ...config }, { instances });
   const host = await createGatewayHost({ cwd, home: root, serveMetrics,
     config: parsed,
   }, { runtimeDependencies: { cwd, agentDir: agent, modelRuntime, modelProviders } });

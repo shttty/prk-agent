@@ -89,6 +89,7 @@ export function assembleSessionCollection(ctx: HostContext): void {
         skillLibrary: ctx.host.skillLibrary,
         memoryStore: ctx.host.memoryStore,
         memoryOptions: ctx.host.config.memory,
+        detachedReviewSignal: ctx.lifecycle.extensionLifetime.signal,
         pluginConfig: ctx.host.pluginConfig,
         modelTerminals: (context: TargetFileContext) => {
           let controller = ctx.workspace.modelTerminals.get(sessionId);

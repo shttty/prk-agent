@@ -14,6 +14,7 @@ export interface ToolLibraryRegistrationContext {
   readonly python: () => PythonToolClient;
   readonly sessionId: () => string;
   readonly allowed: (name: string) => boolean;
+  readonly saved?: () => void;
   readonly known: Map<string, ToolDefinition>;
   refreshing: boolean;
   readonly refresh: () => void;

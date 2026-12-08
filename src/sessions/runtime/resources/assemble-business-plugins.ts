@@ -35,6 +35,7 @@ export function assembleBusinessPlugins(ctx: RuntimeContext, sessionManager: Ses
       sharedPaths: () => ctx.sharedPaths, noSkills: () => ctx.sessionOptions.noSkills,
       sessionId: () => sessionManager.getSessionId(), nativeToolsEnabled: () => localEnabled(ctx),
       autoSkills: () => ctx.learningOptions.autoSkills, instance: ctx.target.id, projectId: ctx.dependencies.projectId,
+      saved: () => { ctx.learningReview?.saved(); },
     }) },
     { name: MEMORY_PLUGIN_NAME, factory: assembleMemoryPlugin(ctx.memoryStore, {
       sessionId: ctx.sessionManager.getSessionId(), instance: ctx.target.id, source: "model",

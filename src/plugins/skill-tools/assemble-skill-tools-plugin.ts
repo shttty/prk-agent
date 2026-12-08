@@ -16,12 +16,18 @@ export function assembleSkillToolsPlugin(library: Pick<SkillLibrary, "directory"
   autoSkills(): boolean;
   readonly instance: string;
   projectId?(): string | undefined;
+  saved?(): void;
 }): ExtensionFactory {
   return (pi) => {
     if (library) for (const tool of library.createTools(runtime.skills, runtime.target)) pi.registerTool(tool);
     pi.on("resources_discover", () => ({ skillPaths: [...runtime.sharedPaths(), ...(runtime.noSkills() ? [] : gatewayRootSkillPaths())] }));
     pi.on("tool_result", (event) => {
-      if (!library || event.isError || typeof event.input.path !== "string") return;
+      if (!library || event.isError) return;
+      if (event.toolName === "skill_manage" && (event.input.action === "create" || event.input.action === "patch" || event.input.action === "write_file")) {
+        runtime.saved?.();
+        return;
+      }
+      if (typeof event.input.path !== "string") return;
       if (event.toolName === "skill_read") library.recordRead(resolve(library.directory, event.input.path), runtime.sessionId());
       else if (runtime.nativeToolsEnabled() && event.toolName === "read" && isAbsolute(event.input.path)) library.recordRead(event.input.path, runtime.sessionId());
     });
