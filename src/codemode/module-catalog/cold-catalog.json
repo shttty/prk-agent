@@ -24,9 +24,9 @@
   {
     "name": "edit",
     "signature": "(path: str | dict[str, list[tuple[str, str]]], target: str | list[tuple[str, str]] | None = None, text: str = ...) -> EditResult | EditBatchResult",
-    "description": "Edit displayed refs: edit(path, ref, text), edit(path, [(ref, text), ...]), or edit({path: [(ref, text), ...]}). Use sub() for literal replacements.",
+    "description": "Edit displayed refs: edit(path, ref, text), edit(path, [(ref, text), ...]) or edit({path: [...]}). Targets: N#hhh or N#hhh..M#hhh replace (empty text deletes); before:N#hhh or after:N#hhh insert.",
     "module": "files",
-    "stub": "def edit(\n    path: str | dict[str, list[tuple[str, str]]],\n    target: str | list[tuple[str, str]] | None = None,\n    text: str = ...,\n) -> EditResult | EditBatchResult:\n    \"\"\"Edit displayed refs: edit(path, ref, text), edit(path, [(ref, text), ...]), or edit({path: [(ref, text), ...]}). Use sub() for literal replacements.\"\"\"",
+    "stub": "def edit(\n    path: str | dict[str, list[tuple[str, str]]],\n    target: str | list[tuple[str, str]] | None = None,\n    text: str = ...,\n) -> EditResult | EditBatchResult:\n    \"\"\"Edit displayed refs: edit(path, ref, text), edit(path, [(ref, text), ...]) or edit({path: [...]}). Targets: N#hhh or N#hhh..M#hhh replace (empty text deletes); before:N#hhh or after:N#hhh insert.\"\"\"",
     "types": {
       "DiffLine": "class DiffLine(TypedDict):\n    number: int\n    ref: str  # N#hhh: '+' and ' ' refs are current, '-' refs are old\n    text: str | None\n    omitted: bool\n    kind: Literal['-', '+', ' ']\n    bytes: NotRequired[int]",
       "EditBatchResult": "class EditBatchResult(TypedDict):\n    files: list[EditResult]\n    omitted_diff_rows: int",
@@ -133,9 +133,9 @@
   {
     "name": "write",
     "signature": "(path: str | dict[str, str], content: str = ..., *, reason: str | None = None) -> WriteResult | list[WriteResult]",
-    "description": "Write new files or overwrite after reading every page; use edit() for partial changes. A reason permits intentional replacement without a full read and is logged.",
+    "description": "Use write(path, content) or write({path: content, ...}); overwriting needs every page read first, or reason=... (logged). Use edit() for partial changes.",
     "module": "files",
-    "stub": "def write(\n    path: str | dict[str, str],\n    content: str = ...,\n    *,\n    reason: str | None = None,\n) -> WriteResult | list[WriteResult]:\n    \"\"\"Write new files or overwrite after reading every page; use edit() for partial changes. A reason permits intentional replacement without a full read and is logged.\"\"\"",
+    "stub": "def write(\n    path: str | dict[str, str],\n    content: str = ...,\n    *,\n    reason: str | None = None,\n) -> WriteResult | list[WriteResult]:\n    \"\"\"Use write(path, content) or write({path: content, ...}); overwriting needs every page read first, or reason=... (logged). Use edit() for partial changes.\"\"\"",
     "types": {
       "ReadLine": "class ReadLine(TypedDict):\n    number: int\n    ref: str  # N#hhh: use in edit() target anchors\n    text: str | None  # None when the line is too long to show; its ref still edits the whole line\n    omitted: bool\n    bytes: NotRequired[int]  # size of an omitted line",
       "WriteResult": "class WriteResult(TypedDict):\n    path: str\n    written: int  # characters written\n    tool_content: list[dict[str, Any]]\n    formatted: NotRequired[bool]\n    lines: NotRequired[list[ReadLine]]  # only when formatted: the file as it is now"

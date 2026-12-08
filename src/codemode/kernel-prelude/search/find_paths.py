@@ -102,7 +102,8 @@ def _find_timestamp(value):
 
 def _find_entries(paths, root):
     for raw in paths:
-        raw = raw.removeprefix(b"./")
+        # fd appends "/" to directory paths.
+        raw = raw.removeprefix(b"./").removesuffix(b"/")
         path = _os.fsdecode(raw)
         info = _os.lstat(root / path)
         mode = info.st_mode

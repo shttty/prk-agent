@@ -15,21 +15,22 @@ def paths(result):
     return [entry["path"] for entry in result["entries"]]
 
 root = Path("find-files[fixture]")
-root.mkdir()
-(root / ".ignore").write_text("ignored.txt\nignored-dir/\n")
-(root / ".fdignore").write_text("ignored-by-fd\n")
-for name in ("a", "a/empty", ".git", ".hidden-dir", "ignored-dir"):
-    (root / name).mkdir()
-for name, size, age in [
-    ("00-old.txt", 1, 0), ("a/twin.txt", 9, 10.75), ("a+.txt", 9, 10.75),
-    ("m-boundary.txt", 5, 10), ("z-new.txt", 2, 20), (".hidden.txt", 3, 30),
-    ("ignored.txt", 4, 40), (".git/internal.txt", 4, 50), ("ignored-by-fd", 1, 0),
-]:
-    make(root / name, size, base + age)
-os.utime(root / "a", (base - 1, base - 1))
-link = root / "linked-dir"
-link.symlink_to("a", target_is_directory=True)
-os.utime(link, (base + 5, base + 5), follow_symlinks=False)
+with raw_io():
+    root.mkdir()
+    (root / ".ignore").write_text("ignored.txt\nignored-dir/\n")
+    (root / ".fdignore").write_text("ignored-by-fd\n")
+    for name in ("a", "a/empty", ".git", ".hidden-dir", "ignored-dir"):
+        (root / name).mkdir()
+    for name, size, age in [
+        ("00-old.txt", 1, 0), ("a/twin.txt", 9, 10.75), ("a+.txt", 9, 10.75),
+        ("m-boundary.txt", 5, 10), ("z-new.txt", 2, 20), (".hidden.txt", 3, 30),
+        ("ignored.txt", 4, 40), (".git/internal.txt", 4, 50), ("ignored-by-fd", 1, 0),
+    ]:
+        make(root / name, size, base + age)
+    os.utime(root / "a", (base - 1, base - 1))
+    link = root / "linked-dir"
+    link.symlink_to("a", target_is_directory=True)
+    os.utime(link, (base + 5, base + 5), follow_symlinks=False)
 
 # Path-component order is deterministic; fd defaults honor hidden and ignored paths.
 default = find("*.txt", root)
