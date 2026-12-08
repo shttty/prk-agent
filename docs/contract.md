@@ -70,6 +70,7 @@
 - `WEB-62` 被技能／扩展加载策略排除的目录项不得仅因未注册触发 `requiresReload`；新建、唤醒、模型回退同规则。
 - `WEB-63` 实例定义、接口、工作台和 `space_status` 必须以 `id` 路由、`label` 显示，拒绝定义 `name`；会话及其余引用仍用 `target`。
 - `WEB-64` 手动压缩必须确认 operationId，终态走操作事件，按 ID 停止，指令为文本。插件 `/shake` 必须经 auto send 空闲执行，不调模型；反馈走通知。
+- `WEB-65` 项目归属分配或清除必须覆盖指定会话及其当前拥有的未归档子树；逐会话发布集合行，成功应答仍只返回指定会话。
 ## Gateway ↔ kernel
 - `KER-1` 回调必须沿用 SDK 可调用工具的声明与校验，不得暴露禁用工具；`skill_manage` 须按 action/section 校验平铺参数。
 - `KER-2` REPL 必须独占不继承的协议fd，reader不等执行；ready核对代次、语言并报实值（含现存forkserver PID）；执行stdin EOF，原始输出不入协议或结果。

@@ -49,6 +49,7 @@ Tool / skill / kernel / workspace 方法按 [HTTP topic index](http.md#topical-e
 Model entries：`{value,label,provider,thinkingLevels,contextWindow}`，`value` 为 `provider/id`。
 `createSession.label` 会 trim；省略或空白使用默认名称。
 `createSession.project` 省略为未归类；`{id,name}` 选择项目，`{name}` 由 Gateway 分配项目 id。名称 trim 后复用 `assignProject` 的唯一性校验，包含仅有归档成员的项目；非法项目在创建 SDK 文件前拒绝（[WEB-57](../contract.md)）。同次请求先写项目归属，再启动运行时并返回带项目的会话行与快照。
+`assignProject` 同时设置指定会话和按当前 owner 递归找到的未归档子会话；`project:null` 将同一棵树移回未归类。只返回指定会话；每个受影响的会话各发一条 `session_project_assigned`（[WEB-65](../contract.md)）。
 `renameSession.label` 是 1–200 字符、无 control characters 的非空文本，保存前 trim；请求边界见 [WEB-47](../contract.md)。忙碌／休眠／关闭但未归档的受管会话均可重命名；返回 `ManagedSessionSnapshot`，集合事件先于结果，见 [WEB-46](../contract.md)。
 `renameProject`（`POST /api/projects/:projectId/rename`，body `{name}`）保留项目 id，名称 trim 后与创建项目共用校验（含仅有归档成员的同名项目）。更新 `project.json`，为各未归档和已归档成员追加项目条目；不改写既有 JSONL 行。
 Web 的新建会话与所属项目对话框共用不可输入的项目下拉；空选择表示未归类。通过独立模态框确认的新项目先选入下拉，随会话提交保存；提交参数不变。
