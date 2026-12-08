@@ -64,7 +64,7 @@ test("phone composer: tight bottom, click-to-expand editor, optimistic send", as
   await page.locator(input).press("Enter");
   await until(() => sends.length === 2, "collapsed Enter sends");
 
-  // A refused send leaves the conversation and returns its text to the composer.
+  // A refused message keeps its failed bubble; it does not overwrite the draft.
   const gate = Promise.withResolvers();
   await page.route(`**/api/sessions/${id}/send`, async (route) => {
     await gate.promise;
@@ -75,10 +75,12 @@ test("phone composer: tight bottom, click-to-expand editor, optimistic send", as
   await page.locator(pending).filter({ hasText: "Refused text" }).waitFor();
   assert.equal(await page.locator(input).inputValue(), "");
   gate.resolve();
-  await page.locator(".workbench-notice").filter({ hasText: "Refused in test" }).waitFor();
-  await page.locator(pending).waitFor({ state: "detached" });
-  assert.equal(await page.locator(input).inputValue(), "Refused text");
-  assert.equal(await page.locator("#messages .pi-message-user").filter({ hasText: "Refused text" }).count(), 0);
+  const failed = page.locator("#messages .pi-message-user").filter({ hasText: "Refused text" });
+  const status = failed.locator('[data-send-state="failed"]');
+  await status.waitFor();
+  assert.equal(await status.getAttribute("title"), "Refused in test");
+  assert.equal(await page.locator(input).inputValue(), "");
+  assert.equal(await failed.count(), 1);
 });
 
 test("a sleeping session can change model without waking; focusing the composer wakes it and keeps focus", async (t) => {
