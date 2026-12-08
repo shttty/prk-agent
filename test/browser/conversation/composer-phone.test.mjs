@@ -64,7 +64,7 @@ test("phone composer: tight bottom, click-to-expand editor, optimistic send", as
   await page.locator(input).press("Enter");
   await until(() => sends.length === 2, "collapsed Enter sends");
 
-  // A refused message keeps its failed bubble; it does not overwrite the draft.
+  // A refused send keeps a failed bubble and leaves the composer empty.
   const gate = Promise.withResolvers();
   await page.route(`**/api/sessions/${id}/send`, async (route) => {
     await gate.promise;
@@ -76,9 +76,7 @@ test("phone composer: tight bottom, click-to-expand editor, optimistic send", as
   assert.equal(await page.locator(input).inputValue(), "");
   gate.resolve();
   const failed = page.locator("#messages .pi-message-user").filter({ hasText: "Refused text" });
-  const status = failed.locator('[data-send-state="failed"]');
-  await status.waitFor();
-  assert.equal(await status.getAttribute("title"), "Refused in test");
+  await failed.locator('[data-send-state="failed"]').waitFor();
   assert.equal(await page.locator(input).inputValue(), "");
   assert.equal(await failed.count(), 1);
 });

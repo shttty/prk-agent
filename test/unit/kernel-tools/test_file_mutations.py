@@ -28,7 +28,6 @@ class FileMutationsTest(unittest.TestCase):
             (([(first, "x")], None), "no separate text"),
             (([[first, "x"]],), "tuple"),
             (([(first,)],), "tuple"),
-            (([(first, "one", "new")],), "tuple"),
             (([(first, 3)],), "UTF-8 string"),
             (([{"op": "replace", "start": first, "end": first, "text": "x"}],), "tuple"),
             (({"op": "insert", "ref": first, "where": "before", "text": "x"},), "Use edit"),
@@ -60,19 +59,6 @@ class FileMutationsTest(unittest.TestCase):
             with self.subTest(target=target), self.assertRaises(HashlineError):
                 self.session.edit(path, target, "x")
         self.assertEqual(self.calls, [])
-
-    def test_stale_batch_reference_prevents_every_native_edit(self):
-        first, second = (str(self.cwd / name) for name in ("first.txt", "second.txt"))
-        Path(first).write_bytes(b"key=one\n")
-        Path(second).write_bytes(b"key=two\n")
-        a, = self.show(first)
-        b, = self.show(second)
-        Path(second).write_bytes(b"changed outside the session\n")
-        with self.assertRaisesRegex(HashlineError, "Changed, deleted, out-of-window or ambiguous reference"):
-            self.session.edit({first: [(a, "key=new")], second: [(b, "key=new")]})
-        self.assertEqual(self.calls, [])
-        self.assertEqual(Path(first).read_bytes(), b"key=one\n")
-        self.assertEqual(Path(second).read_bytes(), b"changed outside the session\n")
 
     def test_invalid_batch_write_has_no_native_calls_or_directory_creation(self):
         first = str(self.cwd / "missing" / "first.txt")

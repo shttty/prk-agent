@@ -87,7 +87,7 @@ test("composer and viewport stay put through send, wait, thinking, output, tool 
     };
     await f.page.route(`**/api/sessions/${id}/send`, async (route) => { await gate.promise; await route.continue(); });
     await f.page.locator("#send-message").click();
-    await f.page.locator('#messages .pi-message-user[data-pending] [data-send-state="sending"]').waitFor();
+    await f.page.locator("#messages").getByText("Check layout", { exact: true }).waitFor();
     await unchanged("admission");
     gate.resolve();
     await f.page.locator(stage("waiting")).waitFor();

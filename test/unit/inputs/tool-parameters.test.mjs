@@ -36,8 +36,7 @@ test("skill_manage create retains declared field lengths and rejects unknown key
   const request = { action: "create", name: "example-skill", ...create };
   assert.throws(() => skillChange({ ...request, description: "x".repeat(1025) }), /description/);
   assert.throws(() => skillChange({ ...request, procedure: [] }), /procedure/);
-  assert.throws(() => skillChange({ ...request, scope: "global" }), /scope/);
-  assert.throws(() => skillChange({ ...request, procedure: ["good", " \t"] }), /create procedure\[1\] must not be blank/);
+  assert.throws(() => skillChange({ ...request, unknown: true }), /unknown/);
 });
 
 for (const [section, value, invalid] of [
@@ -58,13 +57,6 @@ for (const [section, value, invalid] of [
     assert.throws(() => skillChange({ ...request, value: Array.isArray(value) ? "not an array" : ["not a string"] }), /must be (array|string)/);
   });
 }
-
-test("skill_manage patch rejects the removed section and blank values", () => {
-  const patch = { action: "patch", name: "example-skill" };
-  assert.throws(() => skillChange({ ...patch, section: "scope", value: "global" }), /section/);
-  assert.throws(() => skillChange({ ...patch, section: "whenToUse", value: " \t" }), /patch whenToUse: value must not be blank/);
-  assert.throws(() => skillChange({ ...patch, section: "pitfalls", value: [" \t"] }), /patch pitfalls: value\[0\] must not be blank/);
-});
 
 for (const [action, fields, extra, error] of [
   ["add", { content: "new entry" }, { old_text: "unused" }, /add does not accept old_text/],

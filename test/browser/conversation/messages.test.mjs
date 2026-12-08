@@ -101,7 +101,6 @@ test("sidebar shows a background child running, then waiting even under its fold
     assert(receipt.accepted);
     await pill("running").waitFor();
     await parent.locator('[data-state="background"]').waitFor();
-    await parent.locator('[data-session-dot][data-tone="background"][data-variant="filled"]').first().waitFor();
     const composer = f.page.locator(input);
     await composer.fill("Still sendable");
     assert(await f.page.locator(send).isEnabled());

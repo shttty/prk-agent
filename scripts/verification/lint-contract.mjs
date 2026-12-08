@@ -1,6 +1,7 @@
 import { readFile, readdir } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
+import { collectBuiltinTools } from "../../test/fixtures/schemas/collect-builtin-tools.mjs";
 
 const MAX_RULE_CHARS = 100;
 const FORBIDDEN = ["因为", "由于", "所以", "目前", "现在", "原型", "待修", "TODO", "以前", "曾经", "历史", "例如", "比如"];
@@ -35,5 +36,20 @@ async function scan(dir) {
   }
 }
 for (const dir of ["docs", "src", "web", "test"]) await scan(path.join(root, dir));
+const tools = collectBuiltinTools();
+for (const { name, parameters, outputSchema } of tools) {
+  for (const path of [...patternPaths(parameters, `${name}.parameters`), ...patternPaths(outputSchema, `${name}.outputSchema`)]) {
+    errors.push(`${path}: pattern is not allowed in built-in tool schemas`);
+  }
+}
 if (errors.length) throw new Error(errors.join("\n"));
-console.log(`contract: ${ids.size} unique rules, ${lines.length}/250 lines, references valid`);
+console.log(`contract: ${ids.size} unique rules, ${lines.length}/250 lines, references valid; no schema patterns in ${tools.length} built-in tools`);
+
+function* patternPaths(schema, path) {
+  if (typeof schema !== "object" || schema === null) return;
+  for (const [key, value] of Object.entries(schema)) {
+    const child = `${path}.${key}`;
+    if (key === "pattern") yield child;
+    else yield* patternPaths(value, child);
+  }
+}

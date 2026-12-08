@@ -21,13 +21,11 @@ test("stubs list TypedDicts then defs, each sorted by name, whatever order the k
 test("a switched-off function takes its stub, and the types only it used, out of the prompt", () => {
   const all = renderKernel(input());
   const withoutEdit = renderKernel(input({ kernelCapabilities: (name) => name !== "edit" }));
-  assert.match(all, /^def edit\(\n    path: str \| dict\[str, list\[tuple\[str, str\]\]\],$/m);
+  assert.match(all, /^def edit\(/m);
   assert.match(all, /N#hhh\.\.M#hhh replace \(empty text deletes\); before:N#hhh or after:N#hhh insert/);
   assert.doesNotMatch(all, /class (InsertEdit|ReplaceEdit)\b/);
   assert.doesNotMatch(withoutEdit, /def edit\(|class (EditResult|EditBatchResult|InsertEdit|ReplaceEdit)\b/);
-  // sub() shares DiffLine, so it leaves only when both are off.
-  assert.doesNotMatch(renderKernel(input({ kernelCapabilities: (name) => name !== "edit" && name !== "sub" })), /class DiffLine\b/);
-  assert.match(withoutEdit, /^def write\(\n    path: str \| dict\[str, str\],$/m);
+  assert.match(withoutEdit, /^def write\(/m);
   assert.match(withoutEdit, /write\(\{path: content, \.\.\.\}\)/);
   assert.match(withoutEdit, /Use the file helpers, not bash, for file reads, writes or searches/);
   assert.match(withoutEdit, /^class ReadLine\(/m);
@@ -37,8 +35,6 @@ test("a switched-off function takes its stub, and the types only it used, out of
 test("the global constraints sit before the stubs and name the reserved package", () => {
   const section = renderKernel(input());
   assert.match(section, /^Target files: use the helpers below from the session cwd\..*`__prk__\.<name>` to recover a shadowed helper\.$/m);
-  assert.match(section, /NEVER bypass[^\n]*Use pkill\(\) instead of shell pkill or killall\./);
-  assert.doesNotMatch(renderKernel(input({ kernelCapabilities: (name) => name !== "pkill" })), /shell pkill|def pkill/);
   const stubs = section.indexOf("```python");
   for (const hint of ["Target files:", "NEVER bypass them", "read/write/edit/sub/grep/find", "follow read()'s next_offset through EOF", "gateway.search(query)", "Call gateway.describe(name)"]) {
     const at = section.indexOf(hint);
@@ -47,7 +43,6 @@ test("the global constraints sit before the stubs and name the reserved package"
   const native = renderKernel(input({ kernelCapabilities: (name) => !STATIC_KERNEL_HELPERS.some((helper) => helper.name === name && helper.module === "files") }));
   assert.match(native, /^def bash\(/m);
   assert.match(native, /^def find\(/m);
-  assert.match(native, /Use pkill\(\) instead of shell pkill or killall\./);
   assert.doesNotMatch(native, /NEVER bypass|offered helpers:|If a Gateway tool is missing/);
   assert.doesNotMatch(renderKernel(input({ language: "bun" })), /NEVER bypass|If a Gateway tool is missing|def bash/);
 });

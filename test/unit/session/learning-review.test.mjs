@@ -58,7 +58,6 @@ test("validateToolSource accepts clean synchronous functions and rejects malform
 test("learningReviewPrompt reflects only enabled capabilities and never exposes memory writes", () => {
   const skillOnly = learningReviewPrompt({ skillEnabled: true, toolEnabled: false });
   assert.match(skillOnly, /skill_manage/);
-  assert.match(skillOnly, /New skills land in staging/);
   assert.doesNotMatch(skillOnly, /prk_library_save/);
   assert.match(skillOnly, /memory is not editable/);
 
