@@ -14,10 +14,12 @@ def __str__(ctx):
             output.append("[Search output limited; narrow the search.]")
         if not ctx["files"]:
             output.append("[No matches returned.]")
+        if "warning" in ctx:
+            output.append(f"[Search incomplete: {ctx['warning']}]")
     elif "mime_type" in ctx:
         output.append(f"Read image file [{ctx['mime_type']}]: {ctx['path']}")
     else:
-        output.extend(_render(row) for row in getattr(ctx, "_display_rows", ctx.get("lines", ctx.get("diff", []))))
+        output.extend(_render(row) for row in ctx.get("lines", ctx.get("diff", [])))
         if "written" in ctx:
             output.append(f"[Wrote {ctx['written']} characters.]")
         if ctx.get("next_offset") is not None:

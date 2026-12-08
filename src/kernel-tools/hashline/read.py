@@ -58,8 +58,6 @@ def read(ctx, path, offset=None, limit=None):
     digest.update(page)
     span = (start - len(prefix), len(prefix) + len(page), digest.digest())
     record_read_page(ctx, path, version, first, rows[-1]["number"], total, span)
-    result = _Result(path=path, text=page.decode("utf-8"), total_lines=total,
-                     truncated=following is not None or any(row["omitted"] for row in rows),
-                     next_offset=following, tool_content=outcome.get("content", []))
-    result._display_rows = rows
-    return result
+    return _Result(path=path, text=page.decode("utf-8"), lines=rows, total_lines=total,
+                   truncated=following is not None or any(row["omitted"] for row in rows),
+                   next_offset=following, tool_content=outcome.get("content", []))

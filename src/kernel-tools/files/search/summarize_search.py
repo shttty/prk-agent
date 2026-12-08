@@ -8,6 +8,8 @@ class _Summary(dict):
         lines = [_summary_line(row) for row in self["files"]] or ["[No matches returned.]"]
         if self["truncated"]:
             lines.append("[Search output limited; narrow the search.]")
+        if "warning" in self:
+            lines.append(f"[Search incomplete: {self['warning']}]")
         return "\n".join(lines)
 
     __repr__ = __str__

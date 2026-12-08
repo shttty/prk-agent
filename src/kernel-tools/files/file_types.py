@@ -23,6 +23,7 @@ class _ReadResultBase(TypedDict):
 
 class ReadResult(_ReadResultBase, total=False):
     text: Annotated[str, "original page text; present for text files only"]
+    lines: Annotated[list[ReadLine], "display rows with editable refs; present for text files only"]
     mime_type: Annotated[str, "images only; the image is attached to the cell output"]
     size_bytes: Annotated[int, "images only"]
 
@@ -89,7 +90,10 @@ class GrepFile(TypedDict):
     lines: list[GrepLine]
 
 
-class GrepResult(TypedDict):
+class _GrepDiagnostics(TypedDict, total=False):
+    warning: Annotated[str, "rg diagnostic for an incomplete search"]
+
+class GrepResult(_GrepDiagnostics):
     files: Annotated[list[GrepFile], "empty when nothing matched"]
     matches: int
     truncated: bool
@@ -100,7 +104,7 @@ class GrepCount(TypedDict):
     path: str
     count: Annotated[int, "matching lines in this file, not occurrences"]
 
-class GrepSummaryResult(TypedDict):
+class GrepSummaryResult(_GrepDiagnostics):
     files: Annotated[Union[list[str], list[GrepCount]], "paths in files mode, per-file counts in count mode"]
     truncated: bool
     limit_reached: bool

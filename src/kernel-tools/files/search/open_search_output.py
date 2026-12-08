@@ -4,7 +4,7 @@ from contextlib import contextmanager
 
 
 @contextmanager
-def search_output(command):
+def search_output(command, *, warnings=None):
     with tempfile.TemporaryFile() as errors:
         child = subprocess.Popen(command, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=errors)
         assert child.stdout is not None
@@ -19,4 +19,6 @@ def search_output(command):
             errors.seek(0)
             diagnostic = errors.read(4096).decode("utf-8", "replace").strip()
             if diagnostic or (child.returncode not in (0, 1) and not stopped):
-                raise RuntimeError(f"grep: rg exited {child.returncode}: {diagnostic}")
+                if warnings is None:
+                    raise RuntimeError(f"grep: rg exited {child.returncode}: {diagnostic}")
+                warnings.append(diagnostic or f"rg exited {child.returncode}")

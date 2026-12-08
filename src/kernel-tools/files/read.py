@@ -9,6 +9,7 @@ def read(path: str, offset: Optional[int] = None, limit: Optional[int] = None) -
     """Read text instead of open(); bare read(path) displays N#hhh refs for edit(), result['text'] holds raw text.
 
     Use result['text'] for the original UTF-8 lines and endings (excluding the BOM).
+    Use result['lines'] for the display rows and their editable refs.
     Follow next_offset (1-based) for more. Pages cap at 2000 lines / 50 KiB; a line
     over 50 KiB gets its own page with full text. Long display lines show only a ref;
     its ref still edits the whole line. Images up to 20 MiB attach to the cell.

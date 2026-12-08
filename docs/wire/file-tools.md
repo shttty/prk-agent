@@ -23,14 +23,14 @@ LF separator / CRLF 中的 CR 不属于 logical line；bare CR 属于内容。
 
 | Helper | Parameters | Result |
 | --- | --- | --- |
-| `read` | `(path,offset=None,limit=None)` | `{path,text,total_lines,truncated,next_offset,tool_content}` for text; image shape unchanged |
+| `read` | `(path,offset=None,limit=None)` | 文本返回 `{path,text,lines,total_lines,truncated,next_offset,tool_content}`；图片不返回 `text` 或 `lines` |
 | `edit` | `(path, target, text)`、`(path, [(target, text), ...])` 或 `({path: [(target, text), ...]})` | `{path,diff,truncated,omitted_diff_rows,tool_content,formatted}`；多文件返回 `{files,omitted_diff_rows}` |
 | `sub` | `(old, new, path=".", *, pattern=None, glob=None, ignore_case=False, gitignore=True, dry_run=False)` | `{files,omitted_diff_rows,dry_run,skipped_lines}`；每个文件带 `replacements` 和 `diff` |
 | `write` | `(path,content)` 或 `({path: content, ...})` | `{path,written:len(content),tool_content,formatted?}`；远程格式化后可带实际 `lines`；批量按输入顺序返回结果列表 |
 
 `read.offset` 是 positive integer line number；`limit` 默认/最高 2000，bool 不在 integer 参数域内。
 `read` 的 `text` 保留本页原文及 LF/CRLF，不含 UTF-8 BOM；`total_lines` 在 scan 到 EOF 前是 `None`。`tool_content` 另带原生工具与插件追加文本，裸 `read(...)` 的格式化输出会一并显示。
-正文和展示分别按 50 KiB 分页，不拆行。超过正文预算的单行单独成页，`text` 原样保留，`next_offset` 指向下一行。长行在打印视图里只显示大小和引用，仍可用此 ref 编辑整行；`truncated` 表示还有下一页或展示有省略。diff 展示仍受 50 KiB cap。
+正文和展示分别按 50 KiB 分页，不拆行。超过正文预算的单行单独成页，`text` 原样保留，`next_offset` 指向下一行。`lines` 对应裸执行显示的行，每行含 `number`、`ref`、`text`、`omitted`；省略长行时 `text=None` 并附 `bytes`，仍可用 `ref` 编辑整行。`truncated` 表示还有下一页或展示有省略。diff 展示仍受 50 KiB cap。
 Empty file 是一条 empty row；BOM 不显示。
 UTF-16/32 BOM、scanned NUL/binary、invalid UTF-8 是错误；未扫描 tail 不在 streaming-read 检测范围。
 
@@ -90,7 +90,7 @@ if hits['matches']:
 - `mode="files"` 如 `rg -l`：`files` 是命中文件绝对路径列表。
 - `mode="count"` 如 `rg -c`：`files` 是 `[{path,count}]`，`count` 统计匹配行，不统计同一行内的匹配次数。
 
-所有模式返回 `truncated`、`limit_reached` 和 `output_limited`。`limit` 默认 100、封顶 1000，按模式限制命中行数或文件数；结果展示上限 50 KiB。无命中返回 `files=[]`。`literal=True` 为固定字符串。默认遵守 rg 忽略、隐藏和二进制规则；要搜忽略的依赖目录，直接将 `path` 指进去或设置 `gitignore=False`。
+所有模式返回 `truncated`、`limit_reached` 和 `output_limited`。`limit` 默认 100、封顶 1000，按模式限制命中行数或文件数；命中内容展示上限 50 KiB。遇不可读路径，有命中仍返回结果并附 `warning`，裸执行显示一行诊断；无命中则抛错。没有搜索错误时，无命中返回 `files=[]`。`literal=True` 为固定字符串。默认遵守 rg 忽略、隐藏和二进制规则；要搜忽略的依赖目录，直接将 `path` 指进去或设置 `gitignore=False`。
 
 ## 按内容替换
 
@@ -113,7 +113,7 @@ sub("old_name", "new_name", "src", glob="*.py")
 find("*", path="src", hidden=True, gitignore=False, include_dirs=True, max_depth=1)
 ```
 
-默认递归找文件和符号链接，跳过隐藏项、忽略项和 `.git`；符号链接不跟随。`include_dirs=True` 加入目录，`max_depth=1` 只看直接子项。`modified_after` 接收 UTC Unix 秒，仅保留严格晚于该时间的条目。
+默认递归找文件和符号链接，跳过隐藏项、忽略项和 `.git`；模式以点开头（如 `.ignore`）时等同 `hidden=True`，忽略规则不变。符号链接不跟随。`include_dirs=True` 加入目录，`max_depth=1` 只看直接子项。`modified_after` 接收 UTC Unix 秒，仅保留严格晚于该时间的条目。
 
 通配区分大小写：`*.py` 匹配任意深度的文件名；含 `/` 的模式从 `path` 起匹配，`src/*.py` 只匹配直接子项，`src/**/*.py` 也匹配后代。使用 `fd` 的 glob 语义（`!` 不表示排除），遵守 `.fdignore` 等忽略规则。
 

@@ -23,7 +23,8 @@ def find(pattern: str, path: str = ".", hidden: bool = False, gitignore: bool = 
 
     Uses case-sensitive fd globs: *.py matches basenames at any depth; patterns with
     / match relative to path (src/*.py is shallow; src/**/*.py also descends).
-    Hidden paths and ignored paths are skipped by default; fd honors .fdignore too.
+    Hidden paths are skipped unless hidden=True or the pattern starts with a dot.
+    Ignored paths are skipped by default; fd honors .fdignore too.
     The root and .git are excluded. Directories require include_dirs=True. Symlinks
     are listed with their own metadata, never followed. max_depth=1 lists direct children.
     Direct children including hidden and ignored items: find("*", path="some-dir", hidden=True, gitignore=False, include_dirs=True, max_depth=1).
@@ -50,7 +51,7 @@ def find(pattern: str, path: str = ".", hidden: bool = False, gitignore: bool = 
                "--show-errors", "--type", "file", "--type", "symlink"]
     if include_dirs:
         command.extend(["--type", "directory"])
-    if hidden:
+    if hidden or pattern.startswith("."):
         command.append("--hidden")
     if not gitignore:
         command.append("--no-ignore")
