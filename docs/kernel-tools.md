@@ -78,7 +78,7 @@ factor = 3
 - 首段写一两句：用途与关键约束／替代关系（如「用它代替 open()/cat」）。细则放在空行之后的后续段落，`help(fn)` 可查，提示里不出现。
 - 返回值写成具名 `TypedDict`，放在被渲染的模块里（如 `files/file_types.py`），键必须与真实返回一致；可选键用 `total=False` 的子类，字段说明用 `Annotated[T, "说明"]`，渲染为行尾注释。
 - 无注解的参数或返回值渲染为 `Any`，不猜测；非字面量默认值渲染为 `...`。两个不同的 TypedDict 同名使该模块不可用。
-- 冷启动目录是内置工具真实 inspect 报告的快照；改了内置函数的签名、注解或 docstring 后须重新生成：`PRK_UPDATE_COLD_CATALOG=1 node --test test/integration/session/kernel-stubs.test.mjs`。同一测试断言快照与真实 kernel 的报告一致，且两条路径渲染的 `<kernel>` 段逐字节相同。
+- 冷启动目录是内置工具真实 inspect 报告的快照；改了内置函数的签名、注解或 docstring 后须重新生成：`PRK_UPDATE_COLD_CATALOG=1 node --import ./scripts/verification/prepare-test-process.mjs --test test/integration/session/kernel-stubs.test.mjs`。同一测试断言快照与真实 kernel 的报告一致，且两条路径渲染的 `<kernel>` 段逐字节相同。
 - cell 里的 `help()` 输出归属该 cell（标准 `help()` 写到 cell 输出之外）。
 
 ## Gateway 工具存根（code 档 `<tool_catalog>`、`gateway.describe`、`gateway.search`）

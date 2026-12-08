@@ -17,7 +17,7 @@ export async function browserFixture(t, { viewport = { width: 1440, height: 1000
   process.env.PRK_API = f.url;
   let server;
   try {
-    server = await createServer({ root: fileURLToPath(web), cacheDir: join(f.root, "vite"), server: { host: "127.0.0.1", port: 0 }, logLevel: "error" });
+    server = await createServer({ root: fileURLToPath(web), configLoader: "native", cacheDir: join(f.root, "vite"), server: { host: "127.0.0.1", port: 0 }, logLevel: "error" });
   } finally {
     if (old === undefined) delete process.env.PRK_API;
     else process.env.PRK_API = old;
