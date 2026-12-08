@@ -10,10 +10,12 @@ class PkillMatch(_TypedDict):
 
 
 def pkill(pattern: str, *, signal: str = "TERM", dry_run: bool = False) -> list[PkillMatch]:
-    """Send a signal to command lines matching a nonempty Python regex; dry_run only lists matches.
+    """Signal matching command lines, skipping this kernel, its ancestors and siblings.
 
-    The kernel, its ancestors, and the local Gateway are skipped. Signal names
-    accept either TERM or SIGTERM form. A sent signal is not an exit confirmation.
+    The pattern is a nonempty Python regex. Siblings are the other direct
+    children of the pi-env parent; this kernel's own descendants can match.
+    dry_run only lists matches. Signal names accept TERM or SIGTERM form.
+    A sent signal is not an exit confirmation.
     """
     if not pattern:
         raise ValueError("pkill requires a nonempty pattern")
@@ -24,7 +26,8 @@ def pkill(pattern: str, *, signal: str = "TERM", dry_run: bool = False) -> list[
     except KeyError:
         raise ValueError(f"Unknown signal: {signal!r}") from None
     proc = _Path("/proc")
-    protected = _pkill_protected_pids(proc)
+    parent_pid = _os.getppid()
+    protected = _pkill_protected_pids(proc, parent_pid)
     matches = _PkillResult()
     for pid in sorted(int(entry.name) for entry in proc.iterdir() if entry.name.isdecimal()):
         try:
@@ -38,31 +41,35 @@ def pkill(pattern: str, *, signal: str = "TERM", dry_run: bool = False) -> list[
             continue
         reason = protected.get(pid)
         match = PkillMatch(pid=pid, cmdline=cmdline, status="skipped" if reason else "dry_run", reason=reason)
-        if reason is None and not dry_run:
+        if reason is None:
             try:
-                _os.kill(pid, number)
+                if _pkill_parent_pid(proc, pid) == parent_pid:
+                    match.update(status="skipped", reason="pi-env child")
+                elif not dry_run:
+                    _os.kill(pid, number)
+                    match["status"] = "sent"
             except OSError as error:
                 match.update(status="failed", reason=error.strerror)
-            else:
-                match["status"] = "sent"
         matches.append(match)
     return matches
 
 
-def _pkill_protected_pids(proc):
+def _pkill_protected_pids(proc, parent_pid):
     protected = {_os.getpid(): "kernel"}
-    pid = _os.getppid()
+    pid = parent_pid
     while pid > 0:
         protected[pid] = "kernel ancestor"
         try:
-            stat = (proc / str(pid) / "stat").read_bytes()
+            pid = _pkill_parent_pid(proc, pid)
         except (FileNotFoundError, ProcessLookupError):
             break  # Parent exited while walking the chain.
-        # /proc/PID/stat wraps comm in parentheses; comm itself may contain ')'.
-        pid = int(stat.rsplit(b")", 1)[1].split()[1])
-    if _local_gateway_pid is not None:
-        protected[_local_gateway_pid] = "local Gateway"
     return protected
+
+
+def _pkill_parent_pid(proc, pid):
+    stat = (proc / str(pid) / "stat").read_bytes()
+    # /proc/PID/stat wraps comm in parentheses; comm itself may contain ')'.
+    return int(stat.rsplit(b")", 1)[1].split()[1])
 
 
 class _PkillResult(list):

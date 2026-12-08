@@ -28,7 +28,6 @@ _exports = ["gateway"]
 _shutdown = []
 _helper_functions = {}
 gateway = _create_gateway(_callback, _gateway_call_async)
-_local_gateway_pid = int(_os.environ["PRK_LOCAL_GATEWAY_PID"]) if "PRK_LOCAL_GATEWAY_PID" in _os.environ else None
 _exports.extend(["bash", "phase", "pkill"])
 _exports.extend(["find", "raw_io"])
 

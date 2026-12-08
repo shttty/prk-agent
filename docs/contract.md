@@ -92,7 +92,6 @@
 - `KER-21` kernel 函数每次调用必须经所属 SDK cell 的 typed permission 回调校验权限；严格字段及名称、限4KiB，取消后不回复。
 - `KER-22` result:file 的 PRK 出口必须绑定所属 kernel 的瞬态调用上下文，不得让普通 gateway、元工具或插件调用借同名原生工具绕过关闭权限。
 - `KER-23` PRK read 与 cell 图片必须限张数，同代共用原始字节额度（含未完成块），超限排水并省略，冻结后释放；保留图经 Gateway 压缩为 ImageContent。
-- `KER-24` kernel 启动环境仅 `local` 实例须收到 `PRK_LOCAL_GATEWAY_PID`（Gateway PID）；远端不得接收。
 ## Gateway ↔ 目标机
 - `TGT-1` 新增完整实例必须触发下发；必须在目标以shell校验SHA-256并发布，取消/关闭必须清理所属上传及解压暂存，不得扫描恢复。
 - `TGT-2` 下发须含所选runtime、SDK、host插件、声明二进制及所需托管Python；创建/唤醒/重载只读缓存，缺失须拒绝，不得隐式下载。

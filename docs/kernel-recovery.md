@@ -56,7 +56,7 @@ The legacy Bash PTY test is opt-in. With Bash 4.2 and 4.4 built with Readline, s
 
 ## 约定
 
-- Python cell 按命令行发信号用 `pkill(pattern, signal="TERM", dry_run=False)`，不用 shell `pkill` / `killall`。非空 Python 正则匹配 Linux `/proc` 的完整命令行；跳过 kernel、自身祖先和本机 Gateway。每项返回 `pid`、`cmdline`、`status`（`sent`、`skipped`、`dry_run`、`failed`）及 `reason`；无匹配返回空列表。`sent` 不保证进程退出，先看匹配用 `dry_run=True`。
+- Python cell 按命令行发信号用 `pkill(pattern, signal="TERM", dry_run=False)`，不用 shell `pkill` / `killall`。非空 Python 正则匹配 Linux `/proc` 的完整命令行；跳过当前 kernel、它的祖先，以及与它同属 pi-env 父进程的其他直接子进程。当前 kernel 自己的后代仍可命中。每项返回 `pid`、`cmdline`、`status`（`sent`、`skipped`、`dry_run`、`failed`）及 `reason`；无匹配返回空列表。`sent` 不保证进程退出，先看匹配用 `dry_run=True`。
 
 - 首次执行前必须持久化会话的显式实例和有效绝对 cwd；Python 只由实例选择。
 - 实例 cwd 默认值后续变更不得重定向已有会话；实例 Python 变更必须通过活动资源检查。
