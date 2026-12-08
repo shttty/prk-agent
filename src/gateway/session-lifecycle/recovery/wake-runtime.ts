@@ -22,7 +22,7 @@ export async function wake(ctx: HostContext, sessionId: string): Promise<void> {
     ctx.host.history.setSleeping(sessionId, false);
     ctx.lifecycle.recoveryStates.delete(sessionId);
     ctx.methods.sessionHost(sessionId);
-    await sweepPendingChildren(ctx, sessionId, runtime);
+    sweepPendingChildren(ctx, sessionId);
     ctx.methods.publish("session_awake", ctx.methods.storedSession(sessionId), { state: ctx.host.collection.stateOf(sessionId) });
     console.error(`[${new Date().toISOString()}] Session ${sessionId} awake; no previous input was replayed.`);
    } catch (error) {

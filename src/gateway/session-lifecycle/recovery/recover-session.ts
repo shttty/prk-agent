@@ -79,7 +79,7 @@ export async function recoverSession(ctx: HostContext, sessionId: Parameters<Gat
               details: { version: 1, sessionId: sessionId, mode: "new", retargeted: true },
             }, { triggerTurn: false });
           }
-          await sweepPendingChildren(ctx, sessionId, runtime);
+          sweepPendingChildren(ctx, sessionId);
           const recovery = { status: "new", message: recoveryMessage } as const;
           ctx.lifecycle.recoveryStates.set(sessionId, recovery);
           ctx.methods.publish("session_recovered", current);

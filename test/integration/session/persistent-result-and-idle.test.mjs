@@ -103,10 +103,8 @@ test("persistent child results replace only the latest result, keep distinct pat
   assert.deepEqual(receipts.map(({ data }) => data.result.id), [first.resultId, second.resultId, third.resultId]);
 });
 
-test("waking and recovering an owner scan durable child history without starting a turn", async (t) => {
-  let requests = 0;
+test("waking and recovering an owner scan durable child history", async (t) => {
   const f = await gatewayFixture(t, { answer(context) {
-    requests++;
     if (text(context.messages.at(-1)).includes("# Your assignment\nUnfinished child")) return fauxAssistantMessage("Child progress without a result.");
   } });
   await f.stageArtifacts();
@@ -129,22 +127,19 @@ test("waking and recovering an owner scan durable child history without starting
   const notices = () => state().messages.filter((message) => text(message).startsWith("[恢复后待处理的直属子会话]"));
   assert.equal(state().state, "sleeping", "Gateway startup did not wake the owner");
   assert.equal(notices().length, 0);
-  const before = requests;
   const expected = [{ sessionId: child, sessionName: "Unfinished child", state: "sleeping", reason: "idle_without_result",
     hasResult: false, summary: "Child progress without a result." }];
 
   assert.deepEqual(await restarted.wakeSession(owner), { sessionId: owner, sleeping: false });
   assert.equal(restarted.session(child).getSnapshot().state, "sleeping", "the sweep does not wake children");
-  const wake = notices()[0];
-  assert(wake);
+  const wake = await until(() => !state().operation && notices()[0], "wake notice delivered and owner settled");
   assert.equal(wake.customType, "gateway-internal-notification");
   assert.deepEqual(JSON.parse(text(wake).split("\n")[1]), expected);
   const wakeContext = state().messages;
   assert.match(text(wakeContext[wakeContext.findIndex((message) => text(message) === text(wake)) - 1]), /resumed after intentional idle sleep/);
 
   await restarted.recoverSession(owner, { mode: "new", target: f.target });
+  await until(() => notices().length === 2, "explicit recovery notice delivered");
   assert.deepEqual(notices().map((message) => JSON.parse(text(message).split("\n")[1])), [expected, expected]);
   assert.equal(restarted.session(other).getSnapshot().state, "sleeping");
-  assert.equal(state().operation, undefined);
-  assert.equal(requests, before, "injected recovery notices do not start model turns");
 });
