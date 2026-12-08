@@ -15,7 +15,7 @@ test("preinstalled functions live in __prk__; a shadowed global is announced onc
   };
 
   const intact = await cell(`import sys
-names = ["read", "write", "edit", "grep", "find", "bash", "phase", "tool", "library_sync", "tool_bin", "disk_usage", "gateway"]
+names = ["read", "write", "edit", "sub", "grep", "find", "bash", "phase", "tool", "library_sync", "tool_bin", "disk_usage", "gateway"]
 print("MODULE", sys.modules["__prk__"] is __prk__, all(globals()[name] is getattr(__prk__, name) for name in names))
 from __prk__ import read as again
 print("IMPORT", again is read)`);
@@ -41,6 +41,10 @@ print("IMPORT", again is read)`);
   assert.match(deleted, /`read` was overwritten or deleted/, deleted);
   assert.match(await cell("print('LINE', __prk__.read(PATH)['text'].rstrip('\\n'))"), /^LINE alpha$/m);
   assert.doesNotMatch(await cell("from __prk__ import read\nprint('READ', read is __prk__.read)"), NOTICE);
+
+  const shadowedSub = await cell("from re import sub");
+  assert.match(shadowedSub, /`sub` was overwritten or deleted; the preinstalled function is still `__prk__\.sub\(\.\.\.\)`/, shadowedSub);
+  assert.doesNotMatch(await cell("from __prk__ import sub\nassert sub is __prk__.sub"), NOTICE);
 
   const many = await cell("bash = 1\nphase = 2");
   assert.match(many, /^\[PRK\] `bash`, `phase` were overwritten or deleted; the preinstalled functions are still `__prk__\.<name>\(\.\.\.\)`\.$/m, many);

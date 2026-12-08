@@ -50,6 +50,7 @@ shown = read(path)
 verify(read, shown)
 ref = str(shown).split("│", 1)[0]
 verify(edit, edit(path, ref, "ALPHA"))
+verify(sub, sub("ALPHA", "alpha", path, dry_run=True))
 verify(grep, grep("beta", path, context=1))
 
 repo = os.path.join(folder, "repo")
@@ -138,7 +139,7 @@ test("the cold catalog is the kernel's own report, results match their TypedDict
   }
   assert.deepEqual(described(STATIC_KERNEL_HELPERS), runtime, "cold-catalog.json is stale: run with PRK_UPDATE_COLD_CATALOG=1");
   assert.equal(renderStubs(STATIC_KERNEL_HELPERS), renderStubs(kernelToolCatalog(f.root, f.target)));
-  assert.deepEqual(runtime.map(({ name }) => name), ["bash", "disk_usage", "edit", "find", "grep", "library_sync", "phase", "raw_io", "read", "tool", "tool_bin", "write"]);
+  assert.deepEqual(runtime.map(({ name }) => name), ["bash", "disk_usage", "edit", "find", "grep", "library_sync", "phase", "raw_io", "read", "sub", "tool", "tool_bin", "write"]);
   assert.match(getSystemMessageText(getCurrentSystemMessage(messages)), /^def read\(/m, "code mode offers the kernel stubs");
   await verifyPromptReferences(f, id, messages);
 });

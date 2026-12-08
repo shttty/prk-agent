@@ -5,7 +5,8 @@ from .decode_search_bytes import _event_bytes
 from .validate_text_file import _text_file
 
 
-def hits(child, includes, state, context, limit):
+def hits(child, includes, state=None, context=0, limit=None):
+    limited = limit is not None
     loaded, loaded_raw = None, None
     valid = False
     last_match = 0
@@ -16,7 +17,7 @@ def hits(child, includes, state, context, limit):
         data = event["data"]
         raw_path = _event_bytes(data["path"])
         if raw_path != loaded_raw:
-            if state["limit_reached"]:
+            if limited and state["limit_reached"]:
                 break
             loaded_raw = raw_path
             valid = includes(raw_path)
@@ -26,10 +27,10 @@ def hits(child, includes, state, context, limit):
         if not valid:
             continue
         number = data["line_number"]
-        if state["limit_reached"] and number > last_match + context:
+        if limited and state["limit_reached"] and number > last_match + context:
             break
-        matched = event["type"] == "match" and not state["limit_reached"]
-        if matched:
+        matched = event["type"] == "match" and not (limited and state["limit_reached"])
+        if matched and limited:
             state["matches"] += 1
             last_match = number
             state["limit_reached"] = state["matches"] >= limit

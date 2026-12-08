@@ -10,7 +10,7 @@ export function renderKernel(input: KernelPromptInput): string {
   const helpers = input.helpers.filter(({ name, available, moduleOnly }) => available !== false && !moduleOnly && input.kernelCapabilities(name));
   const offered = (name: string) => helpers.some((helper) => helper.name === name);
   const hasFileModule = helpers.some(({ module }) => module === "files");
-  const fileHelpers = ["read", "write", "edit", "grep", "find"].filter(offered);
+  const fileHelpers = ["read", "write", "edit", "sub", "grep", "find"].filter(offered);
   const shellExamples = offered("bash") ? ", or bash() with cat/head/tail/sed/rg/find/heredocs" : "";
   const readFirst = fileHelpers.includes("write") && offered("read")
     ? " Before overwriting, follow read()'s next_offset through EOF."
@@ -27,6 +27,7 @@ export function renderKernel(input: KernelPromptInput): string {
     ...(hasFileModule ? [
       "Prefer preinstalled helpers and Gateway tools. NEVER bypass them with custom put/sub/replace helpers, Path.read_text/Path.write_text, open()" + shellExamples + ".",
       "For file reads, writes, searches, and edits, you MUST use the offered helpers: " + fileHelpers.join("/") + "." + readFirst,
+      ...(offered("edit") && offered("sub") ? ["Use edit() when you have refs; use sub() when you know the text to replace."] : []),
       "If a Gateway tool is missing or unlisted, use gateway.search(query) or gateway.describe() to find it. Call gateway.describe(name) to inspect its stub before calling it.",
     ] : []),
     ...(helpers.length ? [renderStubs(helpers)] : []),

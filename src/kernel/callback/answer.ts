@@ -94,7 +94,6 @@ async function call(ctx: KernelContext, process: KernelProcess, cell: KernelCell
             return extra ? [{ ...part, text: extra }] : [];
           });
           const value = { isError: outcome.isError, content, details: outcome.result.details, path: outcome.toolCall.arguments.path };
-          if (Buffer.byteLength(JSON.stringify(value)) > 256 * 1024) throw new Error("File result exceeds 256 KiB; writes may already have occurred.");
           reply = { ok: true, value };
         } else reply = outcome.isError ? { ok: false, error: text } : { ok: true, value: outcome.result.structuredContent === undefined ? text : outcome.result.structuredContent };
         if (ownsRequest()) callback.status = outcome.isError ? "error" : "ok";

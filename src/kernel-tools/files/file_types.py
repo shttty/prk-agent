@@ -47,6 +47,22 @@ class EditResult(TypedDict):
     formatted: Annotated[bool, "a target-side formatter changed the written bytes"]
 
 
+    omitted_diff_rows: int
+
+class EditBatchResult(TypedDict):
+    files: list[EditResult]
+    omitted_diff_rows: int
+
+class SubFileResult(EditResult):
+    dry_run: bool
+    replacements: Annotated[int, "literal occurrences in the plan"]
+
+class SubResult(TypedDict):
+    files: list[SubFileResult]
+    omitted_diff_rows: int
+    dry_run: bool
+    skipped_lines: Annotated[int, "selected lines without exact old"]
+
 class _WriteResultBase(TypedDict):
     path: str
     written: Annotated[int, "characters written"]

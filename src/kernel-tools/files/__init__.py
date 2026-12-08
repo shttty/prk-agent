@@ -7,8 +7,9 @@ _assemble_files(_ctx)
 
 from .read import read
 from .edit import edit
+from .sub import sub
 from .write import write
 from .grep import grep
 from .invalidate_refs import invalidate_refs
 
-__all__ = ["read", "edit", "write", "grep"]
+__all__ = ["read", "edit", "sub", "write", "grep"]

@@ -1,6 +1,6 @@
 def _render(row):
     if row["omitted"]:
-        text = f"[{row['bytes']} bytes not shown; replace the whole line to edit.]"
+        text = f"[{row['bytes']} bytes not shown; use this ref to edit.]"
     else:
         text = row["text"]
         if row.get("omitted_chars"):

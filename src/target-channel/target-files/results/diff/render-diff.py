@@ -1,3 +1,5 @@
+_CONTEXT = 4
+
 def _diff(path, before, after):
     old, new = _lines(before), _lines(after)
     head = 0

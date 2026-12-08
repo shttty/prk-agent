@@ -22,14 +22,12 @@ def _edit(path, command):
             raise ValueError("edits[" + str(index) + "].oldText is ambiguous; nothing written")
         after = after[:position] + new + after[position + len(old):]
     if before == after:
-        return _result("No changes made to " + path + ".", {"diff": "", "patch": "", "hash": hashlib.sha256(raw).hexdigest(), "path": path})
+        return _edit_result(path, before, after, len(command["edits"]), hashlib.sha256(raw).hexdigest())
     bom = _BOM if raw.startswith(_BOM) else b""
     data = bom + after.replace("\n", _ending(original)).encode("utf-8")
     if len(data) > MAX_FILE_BYTES:
         raise ValueError("Edited file exceeds 200 MiB; nothing written")
-    details = _diff(path, before, after)
-    details.update({"hash": hashlib.sha256(data).hexdigest(), "path": path})
-    result = _result("Successfully replaced " + str(len(command["edits"])) + " block(s) in " + path + ".", details)
+    result = _edit_result(path, before, after, len(command["edits"]), hashlib.sha256(data).hexdigest())
     _atomic(path, data, metadata)
     return result
 

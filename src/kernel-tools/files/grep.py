@@ -1,12 +1,9 @@
-from contextlib import ExitStack
-from pathlib import Path
 from typing import Literal, Optional, Union
-from prk_tool import host, tool
+from prk_tool import tool
 from .file_state import _ctx
 from .file_types import GrepResult, GrepSummaryResult
-from .search.open_search_output import search_output
+from .search.open_file_search import file_search
 from .search.read_search_hits import hits
-from .search.select_allowed_path import allowed_paths
 from .search.summarize_search import summarize_search
 
 @tool
@@ -27,32 +24,12 @@ def grep(pattern: str, path: str = ".", glob: Optional[str] = None, ignore_case:
     if type(limit) is not int or limit < 1:
         raise ValueError("grep limit must be a positive integer")
     context, limit = min(context, 10), min(limit, 1000)
-    path = Path(path).resolve(strict=True)
-    command = [host.tool_bin("rg"), "--no-config", "--threads=1", "--color=never", "--encoding=utf-8", "--crlf"]
-    respect_glob_ignore = gitignore and glob is not None and path.is_dir()
-    if respect_glob_ignore:
-        command.append("--sort=path")
-    if not gitignore:
-        command.append("--no-ignore")
-    if ignore_case:
-        command.append("--ignore-case")
-    if literal:
-        command.append("--fixed-strings")
-    host.trace("read", path)
-
-    with ExitStack() as stack:
-        includes = lambda _: True
-        if respect_glob_ignore:
-            # rg's positive --glob overrides ignore rules; intersect its sorted streams.
-            allowed = stack.enter_context(search_output([*command[:2], "--sort=path", "--files", "--null", "--", str(path)]))
-            includes = allowed_paths(allowed)
-        if glob is not None:
-            command.extend(["--glob", glob])
-        if mode != "lines":
-            outputs = ["--count", "--with-filename"] if mode == "count" else ["--files-with-matches"]
-            child = stack.enter_context(search_output([*command, *outputs, "--null", "--", pattern, str(path)]))
+    if mode != "lines":
+        outputs = ["--count", "--with-filename"] if mode == "count" else ["--files-with-matches"]
+        with file_search(pattern, path, glob, ignore_case, literal, gitignore, [*outputs, "--null"]) as (child, includes):
             return summarize_search(child, includes, limit, mode == "count")
-        child = stack.enter_context(search_output([*command, "--json", "--line-number", "--context", str(context), "--", pattern, str(path)]))
+    outputs = ["--json", "--line-number", "--context", str(context)]
+    with file_search(pattern, path, glob, ignore_case, literal, gitignore, outputs) as (child, includes):
         state = {"matches": 0, "limit_reached": False}
         result = _ctx._session.grep(hits(child, includes, state, context, limit))
     result["limit_reached"] = state["limit_reached"]

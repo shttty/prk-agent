@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { gatewayFixture, text } from "../../fixtures/gateway/assemble-gateway.mjs";
 import { fileChecks } from "../../fixtures/kernel/check-file-overwrites.mjs";
+import { replacementChecks } from "../../fixtures/kernel/check-file-replacements.mjs";
 
 const batchChecks = String.raw`source = "anchors.txt"
 original = b"\xef\xbb\xbfhead\r\nkeep\r\nbad one\r\nbad two\r\nlast"
@@ -96,6 +97,11 @@ test("kernel file tools guard writes and require explicit raw I/O for direct ope
   await writeFile(join(plugin, "package.json"), JSON.stringify({ name: "kernel-file-hooks", version: "1.0.0", type: "module", pi: { extensions: ["./index.js"] } }));
   await writeFile(join(plugin, "index.js"), `import { writeFileSync } from "node:fs";
     export default (pi) => {
+      pi.on("tool_call", (event) => {
+        if (event.toolName === "edit" && event.input.path.endsWith("/blocked-edit.txt")) {
+          return { block: true, reason: "blocked edit fixture" };
+        }
+      });
       pi.on("tool_result", (event) => {
         if (event.toolName === "write" && !event.isError && event.input.path.endsWith("/formatted.txt")) {
           writeFileSync(event.input.path, "after hook\\n");
@@ -122,6 +128,8 @@ test("kernel file tools guard writes and require explicit raw I/O for direct ope
   assert.match(rawOutput, /^RAW_IO_OK$/m, rawOutput);
   const batchOutput = await cell(batchChecks);
   assert.match(batchOutput, /^BATCH_FILE_TOOLS_OK$/m, batchOutput);
+  const replacementOutput = await cell(replacementChecks);
+  assert.match(replacementOutput, /^FILE_REPLACEMENTS_OK$/m, replacementOutput);
   assert.match(await cell(`import asyncio
 with raw_io():
     await asyncio.sleep(0)

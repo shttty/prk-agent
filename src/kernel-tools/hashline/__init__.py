@@ -1,7 +1,7 @@
 """Stdlib-only path-salted line references and caller-owned sparse display state.
 
-References are coordinates, not allocated identities. Only returned rows authorize
-editing; translated rows use their new coordinates, without old-coordinate aliases.
+References are coordinates, not allocated identities. Explicit anchors need a
+returned row; search edits check their own complete rows without publishing them.
 """
 
 from .assemble_error import HashlineError

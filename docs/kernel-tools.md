@@ -42,6 +42,7 @@ def multiply(value: int) -> int:
 | `host.tool_bin(name)` | 目标机绝对二进制路径；制品/校验边界见 [TGT-1](contract.md)、[模块约定](kernel-tools.md#约定)。 |
 | `host.call(name, **args)` | 所属 cell 的 Gateway 回调，见 [KER-3](contract.md)、[模块约定](kernel-tools.md#约定)。 |
 | `host.file_call(name, **args)` | read/edit/write 专用原生结果回调；经过同一 SDK 事件链，返回钩子后的 content/details/isError/path，边界见 [KER-13～16](contract.md)。 |
+| `host.check_native_edit(path, edits, before, after)` | 在目标 kernel 复用原生请求与结果构造，预检 1 MiB 请求与 256 KiB 预测结果，不发送回调。 |
 | `host.trace(operation, *args)` | trace 的操作描述；现有参数裁剪与记录限额。 |
 | `host.progress(stream, text)` | `stdout` / `stderr` 进度 MIME，见 [KER-6](contract.md)。 |
 
@@ -154,9 +155,9 @@ filename = "package_name-1.2.3-py3-none-any.whl"
 ## 文件模块与纯库（PRK-FILETOOLS）
 
 - `src/kernel-tools/hashline/` 只依赖标准库，不认识 PRK。公开 `Session(execute=...)`、`HashlineError`；execute 接收 `(name,args)` 并返回原生 `{content,details,isError?,path?}`。纯库只读取、校验、定位与刷新展示，不实现写文件。普通 Python 可从 `src/kernel-tools` import，kernel 中使用 `prk_tools.hashline`；grep 只接收 `{path,number,text,match}` 行。
-- `src/kernel-tools/files/` 持有一个 `Session`，显式导出 read/edit/write/grep，经 `host.file_call` 的 stdin 回调调用 Pi 公开 `ctx.executeTool`。模块常驻；原生关闭且 `kernel:module:files` 与对应函数开关均开启时，专用回调经 `src/sessions/target-files/` 的目标出口执行。原生开启时在 IO 前拒绝 files，但保留模块及展示引用；Pi 原生工具在远程宿主／本机 Gateway 执行，正常 read 返回正文或图片。rg 按需 `host.tool_bin('rg')`，缺制品只让 PRK grep 调用失败。
-- `edit(path, target, text)` 编一处；`edit(path, [(target, text), ...])` 原子编辑同一文件。`write(path, content)` 写单个文件；`write({path: content, ...})` 整批通过预检后逐文件写入。锚点与批量失败语义见[文件工具](wire/file-tools.md#salted-hashlines)。
-- `Session.shown` 的形状为 `{realpath: {行号: 64位hash}}`，只授权局部 `edit`。whole `write` 另检查同一文件版本的 `read` 分页是否读全；`reason` 可显式放行未读全的整份替换，并随现有操作 trace 留痕。见 [模块约定](wire/file-tools.md#约定)。
+- `src/kernel-tools/files/` 持有一个 `Session`，显式导出 read/edit/sub/write/grep，经 `host.file_call` 的 stdin 回调调用 Pi 公开 `ctx.executeTool`。模块常驻；原生关闭且 `kernel:module:files` 与对应函数开关均开启时，专用回调经 `src/sessions/target-files/` 的目标出口执行。原生开启时在 IO 前拒绝 files，但保留模块及展示引用；Pi 原生工具在远程宿主／本机 Gateway 执行，正常 read 返回正文或图片。rg 按需 `host.tool_bin('rg')`，缺制品时 grep/sub 不可用。
+- `edit()` 按已展示引用编辑一个或多个文件；`sub()` 按字面量替换选中行。两者复用同一 hashline 预检和原生写入。`write(path, content)` 写单个文件；`write({path: content, ...})` 整批通过预检后逐文件写入。锚点与批量失败语义见[文件工具](wire/file-tools.md#salted-hashlines)。
+- `Session.shown` 的形状为 `{realpath: {行号: 64位hash}}`，授权显式引用；`sub()` 的完整搜索行使用临时哈希，不登记到展示表。whole `write` 另检查同一文件版本的 `read` 分页是否读全；`reason` 可显式放行未读全的整份替换，并随现有操作 trace 留痕。见 [模块约定](wire/file-tools.md#约定)。
 - 配置示例：`{"kernelTools":{"files":{"align_window":2000,"max_edit_bytes":209715200}}}`。窗口／本地编辑读取上限仍由纯库校验；远程目标另有 200 MiB 硬上限。旧 lock_timeout 配置和 flock 写入层已删除，不兼容读取。
 - kernel read 在目标机取原样分页正文，打印时另显示可编辑的引用；只把实际页的 path/offset/limit 发给远程嵌套 execute，供插件钩子使用。覆盖检查在目标完成，不把快照发给 Gateway。写后目标 hash 与钩子完成后的本地文件比对，实际 diff 刷新展示引用；不从 Gateway 接收文件全文。
 - 传输、换行／EOF、结构化结果与短 hash 限制见 [文件工具 wire 契约](wire/file-tools.md#salted-hashlines)，边界规则见 [KER-13～16、TGT-20～22](contract.md)。

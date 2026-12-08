@@ -6,14 +6,15 @@ from .measure_display_row import _size
 
 
 def append(ctx, kind, index, source, row_limit=_ROWS, byte_limit=_BUDGET):
+    if len(ctx.rows) >= row_limit or ctx.size >= byte_limit:
+        return False
     text = _logical(source[index])
     digest = _hash(ctx.path, text)
     row = _row(ctx.path, index + 1, text, digest=digest, kind=kind)
-    if len(ctx.rows) >= row_limit or ctx.size + _size(row) > byte_limit:
-        ctx.truncated = True
+    if ctx.size + _size(row) > byte_limit:
         return False
     ctx.rows.append(row)
     ctx.size += _size(row)
-    if kind != "-":
-        ctx.session.shown[ctx.path][index + 1] = digest
+    if kind != "-" and ctx.references is not None:
+        ctx.references[index + 1] = digest
     return True

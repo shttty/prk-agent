@@ -7,3 +7,4 @@ class Session:
     from .grep import grep
     from .invalidate_refs import invalidate_refs
     from .edit import edit
+    from .replace import replace

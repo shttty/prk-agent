@@ -23,13 +23,14 @@
   },
   {
     "name": "edit",
-    "signature": "(path: str, target: str | list[tuple[str, str]], text: str = ...) -> EditResult",
-    "description": "Use edit(path, target, text) or edit(path, [(target, text), ...]). Targets: N#hhh or N#hhh..M#hhh replace (empty text deletes); before:N#hhh or after:N#hhh insert.",
+    "signature": "(path: str | dict[str, list[tuple[str, str]]], target: str | list[tuple[str, str]] | None = None, text: str = ...) -> EditResult | EditBatchResult",
+    "description": "Edit displayed refs: edit(path, ref, text), edit(path, [(ref, text), ...]), or edit({path: [(ref, text), ...]}). Use sub() for literal replacements.",
     "module": "files",
-    "stub": "def edit(path: str, target: str | list[tuple[str, str]], text: str = ...) -> EditResult:\n    \"\"\"Use edit(path, target, text) or edit(path, [(target, text), ...]). Targets: N#hhh or N#hhh..M#hhh replace (empty text deletes); before:N#hhh or after:N#hhh insert.\"\"\"",
+    "stub": "def edit(\n    path: str | dict[str, list[tuple[str, str]]],\n    target: str | list[tuple[str, str]] | None = None,\n    text: str = ...,\n) -> EditResult | EditBatchResult:\n    \"\"\"Edit displayed refs: edit(path, ref, text), edit(path, [(ref, text), ...]), or edit({path: [(ref, text), ...]}). Use sub() for literal replacements.\"\"\"",
     "types": {
       "DiffLine": "class DiffLine(TypedDict):\n    number: int\n    ref: str  # N#hhh: '+' and ' ' refs are current, '-' refs are old\n    text: str | None\n    omitted: bool\n    kind: Literal['-', '+', ' ']\n    bytes: NotRequired[int]",
-      "EditResult": "class EditResult(TypedDict):\n    path: str\n    diff: list[DiffLine]\n    truncated: bool\n    tool_content: list[dict[str, Any]]\n    formatted: bool  # a target-side formatter changed the written bytes"
+      "EditBatchResult": "class EditBatchResult(TypedDict):\n    files: list[EditResult]\n    omitted_diff_rows: int",
+      "EditResult": "class EditResult(TypedDict):\n    path: str\n    diff: list[DiffLine]\n    truncated: bool\n    tool_content: list[dict[str, Any]]\n    formatted: bool  # a target-side formatter changed the written bytes\n    omitted_diff_rows: int"
     },
     "available": true
   },
@@ -95,6 +96,19 @@
     "stub": "def read(path: str, offset: int | None = None, limit: int | None = None) -> ReadResult:\n    \"\"\"Read text instead of open(); bare read(path) displays N#hhh refs for edit(), result['text'] holds raw text.\"\"\"",
     "types": {
       "ReadResult": "class ReadResult(TypedDict):\n    path: str\n    total_lines: int | None  # None until a scan reaches the end of the file\n    truncated: bool\n    next_offset: int | None  # line number to pass as offset for the next page; None at the end\n    tool_content: list[dict[str, Any]]\n    text: NotRequired[str]  # original page text; present for text files only\n    mime_type: NotRequired[str]  # images only; the image is attached to the cell output\n    size_bytes: NotRequired[int]  # images only"
+    },
+    "available": true
+  },
+  {
+    "name": "sub",
+    "signature": "(old: str, new: str, path: str = '.', *, pattern: str | None = None, glob: str | None = None, ignore_case: bool = False, gitignore: bool = True, dry_run: bool = False) -> SubResult",
+    "description": "Replace literal old with new in lines selected by rg pattern (default: literal old); use dry_run=True to preview.",
+    "module": "files",
+    "stub": "def sub(\n    old: str,\n    new: str,\n    path: str = '.',\n    *,\n    pattern: str | None = None,\n    glob: str | None = None,\n    ignore_case: bool = False,\n    gitignore: bool = True,\n    dry_run: bool = False,\n) -> SubResult:\n    \"\"\"Replace literal old with new in lines selected by rg pattern (default: literal old); use dry_run=True to preview.\"\"\"",
+    "types": {
+      "DiffLine": "class DiffLine(TypedDict):\n    number: int\n    ref: str  # N#hhh: '+' and ' ' refs are current, '-' refs are old\n    text: str | None\n    omitted: bool\n    kind: Literal['-', '+', ' ']\n    bytes: NotRequired[int]",
+      "SubFileResult": "class SubFileResult(TypedDict):\n    path: str\n    diff: list[DiffLine]\n    truncated: bool\n    tool_content: list[dict[str, Any]]\n    formatted: bool  # a target-side formatter changed the written bytes\n    omitted_diff_rows: int\n    dry_run: bool\n    replacements: int  # literal occurrences in the plan",
+      "SubResult": "class SubResult(TypedDict):\n    files: list[SubFileResult]\n    omitted_diff_rows: int\n    dry_run: bool\n    skipped_lines: int  # selected lines without exact old"
     },
     "available": true
   },

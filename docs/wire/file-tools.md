@@ -24,7 +24,8 @@ LF separator / CRLF 中的 CR 不属于 logical line；bare CR 属于内容。
 | Helper | Parameters | Result |
 | --- | --- | --- |
 | `read` | `(path,offset=None,limit=None)` | `{path,text,total_lines,truncated,next_offset,tool_content}` for text; image shape unchanged |
-| `edit` | `(path,target,text)` 或 `(path,[(target,text), ...])` | `{path,diff:[{kind,number,ref,text,omitted}],truncated,tool_content,formatted}`，可含 `bytes` |
+| `edit` | `(path, target, text)`、`(path, [(target, text), ...])` 或 `({path: [(target, text), ...]})` | `{path,diff,truncated,omitted_diff_rows,tool_content,formatted}`；多文件返回 `{files,omitted_diff_rows}` |
+| `sub` | `(old, new, path=".", *, pattern=None, glob=None, ignore_case=False, gitignore=True, dry_run=False)` | `{files,omitted_diff_rows,dry_run,skipped_lines}`；每个文件带 `replacements` 和 `diff` |
 | `write` | `(path,content)` 或 `({path: content, ...})` | `{path,written:len(content),tool_content,formatted?}`；远程格式化后可带实际 `lines`；批量按输入顺序返回结果列表 |
 
 `read.offset` 是 positive integer line number；`limit` 默认/最高 2000，bool 不在 integer 参数域内。
@@ -42,7 +43,7 @@ UTF-16/32 BOM、scanned NUL/binary、invalid UTF-8 是错误；未扫描 tail �
 | `before:N#hhh` | 在该行前插入 |
 | `after:N#hhh` | 在该行后插入 |
 
-替换时 `text=""` 删除，插入时表示插空行。批量编辑传非空 `(target, text)` 元组列表，一次修改同一个文件；锚点不含空格，区间不得颠倒或重叠。
+替换时 `text=""` 删除，插入时表示插空行。多处编辑传非空 `(target, text)` 元组列表；跨文件传路径到该列表的非空字典，归一化后路径不得重复。锚点不含空格，区间不得颠倒或重叠。
 Display table：`{realpath:{displayed_number:64_bit_hash}}`。
 Alignment search window 为 submitted coordinates ±K，middle 使用 `difflib.SequenceMatcher(...,autojunk=False)`。
 `HashlineError` 兼容 `ValueError`，`.context` 为 nearby current read rows。
@@ -59,14 +60,15 @@ Whole write 的 payload 决定 EOF newline，新文件保留 payload bytes。常
 
 Defaults：`kernelTools.files:{align_window:2000,max_edit_bytes:209715200}`；旧 lock_timeout 和协作 flock 已删除。
 远程 edit 在目标机单次请求中按顺序执行唯一精确 oldText 替换，匹配时去 BOM、CRLF→LF；空 oldText 只接受空文件，无模糊匹配。kernel 按从后往前的定位生成 edits；重复文本需要时只扩大有界不变上下文以保持唯一，不降级成 whole write。
-请求 JSON cap 1 MiB、结果（含 diff/patch）cap 256 KiB；直接 read cap 2000 行／50 KiB，目标 edit/write cap 200 MiB。计算结果超限在写前拒绝；插件写后追加结果超限可能已有磁盘副作用，不重放。
+请求 JSON cap 1 MiB、结果（含 diff/patch）cap 256 KiB；直接 read cap 2000 行／50 KiB，目标 edit/write cap 200 MiB。原生工具在写入前拒绝超限结果；kernel 回调不对钩子后的回执重复限额，不重放失败写入。
 目标模块检查相邻 Vim `.swp` 至 `.saa` 与 Emacs `.#name` 的本机活 PID；不检查权限／属主，不加锁、队列或外部写入协调。路径相对 session cwd；write 创建缺失父目录。上述只约束 PRK 文件模式；Pi 原生模式不加编辑器检测。
 
 ## 原生出口与插件
 
 工具输入：`read {path,offset?,limit?}`、`edit {path,edits:[{oldText,newText}]}`、`write {path,content}`。远程 edit details 为 `{diff:string,patch:string,firstChangedLine?,hash,path}`；hash 是原始写后 bytes 的 SHA-256。
 远程模型直接 read 返回页内容；公开嵌套 id `<parent>/<n>` 的 read 不取目标通道租约、不读文件，只产生一行说明。kernel 页内容仍经 kernel_code 给模型；read 钩子看到精确实际页范围。追加结果并入 helper，整体替换 content 也只作为追加，Gateway 记日志。
-文件回调使用typed `gateway` channel，专用`result:"file"`返回钩子后的content/details/isError与实际path，仅接受read/edit/write。生产者以所属kernel的`isFileCallback(name)`瞬态上下文进入现有SDK executeTool；消费者仍用同一目标files出口，不新增file协议。请求1MiB、结果256KiB，跨帧传输不放宽业务预算。
+文件回调使用typed `gateway` channel，专用`result:"file"`返回钩子后的content/details/isError与实际path，仅接受read/edit/write。生产者以所属kernel的`isFileCallback(name)`瞬态上下文进入现有SDK executeTool；消费者仍用同一目标files出口，不新增file协议。回调请求 1 MiB；原生结果 256 KiB 在目标写入前校验，不在回执阶段再次拒绝。
+批量预检在目标 kernel 完成，沿用原请求信封与原生 diff/result 构造校验 1 MiB 请求、256 KiB 结果，不为整批新增回调或协议。写阶段仅逐文件调用原生 `edit`；出错时停止，报告已确认写入的路径、当前失败或未确认路径，以及未尝试的路径，不回滚。预览不调用原生 `edit`。
 写后 hash 在 kernel 本地比对；插件改参或格式化后重读实际文件、刷新实际 diff 和新引用，未变展示行平移保留。插件错误和拦截不自动重试。
 `localTools` 沿用一个开关和现有持久化。文件模块始终加载、引用状态保留；关闭原生时可调用 PRK files 与其专用出口，单工具 capability 禁用仍会拒绝。打开原生后立即拒绝 files 调用，下一请求只声明七个 Pi 原生工具；不重载 SDK、不重启 kernel。本机原生在 Gateway、远程原生在目标宿主执行；远程从不执行 Gateway 命令工具。专用文件回调以所属 kernel 的瞬态上下文关联，普通 gateway／元工具／插件不得借该通道绕过原生开关。跨边界规则见 [通信契约](../contract.md)。
 
@@ -90,6 +92,19 @@ if hits['matches']:
 
 所有模式返回 `truncated`、`limit_reached` 和 `output_limited`。`limit` 默认 100、封顶 1000，按模式限制命中行数或文件数；结果展示上限 50 KiB。无命中返回 `files=[]`。`literal=True` 为固定字符串。默认遵守 rg 忽略、隐藏和二进制规则；要搜忽略的依赖目录，直接将 `path` 指进去或设置 `gitignore=False`。
 
+## 按内容替换
+
+手里有引用就用 `edit()`；知道要改的文字就用 `sub()`：
+
+```python
+sub("old_name", "new_name", "src", glob="*.py", dry_run=True)
+sub("old_name", "new_name", "src", glob="*.py")
+```
+
+`pattern` 只负责按 rg 正则选行；省略时按字面量 `old` 选行。`glob`、`ignore_case` 和 `gitignore` 沿用 `grep()` 的选行规则。行内始终区分大小写，替换该行内所有字面量 `old`。选中但不含 `old` 的行计入 `skipped_lines`，不修改；零替换返回 `files=[]`。替换后为空的行保留为空行。
+
+搜索在目标机读取完整命中，不受 `grep()` 的显示行数和字节预算影响。`replacements` 统计每个写入计划的字面量处数；截断 diff 不影响替换或计数。`dry_run` 返回预测 diff，不写入、不登记预览引用。
+
 ## Find
 
 列出 `src` 的直接子项，包括隐藏、忽略项和目录：
@@ -111,13 +126,13 @@ find("*", path="src", hidden=True, gitignore=False, include_dirs=True, max_depth
 ## 约定
 
 - PRK 文件出口预算只定义在 `target-channel/target-files/file-limits.json`；Gateway schema／结果边界直接读取，部署时由同一数据生成 Python 常量前缀后与源码拼接，不在目标机读取或写入该 JSON。
-- 逐行编辑只能由当前 `Session` 已展示行的完整 64 位加盐哈希授权，不得仅凭 12 位后缀、未展示行或重启前展示表写入。
+- 显式锚点必须来自当前 `Session` 展示表，并核对完整 64 位加盐哈希，不得仅凭 12 位后缀或重启前引用写入。搜索替换使用完整命中行的临时哈希，逐行核对实际坐标，不写进展示表。
 - 逐行编辑必须验证替换区间每一行。
 - kernel whole write 默认只接受同版本从第一行到 EOF 的完整 `read()` 覆盖，写前流式核对已读页原字节摘要（含 BOM、行尾）。这不是与原生写入合并的原子比较交换。非空 `reason` 显式放行整份替换；新建不需要引用。
-- 远程编辑批次必须先完整校验展示引用，再调用目标机原生 edit 一次；目标机必须检查存活本地编辑器锁、完整匹配后原子替换，不得另建协作锁或写入队列。
+- 必须先完整校验整批路径、引用、替换内容和原生请求、结果预算，再按文件各执行一次原生 edit；目标机仍检查存活编辑器锁和精确匹配后原子替换单文件。
 - 重定位歧义、区间冲突或校验失败时不得部分写入。
 - `grep` 必须由目标 `tool_bin` 的真实 `rg` 执行。
-- 搜索必须仅授权实际返回的完整 `UTF-8` 匹配行和上下文行。
+- `grep` 只授权实际返回的完整 `UTF-8` 命中和上下文行；搜索替换消费同一搜索管道的全部 `UTF-8` 命中，不受 `grep` 展示限额限制。
 - 搜索、编码或工具缺失错误不得伪装成无匹配成功。
 - `find` 必须用目标 `tool_bin` 的 `fd` 处理通配和忽略规则，`hidden` 与 `gitignore` 独立。
 - 目标文件列表必须稳定并报告数量或字节截断，不得静默裁剪路径。
