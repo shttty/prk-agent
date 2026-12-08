@@ -19,7 +19,8 @@ import { bunConfiguration } from "./bun-configuration.ts";
 
 export async function createPythonClient(ctx: RuntimeContext): Promise<PythonToolClient> {
   const hooks: PythonToolHooks = {
-    environment: { ...ctx.pythonRuntime.env, ...readIsolationEnvironment(ctx.sessionManager) },
+    environment: { ...ctx.pythonRuntime.env, ...readIsolationEnvironment(ctx.sessionManager),
+      ...(ctx.target.local ? { PRK_LOCAL_GATEWAY_PID: String(process.pid) } : {}) },
     codeMode: true, binDir: ctx.binDir,
     outputOptions: ctx.dependencies.terminalOptions,
     executionPolicy: ctx.dependencies.kernelExecutionPolicy,

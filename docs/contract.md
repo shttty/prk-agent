@@ -80,8 +80,7 @@
 - `KER-7` clear/restart/删变量须连接且空闲，库更新互斥，重载换主后更新；reset可退休忙代。切语言必须空闲，先验运行时、确认旧代退出再保存；新代须等清理确认与结果冻结。
 - `KER-8` 主动退休必须先封准入与旧帧，再截取已提交未终态项；确认所属 scope/进程组已清才报 `aborted`，否则报 `unknown`；保留已收终帧。
 - `KER-9` REPL 意外退出或断链必须作废旧 namespace；未收终帧报 `unknown`，保留已收终帧；不得把断链当退出证明。
-- `KER-11` 失效执行不得重放或静默替换；仅下一次明确新请求才可准入新空 REPL。
-- `KER-12` 目标连接或 REPL 失效后不得后台创建替代 REPL。
+- `KER-11` 失效执行不得重放或静默替换；连接或 REPL 失效后不得后台重建，仅下次明确新请求可准入新空 REPL。
 - `KER-13` 文件模块必须经所属 cell 的 executeTool 专用回调返回钩子结果，不得合成事件或向忙碌 kernel 再发 execute；普通回调必须遵守开关。
 - `KER-14` 文件回调请求必须限1 MiB JSON；批量edit首回调前须预检引用及原生请求、结果。预览不回调，首败即停、不回滚或重放；isolated直接open本地拒绝。
 - `KER-15` 远程嵌套 read 只传页参数，不经 Gateway 读或转发正文；插件追加结果须交还 kernel。write 必须在目标机回调前校验覆盖；理由只走 trace，不传快照。
@@ -93,6 +92,7 @@
 - `KER-21` kernel 函数每次调用必须经所属 SDK cell 的 typed permission 回调校验权限；严格字段及名称、限4KiB，取消后不回复。
 - `KER-22` result:file 的 PRK 出口必须绑定所属 kernel 的瞬态调用上下文，不得让普通 gateway、元工具或插件调用借同名原生工具绕过关闭权限。
 - `KER-23` PRK read 与 cell 图片必须限张数，同代共用原始字节额度（含未完成块），超限排水并省略，冻结后释放；保留图经 Gateway 压缩为 ImageContent。
+- `KER-24` kernel 启动环境仅 `local` 实例须收到 `PRK_LOCAL_GATEWAY_PID`（Gateway PID）；远端不得接收。
 ## Gateway ↔ 目标机
 - `TGT-1` 新增完整实例必须触发下发；必须在目标以shell校验SHA-256并发布，取消/关闭必须清理所属上传及解压暂存，不得扫描恢复。
 - `TGT-2` 下发须含所选runtime、SDK、host插件、声明二进制及所需托管Python；创建/唤醒/重载只读缓存，缺失须拒绝，不得隐式下载。

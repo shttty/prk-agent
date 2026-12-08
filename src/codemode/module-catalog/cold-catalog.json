@@ -80,6 +80,17 @@
     "available": true
   },
   {
+    "name": "pkill",
+    "signature": "(pattern: str, *, signal: str = 'TERM', dry_run: bool = False) -> list[PkillMatch]",
+    "description": "Send a signal to command lines matching a nonempty Python regex; dry_run only lists matches.",
+    "stub": "def pkill(pattern: str, *, signal: str = 'TERM', dry_run: bool = False) -> list[PkillMatch]:\n    \"\"\"Send a signal to command lines matching a nonempty Python regex; dry_run only lists matches.\"\"\"",
+    "types": {
+      "PkillMatch": "class PkillMatch(TypedDict):\n    pid: int\n    cmdline: str\n    status: Literal['sent', 'skipped', 'dry_run', 'failed']\n    reason: str | None"
+    },
+    "source": "PRK kernel prelude",
+    "available": true
+  },
+  {
     "name": "raw_io",
     "signature": "() -> AbstractContextManager[None]",
     "description": "Allow direct open() for data or binary I/O within this block in thread or async cells.",

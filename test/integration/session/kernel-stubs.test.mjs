@@ -71,6 +71,7 @@ assert grep("needle", os.path.dirname(b), mode="files")["files"] == [b]
 assert grep("needle", repo, mode="files", gitignore=False, limit=1)["limit_reached"]
 verify(find, find("*.txt", folder))
 verify(bash, bash("echo hi"))
+verify(pkill, pkill(r"(?!)", dry_run=True))
 png = os.path.join(folder, "p.png")
 with raw_io(), open(png, "wb") as stream:
     stream.write(base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="))
@@ -139,7 +140,7 @@ test("the cold catalog is the kernel's own report, results match their TypedDict
   }
   assert.deepEqual(described(STATIC_KERNEL_HELPERS), runtime, "cold-catalog.json is stale: run with PRK_UPDATE_COLD_CATALOG=1");
   assert.equal(renderStubs(STATIC_KERNEL_HELPERS), renderStubs(kernelToolCatalog(f.root, f.target)));
-  assert.deepEqual(runtime.map(({ name }) => name), ["bash", "disk_usage", "edit", "find", "grep", "library_sync", "phase", "raw_io", "read", "sub", "tool", "tool_bin", "write"]);
+  assert.deepEqual(runtime.map(({ name }) => name), ["bash", "disk_usage", "edit", "find", "grep", "library_sync", "phase", "pkill", "raw_io", "read", "sub", "tool", "tool_bin", "write"]);
   assert.match(getSystemMessageText(getCurrentSystemMessage(messages)), /^def read\(/m, "code mode offers the kernel stubs");
   await verifyPromptReferences(f, id, messages);
 });
