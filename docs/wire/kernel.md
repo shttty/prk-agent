@@ -43,7 +43,7 @@ runner 只支持普通 Python、末表达式、顶层 await 与持久 namespace�
 
 ### Generation retirement
 
-规则：[KER-8](../contract.md)、[KER-9](../contract.md)、[KER-11](../contract.md)、[KER-12](../contract.md)、[LIFE-10](../contract.md)。
+规则：[KER-8](../contract.md)、[KER-9](../contract.md)、[KER-11](../contract.md)、[LIFE-10](../contract.md)。
 
 - **主动整代停止**（关闭、需要停止的交接、替换、`reset`、`now` 或 `auto` 超期）：先封住本代的新准入和迟到帧，再一次性截取已提交但尚无终态的 cell 身份，并撤销旧代回调和 ask。未发 execute 的项以 `submitted:false` 拒绝，不进清单；已收到终帧的项即使还在冻结（如缩图），也保留原结果。
 - **确认退出后才结算为中止**：只清理本代拥有的目标机 scope 或进程组，并在有界期限内核实退出；发送停止命令、关闭 handle 或仅观测到 runner 退出，不等于所属进程均已退出。清理确认后，清单中每项的最终结果 `details` 均含 `{outcome:"aborted",reason:"kernel 重启",cause,initiatorCellId?,affectedCells}`。`cause` 为 `close`、`handoff`、`replace`、`reset`、`interrupt-now` 或 `interrupt-timeout`；中断退休以 `initiatorCellId` 区分发起与连带。`affectedCells` 是同一份清单，每项 `{kernelId,cellId,taskName}`，包含结果所属 cell。
@@ -187,7 +187,7 @@ type KernelTraceDetails = {
 
 批准只对申请方当前 kernel scope 生效。成功返回实际字节数；采样的 `memoryMax` 也是实际字节数字符串。调额不写配置，换代自动回到配置值。申请、结算与执行日志以同一 `requestId` 关联。
 
-规则：[模块约定](kernel.md#约定)、[模块约定](../kernel-death.md#约定)、[KER-7](../contract.md)、[模块约定](kernel.md#约定)、[REQ-13](../contract.md)、[模块约定](kernel.md#约定)、[KER-8](../contract.md)、[KER-11](../contract.md)、[模块约定](../kernel-death.md#约定)、[KER-12](../contract.md)、[模块约定](../kernel-death.md#约定)。
+规则：[模块约定](kernel.md#约定)、[模块约定](../kernel-death.md#约定)、[KER-7](../contract.md)、[模块约定](kernel.md#约定)、[REQ-13](../contract.md)、[模块约定](kernel.md#约定)、[KER-8](../contract.md)、[KER-11](../contract.md)、[模块约定](../kernel-death.md#约定)。
 ```ts
 type KernelMemory = {
   current:number;workingSet:number;baseline:number;extra:number;
@@ -231,7 +231,7 @@ Compaction 后的第一结果还含一份 bounded full list。
 
 ## Monitor
 
-规则：[WEB-51](../contract.md)、[TGT-17](../contract.md)、[REQ-13](../contract.md)、[模块约定](kernel.md#约定)、[模块约定](../kernel-death.md#约定)、[KER-12](../contract.md)、[模块约定](../kernel-death.md#约定)。
+规则：[WEB-51](../contract.md)、[TGT-17](../contract.md)、[REQ-13](../contract.md)、[模块约定](kernel.md#约定)、[模块约定](../kernel-death.md#约定)、[KER-11](../contract.md)、[模块约定](../kernel-death.md#约定)。
 - `monitorFocus {sessionId,open:boolean}` → `{focused,leaseMs}`；`leaseMs = monitor.focusLeaseMs`。
 - `monitorHistory {sessionId}` → `{instance,windowMs,machine:[{at,value}],customMetrics:[{name,unit?,chart:"line",samples:[{at,value:{value:number|null,error:string|null}}]}]}`。
 - `monitorDiff {sessionId,path}` → `{kind:"git",text,truncated}` 或 `{kind:"agent",text}`。

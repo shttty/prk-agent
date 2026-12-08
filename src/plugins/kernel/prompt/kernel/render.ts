@@ -12,6 +12,7 @@ export function renderKernel(input: KernelPromptInput): string {
   const hasFileModule = helpers.some(({ module }) => module === "files");
   const fileHelpers = ["read", "write", "edit", "sub", "grep", "find"].filter(offered);
   const shellExamples = offered("bash") ? ", or bash() with cat/head/tail/sed/rg/find/heredocs" : "";
+  const processHint = offered("bash") && offered("pkill") ? "Use pkill() instead of shell pkill or killall." : "";
   const readFirst = fileHelpers.includes("write") && offered("read")
     ? " Before overwriting, follow read()'s next_offset through EOF."
     : "";
@@ -25,11 +26,12 @@ export function renderKernel(input: KernelPromptInput): string {
     ...(binLine && offered("tool_bin") ? [binLine] : []),
     ...(input.toolLibrary && input.autoTools && offered("tool") ? ["Save only reusable, deterministic, synchronous functions; use a similar name for a new version."] : []),
     ...(hasFileModule ? [
-      "Prefer preinstalled helpers and Gateway tools. NEVER bypass them with custom put/replace helpers, Path.read_text/Path.write_text, open()" + shellExamples + ".",
+      "Prefer preinstalled helpers and Gateway tools. NEVER bypass them with custom put/replace helpers, Path.read_text/Path.write_text, open()" + shellExamples + "." + (processHint ? ` ${processHint}` : ""),
       "For file reads, writes, searches, and edits, you MUST use the offered helpers: " + fileHelpers.join("/") + "." + readFirst,
       ...(offered("edit") && offered("sub") ? ["Use edit() when you have refs; use sub() when you know the text to replace."] : []),
       "If a Gateway tool is missing or unlisted, use gateway.search(query) or gateway.describe() to find it. Call gateway.describe(name) to inspect its stub before calling it.",
     ] : []),
+    ...(!hasFileModule && processHint ? [processHint] : []),
     ...(helpers.length ? [renderStubs(helpers)] : []),
   ].join("\n");
 }
