@@ -7,6 +7,7 @@ import { DelegationSetting } from "./DelegationSetting.tsx";
 import { QueueSetting } from "./QueueSetting.tsx";
 import { LocalToolsSetting } from "./LocalToolsSetting.tsx";
 import { KernelLanguageSetting } from "./KernelLanguageSetting.tsx";
+import { SessionReloadNotice } from "./SessionReloadNotice.tsx";
 import { delegationLevel } from "./delegation-level.ts";
 import type { WorkbenchActions } from "../workbench-actions-types.ts";
 import { useWorkbench } from "../../workbench/subscription/use-workbench.js";
@@ -18,9 +19,9 @@ const SETTING_ROWS: [keyof SettingValues, string, string][] = [
   ["autoRetry", "自动重试", "过载、限流等临时错误自动重试。"],
 ];
 
-type SessionSettingsProps = { actions: WorkbenchActions; opened: boolean };
+type SessionSettingsProps = { actions: WorkbenchActions; sessionId: string; opened: boolean };
 
-export function SessionSettings({ actions, opened }: SessionSettingsProps) {
+export function SessionSettings({ actions, sessionId, opened }: SessionSettingsProps) {
   const [loaded, setLoaded] = useState<LoadedSettings | null>(null);
   const [saving, setSaving] = useState("");
   const hostState = useWorkbench((state: WorkbenchState) => state.session.snapshot?.state);
@@ -50,6 +51,7 @@ export function SessionSettings({ actions, opened }: SessionSettingsProps) {
     } finally { setSaving(""); }
   };
   return <Stack component="section" aria-label="会话设置" gap="md">
+      <SessionReloadNotice actions={actions} sessionId={sessionId} />
       <QueueSetting queue={queue} disabled={!selectedSessionId} actions={actions} />
       {delegation ? <DelegationSetting level={delegation} policies={delegationPolicies} disabled={!live} actions={actions} /> : null}
       <LocalToolsSetting actions={actions} blocked={!live} />

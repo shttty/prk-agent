@@ -86,4 +86,18 @@ test("the session menu switches cwd on its own instance and only offers applicab
     release.resolve();
   }
   assert.equal((await f.complete(member, receipt)).status, "completed");
+  await row(member).and(page.locator('[data-status="idle"]')).waitFor();
+  await f.request("assignProject", { sessionId: member, project: { id: "session-example-reloaded", name: "Reload project" } });
+  await page.locator('[data-action="project-menu"][data-project="session-example-reloaded"]').waitFor();
+  assert.equal(await page.locator('[data-requires-reload="true"]').count(), 0);
+  await openMenu(member);
+  await page.locator('#session-settings').click();
+  await settings.locator('[data-requires-reload="true"]').waitFor();
+  const reloadButton = settings.locator('#reload-capabilities');
+  await reloadButton.waitFor();
+  assert.equal(await reloadButton.isEnabled(), true);
+  await reloadButton.click();
+  await settings.locator('[data-requires-reload="true"]').waitFor({ state: "hidden" });
+  await page.locator('#close-session-settings').click();
+  await settings.waitFor({ state: "hidden" });
 });

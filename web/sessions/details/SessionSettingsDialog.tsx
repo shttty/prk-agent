@@ -28,7 +28,7 @@ function SessionViews({ actions, sessionId, opened }: Omit<SessionSettingsDialog
       <Tabs.Tab value="settings" data-session-view="settings">设置</Tabs.Tab>
       <Tabs.Tab value="details" data-session-view="details">详情</Tabs.Tab>
     </Tabs.List>
-    <Tabs.Panel value="settings"><SessionSettings actions={actions} opened={opened} /></Tabs.Panel>
+    <Tabs.Panel value="settings"><SessionSettings actions={actions} sessionId={sessionId} opened={opened} /></Tabs.Panel>
     <Tabs.Panel value="details"><SessionDetails actions={actions} sessionId={sessionId} opened={opened} /></Tabs.Panel>
   </Tabs>;
 }

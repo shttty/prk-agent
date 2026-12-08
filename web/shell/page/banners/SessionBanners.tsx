@@ -16,7 +16,7 @@ import BannerStack from "./BannerStack.tsx";
 import { formatBytes } from "../../../monitor/readings/format-bytes.js";
 /**
  * Session banners over the top of the conversation column (the empty view when there is no session): connection,
- * error, model fallback, native catalog, environment preparation, failed start and pending reload. They never move the transcript or the composer. The fold
+ * error, model fallback, native catalog, environment preparation and failed start. They never move the transcript or the composer. The fold
  * applies to the session it was folded in only (memory only; another session starts unfolded).
  */
 type SessionBannersProps = { actions: PageActions; onBottom: (bottom: number) => void };
@@ -31,7 +31,6 @@ export const SessionBanners = memo(function SessionBanners({ actions, onBottom }
   const connected = useWorkbench((state: WorkbenchState) => state.session.connection === "connected");
   const sending = useWorkbench((state: WorkbenchState) => state.session.pending.has("sending"));
   const nativePending = useWorkbench((state: WorkbenchState) => state.session.pending.has("nativeActionPending"));
-  const snapshotRequiresReload = useWorkbench((state: WorkbenchState) => state.session.snapshot?.requiresReload);
   const modelFallback = useWorkbench((state: WorkbenchState) => state.session.snapshot?.modelFallback);
   // The session's instance is being deployed (a create, wake or reload waits for it): the Gateway's own progress.
   const environment = useWorkbench((state: WorkbenchState) => state.targets.find((target: PublicExecutionTarget) => target.id === selectedListedRow(state)?.target)?.environment);
@@ -51,7 +50,6 @@ export const SessionBanners = memo(function SessionBanners({ actions, onBottom }
   // a plain closed session keeps its existing reconnect/retarget controls in the menu and topbar.
   const showUnavailable = unavailable && notice?.kind !== "send-rejected";
   const retry = (connectionFailed || connectionBanner) ? <Button id="retry-connection" variant="default" size="xs" disabled={sending} onClick={() => void actions.reconnect({ force: true })}>{retryingConnection ? "立即重连" : "重试连接"}</Button> : null;
-  const reload = <Button id="reload-capabilities" size="compact-xs" variant="default" disabled={!connected || status !== "idle" || nativePending} onClick={() => void actions.executeNativeAction("reload", {}, { transcript: false })}>重载</Button>;
   const items = [
     banner ? <Alert key="connection" id="connection-banner" data-kind={notice?.kind} data-stage={notice?.stage} data-code={notice?.code} data-submitted={notice?.submitted === undefined ? undefined : String(notice.submitted)} color={notice?.tone === "error" ? "red" : "gray"} icon={<IconInfoCircle size={18} />} role="status" withCloseButton={Boolean(error)} closeButtonLabel="关闭错误提示" onClose={actions.clearError}>
       <BannerRow actions={retry}>
@@ -72,9 +70,6 @@ export const SessionBanners = memo(function SessionBanners({ actions, onBottom }
     sessionRow && catalogError ? <Alert key="catalog" color="yellow" icon={<IconInfoCircle size={18} />} role="status">原生能力目录不可用：{catalogError}</Alert> : null,
     sessionRow && showUnavailable ? <Alert key="recovery" id="recovery-controls" data-kind="unavailable" color="yellow" icon={<IconInfoCircle size={18} />} role="status">
       <Text size="sm" id="recovery-status">无法启动。{sessionRow.recovery?.message ? ` ${sessionRow.recovery.message}` : ""}</Text>
-    </Alert> : null,
-    sessionRow && (sessionRow.requiresReload || snapshotRequiresReload) ? <Alert key="reload" color="gray" icon={<IconInfoCircle size={18} />} data-requires-reload="true" role="status">
-      <BannerRow actions={reload}><Text size="sm">会话资源有更新，重载会话后生效（可能丢失缓存命中）。{status === "background" ? "等后台任务结束后可重载。" : null}</Text></BannerRow>
     </Alert> : null,
   ].filter((item) => item !== null);
   // Another session never inherits a fold: drop it during this render, before anything is drawn from it.
