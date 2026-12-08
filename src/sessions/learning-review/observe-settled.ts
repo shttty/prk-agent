@@ -20,7 +20,7 @@ export function observeSettled(ctx: LearningReviewContext, event: Parameters<Par
     }
     return;
   }
-  if (ctx.scope.derived && ctx.reviewed) return;
+  if (ctx.derived && ctx.reviewed) return;
   if (ctx.toolCalls < ctx.options.toolCalls) return;
   if (!ctx.capabilities.skillEnabled() && !ctx.capabilities.toolEnabled()) return;
   ctx.toolCalls = 0;

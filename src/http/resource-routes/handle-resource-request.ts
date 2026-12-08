@@ -4,7 +4,6 @@ import type { ServerResponse } from "node:http";
 import { routeCodeModePath } from "./parse-resource-route.ts";
 import { HttpError } from "../request/create-error.ts";
 import { readJsonBody } from "../request/read-json-body.ts";
-import { exactKeys } from "../request/inspect-request-keys.ts";
 import { nativeRequest } from "../request/validate-wire-params.ts";
 import { gatewayResponse } from "../responses/reply-with-gateway-result.ts";
 
@@ -13,7 +12,6 @@ export async function handleResourceRequest(ctx: RequestContext, request: Incomi
 
       if (request.method !== codeModeRoute.verb) throw new HttpError(405, "Request method is not supported.");
       const body = codeModeRoute.verb === "POST" ? await readJsonBody(http, request) : {};
-      if (codeModeRoute.method === "skillsScope" && !exactKeys(body, ["scope"])) throw new HttpError(400, "Skill scope changes accept exactly a scope field.");
       if (Object.hasOwn(body, "sessionId") || (codeModeRoute.name !== undefined && Object.hasOwn(body, "name"))) {
         throw new HttpError(400, "Session and tool routing identities belong in the route, not the JSON body.");
       }

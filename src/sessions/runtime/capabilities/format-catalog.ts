@@ -7,7 +7,6 @@ import { remoteExtensionFingerprint } from "../../../remote-extensions/packages/
 import { defaults } from "../configuration/read-defaults.ts";
 import { localEnabled } from "../configuration/read-native-tools.ts";
 import { remoteConfiguration } from "../configuration/read-remote-config.ts";
-import { scopeContext } from "../configuration/read-scope.ts";
 import { targetDirectories } from "../resources/list-target-directories.ts";
 import { allSkills } from "../resources/skills/list-skills.ts";
 import { registrationFileVersions } from "../resources/registration/read-file-versions.ts";
@@ -39,7 +38,7 @@ export function projectCatalog(
       if (entry.id.startsWith("kernel:") && entry.module === "files"
         && (localEnabled(ctx) || !capabilityEnabled(ctx, "kernel:module:files"))) entry.enabled = false;
     }
-    const currentShared = new Set(ctx.sessionOptions.noSkills ? [] : ctx.dependencies.skillLibrary?.paths(scopeContext(ctx)) ?? []);
+    const currentShared = new Set(ctx.sessionOptions.noSkills ? [] : ctx.dependencies.skillLibrary?.paths() ?? []);
     const currentFiles = registrationFileVersions(ctx, skills);
     const currentRemote = remoteExtensionFingerprint(remoteConfiguration(ctx).packages);
     const currentProject = { id: ctx.dependencies.projectId?.(), name: ctx.dependencies.projectName?.() };

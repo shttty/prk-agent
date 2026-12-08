@@ -1,7 +1,7 @@
 import type { AgentSession, ModelRuntime } from "@earendil-works/pi-coding-agent";
 import type { SkillLibrary } from "../skill-library/skill-types.ts";
 import type { ToolLibrary } from "../../codemode/tool-library/assemble-tool-library.ts";
-import type { LearningReview, LearningReviewCapabilities, LearningReviewContext, LearningReviewOptions, LearningScope } from "./review-types.ts";
+import type { LearningReview, LearningReviewCapabilities, LearningReviewContext, LearningReviewOptions } from "./review-types.ts";
 import { observeSettled } from "./observe-settled.ts";
 import { triggerOnResult } from "./trigger-on-result.ts";
 import { resetCount } from "./reset-count.ts";
@@ -12,7 +12,7 @@ export function createLearningReview(
   session: AgentSession,
   modelRuntime: ModelRuntime,
   libraries: { readonly skillLibrary?: SkillLibrary; readonly toolLibrary?: ToolLibrary },
-  scope: LearningScope,
+  { sessionId, derived }: { sessionId: string; derived: boolean },
   capabilities: LearningReviewCapabilities,
   options: LearningReviewOptions,
 ): LearningReview {
@@ -21,7 +21,8 @@ export function createLearningReview(
     modelRuntime,
     skillLibrary: libraries.skillLibrary,
     toolLibrary: libraries.toolLibrary,
-    scope,
+    sessionId,
+    derived,
     capabilities,
     options,
     toolCalls: 0,

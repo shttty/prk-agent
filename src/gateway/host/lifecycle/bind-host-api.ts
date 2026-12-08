@@ -37,7 +37,6 @@ export function bindHostApi(ctx: HostContext): GatewaySessionHost {
     toolsChange: ctx.methods.toolsChange,
     skillsList: ctx.methods.skillsList,
     skillsChange: ctx.methods.skillsChange,
-    skillsScope: ctx.methods.skillsScope,
     themesList: ctx.methods.themesList,
     themesPreview: ctx.methods.themesPreview,
     themesImport: ctx.methods.themesImport,

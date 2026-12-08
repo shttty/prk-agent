@@ -15,7 +15,6 @@ import { mutateLibrary as mutateLibraryMethod } from "./panel/mutate-library.ts"
 import { saveTerminal as saveTerminalMethod } from "./panel/save-terminal.ts";
 import { callConfig as callConfigMethod } from "./panel/call-config.ts";
 import { openConfig as openConfigMethod } from "./panel/open-config.ts";
-import { libraryScope } from "./library-scope.ts";
 import { showPeek as showPeekMethod } from "./panel/show-peek.ts";
 import { scheduleHide as scheduleHideMethod } from "./panel/schedule-hide.ts";
 import { rowHandlers as rowHandlersMethod } from "./panel/row-handlers.ts";
@@ -40,7 +39,6 @@ import { useWorkbench } from "../../workbench/subscription/use-workbench.js";
 type CapabilitiesPanelProps = { kind: "tools" | "skills"; actions: PageActions; session?: boolean; instance?: string; sessionKey?: string; localTools?: unknown; mobile?: boolean; initialProvider?: string };
 
 export default function CapabilitiesPanel({ kind, actions, session = false, instance = "", sessionKey = "", localTools, mobile = false, initialProvider }: CapabilitiesPanelProps) {
-  const sessions = useWorkbench((state: WorkbenchState) => state.sessions);
   const targets = useWorkbench((state: WorkbenchState) => state.targets);
   const [data, setData] = useState<CapabilityData | null>(null);
   const [library, setLibrary] = useState<LibraryEntry[]>([]);
@@ -106,7 +104,6 @@ export default function CapabilitiesPanel({ kind, actions, session = false, inst
     const disabled = (entry: CapabilityEntry) => saving || entry.locked || entry.available === false || !entry.groupEnabled;
   const configurable = kind === "tools" && !session && !instance;
   const change = (idOrChanges: Parameters<typeof changeMethod>[1], enabled?: boolean | null) => changeMethod(ctx, idOrChanges, enabled);
-  const { scope, scopeLabel } = libraryScope({ sessions, targets, generation, setSaving, setError, setLibrary, actions });
   const shadower = (id: string) => {
     const winner = entries.find((entry) => entry.id === id);
     return winner ? `${winner.name} · ${groups.find((group) => group.id === winner.group)?.name ?? winner.groupLabel}` : id;
@@ -166,7 +163,7 @@ export default function CapabilitiesPanel({ kind, actions, session = false, inst
   const sheetGroup = providers.find((item) => item.id === sheet.id);
   // The card shows the entry as it is now (a switch may have changed since it opened).
   const peekEntry = peek ? entries.find((entry) => entry.id === peek.entry.id) ?? null : null;
-  const ctx: CapabilityCtx = { kind, actions, targets, session, instance, sessionKey, localTools, mobile, data, setData, library, setLibrary, selected, setSelected, query, setQuery, loading, setLoading, refreshing, saving, setSaving, error, setError, deletion, setDeletion, frame, sheet, setSheet, config, setConfig, drafts, setDrafts, configs, setConfigs, pathDraft, setPathDraft, written, setWritten, peek, setPeek, peekOpen, setPeekOpen, generation, listRef, load, peekRef, timers, press, swallow, showPeek, hidePeek, scheduleHide, rowHandlers, waiting, catalog, savedGroup, savedLabel, savedEmpty, entries, names, groups, counts, providers, needle, hits, visible, current, scope, scopeLabel, pending, disabled, configurable, shadower, configGroup, terminal, providerConfig, sheetGroup, peekEntry, change, mutateLibrary, saveTerminal, callConfig, openConfig };
+  const ctx: CapabilityCtx = { kind, actions, targets, session, instance, sessionKey, localTools, mobile, data, setData, library, setLibrary, selected, setSelected, query, setQuery, loading, setLoading, refreshing, saving, setSaving, error, setError, deletion, setDeletion, frame, sheet, setSheet, config, setConfig, drafts, setDrafts, configs, setConfigs, pathDraft, setPathDraft, written, setWritten, peek, setPeek, peekOpen, setPeekOpen, generation, listRef, load, peekRef, timers, press, swallow, showPeek, hidePeek, scheduleHide, rowHandlers, waiting, catalog, savedGroup, savedLabel, savedEmpty, entries, names, groups, counts, providers, needle, hits, visible, current, pending, disabled, configurable, shadower, configGroup, terminal, providerConfig, sheetGroup, peekEntry, change, mutateLibrary, saveTerminal, callConfig, openConfig };
   return <div ref={rootRef} className="capabilities-panel settings-list-page" data-kind={kind} data-scope={instance ? "instance" : session ? "session" : "global"} data-layout={mobile ? "stack" : "split"} aria-busy={loading || saving}>
     <ProviderList ctx={ctx} />
     {!mobile ? <Crossfade className="settings-detail-host" layerKey={pending ? "loading" : "list"}>{pending ? <div className="capability-loading" data-status="loading"><Loader size="sm" color="gray" /></div> : waiting ? <LinkWait /> : <ProviderDetail ctx={ctx} item={current} />}</Crossfade> : null}

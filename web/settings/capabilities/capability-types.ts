@@ -4,7 +4,7 @@ import type { ProviderError } from "../plugins/plugin-types.ts";
 
 /** A tool or skill saved in the library (staging, promoted or archived). */
 export type LibraryEntry = {
-  name: string; status: string; manual?: boolean; version?: number; scope?: string; description?: string; docstring?: string;
+  name: string; status: string; manual?: boolean; version?: number; description?: string; docstring?: string;
   distinctSessions?: number; successfulCalls?: number; lastUsedAt?: string; whenToUse?: string; evidence?: string; body?: string;
   files?: string[]; reason?: string; signature?: string; source?: string;
 };
@@ -78,7 +78,7 @@ export type CapabilityCtx = CatalogView & {
   peek: Peek | null; setPeek: State<Peek | null>; peekOpen: boolean; setPeekOpen: State<boolean>; timers: RefObject<{ hover: ReturnType<typeof setTimeout> | undefined; hide: ReturnType<typeof setTimeout> | undefined }>;
   press: RefObject<PressState | null>; swallow: RefObject<boolean>; showPeek: (next: Peek) => void; scheduleHide: () => void; generation: RefObject<number>; listRef: RefObject<HTMLDivElement | null>; load: (refresh?: boolean) => Promise<void>;
   peekRef: RefObject<Peek | null>; hidePeek: () => void; rowHandlers: (entry: CapabilityEntry) => RowHandlers; waiting: boolean; needle: string; hits: (item: CapabilityGroup) => GroupHits;
-  visible: CapabilityGroup[]; current: CapabilityGroup | undefined; scope: LibraryScope; scopeLabel: (value: string) => string; pending: boolean; disabled: (entry: CapabilityEntry) => boolean;
+  visible: CapabilityGroup[]; current: CapabilityGroup | undefined; pending: boolean; disabled: (entry: CapabilityEntry) => boolean;
   configurable: boolean; shadower: (id: string) => string; configGroup: CapabilityGroup | undefined; terminal: ConfigValues | undefined; providerConfig: ProviderConfigView | undefined;
   sheetGroup: CapabilityGroup | undefined; peekEntry: CapabilityEntry | null;
   change: (idOrChanges: string | CapabilityChange[], enabled?: boolean | null) => Promise<void>; mutateLibrary: (action: string, entry: LibraryEntry) => Promise<void>;
@@ -90,6 +90,3 @@ export type RowHandlers = {
   onPointerDown: (event: PointerEvent<HTMLElement>) => void; onClick: (event: MouseEvent<HTMLElement>) => void;
   onContextMenu: (event: MouseEvent<HTMLElement>) => void;
 };
-
-export type ScopeChoice = { value: string; label: string } | { group: string; items: { value: string; label: string }[] };
-export type LibraryScope = { options: (value: string) => ScopeChoice[]; onChange: (entry: LibraryEntry, value: string) => Promise<void> };

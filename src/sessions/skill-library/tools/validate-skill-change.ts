@@ -5,7 +5,7 @@ import { type manageSchema, skillSectionSchemas } from "./skill-schema.ts";
 
 type Input = Static<typeof manageSchema>;
 const fieldsByAction = {
-  create: ["scope", "description", "whenToUse", "evidence", "procedure", "pitfalls", "verification"],
+  create: ["description", "whenToUse", "evidence", "procedure", "pitfalls", "verification"],
   patch: ["section", "value"],
   write_file: ["path", "content"],
   remove_file: ["path"],
@@ -33,6 +33,14 @@ export function validateSkillChange(input: Input): SkillChange {
       const { instancePath, message } = problems[0]!;
       throw new WireError("INVALID_REQUEST", `skill_manage patch ${section}: value${instancePath} ${message}.`);
     }
+    requireNonblank(`patch ${section}: value`, value as string | string[]);
+  } else if (action === "create") {
+    for (const key of fieldsByAction.create) requireNonblank(`create ${key}`, fields[key]!);
   }
   return input as SkillChange;
+}
+
+function requireNonblank(field: string, value: string | string[]): void {
+  const blank = (Array.isArray(value) ? value : [value]).findIndex((item) => !item.trim());
+  if (blank >= 0) throw new WireError("INVALID_REQUEST", `skill_manage ${field}${Array.isArray(value) ? `[${blank}]` : ""} must not be blank.`);
 }

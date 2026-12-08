@@ -2,7 +2,6 @@ import { discoverTargetResources } from "../../target-resources/discover.ts";
 import { DEFAULT_LIMITS_OPTIONS } from "../../../config/limits/limits-options.ts";
 import { remoteExtensionFingerprint } from "../../../remote-extensions/packages/fingerprint-packages.ts";
 import { remoteConfiguration } from "../configuration/read-remote-config.ts";
-import { scopeContext } from "../configuration/read-scope.ts";
 import type { RuntimeContext } from "../runtime-state.ts";
 import type { ConversationContext } from "../runtime-state.ts";
 import { refreshRegistration } from "./registration/refresh-registration.ts";
@@ -15,7 +14,7 @@ export async function discoverResources(ctx: RuntimeContext, conversation: Conve
   await ctx.skillLease?.release();
   ctx.skillLease = undefined;
   ctx.targetSkills = { directories: [], skills: [], diagnostics: [] };
-  ctx.sharedPaths = new Set(ctx.sessionOptions.noSkills ? [] : ctx.dependencies.skillLibrary?.paths(scopeContext(ctx)) ?? []);
+  ctx.sharedPaths = new Set(ctx.sessionOptions.noSkills ? [] : ctx.dependencies.skillLibrary?.paths() ?? []);
   ctx.targetResources = undefined;
   const lease = ctx.channels.acquire(ctx.target.id);
   try {

@@ -29,13 +29,12 @@ const tag = (props: ComponentProps<typeof Badge<"span">> & Record<`data-${string
 
 /** One member line: name, summary, state badges and its own switch (disabled while the group is off). */
 function ProviderRow({ ctx, entry }: { ctx: CapabilityCtx; entry: CapabilityEntry }) {
-  const { kind, peekOpen, peek, rowHandlers, scopeLabel, disabled, change } = ctx;
+  const { kind, peekOpen, peek, rowHandlers, disabled, change } = ctx;
   return <div className="capability-row capability-line" data-capability={entry.id} data-enabled={String(Boolean(entry.enabled))} data-group-enabled={String(entry.groupEnabled !== false)}
     data-available={String(entry.available !== false)} data-module={entry.module} data-pending={entry.pending ? "true" : undefined} data-overrides-builtin={entry.overridesBuiltin ? "true" : undefined}
     data-peeking={peekOpen && peek?.entry.id === entry.id ? "true" : undefined} id={entry.library ? `${kind}-entry-${encodeURIComponent(entry.library.name)}` : undefined} data-status={entry.library?.status}>
     <Copy name={entry.name} description={firstSentence(entry.description)} handlers={rowHandlers(entry)}>
       {entry.library ? tag({ "data-status": entry.library.status, "data-manual": String(entry.library.manual) }, statusLabels[entry.library.status] ?? entry.library.status) : null}
-      {entry.library?.scope ? tag({ className: "capability-stage capability-scope", "data-scope": entry.library.scope }, scopeLabel(entry.library.scope)) : null}
       {entry.shadowedBy ? tag({ variant: "outline", className: "capability-stage capability-shadowed", "data-shadowed": "true" }, "被覆盖") : null}
       {entry.overridesBuiltin ? tag({ "data-overrides-builtin": "true" }, "覆盖内置") : null}
       {entry.error ? tag({ color: "red", "data-reason": "module-error" }, "不可用") : null}

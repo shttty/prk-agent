@@ -33,7 +33,7 @@ export function createSkillReviewTools(
       }
       const result = library.manage(request);
       if ("skill" in result) {
-        onChange({ kind: "skill", action: request.action, name: result.skill.name, scope: result.skill.scope, status: result.skill.status });
+        onChange({ kind: "skill", action: request.action, name: result.skill.name, status: result.skill.status });
       }
       return { content: [{ type: "text" as const, text: JSON.stringify(result) }], structuredContent: result as JsonValue, details: result };
     },

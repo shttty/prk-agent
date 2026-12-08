@@ -15,7 +15,10 @@ export async function execute(ctx: FilesContext, op: FileOperation, schema: TSch
       return { content: [{ type: "text" as const, text: KERNEL_READ_NOTICE }], details: {} };
     }
     const reply = await ctx.lease().request("files", op, request);
-    if (!Value.Check(resultSchema, reply)) throw new Error(`Invalid target ${op} result.`);
+    if (!Value.Check(resultSchema, reply) || !reply.details.path.startsWith("/") ||
+      (reply.details.hash !== undefined && !/^[0-9a-f]{64}$/.test(reply.details.hash))) {
+      throw new Error(`Invalid target ${op} result.`);
+    }
     const result = { content: reply.content, details: reply.details };
     if (Buffer.byteLength(JSON.stringify(result), "utf8") > FILE_LIMITS.MAX_RESULT_BYTES) throw new Error("File tool result exceeds 256 KiB.");
     if (op === "read" && result.content.reduce((size, part) => size + Buffer.byteLength(part.text, "utf8"), 0) > FILE_LIMITS.MAX_READ_BYTES) {

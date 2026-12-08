@@ -42,7 +42,7 @@ export function assembleCatalogPlugins(ctx: CatalogContext, sessionManager: Sess
     { name: SKILL_TOOLS_PLUGIN_NAME, factory: assembleSkillToolsPlugin(input.skillLibrary, {
       enabled: () => true, callableTools: () => [], skills: () => [], sharedPaths: () => input.skillLibrary.paths(),
       noSkills: () => false, sessionId: () => sessionManager.getSessionId(), nativeToolsEnabled: () => false,
-      autoSkills: () => input.config.learning.autoSkills, instance: "",
+      autoSkills: () => input.config.learning.autoSkills,
     }) },
     { name: MEMORY_PLUGIN_NAME, factory: assembleMemoryPlugin(input.config.memory.enabled ? input.memoryStore : undefined, {
       sessionId: sessionManager.getSessionId(), instance: "", source: "model",

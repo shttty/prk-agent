@@ -34,7 +34,7 @@ export function assembleBusinessPlugins(ctx: RuntimeContext, sessionManager: Ses
       target: { lease: () => ctx.skillLease, directories: directories.bind(undefined, ctx), inventory: allSkills.bind(undefined, ctx) },
       sharedPaths: () => ctx.sharedPaths, noSkills: () => ctx.sessionOptions.noSkills,
       sessionId: () => sessionManager.getSessionId(), nativeToolsEnabled: () => localEnabled(ctx),
-      autoSkills: () => ctx.learningOptions.autoSkills, instance: ctx.target.id, projectId: ctx.dependencies.projectId,
+      autoSkills: () => ctx.learningOptions.autoSkills,
       saved: () => { ctx.learningReview?.saved(); },
     }) },
     { name: MEMORY_PLUGIN_NAME, factory: assembleMemoryPlugin(ctx.memoryStore, {

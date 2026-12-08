@@ -1,8 +1,8 @@
 import { Type } from "typebox";
 
 export const metadataSchema = Type.Object({
-  name: Type.String({ pattern: "^[A-Za-z_][A-Za-z0-9_]*$" }), source: Type.String({ minLength: 1 }),
-  signature: Type.String(), docstring: Type.String(), imports: Type.Array(Type.String()), reason: Type.String({ minLength: 1, pattern: "\\S" }),
+  name: Type.String({ minLength: 1 }), source: Type.String({ minLength: 1 }),
+  signature: Type.String(), docstring: Type.String(), imports: Type.Array(Type.String()), reason: Type.String({ minLength: 1 }),
 }, { additionalProperties: false });
 export const storedSchema = Type.Object({
   ...metadataSchema.properties,

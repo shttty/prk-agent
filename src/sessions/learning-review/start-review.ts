@@ -20,7 +20,6 @@ export function startLearningReview(ctx: LearningReviewContext, detached: boolea
     tools.push(createToolReviewTool(ctx.toolLibrary, ctx.capabilities.reservedToolNames, (change) => { changes.push(change); }));
   }
   const prompt = learningReviewPrompt({
-    scope: ctx.scope,
     skillEnabled,
     toolEnabled,
     existingSkills: skillEnabled ? ctx.skillLibrary?.list() : undefined,
@@ -30,16 +29,16 @@ export function startLearningReview(ctx: LearningReviewContext, detached: boolea
     session: ctx.session,
     modelRuntime: ctx.modelRuntime,
     label: "Learning review",
-    sessionId: ctx.scope.sessionId,
+    sessionId: ctx.sessionId,
     prompt,
     tools,
     parentSignal: detached ? ctx.options.detachedSignal : undefined,
     onComplete: async () => {
       if (!changes.length) return;
       if (!ctx.closed) {
-        await sendLearningNotice(ctx.session, changes).catch(() => logSaved(ctx.scope.sessionId, changes));
+        await sendLearningNotice(ctx.session, changes).catch(() => logSaved(ctx.sessionId, changes));
       } else {
-        logSaved(ctx.scope.sessionId, changes);
+        logSaved(ctx.sessionId, changes);
       }
     },
     onFinally: () => {

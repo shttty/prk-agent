@@ -1,10 +1,10 @@
 import { Type } from "typebox";
 
 const entrySchema = Type.Object({
-  sha256: Type.String({ pattern: "^[a-f0-9]{64}$" }),
+  sha256: Type.String(),
   size: Type.Integer({ minimum: 0, maximum: Number.MAX_SAFE_INTEGER }),
   addedAt: Type.String(),
-  minGlibc: Type.Optional(Type.String({ pattern: "^\\d+(?:\\.\\d+)+$" })),
+  minGlibc: Type.Optional(Type.String()),
 }, { additionalProperties: false });
 const versionSchema = Type.Object({ platforms: Type.Object({
   x86_64: Type.Optional(entrySchema), aarch64: Type.Optional(entrySchema),

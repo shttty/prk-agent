@@ -2,7 +2,7 @@ import { Type } from "typebox";
 
 /** Layer names come from localmemory.toml; the store checks them against the current configuration. */
 export const targetSchema = Type.String({ minLength: 1, maxLength: 32 });
-const entry = { minLength: 1, pattern: "\\S" };
+const entry = { minLength: 1 };
 const memoryOperation = Type.Object({
   target: targetSchema,
   action: Type.Enum(["add", "replace", "remove"]),

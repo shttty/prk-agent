@@ -8,7 +8,7 @@ import type { storedSchema, manageSchema } from "./tools/skill-schema.ts";
 
 export type StoredSkill = Static<typeof storedSchema>;
 export type SkillLibraryEntry = {
-  name: string; scope: string; description: string; whenToUse: string; evidence: string; status: StoredSkill["status"]; manual: boolean;
+  name: string; description: string; whenToUse: string; evidence: string; status: StoredSkill["status"]; manual: boolean;
   distinctSessions: number; lastUsedAt?: string; content: string; body: string; files: string[];
 };
 
@@ -45,10 +45,9 @@ export interface SkillLibrary {
   readonly directory: string;
   createTools(skills: () => readonly Skill[], target?: SkillTarget): ToolDefinition[];
   list(): SkillLibraryEntry[];
-  paths(context?: { instance: string; projectId?: string }): string[];
+  paths(): string[];
   recordRead(absolutePath: string, sessionId: string): void;
   change(action: ToolLibraryAction, name: string): SkillLibraryEntry[];
-  setScope(name: string, scope: string): SkillLibraryEntry[];
   manage(request: SkillManageRequest): { skill: SkillLibraryEntry } | { deleted: string };
   readPath(path: string): string;
 }

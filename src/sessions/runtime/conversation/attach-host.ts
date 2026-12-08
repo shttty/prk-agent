@@ -40,8 +40,6 @@ export async function attachHost(ctx: RuntimeContext, conversation: Conversation
       { skillLibrary: ctx.dependencies.skillLibrary, toolLibrary: ctx.dependencies.toolLibrary },
       {
         sessionId: ctx.sessionManager.getSessionId(),
-        instance: ctx.target.id,
-        ...(project === undefined ? {} : { project }),
         derived: readDerivedSession(ctx.sessionManager, ctx.dependencies.sessions?.schemas) !== undefined,
       },
       {

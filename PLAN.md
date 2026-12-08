@@ -289,7 +289,7 @@
 - Gateway home 固定 `group:skills:global`（`全局 · ~/.agents/skills`，machine=gateway），目标 home 固定 `group:skills:instance`（`实例 · ~/.agents/skills · <实例名>`）；本机同目录不重复出实例组。项目每目录一个 `group:skills:dir:<machine>:<绝对路径>`，标签为绝对路径＋实例名（本机显示「本机」）。组带绝对 `path`、`machine`，优先级为近端项目→祖先项目→实例→全局及其它既有 Gateway 来源，删除 home 动态组产出、不留兼容。
 - SDK 自发现的 `.agents` 项目项滤掉；会话 loader 并入目标条目并按自身／组开关和名称优先级选胜者，目录投影实时计算 `shadowedBy`。被覆盖项不广告、不可 `skill_read`；关闭胜者后下一项在重载生效。全局目录不收集目标机目录。
 - `skill_read` 依据本会话发现目录分流到目标 channel 或既有 Gateway reader，继续复用 SDK 的分页与输出上限。共享库只有成功正文读取才计使用，目标 skills 不参与共享库计数。
-- 共享记录和 `skill_manage` create 必填 scope，无默认或迁移：`global`／`instance:<实例名>`／`project:<projectId>`；模型自行判断可移植性。新增 patch `section:"scope"` 与 `skillsScope`／`POST /api/skills/:name/scope`，只校验格式。会话仅注入匹配范围的共享条目，改动后重载生效。
+- 共享沉淀技能全局发现，不绑定实例或项目；只有非归档条目参与会话加载。技能文档与生命周期仍由共享库管理。
 - 开关三层：全局 `session.capabilities` ＜ 实例 `instances[].capabilities` ＜ 会话稀疏覆盖；有效值为会话覆盖 ?? 实例默认 ?? 全局默认 ?? true。实例表可选、格式校验同全局；会话 `defaultEnabled` 为实例层生效值，恢复默认回到实例层。
 - `GET /api/capabilities?instance=<实例名>` 返回全局目录＋经共享 target-channel lease 发现的该实例 home，不含会话项目；条目的 configured=实例层生效值、defaultEnabled=全局默认、overridden=实例表是否存在。不可达或未知实例返回其余目录和 `instanceError`。`POST /api/capabilities {instance,id,enabled:boolean|null}` 原子更新该实例稀疏表，null 删除一项，保留配置其它字段，并沿用既有机制更新该实例醒着会话的 `requiresReload`；连接编辑／删除 API 不变。
 - 验证限制：一个真实本机 fixture＋临时 HOME＋faux 聚焦用例与当时的冒烟检查；不跑 full／related／额外浏览器测试、不调用付费模型、不测远端机、不部署或重启 daily。

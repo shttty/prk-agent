@@ -15,7 +15,6 @@ export async function dispatchLibraries(ctx: PeerContext, respond: Respond, requ
   const { host } = ctx.listener;
       if (method === "toolsList") { respond(id, host.toolsList(params.target as string | undefined)); return; }
       if (method === "skillsList") { respond(id, host.skillsList()); return; }
-      if (method === "skillsScope") { respond(id, host.skillsScope(params.name as string, params.scope as string)); return; }
       if (method === "themesList") { respond(id, host.themesList()); return; }
       if (method === "themesPreview") { respond(id, host.themesPreview(params.theme)); return; }
       if (method === "themesImport") { respond(id, host.themesImport(params.theme)); return; }

@@ -1,34 +1,27 @@
 import type { SkillLibraryEntry } from "../skill-library/skill-types.ts";
 import type { ToolLibraryEntry } from "../../codemode/tool-library/library-types.ts";
-import type { LearningScope } from "./review-types.ts";
 
 const MAX_LISTED = 40;
 
 /** Background crystallization instructions restricted strictly to the enabled Skill/Tool capabilities. */
 export function learningReviewPrompt(input: {
-  readonly scope: LearningScope;
   readonly skillEnabled: boolean;
   readonly toolEnabled: boolean;
   readonly existingSkills?: readonly SkillLibraryEntry[];
   readonly existingTools?: readonly ToolLibraryEntry[];
 }): string {
-  const { scope, skillEnabled, toolEnabled } = input;
+  const { skillEnabled, toolEnabled } = input;
   const parts: string[] = [
     "PRK background skill/tool review",
     "Review the conversation with a high bar. Save ONLY genuinely reusable takeaways that future sessions will hit again. Do NOT save one-off task logs, single-command lookups, volatile paths, or personal/environment facts (memory is not editable in this review).",
   ];
   if (skillEnabled) {
-    const scopeHint = [
-      `instance:${scope.instance} for this machine`,
-      scope.project ? `project:${scope.project} for this project` : "project:<projectId> when scoped to one project",
-      "global only for genuinely portable procedures",
-    ].join("; ");
     parts.push(
-      `Skills (skill_manage): Save reusable multi-step procedures, verified workarounds, pitfalls, or task-class judgment. Scope choices: ${scopeHint}. New skills land in staging. Prefer patching an existing active shared skill over creating a duplicate.`,
+      "Skills (skill_manage): Save reusable multi-step procedures, verified workarounds, pitfalls, or task-class judgment. New skills land in staging. Prefer patching an existing active shared skill over creating a duplicate.",
     );
     const activeSkills = (input.existingSkills ?? []).filter((entry) => entry.status !== "archived").slice(0, MAX_LISTED);
     if (activeSkills.length) {
-      parts.push(`Existing active shared skills: ${activeSkills.map((entry) => `${entry.name} [${entry.scope}]`).join(", ")}.`);
+      parts.push(`Existing active shared skills: ${activeSkills.map((entry) => entry.name).join(", ")}.`);
     }
   }
   if (toolEnabled) {
