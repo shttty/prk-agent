@@ -1,8 +1,9 @@
 import { spawn } from "node:child_process";
-import { mkdtemp, mkdir, rm } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { mkdtemp } from "node:fs/promises";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { openTestScratch } from "./scratch/open-test-scratch.mjs";
+import { testEnvironment } from "./scratch/test-environment.mjs";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
 const node = process.execPath;
@@ -14,7 +15,7 @@ const required = ["PI_TEST_PYTHON", "PI_TEST_PLAYWRIGHT", "PI_TEST_CHROMIUM"];
 if (mode === "check" && required.some((name) => !process.env[name])) {
   throw new Error(`Set ${required.join(", ")}; see docs/kernel-recovery.md#test-environment`);
 }
-const scratch = await mkdtemp(join(tmpdir(), "prk-v-"));
+const scratch = openTestScratch();
 const reporter = "./scripts/verification/report-cases.mjs";
 const webResolver = "./scripts/verification/resolve-web-sources.mjs";
 const cases = (layer, seconds, concurrency) => run(layer, node, ["--import", webResolver, "--test", `--test-concurrency=${concurrency}`, `--test-reporter=${reporter}`, `test/${layer}/**/*.test.mjs`], seconds);
@@ -31,13 +32,16 @@ try {
   const fastPassed = fast.every(Boolean) && fastInBudget;
   // Browser and integration both boot Gateways and kernels; run side by side they starve each other's timing assertions, so browser waits.
   const full = mode === "check" && fastPassed ? [
-    ...await Promise.all([cases("integration", 240, 6), run("web build", node, [npm, "--prefix", "web", "run", "build"], 300)]),
+    ...await Promise.all([
+      cases("integration", 240, 6),
+      run("web build", node, [npm, "--prefix", "web", "run", "build", "--", "--configLoader", "native", "--outDir", join(scratch.path, "web-dist")], 300),
+    ]),
     await cases("browser", 420, 4),
   ] : [];
   const fullInBudget = mode !== "check" || summarize("npm run check", 720);
   if (!fastPassed || !full.every(Boolean) || !fullInBudget) process.exitCode = 1;
 } finally {
-  await rm(scratch, { recursive: true, force: true });
+  if (!scratch.close()) process.exitCode = 1;
 }
 
 function summarize(label, budget) {
@@ -48,13 +52,10 @@ function summarize(label, budget) {
 
 async function run(label, command, args, budget) {
   const started = performance.now();
-  const folder = await mkdtemp(join(scratch, "layer-"));
-  const [home, temp, prk] = ["h", "t", "p"].map((name) => join(folder, name));
-  await Promise.all([home, temp, prk].map((path) => mkdir(path)));
+  const folder = await mkdtemp(join(scratch.path, "layer-"));
   const env = {
-    PATH: process.env.PATH, LANG: "C.UTF-8", SHELL: "/bin/bash", HOME: home, PRK_HOME: prk, TMPDIR: temp,
-    XDG_RUNTIME_DIR: process.env.XDG_RUNTIME_DIR, DBUS_SESSION_BUS_ADDRESS: process.env.DBUS_SESSION_BUS_ADDRESS,
-    PI_OFFLINE: "1", PYTHONDONTWRITEBYTECODE: "1", PI_TEST_OLD_BASH: process.env.PI_TEST_OLD_BASH,
+    ...testEnvironment(folder, scratch.path),
+    PATH: process.env.PATH, LANG: "C.UTF-8", PI_TEST_OLD_BASH: process.env.PI_TEST_OLD_BASH,
     ...Object.fromEntries(required.map((key) => [key, process.env[key]])),
   };
   const child = spawn(command, args, { cwd: root, env, detached: true, stdio: ["ignore", "pipe", "pipe"] });

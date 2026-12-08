@@ -48,11 +48,19 @@ export PI_TEST_CHROMIUM=/absolute/path/to/chromium
 npm run check
 ```
 
-The runner creates isolated HOME, PRK_HOME and TMPDIR for its layers. Use a short, owned TMPDIR so Gateway socket paths fit, and keep access to the user systemd bus. Integration uses owned local and loopback targets, not a production machine. Playwright is installed separately; `PI_TEST_PLAYWRIGHT` names the ESM entry, not its directory.
+The runner puts each layer’s HOME, PRK_HOME, TMPDIR and XDG_RUNTIME_DIR under one run directory. Use a short, owned TMPDIR so Unix socket paths fit, and keep access to the user systemd bus. The next verification run using the same TMPDIR reclaims its abandoned run directories after checking the recorded Linux process identity and surviving processes. Older directories without a recorded owner are left alone. Integration uses owned local and loopback targets, not a production machine. Playwright is installed separately; `PI_TEST_PLAYWRIGHT` names the ESM entry, not its directory.
 
-For one related layer, run `node --test 'test/integration/**/*.test.mjs'` or `node --test 'test/browser/**/*.test.mjs'` with the same owned environment and `SHELL=/bin/bash`. For one file, pass its path instead. Faux provider responses exercise the real SDK and transport without calling a paid model. For an explicitly authorized paid smoke, set `defaultProvider` and `defaultModel` for the authorized model in the owned `agent/settings.json`, start that Gateway, then manually submit a prompt with `node src/main.ts attach --home /absolute/owned/prk-home --socket /absolute/owned/gateway.sock send --session SESSION_ID --message "Verify the selected model"`. This command is never part of `npm run check`.
+Use the same environment variables for a single file or layer:
 
-The legacy Bash PTY test is opt-in. With Bash 4.2 and 4.4 built with Readline, set `PI_TEST_OLD_BASH` to their colon-separated absolute binary paths before `npm run check`, or run just `node --test test/integration/workspace/old-bash-prompt.test.mjs` in the same test environment.
+```sh
+node --import ./scripts/verification/prepare-test-process.mjs \
+     --import ./scripts/verification/resolve-web-sources.mjs \
+     --test test/integration/session/kernel-stubs.test.mjs
+```
+
+The first preload gives the standalone invocation the same temporary directory ownership and cleanup as the npm runner. To run a layer, replace the file with `'test/integration/**/*.test.mjs'` or `'test/browser/**/*.test.mjs'`. Faux provider responses exercise the real SDK and transport without calling a paid model. For an explicitly authorized paid smoke, set `defaultProvider` and `defaultModel` for the authorized model in the owned `agent/settings.json`, start that Gateway, then manually submit a prompt with `node src/main.ts attach --home /absolute/owned/prk-home --socket /absolute/owned/gateway.sock send --session SESSION_ID --message "Verify the selected model"`. This command is never part of `npm run check`.
+
+The legacy Bash PTY test is opt-in. With Bash 4.2 and 4.4 built with Readline, set `PI_TEST_OLD_BASH` to their colon-separated absolute binary paths before `npm run check`, or pass `test/integration/workspace/old-bash-prompt.test.mjs` to the standalone command above.
 
 ## 约定
 
