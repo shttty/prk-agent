@@ -17,6 +17,7 @@ export async function verifyPeerMessages(f, parent, child) {
   const plain = rows.filter({ hasText: "Progress line 1" });
   await plain.locator(".pi-message-fold[data-folded]").waitFor();
   assert(await plain.locator(".pi-message-fold").evaluate((node) => node.clientHeight < 100), "peer preview stays a few lines high");
+  assert.equal(await rows.locator(".pi-message-actions").count(), 0, "peer cards do not render message actions");
 
   const fold = result.locator(".pi-message-fold");
   await fold.and(f.page.locator("[data-folded]")).waitFor();

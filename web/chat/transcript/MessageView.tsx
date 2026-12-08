@@ -44,7 +44,7 @@ export function MessageView({ message }: { message: TranscriptMessage }) {
     : message?.role === "assistant" && message.status?.type === "running" ? "正在生成…" : "";
   const display = presentationContext?.transcriptDisplay;
   const { showText, showThinking } = transcriptVisibility(message, display);
-  // Copy text keeps the full peer body; the displayed part may be truncated.
+  // Peer reports need the full body; the displayed part may be truncated.
   const report = useMemo(() => peer ? projectPeerBody(custom.copyText) : null, [peer, custom.copyText]);
   const textComponent = message.role === "user" ? peer ? PeerTextPart : UserMarkdownPart : showText ? MarkdownPart : HiddenPart;
   const streaming = message?.role === "assistant" && message.status?.type === "running";
@@ -96,7 +96,7 @@ export function MessageView({ message }: { message: TranscriptMessage }) {
         </> : null}
         {status ? <Text className={`message-status pi-message-status${status.includes("未知") || completionFailed ? " is-error" : ""}`} size="xs">{status}</Text> : null}
       </Box>
-      {actions && (custom.sendState || (!custom.pending && (message.role === "user" || (message.role === "assistant" && showText && !custom.nativeFeedback)))) ? <MessageActions role={message.role} custom={custom} content={message.content} actions={actions} /> : null}
+      {actions && !custom.peerMessage && (custom.sendState || (!custom.pending && (message.role === "user" || (message.role === "assistant" && showText && !custom.nativeFeedback)))) ? <MessageActions role={message.role} custom={custom} content={message.content} actions={actions} /> : null}
     </MessagePrimitive.Root>
   );
 }

@@ -19,9 +19,6 @@ export function RerunMessageButtons({ message, actions, onError }: RerunMessageB
   const [dialogMounted, setDialogMounted] = useState(false);
   // Rerun moves this session or forks it. A sleeping session wakes on rerun, as on a new message.
   const liveIdle = ["idle", "sleeping"].includes(hostState ?? "") && connected && !nativePending;
-  const rerunTitle = (mode: "retry" | "edit") => liveIdle ? RERUN_LABELS[mode]
-    : ["closed", "closing", "unavailable"].includes(hostState ?? "") ? `${RERUN_LABELS[mode]}：只读历史不能重来`
-      : `${RERUN_LABELS[mode]}：当前回复完成后可用`;
   const retry = async () => {
     if (!liveIdle || retrying) return;
     setRetrying(true);
@@ -35,8 +32,8 @@ export function RerunMessageButtons({ message, actions, onError }: RerunMessageB
     if (!await actions.rerunMessage(message, { mode: rerun.mode, destination })) onError(destination === "new" ? "新会话创建失败。" : "无法回退到这条消息之前。");
   };
   return <>
-    <ActionIcon data-action="retry-message" variant="subtle" size="sm" onClick={() => void retry()} disabled={!liveIdle || retrying} loading={retrying} aria-label="退回并重发" title={rerunTitle("retry")}><IconRefresh size={15} /></ActionIcon>
-    <ActionIcon data-action="edit-message" variant="subtle" size="sm" onClick={() => { setDialogMounted(true); setRerun({ mode: "edit", canFork: Boolean(message.metadata.custom.forkBeforeEntryId) }); }} disabled={!liveIdle} aria-label="改了重发" title={rerunTitle("edit")}><IconPencil size={15} /></ActionIcon>
+    {(liveIdle || retrying) && <ActionIcon data-action="retry-message" variant="subtle" size="sm" onClick={() => void retry()} loading={retrying} aria-label={RERUN_LABELS.retry} title={RERUN_LABELS.retry}><IconRefresh size={15} /></ActionIcon>}
+    {liveIdle && <ActionIcon data-action="edit-message" variant="subtle" size="sm" onClick={() => { setDialogMounted(true); setRerun({ mode: "edit", canFork: Boolean(message.metadata.custom.forkBeforeEntryId) }); }} aria-label={RERUN_LABELS.edit} title={RERUN_LABELS.edit}><IconPencil size={15} /></ActionIcon>}
     {dialogMounted ? <RerunDialog request={rerun} onClose={() => setRerun(null)} onConfirm={(destination) => void confirm(destination)} /> : null}
   </>;
 }
