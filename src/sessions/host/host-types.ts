@@ -1,5 +1,5 @@
 import type { SessionAttention } from "./attention/read-attention.ts";
-import type { AgentSession, ContextUsage } from "@earendil-works/pi-coding-agent";
+import type { AgentSession, BoundaryResult, ContextUsage, TurnEndEvent } from "@earendil-works/pi-coding-agent";
 import type { KernelLanguage, KernelObservationSource, KernelSnapshot, PythonToolClient } from "../../kernel/kernel-types.ts";
 import type { BranchHistoryPage, PersistedThinkingLevel } from "../history/history-types.ts";
 import type { SessionOptions, ToolMode } from "../../config/session/session-options.ts";
@@ -141,14 +141,17 @@ export interface SessionHost {
   submit(request: SubmitMessageRequest, wakeSleeping?: boolean): Promise<Submission>;
   compact(requestId: string, instructions?: string): AcceptedSubmission;
   receivePeer(message: PeerMessage, delivery?: PeerDelivery): Promise<PeerReceipt>;
-  /** Awaited by the runtime's inline turn_end extension, not by session_send. */
-  flushPeerInbox(): Promise<void>;
   cancel(request: CancelRequest): Promise<CancelResult>;
   interruptCell(request: KernelInterruptRequest): Promise<KernelInterruptResult>;
   dequeue(): DequeueResult;
   reload(): Promise<void>;
   close(): Promise<void>;
 }
+export interface RuntimeSessionHost extends SessionHost {
+  preparePeerSteering(event: TurnEndEvent): BoundaryResult | undefined;
+  confirmPeerStart(): void;
+}
+
 export type ActiveChildrenSource = {
   get(): boolean;
   subscribe(listener: () => void): () => void;
@@ -194,7 +197,7 @@ export interface HostContext {
   inbox: { message: PeerMessage; delivery: "steer" | "followUp" }[];
   inboxChars: number;
   peerArrival: number;
-  flushingInbox?: Promise<void>;
+
   discarded: Map<string, {
     sender: string; messageId: string; reason: string;
     disposition: "never-delivered" | "delivered-but-unprocessed";

@@ -10,7 +10,7 @@ import { requireSource } from "./binding/require-active-source.ts";
 import { cancel } from "./input/cancel-operation.ts";
 import { interruptCell } from "./input/interrupt-cell.ts";
 import { dequeue } from "./input/dequeue-input.ts";
-import { flushPeerInbox } from "./input/flush-peer-inbox.ts";
+
 import { receivePeer } from "./input/receive-peer.ts";
 import { submit } from "./input/submit-input.ts";
 import { close } from "./lifecycle/close-session.ts";
@@ -47,7 +47,7 @@ export function assembleSessionHost(parent: HostContext, sessionId: string): Ses
     submit: (request, wakeSleeping) => submit(ctx, request, wakeSleeping),
     compact: (requestId, instructions) => requireSource(ctx).compact(requestId, instructions),
     receivePeer: (message, delivery) => receivePeer(ctx, message, delivery),
-    flushPeerInbox: () => flushPeerInbox(ctx),
+
     cancel: (request) => cancel(ctx, request),
     interruptCell: (request) => interruptCell(ctx, request),
     dequeue: () => dequeue(ctx),

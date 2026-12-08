@@ -1,4 +1,5 @@
 import { sessionEntryToContextMessages, type SessionEntry, type SessionManager } from "@earendil-works/pi-coding-agent";
+import { PEER_MESSAGE_CUSTOM_TYPE } from "../../../shared/session-messages/peer-message-constants.ts";
 import type { BranchHistoryPage, HistoryPageCursor } from "./history-types.ts";
 
 const PAGE_TURNS = 50;
@@ -30,13 +31,13 @@ export function projectBranchPage(manager: SessionManager, cursor: HistoryPageCu
     if (anchor < 0) return null;
     branch = branch.slice(0, anchor + 1);
   }
-  const end = before === undefined ? branch.length : branch.findIndex((entry) => entry.id === before && isUser(entry));
+  const end = before === undefined ? branch.length : branch.findIndex((entry) => entry.id === before && startsHistoryTurn(entry));
   if (end < 0) return null;
 
   const starts: number[] = [];
   for (let i = end - 1; i >= 0 && starts.length <= PAGE_TURNS; i--) {
     const entry = branch[i];
-    if (entry && isUser(entry)) starts.push(i);
+    if (entry && startsHistoryTurn(entry)) starts.push(i);
   }
   if (starts.length <= PAGE_TURNS) starts[Math.max(0, starts.length - 1)] = 0;
   else starts.pop();
@@ -65,7 +66,7 @@ export function projectBranchPage(manager: SessionManager, cursor: HistoryPageCu
       const bytes = jsonBytes({ messages: [], messageEntryIds: [], ...candidate }) + nextBytes;
       if (bytes > budget.bytes) {
         if (!metadata) {
-          const first = branch.slice(start, end).find(isUser) ?? branch[start];
+          const first = branch.slice(start, end).find(startsHistoryTurn) ?? branch[start];
           throw new HistoryTurnTooLarge(first?.id ?? null, bytes, budget.bytes);
         }
         break;
@@ -80,8 +81,9 @@ export function projectBranchPage(manager: SessionManager, cursor: HistoryPageCu
   return { ...metadata!, messages: turns.flatMap((turn) => turn.messages), messageEntryIds: turns.flatMap((turn) => turn.messageEntryIds) };
 }
 
-function isUser(entry: SessionEntry): boolean {
-  return entry.type === "message" && entry.message.role === "user";
+function startsHistoryTurn(entry: SessionEntry): boolean {
+  return entry.type === "message" && entry.message.role === "user"
+    || entry.type === "custom_message" && entry.customType === PEER_MESSAGE_CUSTOM_TYPE;
 }
 
 function previousReply(branch: SessionEntry[], start: number): string | null {

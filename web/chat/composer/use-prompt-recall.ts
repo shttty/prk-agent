@@ -1,8 +1,7 @@
 import { useMemo } from "react";
 import { contentText } from "../conversation/content-text.ts";
-import { parsePeerMessages } from "../../../shared/session-messages/parse-peer-messages.ts";
 export function usePromptHistory({ messages }: { messages: readonly unknown[] | undefined }) {
-  const promptHistory = useMemo(() => (messages || []).flatMap((message) => isUserMessage(message) ? [contentText(message.content)] : []).filter((text) => text && !parsePeerMessages(text)), [messages]);
+  const promptHistory = useMemo(() => (messages || []).flatMap((message) => isUserMessage(message) ? [contentText(message.content)] : []).filter(Boolean), [messages]);
   return { promptHistory };
 }
 

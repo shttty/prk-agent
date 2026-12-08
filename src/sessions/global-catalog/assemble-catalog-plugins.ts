@@ -34,7 +34,7 @@ export function assembleCatalogPlugins(ctx: CatalogContext, sessionManager: Sess
     }) },
     { name: TOOL_SEARCH_PLUGIN_NAME, factory: assembleToolSearchPlugin() },
     { name: SESSIONS_PLUGIN_NAME, factory: assembleSessionsPlugin(input.sessions, {
-      enabled: () => true, callableTools: () => [], delegation: () => input.config.session.delegation, flushInbox: () => undefined,
+      enabled: () => true, callableTools: () => [], delegation: () => input.config.session.delegation,
     }) },
     { name: ASK_PLUGIN_NAME, factory: assembleAskPlugin({ ui: () => undefined, timeoutMs: input.config.session.askTimeoutMs }, {
       enabled: () => true, callableTools: () => [],

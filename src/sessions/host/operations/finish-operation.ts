@@ -4,23 +4,17 @@ import { reportProviderFailure } from "../attention/report-provider-failure.ts";
 import { boundedError } from "../../../diagnostics/session-errors/truncate-error-detail.ts";
 import { describeSessionFailure } from "../../../diagnostics/session-errors/describe-session-failure.ts";
 import { summarizeSessionFailure } from "../../../diagnostics/session-errors/summarize-session-failure.ts";
-import { discardInbox } from "../inbox/discard-inbox.ts";
 import { discardQueued } from "./discard-queued-input.ts";
 import { recordUnprocessed } from "../inbox/record-unprocessed-peers.ts";
 import { setState } from "./set-host-state.ts";
 import { emit } from "../subscriptions/publish-event.ts";
 import { flushPeerInbox } from "../inbox/flush-peer-inbox.ts";
-import { retainQueuedPeers } from "../inbox/retain-queued-peers.ts";
 
 export function finish(ctx: HostContext, operation: Operation): void {
   if (ctx.active !== operation || operation.pending) return;
   if (operation.cancelled) {
     const reason = operation.cancelReason ?? "SDK aborted the previous run.";
-    if (operation.preservePeerInbox) retainQueuedPeers(ctx, operation);
-    else {
-      discardInbox(ctx, reason);
-      discardQueued(ctx, operation, reason);
-    }
+    discardQueued(ctx, operation);
     recordUnprocessed(ctx, operation, reason);
   }
   if (ctx.session.pendingMessageCount > 0) {
@@ -61,5 +55,5 @@ export function finish(ctx: HostContext, operation: Operation): void {
   emit(ctx, "operation_completed", { operationId: operation.id, details: { ...completion } });
   ctx.options.onOperationCompletion?.(completion, interruption);
   operation.completion.resolve(structuredClone(completion));
-  if (ctx.inbox.length && !ctx.closing) void flushPeerInbox(ctx);
+  if (!operation.cancelled || operation.cancelInitiatorSessionId !== undefined) flushPeerInbox(ctx);
 }

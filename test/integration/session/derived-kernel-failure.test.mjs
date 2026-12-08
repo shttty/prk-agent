@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { parsePeerMessages } from "../../../shared/session-messages/parse-peer-messages.ts";
+import { parsePeerEntry } from "../../fixtures/gateway/parse-peer-entry.mjs";
 import { gatewayFixture, text } from "../../fixtures/gateway/assemble-gateway.mjs";
 import { until } from "../../fixtures/until.mjs";
 
@@ -22,8 +22,8 @@ test("a child kernel failure notifies the owner once per generation and SIGKILL 
     if (type === "state_changed" && details?.kernel?.state === "unavailable") unavailable.push(details.kernel.kernelId);
   });
   t.after(sub.unsubscribe);
-  const notices = () => f.state(owner).messages.filter((message) => message.role === "user").flatMap((message) =>
-    (parsePeerMessages(text(message)) ?? []).filter(({ sender, body }) => sender === child && body.startsWith("[派生会话运行失败 / child=")))
+  const notices = () => f.state(owner).messages.flatMap(parsePeerEntry)
+    .filter(({ sender, body }) => sender === child && body.startsWith("[派生会话运行失败 / child="))
     .map((message) => ({ ...message, failure: JSON.parse(message.body.split("\n")[1]) }))
     .filter(({ failure }) => failure.kernelId !== undefined);
   const lastResult = () => f.state(child).messages.findLast((message) => message.role === "toolResult");

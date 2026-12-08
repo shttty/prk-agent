@@ -35,7 +35,7 @@ export type Operation = {
   pending: number;
   cancelled: boolean;
   userCancelled?: boolean;
-  preservePeerInbox?: boolean;
+  peerStartId?: string;
   aborting?: Promise<void>;
   error?: string;
   aborted: boolean;

@@ -4,6 +4,7 @@ import { join } from "node:path";
 import test from "node:test";
 import { fauxAssistantMessage } from "@earendil-works/pi-ai";
 import { parsePeerMessages } from "../../../shared/session-messages/parse-peer-messages.ts";
+import { parsePeerEntry } from "../../fixtures/gateway/parse-peer-entry.mjs";
 import { loadPrkConfig } from "../../../src/config/document/load-prk-config.ts";
 import { createGatewayHost } from "../../../src/gateway/host/start-host.ts";
 import { gatewayFixture, text, tool } from "../../fixtures/gateway/assemble-gateway.mjs";
@@ -12,7 +13,7 @@ import { until } from "../../fixtures/until.mjs";
 const command = (name, args) => `TOOL ${JSON.stringify({ name, args })}`;
 const table = async (home) => JSON.parse(await readFile(join(home, "session-subscriptions.json"), "utf8"));
 const hook = (f, id, message, wake = false) => f.request("trigger", { sessionId: id, source: "subscriptions-fixture", event: "probe", message, wake });
-const notices = (snapshot, target) => snapshot.messages.flatMap((message) => message.role === "user" ? parsePeerMessages(text(message)) ?? [] : [])
+const notices = (snapshot, target) => snapshot.messages.flatMap(parsePeerEntry)
   .filter(({ body, sender }) => sender === target && body.startsWith("[会话状态变化 / "))
   .map(({ body, expectReply }) => ({ ...JSON.parse(body.split("\n")[1]), expectReply }));
 
@@ -37,7 +38,7 @@ test("a main handoff subscribes before the first reply; ask, failure and archive
     answer(context) {
       const last = context.messages.at(-1);
       const prompt = text(last);
-      if (last.role === "user" && (parsePeerMessages(prompt) ?? []).some(({ body }) => body === "Initial handoff")) return fauxAssistantMessage(firstReply);
+      if (parsePeerMessages(prompt)?.some(({ body }) => body === "Initial handoff")) return fauxAssistantMessage(firstReply);
       if (prompt === "Ask now") return tool("ask", { questions: [{ id: "choice", question, options: [{ label: "First" }, { label: "Second" }] }] });
       if (prompt === "Permanent failure") return fauxAssistantMessage([], { stopReason: "error", errorMessage: "401 Unauthorized" });
       if (prompt === "Retryable failure") return fauxAssistantMessage([], { stopReason: "error", errorMessage: "429 Too Many Requests" });

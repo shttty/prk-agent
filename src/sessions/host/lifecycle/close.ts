@@ -24,7 +24,7 @@ export function close(ctx: HostContext): Promise<void> {
     await Promise.allSettled([...ctx.lifecycleTasks]);
     await tryCleanup(() => ctx.session.abort());
     discardInbox(ctx, "Recipient host closed.");
-    await tryCleanup(() => discardQueued(ctx, ctx.active, "Recipient host closed."));
+    await tryCleanup(() => discardQueued(ctx, ctx.active));
     await tryCleanup(() => injectDiscardNotice(ctx));
     await tryCleanup(() => ctx.options.extensionUi?.dispose());
     await tryCleanup(() => ctx.options.dispose ? ctx.options.dispose() : ctx.session.dispose());

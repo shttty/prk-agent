@@ -3,6 +3,7 @@ import test from "node:test";
 import { setTimeout as delay } from "node:timers/promises";
 import { DEFAULT_SESSION_OPTIONS } from "../../../src/config/session/session-options.ts";
 import { fauxAssistantMessage } from "@earendil-works/pi-ai";
+import { parsePeerEntry } from "../../fixtures/gateway/parse-peer-entry.mjs";
 import { gatewayFixture, text, tool } from "../../fixtures/gateway/assemble-gateway.mjs";
 import { until } from "../../fixtures/until.mjs";
 
@@ -29,7 +30,7 @@ test("real child tools deliver a result and notify the owner of an unsuccessful 
   await f.stageArtifacts();
   const owner = await f.create("Owner");
   const spawn = (task) => f.send(owner, `TOOL ${JSON.stringify({ name: "session_spawn", args: { context: "Verification", tasks: [{ task, label: task }] } })}`);
-  const findReceipt = (pattern, name) => until(() => f.state(owner).messages.find((message) => pattern.test(text(message)) && message.role !== "toolResult"), name);
+  const findReceipt = (pattern, name) => until(() => f.state(owner).messages.find((message) => parsePeerEntry(message).some(({ body }) => pattern.test(body))), name);
   assert.equal((await f.complete(owner, await spawn("RESULT_CHILD"))).status, "completed");
   await findReceipt(/Delivered verification result/, "owner result receipt");
   await until(() => !f.state(owner).operation, "owner idle after receipt");

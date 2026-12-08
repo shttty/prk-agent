@@ -49,7 +49,7 @@ export function createResourceOptions(ctx: RuntimeContext, conversation: Convers
               enabled: () => capabilityEnabled(ctx, SESSIONS_PLUGIN_GROUP),
               callableTools: () => ctx.callbackSession?.getCallableToolNames().filter((name) => toolEnabled(ctx, name)) ?? [],
               delegation: () => readDelegation(ctx),
-              flushInbox: () => conversation.host?.flushPeerInbox(),
+
             }) },
             ...assembleBusinessPlugins(ctx, sessionManager),
             { name: "prompt-capture", factory: bindPromptCapture(ctx.promptCapture) },

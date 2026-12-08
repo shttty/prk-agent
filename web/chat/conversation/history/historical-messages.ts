@@ -1,5 +1,7 @@
 import { isPayload } from "../../payload/is-payload.ts";
 import { parsePeerMessages } from "../../../../shared/session-messages/parse-peer-messages.ts";
+import { PEER_MESSAGE_CUSTOM_TYPE } from "../../../../shared/session-messages/peer-message-constants.ts";
+import { readPeerAddresses } from "../../../../shared/session-messages/read-peer-addresses.ts";
 import { trimDisplay } from "../messages/trim-display.ts";
 import { contentText } from "../content-text.ts";
 import { toolId } from "../tools/tool-id.ts";
@@ -41,6 +43,25 @@ export function historicalMessages(state: ConversationState, runs: Map<string, T
     const entryId = state.session.snapshot?.messageEntryIds?.[index] ?? undefined;
     const id = messageId(message, index, entryId);
     if (message.role === "custom" && message.customType === "gateway-internal-notification" && message.display === false) continue;
+    if (message.role === "custom" && message.customType === PEER_MESSAGE_CUSTOM_TYPE && message.display === true) {
+      const peers = parsePeerMessages(contentText(message.content));
+      const addresses = readPeerAddresses(message.details);
+      if (peers && peers.length === addresses.length) {
+        const timing = sdkTimestamp(message);
+        const createdAt = new Date(timing.sdkTimestamp ?? index);
+        const batchId = addresses.map(({ messageId }) => messageId).join("+");
+        for (const [position, address] of addresses.entries()) {
+          const peer = peers[position];
+          if (!peer) continue;
+          const { body, batch, ...envelope } = peer;
+          const peerMessage = { ...envelope, ...address, ...(batch ? { batch: { ...batch, id: batchId } } : {}) };
+          output.push(makeTextMessage(trimDisplay(body), `peer-${address.messageId}`, createdAt, "user", {
+            peerMessage, copyText: body, entryId, entrySessionId: sessionId, ...timing,
+          }));
+        }
+        continue;
+      }
+    }
     if (message.role === "toolResult") {
       placeTool(toolId(message, `historical-result-${index}`), index);
       continue;
@@ -51,19 +72,12 @@ export function historicalMessages(state: ConversationState, runs: Map<string, T
       const displayedText = renderer?.node ? "" : typeof renderer?.text === "string" ? renderer.text : text;
       const sdkCustom: MessageCustom = {};
       if (renderer?.node) sdkCustom.extensionNode = renderer.node;
-      const peers = parsePeerMessages(text);
       const shown = splitAttachmentReferences(displayedText);
-      if (!peers && shown.paths.length) sdkCustom.attachments = shown.paths.map(attachmentView);
-      if (typeof entryId === "string") Object.assign(sdkCustom, { entryId, entrySessionId: state.session.snapshot?.sessionId });
-      if (!peers && typeof entryId === "string") {
-        Object.assign(sdkCustom, { rerunText: text, ...(lastReplyEntryId ? { forkBeforeEntryId: lastReplyEntryId } : {}) });
+      if (shown.paths.length) sdkCustom.attachments = shown.paths.map(attachmentView);
+      if (typeof entryId === "string") {
+        Object.assign(sdkCustom, { entryId, entrySessionId: state.session.snapshot?.sessionId, rerunText: text, ...(lastReplyEntryId ? { forkBeforeEntryId: lastReplyEntryId } : {}) });
       }
-      // One SDK envelope projects to the existing peer row for each member, without visual grouping.
-      const members = peers ? peers.map(({ body, ...peerMessage }) => ({ body, peerMessage })) : [{ body: shown.text, peerMessage: undefined }];
-      for (const [position, { body, peerMessage }] of members.entries()) {
-        const peerId = position === 0 ? id : `${id}:${position}`;
-        output.push(makeTextMessage(trimDisplay(body), peerId, dateValue(message.createdAt, index), "user", { ...sdkCustom, copyText: peers ? body : shown.text, ...(peerMessage ? { peerMessage } : {}), ...sdkTimestamp(message) }));
-      }
+      output.push(makeTextMessage(trimDisplay(shown.text), id, dateValue(message.createdAt, index), "user", { ...sdkCustom, copyText: shown.text, ...sdkTimestamp(message) }));
       continue;
     }
     if (message.role === "custom" && message.customType === "memory-notice") {

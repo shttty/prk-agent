@@ -14,7 +14,7 @@
 - `WEB-4` HTTP/WS 转发前必须校验 Host、Origin、Fetch-Metadata、结构与请求体上限；普通请求体限总时长，上传限等字节时长，停滞报 408 并关闭。
 - `WEB-5` 每个受管路由必须使用其唯一原生 `sessionId`，不得在原路由替换会话身份。
 - `WEB-6` history、historyPage、native、toolContent、sessionPrompt* 必须仅按路径原生 `sessionId` 定位会话，不得带额外视图参数。
-- `WEB-7` 只读不得改运行时、推进 leaf 或接管未受管文件；对话页必须取原生分支而非 SDK 内存，最多 50 用户轮且整轮遵守字节预算。
+- `WEB-7` 只读不得改运行时、推进 leaf 或接管未受管文件；对话页必须取原生分支而非 SDK 内存，最多50个用户或同伴输入轮，整轮须守字节预算。
 - `WEB-8` 文件必须校验目标/会话/绝对路径。同源 POST 不限总量/总时长，原字节上传、定长附件下载、流失败中止。同源 GET 只流式返回有界且扩展匹配签名的光栅图；外链不得自动加载。
 - `WEB-9` 附件必须先流式上传到会话目标机上传库，发送正文只带独立一行的路径标记，空白正文必须拒绝；fork/clone 必须为新会话补硬链接，purge 按链接数删文件，归档不得删。
 - `WEB-10` 完整工具内容必须按 `sessionId`、`toolCallId` 返回内容与版本，缺失时不得返回空值。
@@ -155,14 +155,14 @@
 - `TGT-59` 同代终端的HTTP关闭回执与WS终态必须幂等移除视图；旧代终态不得关闭新代视图。
 - `TGT-60` 连接/部署/超时错误必须保留TARGET_UNREACHABLE及details.reason=connection/deployment/timeout。
 ## 请求、结果与事件顺序
-- `REQ-1` send/cancel 接纳只确认收下，非终态。快照、队列更新及 `message_start` 必须携 SDK 接收中的用户文本，`message_end` 原子换为含图正文。
-- `REQ-2` 操作终态必须等已接受的 SDK 调用完成且 SDK 空闲，中间的重试错误不得当作终态。
-- `REQ-3` 用户显式取消必须结算为不带 error 的 `cancelled`。
+- `REQ-1` send/cancel只确认接纳。快照、队列更新及message_start必须携接收中用户文本，message_end原子换成含图正文；用户取回不触及同伴收件箱。
+- `REQ-2` 操作终态必须等SDK调用完成且空闲，不计中途重试。同伴followUp等用户队列结算，与空闲一样用custom开轮；批内按到达排序，忙时steer可先于followUp。
+- `REQ-3` 真人停止必须无error返回cancelled，保留未落账同伴消息，待下次真人输入或新同伴准入再投。
 - `REQ-4` 停轮按操作ID，否则按所选cell；匹配代次和ID、不得代选同伴。cellOnly不停轮、不清队列；定向只撤本项ask与未发提醒，不取消同伴；退休撤全代。停止及落账不唤醒。
 - `REQ-5` 客户端观察传输被拒或断开不得取消已接受工作；所属目标控制连接断开必须退休代次且不重放。
 - `REQ-6` 超时或断线后未确认的请求必须标为 `unknown`，不得推断远端没有副作用。Web send 超时：活跃 15 秒，需启动 30 秒。
 - `REQ-7` 未确认请求必须按重连快照结算；重发未知 send 必须先用 `sendStatus` 确认拒绝；进程未见的 requestId 必须撤销后答 refused。
-- `REQ-8` 输入、模型请求、`kernel_code` 执行，以及 send、cancel、closeSession、shutdown 都不得自动重放。
+- `REQ-8` 输入/模型/kernel_code/send/cancel/closeSession/shutdown不得自动重放。同伴用custom，不走用户prompt/input/队列。
 - `REQ-9` failed/unknown 必须保留为操作结果；SDK 空闲按托管工作报 background 或 idle，脱管不计。旧流或快照已不运行该操作时，须清除对应接纳气泡。
 - `REQ-10` 需醒态的命令必须与普通输入共用唤醒准入，再按实态执行；启动失败必须以 `submitted:false` 拒绝并给原因，保留会话可读。 `reload` 不得唤醒或创建运行时。
 - `REQ-11` shutdown 应答不得代替对进程退出与端点移除的观察。
@@ -177,8 +177,8 @@
 - `REQ-20` session_spawn 必须接收 tasks[] 与共享 context，逐项返回准入结果；部分失败不得重放已接受的子任务。
 - `REQ-21` outputSchema 必须随子任务保存，session_result 必须先校验结构化 output，失败不得提交或发布成功结果。
 - `REQ-22` 会话工具必须仅发spawn/send/result/list/manage/open/subscribe/read_tool与entry_send；entry_read读本分支。
-- `REQ-23` 同伴消息必须非阻塞入箱，默认下级向严格上级followUp、余steer，显式优先；订阅固定followUp；子内存申请等直接父单次决定。
-- `REQ-24` abort 消息必须先校验控制权，再中断当前操作并合并积压开启新轮；kernel 与变量必须保留。
+- `REQ-23` 同伴消息必须非阻塞入有界内存箱，默认下级向严格上级followUp、余steer，显式优先；订阅固定followUp；子内存由直接父单次决定；落账携真实messageId。
+- `REQ-24` 同伴abort必须先验控制权，中断当前操作后合并未落账积压开新轮，保留kernel与变量；不得重放已落账消息。忙时steer须在工具批后turn_end落账并续轮。
 - `REQ-25` 结果须先写父原生receipt标delivered再入箱，不得重放；persistent可多次新resultId交付；空idle未交卷须单轮回报并去重。
 - `REQ-26` 转交提议必须入接收方收件箱；显式 accept 前不得换 owner，接受后不得改 createdBy。
 - `REQ-27` abort 与管理操作必须只允许 main 或 owner 链祖先；定向 pendingOwner accept 与用户操作除外。
@@ -219,14 +219,14 @@
 - `ORD-19` 接收端渲染请求序号必须绑定会话选择、`streamId` 与客户端，退休请求不得覆盖当前响应。
 - `ORD-20` 宿主内存与 OOM 计数必须归属同一远程代次；换代必须替换样本，不得跨代累加或用旧样本覆盖新代次。
 - `ORD-21` 工作台行 startedAt 必须为 epoch 毫秒；普通会话来自本次运行准入，子任务与结果必须保留任务开始时间。
-- `ORD-22` 子finishedAt取最新交付/结束毫秒，归档不得改；父唤醒/恢复扫直属未结子会话，内部通知开受管回合，忙时followUp；同级表随成员变更落盘附新user，均禁入系统提示。
-- `ORD-23` 宿主操作终态、tree、reload 后必须推一次带分支锚点的轻快照，无消息页或图像；换代用新流。运行态随流不等分支页，持久 entryId 以该页为准，保留原文。
+- `ORD-22` 子finishedAt取最新交付/结束毫秒，归档不得改；父唤醒/恢复扫未结直属子，内部通知开受管轮，忙时followUp；同级表变更附新用户/同伴输入，均禁入系统提示。
+- `ORD-23` 终态/tree/reload必须推带锚点轻快照（无消息图像），换代用新流。运行态不等分支页，持久ID以该页为准；同伴仅随entry_appended发一次落账原生ID和原文。
 ## 断线、重启与换代
 - `LIFE-1` 浏览器断开、关页或只重启 Web 服务不得结束 Gateway 拥有的会话与 kernel，也不得停止 Gateway。
 - `LIFE-2` 观察连接断开不得关闭资源；每个会话、集合与终端的订阅必须各自替换与取消。
 - `LIFE-3` Gateway正常关闭必须先结算后台cell，将醒着的会话记为休眠，再关闭自有REPL、PTY、宿主及daemon，不得影响无关进程。
 - `LIFE-4` 唤醒必须沿用同一会话身份及保存的target/cwd和kernel语言；下一次执行用新空REPL。
-- `LIFE-5` Gateway异常退出后旧执行handle必须失效；后台cell须从SDK分支对账，不得认领旧namespace、重跑或补发唤醒。
+- `LIFE-5` Gateway异常退出后执行handle必须失效；后台cell按SDK分支对账，不得认领旧namespace、重跑、补发唤醒或恢复未落账同伴消息。
 - `LIFE-7` 会话或 kernel 失效后必须只在明确新请求准入时建空 REPL；观察不得建 REPL，不接回旧 kernel，不重放。
 - `LIFE-9` 只重建 kernel 时必须保留会话身份、会话记录与保存的执行选择。
 - `LIFE-10` 同代必须共用清理，结算后仅释一次租约；未确认报 `closed:true`、`cleanup:unconfirmed`、所属身份，禁止换代；Z/X 不算存活。

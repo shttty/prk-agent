@@ -79,7 +79,7 @@
 
 ### 投递方式、载荷与末条回复摘要
 
-- **投递渠道**：复用既有 `session-message` 收件箱，经 `ctx.methods.sessionHost(subscriber).receivePeer(peerMessage, "followUp")` 投递，`expectReply: false`。空闲或休眠订阅方按 `admitInput` 既有路径自动唤醒；忙碌订阅方在当前整轮结束后收到。
+- **投递渠道**：复用既有 `session-message` 收件箱，经 `ctx.methods.sessionHost(subscriber).receivePeer(peerMessage, "followUp")` 投递，`expectReply: false`。空闲或休眠订阅方按 `admitInput` 唤醒并以 `prk-peer-message` 开新操作；忙碌订阅方等当前操作（包括 Pi 中已排队的用户 follow-up）结算。
 - **投递失败**：若订阅方收件箱满、正在关闭或处于不可用状态，记一条带时间戳的 Gateway 日志并放弃本次推送，不排队重放、不自动退订。
 - **消息正文格式**（对齐 `[派生会话任务结果 ...]` / `[派生会话运行失败 ...]`）：
 
@@ -246,10 +246,10 @@
 - **绝不主动唤醒**：同级成员增减或改名时，绝不主动唤醒空闲或休眠中的同级会话。
 - **全入口覆盖 + 缓存安全落盘**：
   - Pi SDK 1.4.0 的 `before_agent_start` 不覆盖 `steer` 与 `followUp`；因此不能依赖 `before_agent_start` 插入 custom message，也不能修改系统提示词或回头改写历史消息。
-  - 在 `sessions` 插件的 `context` 钩子中处理，并以原生 custom entry（`customType: "gateway-peer-roster"`，经 `pi.appendEntry` 写入会话 JSONL 分支，不参与投影与摘要）保存已下发快照 `{ anchorTimestamp, fingerprint, text }`：
-    1. **触发点**：仅当 `messages` 末尾为新进入的 `user` 消息（即其后尚无 `assistant` 消息，天然覆盖普通用户输入、`steer`、`followUp` 与 `session_open` 开场交接，同时数学上排除工具循环中间轮次，绝不回头改动已有回复跟随的旧消息），且该 `lastUser.timestamp` 尚未作为锚点记录过时，计算当前同级表并与本分支最近一次 `gateway-peer-roster` 的 `fingerprint` 比对（若最近一次记录在最新 compaction 之前，则视作本上下文窗口尚未下发过）。
+  - 在 `sessions` 插件的 `context` 钩子中处理，并以原生 custom entry（`customType: "gateway-peer-roster"`，经 `pi.appendEntry` 写入会话 JSONL 分支，不参与投影与摘要）保存已下发快照（锚点用 `anchorTimestamp` 或 `anchorPeerId`，另存 `fingerprint` 和 `text`）：
+    1. **触发点**：仅当 `messages` 末尾为新进入的 `user` 或 `prk-peer-message` 时检查是否已记锚点（用户用 `timestamp`，同伴批次用首条 `messageId`）；没有锚点时，计算当前同级表并与本分支最近一次 `gateway-peer-roster` 的 `fingerprint` 比对（若最近一次记录在最新 compaction 之前，则视作本上下文窗口尚未下发过）。
     2. **变化判定**：`fingerprint` 仅由当前同级成员按 `sessionId` 排序后的 `(sessionId, label)` 列表决定——只在**成员集合增减**（新建、归档、销毁、转交、改项目）或**名称变化**时触发；忽略 `running`、`background`、`idle`、`sleeping` 等状态变化，避免反复重发。初始即无同级成员时不下发；从非空变为空时下发一次空表提示，避免模型继续向已消失的同级发消息。
-    3. **固化与重放**：判定有变化时，一次性渲染最新完整同级表文本，写入 `pi.appendEntry("gateway-peer-roster", { anchorTimestamp: lastUser.timestamp, fingerprint, text })`；每次 `context` 投影只对**最近一次 compaction 之后**仍留在当前上下文里的已落盘记录，按 `anchorTimestamp` **原样**拼入对应 `user` 消息末尾。历史消息字节级稳定，新变化只落在新一轮 `user` 消息尾部，保护 prompt 缓存。
+    3. **固化与重放**：判定有变化时，一次性渲染并落盘最新完整同级表。每次 `context` 投影只使用**最近一次 compaction 之后**的记录，按锚点把已保存的同级表原样拼入对应输入末尾。新变化不改旧输入或系统提示词。
 - **下发内容**：每次变化直接给出**最新完整同级表**（每项含 `sessionId`、名称 `label`、当前简要状态 `state` 及派生 `role`，无需模型自行做 diff 计算）；无变化则不附带。
 
 ## 可配置派活档位（Delegation Policies）与提示词补齐

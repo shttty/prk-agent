@@ -5,7 +5,7 @@ import type { ToolDefinition } from "@earendil-works/pi-coding-agent";
 import type { ToolInfo } from "@earendil-works/pi-coding-agent";
 import { SessionManager } from "@earendil-works/pi-coding-agent";
 import type { PythonToolClient } from "../../kernel/kernel-types.ts";
-import type { SessionHost } from "../host/host-types.ts";
+import type { RuntimeSessionHost } from "../host/host-types.ts";
 import type { HostedExtensionUI } from "../extension-ui/ui-types.ts";
 import { readNativeSessionState } from "../history/read-native-session-state.ts";
 import type { ExecutionTarget } from "../../config/execution-target/target-types.ts";
@@ -91,7 +91,7 @@ export interface RuntimeContext {
 export interface ConversationContext {
   extensionHandlers: ExtensionHandlerScope;
   remote: RemotePackageConfiguration;
-  host: SessionHost | undefined;
+  host: RuntimeSessionHost | undefined;
   projectSection?: string;
   loadedProject?: RuntimeConversation["loadedProject"];
   persisted: ReturnType<typeof readNativeSessionState>;

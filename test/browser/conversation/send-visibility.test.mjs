@@ -7,8 +7,9 @@ import { until } from "../../fixtures/until.mjs";
 
 const input = "#composer";
 const send = "#send-message";
-const transcript = "#messages .pi-message-user";
+const transcript = "#messages .pi-message-user:not(.pi-message-peer)";
 const sending = `${transcript}[data-pending]:has(.pi-message-actions [data-send-state="sending"])`;
+const peerBody = "Peer during a held turn";
 
 test("a sent message shows in the conversation at once, then in the SDK queue or history, never twice", async (t) => {
   const release = Promise.withResolvers();
@@ -32,6 +33,15 @@ test("a sent message shows in the conversation at once, then in the SDK queue or
     const events = [];
     f.client.onEvent((event) => { if (event.sessionId === running) events.push(event); });
     await f.request("subscribe", { sessionId: running });
+    const peer = { label: "Peer", sender: idle, messageId: "busy-peer", replyTo: "", expectReply: false, body: peerBody };
+    assert.equal((await f.host.session(running).receivePeer(peer, "followUp")).accepted, true, "fixture peer admitted");
+    const recalled = "Draft to recall";
+    await f.send(running, recalled, { queue: "followUp" });
+    const queue = f.page.locator(".pi-pending-queue li");
+    await queue.filter({ hasText: recalled }).waitFor();
+    assert.deepEqual(await queue.allTextContents(), [recalled]);
+    await f.page.locator("#restore-queued-messages").click();
+    await f.page.waitForFunction(({ input, recalled }) => document.querySelector(input)?.value === recalled, { input, recalled });
     const steer = await submit(f, running, "steer", "steer");
     const follow = await submit(f, running, "followUp", "followUp");
     assert.deepEqual(f.state(running).queuedMessages, { steering: [steer.message], followUp: [follow.message] });

@@ -1,9 +1,10 @@
 import { DEFAULT_SESSION_OPTIONS } from "../../config/session/session-options.ts";
-import type { HostContext, SessionHost, SessionHostOptions } from "./host-types.ts";
+import type { HostContext, RuntimeSessionHost, SessionHostOptions } from "./host-types.ts";
 import { createSessionStreamId } from "./create-stream-id.ts";
 import { snapshot } from "./snapshots/get-snapshot.ts";
 import { receivePeer } from "./inbox/receive-peer.ts";
-import { flushPeerInbox } from "./inbox/flush-peer-inbox.ts";
+import { confirmPeerStart } from "./inbox/confirm-peer-start.ts";
+import { preparePeerSteering } from "./inbox/prepare-peer-steering.ts";
 import { submit } from "./input/submit-input.ts";
 import { compact } from "./operations/compact.ts";
 import { cancel } from "./operations/cancel.ts";
@@ -23,7 +24,7 @@ import { readAttention } from "./attention/read-attention.ts";
 import { emit } from "./subscriptions/publish-event.ts";
 
 /** Correlates local request IDs with one transient SDK operation; it never persists or replays input. */
-export function createSessionHost(options: SessionHostOptions): SessionHost {
+export function createSessionHost(options: SessionHostOptions): RuntimeSessionHost {
   const { session, kernel } = options;
   const sessionOptions = options.sessionOptions ?? DEFAULT_SESSION_OPTIONS;
   const sessionId = session.sessionId;
@@ -45,7 +46,7 @@ export function createSessionHost(options: SessionHostOptions): SessionHost {
     inbox: [],
     inboxChars: 0,
     peerArrival: 0,
-    flushingInbox: undefined,
+
     discarded: new Map(),
   };
   ctx.unsubscribeExtensionUi = options.extensionUi?.subscribe(() => observeExtensionUi(ctx)) ?? (() => {});
@@ -76,7 +77,8 @@ export function createSessionHost(options: SessionHostOptions): SessionHost {
     submit: (request) => submit(ctx, request),
     compact: (requestId, instructions) => compact(ctx, requestId, instructions),
     receivePeer: (message, delivery) => receivePeer(ctx, message, delivery),
-    flushPeerInbox: () => flushPeerInbox(ctx),
+    preparePeerSteering: (event) => preparePeerSteering(ctx, event),
+    confirmPeerStart: () => confirmPeerStart(ctx),
     cancel: (request) => cancel(ctx, request),
     interruptCell: (request) => interruptCell(ctx, request),
     dequeue: () => dequeue(ctx),

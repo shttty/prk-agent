@@ -36,12 +36,12 @@
 
 ## main 空间与入口绑定（2026-12-04）
 
-产品决定见 [main 空间、入口绑定与控制权](docs/specs/entry-binding.md)。main 或目标的当前父链决定控制权；入口只决定消息去向；顶层交接复用现有收件箱，不改变所有权或入口绑定。本节取代下方旧角色和会话工具清单；原生 receipt、SDK 队列边界与 temporary 会话交付后归档的规则不变。
+产品决定见 [main 空间、入口绑定与控制权](docs/specs/entry-binding.md)。main 或目标的当前父链决定控制权；入口只决定消息去向；顶层交接复用现有收件箱，不改变所有权或入口绑定。本节取代下方旧角色和会话工具清单；原生 receipt 与 temporary 会话交付后归档的规则不变。
 
 ## PRK-SESSMSG：会话通信与固定控制权（2026-11-02）
 
 - 当前工具仅 session_spawn / session_send / session_result / session_list / session_manage，均由进程内 sessions 扩展工厂注册，不保留旧工具别名。前三个常驻、后两个延迟的部署默认由全局 `session.capabilities` 配置；插件本身沿用通用插件默认值，分组与配置见 `docs/configuration.md`。
-- 消息、转交提议和结果共用有界内存收件箱。steer 在 turn_end，followUp 在 SDK 整轮边界，abort 中断当前工具后合并积压开启新轮，保留 kernel 与变量。
+- 同伴消息、订阅通知、转交提议和结果只走有界内存收件箱。忙时 `steer` 在 `turn_end` 提交并续轮；`followUp` 等用户队列全部跑完，与空闲投递一样由专用 custom message 开新操作。每个可投递批次按到达顺序，后到的 `steer` 不等 `followUp`。同伴条目落账后才显示为「来自会话」，不进用户输入、待发送队列或草稿。控制方 `abort` 中断当前操作并合并未落账积压开启新轮，保留 kernel 与变量；真人停止保留积压，等新输入或新同伴消息再处理。
 - 结果先写当前父会话原生 receipt，phase=delivered 后等待 temporary 子会话当前 SDK 运行正常结束，再停止归档；成功提交终态为 completed。删除 acknowledge，不自动重放。转交须接收方显式接受，createdBy 不变；定向 pendingOwner 的 accept 不授予其他控制权。
 - abort 和管理只允许祖先、全局 local root 或同项目 supervisor；用户 API 不受限。root 唯一持久化，每项目 supervisor 唯一且离开后由最早存活成员接任；模型指定 supervisor 只允许 root。
 - 本节取代下文历史的「项目不授予管理权」、销毁授权委派、结果确认及旧会话工具说明。项目仍可有多个顶层会话；IM 与完整前端接入不在本单。设计理由见 docs/design-notes/sessions.md；公开字段与接口见 docs/wire/native.md 与 docs/wire/sessions.md。

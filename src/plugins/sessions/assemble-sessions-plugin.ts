@@ -18,14 +18,14 @@ export function assembleSessionsPlugin(gateway: SessionsGateway | undefined, run
   enabled(): boolean;
   callableTools(): readonly string[];
   delegation(): DelegationLevel;
-  flushInbox(): Promise<void> | undefined;
+
 }): ExtensionFactory {
   return (pi) => {
     if (gateway) {
       pi.on("context", (event, context) => applyPeerRoster(event, context, pi, gateway.readPeerRoster));
       for (const tool of [createSpaceStatusTool(gateway), createSpawnTool(gateway), createOpenSessionTool(gateway), createSubscribeSessionTool(gateway), createResultTool(gateway), createManageTool(gateway), createEntrySendTool(gateway), createReadTool(gateway), ...createMessagingTools(gateway)]) pi.registerTool(tool);
     }
-    pi.on("turn_end", () => runtime.flushInbox());
+
     pi.on("context_with_system", (event) => {
       const content = runtime.enabled() ? renderSessions(gateway?.identity(), runtime.delegation(), runtime.callableTools(), gateway?.spawnableRoles(), gateway?.delegationSettings().delegationPolicies) : "";
       return { messages: event.messages.map((message) => message.role !== "system" ? message : {

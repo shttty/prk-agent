@@ -2,7 +2,7 @@ import type { HostContext } from "../host-types.ts";
 import type { KernelInterruptRequest, KernelInterruptResult } from "./cancel-types.ts";
 import { requestCancel } from "./request-cancel.ts";
 import { discardQueued } from "./discard-queued-input.ts";
-import { discardInbox } from "../inbox/discard-inbox.ts";
+
 import { lifecycle } from "../lifecycle/track-lifecycle.ts";
 import { describeError } from "../../../diagnostics/session-errors/describe-error.ts";
 
@@ -38,11 +38,11 @@ export async function interruptCell(ctx: HostContext, { kernelId, cellId, cellOn
       before.activeCells.some((seen) => seen.kernelId === cell.kernelId && seen.cellId === cell.cellId));
   };
   if (!stillCurrent()) return result;
-  const reason = "User cancelled the previous run.";
+
   ctx.options.extensionUi?.cancel("operation");
   if (!stillCurrent()) return result;
-  discardInbox(ctx, reason);
-  const returnedMessages = discardQueued(ctx, undefined, reason);
+
+  const returnedMessages = discardQueued(ctx);
   if (stillCurrent()) {
     ctx.options.extensionHandlers?.cancel();
     if (stillCurrent()) void lifecycle(ctx, () => ctx.session.abort()).catch((error: unknown) => {

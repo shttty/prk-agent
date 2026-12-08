@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import test from "node:test";
 import { fauxAssistantMessage } from "@earendil-works/pi-ai";
-import { parsePeerMessages } from "../../../shared/session-messages/parse-peer-messages.ts";
+import { parsePeerEntry } from "../../fixtures/gateway/parse-peer-entry.mjs";
 import { gatewayFixture, text, tool } from "../../fixtures/gateway/assemble-gateway.mjs";
 import { until } from "../../fixtures/until.mjs";
 
@@ -17,7 +17,7 @@ const attach = async (f) => {
   await f.request("subscribeSessions");
   return events;
 };
-const notices = (f, owner, target) => f.state(owner).messages.filter(({ role }) => role === "user").flatMap((item) => parsePeerMessages(text(item)) ?? [])
+const notices = (f, owner, target) => f.state(owner).messages.flatMap(parsePeerEntry)
   .filter(({ sender, body }) => sender === target && body.startsWith("[会话状态变化 / ")).map(({ body }) => JSON.parse(body.split("\n")[1]));
 
 test("yielded cells defer idle subscriptions, wake without an idle dip, and can stop without waking", async (t) => {
@@ -81,7 +81,8 @@ test("terminal completion wakes Pi before publishing idle; direct and peer sends
   assert.equal(f.state(id).state, "background");
   const sent = await f.host.session(id).receivePeer({ label: "Peer", sender: peer, messageId: "while-terminal", replyTo: "", expectReply: false, body: "Peer while terminal runs" }, "followUp");
   assert.equal(sent.accepted, true);
-  await until(() => f.state(id).recentOperations.some(({ requestIds }) => requestIds.includes("session-message:while-terminal")), "peer turn completed");
+  await until(() => f.state(id).messages.flatMap(parsePeerEntry).some(({ messageId }) => messageId === "while-terminal")
+    && !f.state(id).operation, "peer turn completed");
   assert.equal(f.state(id).state, "background");
   const compact = await f.send(id, "/compact");
   assert.equal((await f.complete(id, compact)).kind, "compact");

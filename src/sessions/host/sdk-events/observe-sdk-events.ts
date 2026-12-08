@@ -8,6 +8,8 @@ import { emit } from "../subscriptions/publish-event.ts";
 import { setState } from "../operations/set-host-state.ts";
 import { createOperation } from "../operations/create-operation.ts";
 import { settle } from "../operations/settle-operation.ts";
+import { PEER_MESSAGE_CUSTOM_TYPE } from "../../../../shared/session-messages/peer-message-constants.ts";
+import { confirmPeerEntry } from "../inbox/confirm-peer-entry.ts";
 
 function unknownPythonOutcome(event: Extract<AgentSessionEvent, { type: "tool_execution_end" }>): boolean {
   if (event.toolName !== "kernel_code") return false;
@@ -50,7 +52,9 @@ export function observeSdkEvents(ctx: HostContext, event: AgentSessionEvent): vo
   if (event.type === "agent_start") emit(ctx, "operation_started", { operationId: ctx.active?.id });
   // No invocation settles an operation Pi started; settle() still waits while admitted input is pending.
   if (event.type === "agent_settled" && ctx.active) void settle(ctx, ctx.active);
-  if (event.type === "message_update" && event.assistantMessageEvent.type === "text_delta") {
+  if (event.type === "entry_appended" && event.entry.type === "custom_message" && event.entry.customType === PEER_MESSAGE_CUSTOM_TYPE) {
+    confirmPeerEntry(ctx, event.entry);
+  } else if (event.type === "message_update" && event.assistantMessageEvent.type === "text_delta") {
     emit(ctx, "message", { operationId: ctx.active?.id, text: event.assistantMessageEvent.delta });
   } else if (event.type === "message_update" && event.assistantMessageEvent.type === "thinking_delta") {
     const { delta, contentIndex } = event.assistantMessageEvent;
@@ -65,6 +69,7 @@ export function observeSdkEvents(ctx: HostContext, event: AgentSessionEvent): vo
     // Pi removes the input before awaiting normalization and message_start hooks. Its public state already holds that input.
     emit(ctx, "session_event", { operationId: ctx.active?.id, details: { sdkType: event.type, steering: event.steering, followUp: event.followUp, receivingUserText: receivingUserText(ctx.session) } });
   } else if (event.type === "message_start" || event.type === "message_end") {
+    if (event.message.role === "custom" && event.message.customType === PEER_MESSAGE_CUSTOM_TYPE) return;
     emit(ctx, "session_event", { operationId: ctx.active?.id, details: { sdkType: event.type, message: cloneEventValue(event.message), ...(event.type === "message_start" && event.message.role === "user" ? { receivingUserText: receivingUserText(ctx.session) } : {}) } });
   } else emit(ctx, "session_event", { operationId: ctx.active?.id, details: { sdkType: event.type } });
 }

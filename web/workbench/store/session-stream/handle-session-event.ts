@@ -1,11 +1,13 @@
 import type { SessionHostEvent, SessionHostSnapshot } from "../../../../src/gateway/wire/web-types.ts";
 import type { PatchOptions, StoreContext } from "../store-context-types.ts";
 import type { SessionRow } from "../store-types.ts";
+import { PEER_MESSAGE_CUSTOM_TYPE } from "../../../../shared/session-messages/peer-message-constants.ts";
 import { isRecord } from "../../payloads/is-record.ts";
 import { safeText } from "../../payloads/safe-text.ts";
 import { patchSession } from "../updates/patch-session.ts";
 import { ingestToolEvent } from "../../payloads/tool-runs/ingest-tool-event.ts";
 import { updateSessionRow } from "../workbench-snapshot/update-session-row.ts";
+import { refreshHistory } from "./refresh-history.ts";
 
 const LIFECYCLE_STATES: readonly SessionRow["state"][] = ["starting", "running", "idle", "sleeping", "waking", "closing", "closed"];
 const strings = (value: unknown[]): string[] => value.filter((item): item is string => typeof item === "string");
@@ -28,7 +30,13 @@ export function handleSessionEvent(ctx: StoreContext, event: SessionHostEvent) {
     patchSnapshot(ctx, { queuedMessages: { steering: strings(details.steering), followUp: strings(details.followUp) }, receivingUserText: typeof details.receivingUserText === "string" ? details.receivingUserText : null });
   }
   if (details.sdkType === "message_start" && typeof details.receivingUserText === "string") patchSnapshot(ctx, { receivingUserText: details.receivingUserText });
-  if (details.sdkType === "message_end" && isRecord(details.message) && typeof details.message.role === "string") appendMessage(ctx, event, details.message);
+  if (isRecord(details.message) && typeof details.message.role === "string") {
+    if (details.message.role === "custom" && details.message.customType === PEER_MESSAGE_CUSTOM_TYPE) {
+      // An ordinary message_end preview has no durable identity for this peer batch.
+      if (details.sdkType === "entry_appended" && typeof details.entryId === "string" && details.entryId && details.message.display === true
+        && !ctx.state.session.snapshot?.messageEntryIds?.includes(details.entryId)) void refreshHistory(ctx, details.entryId);
+    } else if (details.sdkType === "message_end") appendMessage(ctx, event, details.message);
+  }
   const toolRuns = ingestToolEvent(ctx.state.session.toolRuns, details, ctx.state.selectedSessionId || "session", event.operationId, event.timestamp);
   if (toolRuns !== ctx.state.session.toolRuns) patchSession(ctx, { toolRuns }, { displayOnly: details.sdkType !== "tool_execution_end" });
   const sessionState = safeText(details.lifecycleType).replace(/^session_/, "");

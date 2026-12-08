@@ -9,8 +9,5 @@ export function submit(ctx: HostContext, request: SubmitMessageRequest): Promise
   if (request.internalNotification !== undefined && request.queue === "steer") return Promise.resolve(reject(ctx, request.requestId, "Internal notifications use followUp."));
   if (ctx.closing) return Promise.resolve(reject(ctx, request.requestId, "Session host is closed."));
   if (ctx.active?.requestIds.has(request.requestId) || ctx.recent.some((item) => item.requestIds.includes(request.requestId))) return Promise.resolve(reject(ctx, request.requestId, "requestId was already submitted; do not replay."));
-  const admission = admit(ctx, request);
-  if (!admission.accepted) return Promise.resolve(admission);
-  const { invocation: _, ...submission } = admission;
-  return Promise.resolve(submission);
+  return Promise.resolve(admit(ctx, request));
 }

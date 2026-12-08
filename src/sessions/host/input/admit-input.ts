@@ -2,7 +2,7 @@ import { dispatch } from "./dispatch.ts";
 import { invoke } from "./invoke.ts";
 import type { HostContext, SubmitMessageRequest, RejectedSubmission, AcceptedSubmission } from "../host-types.ts";
 import { createOperation } from "../operations/create-operation.ts";
-import type { PromptOptions } from "@earendil-works/pi-coding-agent";
+
 import { boundedError } from "../../../diagnostics/session-errors/truncate-error-detail.ts";
 import { describeError } from "../../../diagnostics/session-errors/describe-error.ts";
 import { describeSessionFailure } from "../../../diagnostics/session-errors/describe-session-failure.ts";
@@ -12,7 +12,7 @@ import { setState } from "../operations/set-host-state.ts";
 import { clearFailure } from "../attention/clear-failure.ts";
 import { settle } from "../operations/settle-operation.ts";
 
-export function admit(ctx: HostContext, request: SubmitMessageRequest, peerPreflight?: PromptOptions["preflightResult"]): RejectedSubmission | (AcceptedSubmission & { invocation: Promise<unknown> }) {
+export function admit(ctx: HostContext, request: SubmitMessageRequest): RejectedSubmission | AcceptedSubmission {
   if (ctx.closing || ctx.reloading) return reject(ctx, request.requestId, "Host is closing or reloading.");
   if (ctx.active?.cancelled) return reject(ctx, request.requestId, "Cancellation is still settling.");
   if (ctx.pendingCompaction || ctx.active?.kind === "compact" || ctx.session.isCompacting) return reject(ctx, request.requestId, "Session is busy with compaction or branch summarization; wait for idle.");
@@ -27,7 +27,7 @@ export function admit(ctx: HostContext, request: SubmitMessageRequest, peerPrefl
   // completed turns. settle() still waits for the SDK's authoritative idle state.
   let invocation: Promise<unknown>;
   try {
-    const dispatchInput = (): Promise<unknown> => dispatch(ctx, operation, request, peerPreflight, queued);
+    const dispatchInput = (): Promise<unknown> => dispatch(ctx, operation, request, queued);
     const invokeInput = (): Promise<unknown> => invoke(ctx, queued, dispatchInput);
     invocation = ctx.options.extensionHandlers ? ctx.options.extensionHandlers.run(invokeInput) : invokeInput();
   } catch (error) {
@@ -46,5 +46,5 @@ export function admit(ctx: HostContext, request: SubmitMessageRequest, peerPrefl
     operation.pending -= 1;
     void settle(ctx, operation);
   });
-  return { accepted: true, requestId: request.requestId, operationId: operation.id, sessionId: ctx.sessionId, completion: operation.completion.promise, invocation };
+  return { accepted: true, requestId: request.requestId, operationId: operation.id, sessionId: ctx.sessionId, completion: operation.completion.promise };
 }

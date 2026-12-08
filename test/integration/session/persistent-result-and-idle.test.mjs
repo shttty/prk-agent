@@ -8,13 +8,12 @@ import { fauxAssistantMessage } from "@earendil-works/pi-ai";
 import { parsePrkConfig } from "../../../src/config/document/parse-prk-config.ts";
 import { createGatewayHost } from "../../../src/gateway/host/start-host.ts";
 import { RECEIPT_TYPE } from "../../../src/plugins/sessions/derivation-protocol.ts";
-import { parsePeerMessages } from "../../../shared/session-messages/parse-peer-messages.ts";
+import { parsePeerEntry } from "../../fixtures/gateway/parse-peer-entry.mjs";
 import { gatewayFixture, text } from "../../fixtures/gateway/assemble-gateway.mjs";
 import { until } from "../../fixtures/until.mjs";
 
 const call = (f, id, name, args) => f.send(id, `TOOL ${JSON.stringify({ name, args })}`);
-const ownerMessages = (f, owner, child) => f.state(owner).messages.filter(({ role }) => role === "user")
-  .flatMap((message) => parsePeerMessages(text(message)) ?? []).filter(({ sender }) => sender === child);
+const ownerMessages = (f, owner, child) => f.state(owner).messages.flatMap(parsePeerEntry).filter(({ sender }) => sender === child);
 
 async function spawnPersistent(f, owner, label, isolated = false) {
   const spawn = await call(f, owner, "session_spawn", { context: "Controlled verification", tasks: [{ label, task: label, lifecycle: "persistent", isolated }] });

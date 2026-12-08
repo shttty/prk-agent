@@ -10,6 +10,8 @@ import { capabilityEnabled } from "../capabilities/is-capability-enabled.ts";
 import { toolDeclarations } from "../tools/project-declarations.ts";
 
 export function bindSessionHooks(ctx: RuntimeContext, conversation: ConversationContext, pi: ExtensionAPI): void {
+  pi.on("turn_end", (event) => conversation.host?.preparePeerSteering(event));
+  pi.on("context", () => { conversation.host?.confirmPeerStart(); });
   pi.on("tool_call", (event) => {
     if (!toolEnabled(ctx, event.toolName) && !(ctx.python.isFileCallback(event.toolName) && !localEnabled(ctx) && capabilityEnabled(ctx, `tool:${event.toolName}`))) {
       return { block: true, reason: `${event.toolName} 在本会话已关闭` };
