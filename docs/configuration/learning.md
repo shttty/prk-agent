@@ -95,7 +95,7 @@ Management transport: [private HTTP routes](../wire/kernel.md#http-routes-and-ev
 ## `skills`
 
 Shared native skill files: `<PRK home>/skills/<name>/SKILL.md` plus supporting files; lifecycle metadata: `<PRK home>/skills/library.json` ([模块约定](../wire/tools.md#约定)、[模块约定](../wire/skills.md#约定)).
-Discovery, scope and read boundary: [模块约定](../wire/skills.md#约定); capability reload: [模块约定](../configuration.md#约定).
+Discovery and read boundary: [模块约定](../wire/skills.md#约定); capability reload: [模块约定](../configuration.md#约定).
 
 Lifecycle option validation: [模块约定](../configuration.md#约定); option changes: [模块约定](../wire/targets.md#约定)、[模块约定](../configuration.md#约定).
 

@@ -7,8 +7,10 @@ import { publish } from "../observation/publish-library.ts";
 import { age } from "../curation/age-library.ts";
 import { list } from "../catalog/list-tools.ts";
 import { WireError } from "../../../gateway/wire/create-error.ts";
+import { isToolName } from "../is-tool-name.ts";
 
 export function save(ctx: ToolLibraryContext, source: ToolSource): ToolLibraryEntry {
+  if (!isToolName(source.name)) throw new WireError("INVALID_REQUEST", "Tool name must be a valid Python identifier.");
   if (typeof source.reason !== "string" || !source.reason.trim()) throw new WireError("INVALID_REQUEST", "Persisted tools require a nonblank reason describing future tasks that will reuse them.");
   age(ctx);
   const previous = ctx.records.filter((record) => record.name === source.name).sort((a, b) => b.version - a.version)[0];

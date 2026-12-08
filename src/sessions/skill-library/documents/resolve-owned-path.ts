@@ -4,7 +4,7 @@ import { isAbsolute, join } from "node:path";
 import { SKILL_NAME_PATTERN } from "../skill-constants.ts";
 
 export function path(ctx: SkillLibraryContext, name: string, path: string): string {
-  if (!new RegExp(SKILL_NAME_PATTERN, "u").test(name) || name.length > 64) throw new Error("Invalid skill name.");
+  if (!SKILL_NAME_PATTERN.test(name) || name.length > 64) throw new Error("Invalid skill name.");
   if (!path || isAbsolute(path) || path.includes("\\") || path.split("/").some((part) => !part || part === "." || part === ".." || /\p{Cc}/u.test(part))) throw new Error("Skill path must stay inside its skill directory.");
   const base = join(ctx.directory, name);
   let current = base;

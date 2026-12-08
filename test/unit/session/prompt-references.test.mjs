@@ -33,7 +33,7 @@ function codeMode(callable) {
     ["gateway_calls", renderGatewayCalls("python")],
     ["ask", renderAsk(callable)],
     ["sessions", renderSessions(callable.includes("session_result") ? { depth: 1, parentLabel: "p", isolated: false } : undefined, "restrained", callable)],
-    ["skill_tools", renderSkillTools({ autoSkills: true, instance: "x" }, callable)],
+    ["skill_tools", renderSkillTools({ autoSkills: true }, callable)],
     ["memory", renderMemory(callable, layers)],
     ["skills", renderSkills(skills, callable.includes("skill_read") ? { mode: "code", declared, language: "python" } : undefined)],
   ];

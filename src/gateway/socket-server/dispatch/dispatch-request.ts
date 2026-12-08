@@ -43,7 +43,7 @@ export function dispatchRequest(ctx: PeerContext, respond: Respond, request: Req
       || method === "artifactsList" || method === "artifactsUpload" || method === "artifactsCurrent" || method === "artifactsDelete") {
       return dispatchArtifactsPackages(ctx, respond, request);
     }
-    if (method === "toolsList" || method === "skillsList" || method === "skillsScope"
+    if (method === "toolsList" || method === "skillsList"
       || method === "themesList" || method === "themesPreview" || method === "themesImport" || method === "themesDelete"
       || method === "memoryList" || method === "memoryChange" || method === "memoryDeleteInstance" || method === "memoryConfigGet" || method === "memoryConfigSave"
       || method === "pluginConfigGet" || method === "pluginConfigSet" || method === "pluginConfigWrite"

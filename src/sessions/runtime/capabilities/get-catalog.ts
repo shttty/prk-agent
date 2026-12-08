@@ -1,12 +1,11 @@
 import type { CapabilityCatalog } from "../../../config/capabilities/capability-types.ts";
 import { remoteConfiguration } from "../configuration/read-remote-config.ts";
-import { scopeContext } from "../configuration/read-scope.ts";
 import { actualCapabilityEntries } from "./collect-entries.ts";
 import { projectCatalog } from "./format-catalog.ts";
 import type { RuntimeContext } from "../runtime-state.ts";
 
 export function capabilityCatalog(ctx: RuntimeContext, observeReload?: Parameters<typeof projectCatalog>[2]): CapabilityCatalog {
-    const currentShared = new Set(ctx.sessionOptions.noSkills ? [] : ctx.dependencies.skillLibrary?.paths(scopeContext(ctx)) ?? []);
+    const currentShared = new Set(ctx.sessionOptions.noSkills ? [] : ctx.dependencies.skillLibrary?.paths() ?? []);
     const actual = actualCapabilityEntries(ctx);
     const actualIds = new Set(actual.map((entry) => entry.id));
     return projectCatalog(ctx, [

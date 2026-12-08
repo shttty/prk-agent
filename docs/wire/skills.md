@@ -1,22 +1,22 @@
 # Native skill library 与来源目录
 
-规则：[KER-1](../contract.md)、[模块约定](skills.md#约定)、[模块约定](tools.md#约定)。
+规则：[WEB-62](../contract.md)、[KER-1](../contract.md)、[模块约定](skills.md#约定)、[模块约定](tools.md#约定)。
 ## Shared native skill library
 
 Native files：`<PRK home>/skills/<name>/SKILL.md`。
-Lifecycle metadata：`<PRK home>/skills/library.json`。
+Lifecycle metadata：`<PRK home>/skills/library.json`。共享库的 `staging` 和 `promoted` 条目全局参与发现；`archived` 条目只在管理列表显示。
 
 `skill_manage` 声明一个平铺对象。`action`、`name` 总是必填；其余字段按下表必填，不接受其他动作的字段。
 
 | Action | Fields | Result |
 | --- | --- | --- |
-| `create` | `{action,name,scope,description,whenToUse,evidence,procedure,pitfalls,verification}` | `{skill:SkillLibraryEntry}` |
+| `create` | `{action,name,description,whenToUse,evidence,procedure,pitfalls,verification}` | `{skill:SkillLibraryEntry}` |
 | `patch` | `{action,name,section,value}` | `{skill:SkillLibraryEntry}` |
 | `write_file` | `{action,name,path,content}` | `{skill:SkillLibraryEntry}` |
 | `remove_file` | `{action,name,path}` | `{skill:SkillLibraryEntry}` |
 | `delete` | `{action,name}` | `{deleted:name}` |
 
-`patch.section`：`description|whenToUse|evidence|procedure|pitfalls|verification|scope`。
+`patch.section`：`description|whenToUse|evidence|procedure|pitfalls|verification`。
 String sections 使用 string `value`；procedure / pitfalls / verification 使用 string arrays。`value` 沿用对应章节的长度约束。
 生成文档章节：When to use / Procedure / Pitfalls / Verification / Evidence。
 API `whenToUse` / `evidence` 对应 frontmatter `when-to-use` / `evidence`。
@@ -30,11 +30,10 @@ API `whenToUse` / `evidence` 对应 frontmatter `when-to-use` / `evidence`。
 | `procedure` | 1–32 items |
 | `pitfalls` / `verification` | 0–32 items |
 | step item | nonblank，1–2048 chars |
-| `scope` | `global` / `instance:<name>` / `project:<projectId>`，suffix nonempty，无 control chars |
 
 ```ts
 type SkillLibraryEntry = {
-  name:string;scope:string;description:string;whenToUse:string;evidence:string;
+  name:string;description:string;whenToUse:string;evidence:string;
   status:"staging"|"promoted"|"archived";manual:boolean;distinctSessions:number;
   lastUsedAt?:string;content:string;body:string;files:string[];
 };
@@ -77,20 +76,18 @@ Reader 输出边界为 50 KiB / 2000 lines，并保留 SDK pagination/read error
 | `skillsArchive` | `{name}` | `/api/skills/:name/archive` | `{}` |
 | `skillsRestore` | `{name}` | `/api/skills/:name/restore` | `{}` |
 | `skillsDelete` | `{name}` | `/api/skills/:name/delete` | `{}` |
-| `skillsScope` | `{name,scope}` | `/api/skills/:name/scope` | `{scope}` |
 
 Result：`{skills:SkillLibraryEntry[]}`。
-Unknown names：`NOT_FOUND`；invalid scope：`INVALID_REQUEST` / HTTP 400。
-Scope format 与已有 instance/project 的存在性是不同事项。
+Unknown names：`NOT_FOUND`。
 HTTP skill names 的 64-char bound 独立于 `limits.identityChars`。
 
 
 ## 约定
 
-- 原生技能生成或修改必须使用含真实证据和显式作用域的结构化字段。
+- 原生技能生成或修改必须使用含真实证据的结构化字段。
 - 技能修改必须校验名称、章节及受限相对辅助路径，不得猜歧义章节或编辑未恢复的归档技能。
 - 辅助文件接口不得写删 `SKILL.md`。
-- 技能注入和读取权限必须取当前实例、项目作用域内已启用、已加载且未被覆盖的技能集合。
+- 技能注入和读取权限必须取当前会话已启用、已加载且未被覆盖的技能集合。
 - 技能读取必须路由到该技能所在机器。
 - 工具和技能必须以 `staging`、`promoted`、`archived` 管理，恢复必须回到 `staging`。
 - 手工提升必须占容量且免于空闲或溢出降级。

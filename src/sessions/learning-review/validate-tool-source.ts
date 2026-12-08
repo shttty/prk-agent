@@ -9,13 +9,10 @@ const TRIPLE_QUOTES = ['"'.repeat(3), "'".repeat(3)] as const;
 
 /** Deterministic structural guard before persisting a reviewed Python tool into ToolLibrary. */
 export function validateToolSource(input: ToolSource, reservedNames: readonly string[] = []): ToolSource {
-  const name = input.name.trim();
-  if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(name)) throw new Error("Tool name must be a valid Python identifier.");
+  const name = input.name;
   if (BUILTIN_HELPER_NAMES.has(name) || reservedNames.includes(name)) {
     throw new Error(`Persisted tool name conflicts with a preinstalled kernel helper: ${name}`);
   }
-  const reason = input.reason.trim();
-  if (!reason) throw new Error("Persisted tools require a nonblank reason describing future tasks that will reuse them.");
   const docstring = input.docstring.trim();
   if (!docstring) throw new Error("Persisted tools require a nonblank docstring.");
   const signature = input.signature.trim();
@@ -28,7 +25,7 @@ export function validateToolSource(input: ToolSource, reservedNames: readonly st
   }
   const source = dedent(input.source);
   validateFunctionBody(name, source);
-  return { name, source, signature, docstring, imports, reason };
+  return { name, source, signature, docstring, imports, reason: input.reason };
 }
 
 function dedent(raw: string): string {
@@ -45,7 +42,7 @@ function validateFunctionBody(name: string, source: string): void {
   const first = lines[0] ?? "";
   if (first.startsWith("@")) throw new Error("Persisted tool source must not include decorators.");
   if (/^async\s+def\b/.test(first)) throw new Error("Persisted tools must be synchronous Python functions, not async def.");
-  if (!new RegExp(`^def\\s+${name}\\s*\\(`).test(first)) {
+  if (/^def\s+([A-Za-z_][A-Za-z0-9_]*)\s*\(/u.exec(first)?.[1] !== name) {
     throw new Error(`Persisted tool source must define synchronous function 'def ${name}(...)'.`);
   }
   let headerEnd = -1;

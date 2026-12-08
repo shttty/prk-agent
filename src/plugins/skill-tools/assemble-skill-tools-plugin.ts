@@ -14,8 +14,6 @@ export function assembleSkillToolsPlugin(library: Pick<SkillLibrary, "directory"
   sessionId(): string;
   nativeToolsEnabled(): boolean;
   autoSkills(): boolean;
-  readonly instance: string;
-  projectId?(): string | undefined;
   saved?(): void;
 }): ExtensionFactory {
   return (pi) => {
@@ -32,7 +30,7 @@ export function assembleSkillToolsPlugin(library: Pick<SkillLibrary, "directory"
       else if (runtime.nativeToolsEnabled() && event.toolName === "read" && isAbsolute(event.input.path)) library.recordRead(event.input.path, runtime.sessionId());
     });
     pi.on("context_with_system", (event) => {
-      const content = runtime.enabled() ? renderSkillTools({ autoSkills: runtime.autoSkills(), instance: runtime.instance, projectId: runtime.projectId }, runtime.callableTools()) : "";
+      const content = runtime.enabled() ? renderSkillTools({ autoSkills: runtime.autoSkills() }, runtime.callableTools()) : "";
       return { messages: event.messages.map((message) => message.role !== "system" ? message : {
         ...message, sections: { ...message.sections, skill_tools: content ? `<skill_tools>\n${content}\n</skill_tools>` : null },
       }) };

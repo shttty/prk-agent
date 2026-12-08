@@ -37,8 +37,6 @@
 .capability-rows[data-group-enabled="false"] .capability-name { color: var(--pi-ink-2); }
 .capability-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--pi-font-mono); font-variant-ligatures: none; font-size: 12.5px; color: var(--pi-ink); }
 .capability-stage { flex: none; }
-.library-scope { display: flex; align-items: center; gap: 10px; margin-top: 10px; color: var(--pi-muted); font-size: 12px; }
-.library-scope .mantine-NativeSelect-root { flex: 1; min-width: 0; }
 .capability-lock { flex: none; }
 .capability-pair { flex: none; display: flex; align-items: center; gap: 4px; }
 /* Phone: name and selector share one line; the summary truncates, the selector never wraps. */

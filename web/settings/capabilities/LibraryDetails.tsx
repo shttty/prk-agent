@@ -1,5 +1,4 @@
-import type { LibraryEntry, LibraryScope } from "./capability-types.ts";
-import { NativeSelect } from "@mantine/core";
+import type { LibraryEntry } from "./capability-types.ts";
 import { StaticMarkdown } from "../../chat/markdown/StaticMarkdown.jsx";
 import { Group } from "@mantine/core";
 import { rowActions } from "./library-actions.ts";
@@ -7,9 +6,9 @@ import { Button } from "@mantine/core";
 import { operationLabels } from "./library-actions.ts";
 import { statusLabels } from "./library-actions.ts";
 import "./library-details.css";
-type LibraryDetailsProps = { entry: LibraryEntry; kind: "tools" | "skills"; busy: boolean; onAction: (action: string, entry: LibraryEntry) => void; scope: LibraryScope };
+type LibraryDetailsProps = { entry: LibraryEntry; kind: "tools" | "skills"; busy: boolean; onAction: (action: string, entry: LibraryEntry) => void };
 
-export function LibraryDetails({ entry, kind, busy, onAction, scope }: LibraryDetailsProps) {
+export function LibraryDetails({ entry, kind, busy, onAction }: LibraryDetailsProps) {
   const skill = kind === "skills";
   return <>
     <header className="library-entry-header">
@@ -20,7 +19,6 @@ export function LibraryDetails({ entry, kind, busy, onAction, scope }: LibraryDe
         <span data-last-used={entry.lastUsedAt || ""}>{entry.lastUsedAt ? `最近使用 ${new Date(entry.lastUsedAt).toLocaleString()}` : "暂无使用记录"}</span>
       </div>
     </header>
-    {skill && entry.scope ? <label className="library-scope" data-field="scope">范围<NativeSelect size="xs" aria-label="范围" value={entry.scope} data={scope.options(entry.scope)} disabled={busy} onChange={(event) => void scope.onChange(entry, event.currentTarget.value)} /></label> : null}
     {skill ? <>
       <dl id="skill-evidence-detail" data-name={entry.name}><dt>适用情况</dt><dd id="skill-when-to-use">{entry.whenToUse}</dd><dt>依据</dt><dd id="skill-evidence">{entry.evidence}</dd></dl>
       <StaticMarkdown text={entry.body ?? ""} className="library-skill-content" />

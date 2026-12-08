@@ -3,7 +3,6 @@ import { object } from "../is-record.ts";
 import { keys } from "../fields/has-only-fields.ts";
 import { fieldText } from "../fields/is-field-text.ts";
 import { routingIdentifier } from "../fields/is-routing-identifier.ts";
-import { skillScopePattern } from "../scope-constants.ts";
 import { invalid } from "./reject-invalid-request.ts";
 
 export function validateLibraryParams(value: { method: string }, p: Record<string, unknown>, limits: LimitsOptions): boolean {
@@ -15,9 +14,6 @@ export function validateLibraryParams(value: { method: string }, p: Record<strin
     if (!keys(p, [])) return invalid();
   } else if (["skillsPromote", "skillsDemote", "skillsArchive", "skillsRestore", "skillsDelete"].includes(value.method)) {
     if (!keys(p, ["name"]) || typeof p.name !== "string" || p.name.length > 64 || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/u.test(p.name)) return invalid();
-  } else if (value.method === "skillsScope") {
-    if (!keys(p, ["name", "scope"]) || typeof p.name !== "string" || p.name.length > 64 || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/u.test(p.name)
-      || typeof p.scope !== "string" || !skillScopePattern.test(p.scope)) return invalid();
   } else if (value.method === "themesList") {
     if (!keys(p, [])) return invalid();
   } else if (value.method === "themesPreview" || value.method === "themesImport") {

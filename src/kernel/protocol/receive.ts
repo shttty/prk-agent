@@ -1,6 +1,6 @@
-import { Value } from "typebox/value";
+import { parseRunnerEvent } from "./parse-runner-event.ts";
 import type { KernelContext, KernelProcess } from "../kernel-state.ts";
-import { runnerEvent, type RunnerEvent } from "./event-schema.ts";
+import type { RunnerEvent } from "./event-schema.ts";
 import { addOutput } from "../output/capture-output.ts";
 import { kernelTelemetry } from "../../codemode/kernel-protocol/decode-telemetry.ts";
 import { KERNEL_TOOL_CATALOG_MIME } from "../../codemode/module-catalog/catalog-protocol.ts";
@@ -24,8 +24,7 @@ export function receive(ctx: KernelContext, process: KernelProcess, bytes: Uint8
       const line = process.buffer.slice(0, newline);
       process.buffer = process.buffer.slice(newline + 1);
       if (Buffer.byteLength(line) + 1 > ctx.configuration.processWindow.maxFrameBytes) throw new Error("Kernel frame exceeds budget.");
-      const message: unknown = JSON.parse(line);
-      if (!Value.Check(runnerEvent, message)) throw new Error("Invalid kernel event.");
+      const message = parseRunnerEvent(JSON.parse(line));
       if (message.generation !== process.generation) continue;
       dispatchEvent(ctx, process, message);
     }

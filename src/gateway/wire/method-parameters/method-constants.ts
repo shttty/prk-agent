@@ -14,7 +14,7 @@ export const methods = [
   "artifactsList", "artifactsUpload", "artifactsCurrent", "artifactsDelete",
   "kernelVariables", "kernelDeleteVariable", "kernelInterrupt", "kernelResult",
   "toolsList", "toolsPromote", "toolsDemote", "toolsArchive", "toolsRestore", "toolsDelete",
-  "skillsList", "skillsPromote", "skillsDemote", "skillsArchive", "skillsRestore", "skillsDelete", "skillsScope",
+  "skillsList", "skillsPromote", "skillsDemote", "skillsArchive", "skillsRestore", "skillsDelete",
   "memoryList", "memoryChange", "memoryDeleteInstance", "memoryConfigGet", "memoryConfigSave",
   "themesList", "themesPreview", "themesImport", "themesDelete",
   "pluginConfigGet", "pluginConfigSet", "pluginConfigWrite",

@@ -99,7 +99,6 @@ export interface GatewaySessionHost extends Pick<ReturnType<typeof assembleEntri
   toolsChange(action: ToolLibraryAction, name: string): { tools: ToolLibraryEntry[] };
   skillsList(): { skills: SkillLibraryEntry[] };
   skillsChange(action: ToolLibraryAction, name: string): { skills: SkillLibraryEntry[] };
-  skillsScope(name: string, scope: string): { skills: SkillLibraryEntry[] };
   themesList(): ThemeLibrary;
   themesPreview(theme: unknown): ThemePreview;
   themesImport(theme: unknown): ThemeImport;

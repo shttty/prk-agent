@@ -68,7 +68,7 @@ test("learning review gates tools by capability, writes staging skill/tool, and 
   const silentDone = Promise.withResolvers();
   const { model, runtime, calls } = runtimeFrom([
     () => fauxAssistantMessage([fauxToolCall("skill_manage", {
-      action: "create", name: "triage-logs", scope: "instance:box",
+      action: "create", name: "triage-logs",
       description: "Inspect service logs for timeouts.", whenToUse: "When logs stall.",
       evidence: "Observed during triage.", procedure: ["Check journal."], pitfalls: [], verification: ["Confirm recovery."],
     })], { stopReason: "toolUse" }),
@@ -84,7 +84,7 @@ test("learning review gates tools by capability, writes staging skill/tool, and 
   const session = fakeSession("sess-learn", model, notices);
   let skillOn = true;
   let toolOn = false;
-  const review = createLearningReview(session, runtime, { skillLibrary, toolLibrary }, { sessionId: "sess-learn", instance: "box", derived: false }, {
+  const review = createLearningReview(session, runtime, { skillLibrary, toolLibrary }, { sessionId: "sess-learn", derived: false }, {
     skillEnabled: () => skillOn, skillReadEnabled: () => true, toolEnabled: () => toolOn, skills: () => [], reservedToolNames: () => ["bash"],
   }, { toolCalls: 2, reviewOnResult: true });
 
@@ -134,7 +134,7 @@ test("derived child result review runs detached at most once and survives tempor
   const notices = [];
   const session = fakeSession("child-1", model, notices);
   const shutdown = new AbortController();
-  const review = createLearningReview(session, runtime, { toolLibrary }, { sessionId: "child-1", instance: "box", derived: true }, {
+  const review = createLearningReview(session, runtime, { toolLibrary }, { sessionId: "child-1", derived: true }, {
     skillEnabled: () => false, skillReadEnabled: () => false, toolEnabled: () => true, skills: () => [], reservedToolNames: () => [],
   }, { toolCalls: 40, reviewOnResult: true, detachedSignal: shutdown.signal });
 

@@ -91,7 +91,7 @@ The same Web switch appears on both: 「本机工具」 on local instances, 「�
 `GET /api/capabilities` lists definitions grouped by PRK, kernel, persisted tools, plugin package, MCP server, and native local tools.
 Skills use Gateway global/shared/PRK-home/package origins; session views also include target project directories, never target-home globals.
 The Gateway home group is `group:skills:global`; project groups use `group:skills:dir:<machine>:<absolute directory>`. Skills and prompt templates use project > Gateway global precedence. Local and remote sessions follow Pi's lookup rules for each resource class: `.agents/skills` walks from the session cwd through the git root (or `/` if none); project `.prk/prompts` uses only the session cwd.
-Skill selection and scope: [模块约定](../wire/skills.md#约定).
+Skill discovery and selection: [模块约定](../wire/skills.md#约定).
 `POST /api/capabilities` accepts `{changes:[{id,enabled:boolean|null},...]}`, `{instance,changes:[{id,enabled:boolean|null},...]}`, or the separate `{terminal:{...}}` form. Capability batches validate atomically, save once and refresh once; the single-value capability form is rejected.
 `GET /api/capabilities?instance=<name>` adds instance package discovery, not target-home skill discovery; fields include `configured`, `defaultEnabled`, `overridden`, and optional `instanceError`.
 Capability inheritance, saving and reload: [模块约定](../configuration.md#约定).

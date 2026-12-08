@@ -1,14 +1,10 @@
 import { Type } from "typebox";
-import { SKILL_SCOPE_PATTERN } from "../../../gateway/wire/scope-constants.ts";
-import { SKILL_NAME_PATTERN } from "../skill-constants.ts";
 import { textField } from "./create-text-schema.ts";
 import { stepsSchema } from "./create-step-schema.ts";
 
-const nameSchema = Type.String({ pattern: SKILL_NAME_PATTERN, minLength: 1, maxLength: 64 });
-export const scopeSchema = Type.String({ pattern: SKILL_SCOPE_PATTERN });
-const createScopeSchema = Type.String({ pattern: SKILL_SCOPE_PATTERN, description: "global, instance:<id>, or project:<projectId>" });
+const nameSchema = Type.String({ minLength: 1, maxLength: 64 });
 export const storedSchema = Type.Object({
-  name: nameSchema, scope: scopeSchema,
+  name: nameSchema,
   status: Type.Union([Type.Literal("staging"), Type.Literal("promoted"), Type.Literal("archived")]),
   manual: Type.Boolean(), promotionReady: Type.Boolean(), sessions: Type.Array(Type.String()), createdAt: Type.String(), changedAt: Type.String(), lastUsedAt: Type.Optional(Type.String()),
 }, { additionalProperties: false });
@@ -20,16 +16,14 @@ export const skillSectionSchemas = {
   procedure: stepsSchema(1),
   pitfalls: stepsSchema(0),
   verification: stepsSchema(0),
-  scope: scopeSchema,
 };
 const { description, whenToUse, evidence, procedure, pitfalls, verification } = skillSectionSchemas;
 
 export const manageSchema = Type.Object({
   action: Type.Enum(["create", "patch", "write_file", "remove_file", "delete"], {
-    description: "create: scope and six document fields; patch: section/value; write_file: path/content; remove_file: path",
+    description: "create: six document fields; patch: section/value; file actions: path and content for writes",
   }),
   name: nameSchema,
-  scope: Type.Optional(createScopeSchema),
   description: Type.Optional({ ...description, description: "Context pointer: front-load what the skill does and one trigger per distinct branch." }),
   whenToUse: Type.Optional(whenToUse),
   evidence: Type.Optional(evidence),
@@ -45,7 +39,7 @@ export const manageSchema = Type.Object({
 export const manageResultSchema = Type.Union([
   Type.Object({ deleted: nameSchema }, { additionalProperties: false }),
   Type.Object({ skill: Type.Object({
-    name: nameSchema, scope: scopeSchema, description, whenToUse, evidence,
+    name: nameSchema, description, whenToUse, evidence,
     status: storedSchema.properties.status, manual: storedSchema.properties.manual,
     distinctSessions: Type.Integer({ minimum: 0 }), lastUsedAt: storedSchema.properties.lastUsedAt,
     content: Type.String(), body: Type.String(), files: Type.Array(Type.String()),

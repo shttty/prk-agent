@@ -40,7 +40,7 @@ test("child with disabled memory skips memory review and runs non-blocking detac
         childReviewStarted.resolve();
         return releaseChildReview.promise.then(() => fauxAssistantMessage([
           fauxToolCall("skill_manage", {
-            action: "create", name: "child-playbook", scope: "instance:fixture",
+            action: "create", name: "child-playbook",
             description: "Reusable child triage steps.", whenToUse: "When triaging child fixtures.",
             evidence: "Verified in child task.", procedure: ["Inspect list."], pitfalls: [], verification: ["Confirm list output."],
           }),
@@ -114,7 +114,7 @@ test("top-level session triggers memory review and learning review independently
       if (body.startsWith("PRK background skill/tool review")) {
         reviewCalls.push({ kind: "learning", sessionId: options?.sessionId, cacheRetention: options?.cacheRetention, tools: declared });
         return fauxAssistantMessage([fauxToolCall("skill_manage", {
-          action: "create", name: "top-level-skill", scope: "instance:fixture",
+          action: "create", name: "top-level-skill",
           description: "Reusable top-level workflow.", whenToUse: "When repeating workflow.",
           evidence: "Observed in main session.", procedure: ["Run check."], pitfalls: [], verification: ["Pass check."],
         })], { stopReason: "toolUse" });

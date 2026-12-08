@@ -1,5 +1,5 @@
-export function renderSkillTools(options: { autoSkills: boolean; instance: string; projectId?(): string | undefined }, callable: readonly string[]): string {
-  return [
-    ...(callable.includes("skill_manage") && options.autoSkills ? [`Reusable procedures, judgment, pitfalls, preferences and corrections go to skill_manage. Scope: instance:${options.instance} for this machine, ${options.projectId?.() ? `project:${options.projectId()}` : "project:<projectId> when working in that project"} for project-only knowledge, and global only for genuinely portable knowledge.`] : []),
-  ].join("\n");
+export function renderSkillTools(options: { autoSkills: boolean }, callable: readonly string[]): string {
+  return options.autoSkills && callable.includes("skill_manage")
+    ? "Save reusable procedures, judgment, pitfalls, preferences and corrections with skill_manage."
+    : "";
 }

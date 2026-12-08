@@ -4,13 +4,6 @@ import type { ToolLibrary } from "../../codemode/tool-library/assemble-tool-libr
 import type { ToolLibraryEntry } from "../../codemode/tool-library/library-types.ts";
 import type { RunningReview } from "../background-review/review-run-types.ts";
 
-export interface LearningScope {
-  readonly sessionId: string;
-  readonly instance: string;
-  readonly project?: string;
-  readonly derived: boolean;
-}
-
 export interface LearningReviewCapabilities {
   skillEnabled(): boolean;
   skillReadEnabled(): boolean;
@@ -26,7 +19,7 @@ export interface LearningReviewOptions {
 }
 
 export type LearningChange =
-  | { readonly kind: "skill"; readonly action: "create" | "patch" | "write_file"; readonly name: string; readonly scope: string; readonly status: SkillLibraryEntry["status"] }
+  | { readonly kind: "skill"; readonly action: "create" | "patch" | "write_file"; readonly name: string; readonly status: SkillLibraryEntry["status"] }
   | { readonly kind: "tool"; readonly name: string; readonly version: number; readonly status: ToolLibraryEntry["status"] };
 
 export interface LearningReview {
@@ -40,7 +33,8 @@ export interface LearningReviewContext {
   readonly modelRuntime: ModelRuntime;
   readonly skillLibrary: SkillLibrary | undefined;
   readonly toolLibrary: ToolLibrary | undefined;
-  readonly scope: LearningScope;
+  readonly sessionId: string;
+  readonly derived: boolean;
   readonly capabilities: LearningReviewCapabilities;
   readonly options: LearningReviewOptions;
   toolCalls: number;

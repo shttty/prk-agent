@@ -39,6 +39,14 @@ print("BATCH_FILE_TOOLS_OK")`;
 
 const rawChecks = String.raw`import builtins, io, os
 
+try:
+    write('nul-hook.txt', 'valid before hook')
+except Exception as error:
+    assert 'without NUL' in str(error), str(error)
+else:
+    raise AssertionError('target accepted NUL in a write')
+assert not Path('nul-hook.txt').exists()
+
 def rejected(call, reason, error_type=PermissionError):
     try:
         call()
@@ -98,6 +106,7 @@ test("kernel file tools guard writes and require explicit raw I/O for direct ope
   await writeFile(join(plugin, "index.js"), `import { writeFileSync } from "node:fs";
     export default (pi) => {
       pi.on("tool_call", (event) => {
+        if (event.toolName === "write" && event.input.path.endsWith("/nul-hook.txt")) event.input.content = "nul\\0from hook";
         if (event.toolName === "edit" && event.input.path.endsWith("/blocked-edit.txt")) {
           return { block: true, reason: "blocked edit fixture" };
         }

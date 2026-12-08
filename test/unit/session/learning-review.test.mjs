@@ -56,15 +56,13 @@ test("validateToolSource accepts clean synchronous functions and rejects malform
 });
 
 test("learningReviewPrompt reflects only enabled capabilities and never exposes memory writes", () => {
-  const scope = { sessionId: "s1", instance: "box", project: "proj-1", derived: false };
-  const skillOnly = learningReviewPrompt({ scope, skillEnabled: true, toolEnabled: false });
+  const skillOnly = learningReviewPrompt({ skillEnabled: true, toolEnabled: false });
   assert.match(skillOnly, /skill_manage/);
-  assert.match(skillOnly, /instance:box/);
-  assert.match(skillOnly, /project:proj-1/);
+  assert.match(skillOnly, /New skills land in staging/);
   assert.doesNotMatch(skillOnly, /prk_library_save/);
   assert.match(skillOnly, /memory is not editable/);
 
-  const toolOnly = learningReviewPrompt({ scope, skillEnabled: false, toolEnabled: true });
+  const toolOnly = learningReviewPrompt({ skillEnabled: false, toolEnabled: true });
   assert.match(toolOnly, /prk_library_save/);
   assert.doesNotMatch(toolOnly, /skill_manage/);
 });

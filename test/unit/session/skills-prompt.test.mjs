@@ -37,7 +37,7 @@ test("skills lists metadata without inventing a read route", () => {
 });
 
 test("skill_tools retains only the optional write guidance", () => {
-  const options = { instance: "fixture", autoSkills: true };
+  const options = { autoSkills: true };
   assert.equal(renderSkillTools(options, ["skill_read"]), "");
   assert.equal(renderSkillTools({ ...options, autoSkills: false }, ["skill_manage"]), "");
   const prompt = renderSkillTools(options, ["skill_read", "skill_manage"]);
