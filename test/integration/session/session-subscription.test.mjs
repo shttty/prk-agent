@@ -107,6 +107,7 @@ test("a main handoff subscribes before the first reply; ask, failure and archive
 
   const watch = { action: "subscribe", sessionId: target, events: ["closed", "archived"] };
   assert.equal((await call(f, regular, "session_subscribe", watch)).isError, true);
+  await until(() => !f.state(main).operation, "main idle after stopped notifications");
   assert.equal((await call(f, main, "session_subscribe", { ...watch, events: ["closed", "closed"] })).isError, true);
   assert.equal((await call(f, main, "session_subscribe", { action: "list", sessionId: target })).isError, true);
   const refreshed = unpack(await call(f, main, "session_subscribe", watch));
@@ -121,6 +122,7 @@ test("a main handoff subscribes before the first reply; ask, failure and archive
   assert.equal(archived.unsubscribed, true);
   assert.deepEqual(received().map(({ event }) => event), ["idle", "blocked", "idle", "stopped", "stopped", "archived"]);
   assert.deepEqual(await table(f.root), []);
+  await until(() => !f.state(main).operation, "main idle after archive notification");
   assert.equal((await call(f, main, "session_subscribe", watch)).isError, true);
   assert.deepEqual(unpack(await call(f, main, "session_subscribe", { action: "unsubscribe", sessionId: target })),
     { unsubscribed: true, target, existed: false });
