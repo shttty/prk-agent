@@ -14,6 +14,7 @@ export type { ArchiveGroup, ArchivePreview, ArchivePreviewSession, ArchivedSessi
 export type { TargetEnvironmentSnapshot } from "../instance-environments/environment-types.ts";
 export type { AbsoluteListing, EditableExecutionTarget, InspectTargetResult, PublicExecutionTarget, TargetConnection } from "../instances/instance-types.ts";
 export type { ModelCatalog } from "../models/model-types.ts";
+export type { ProviderAuthEntry, ProviderAuthEvent, ProviderAuthInfoLink, ProviderAuthList, ProviderAuthPrompt, ProviderAuthSource, ProviderAuthType, ProviderLoginSnapshot, ProviderLoginStatus, ProviderLogoutResult } from "../provider-auth/auth-types.ts";
 export type { EntryRecord, EntryChangedEvent } from "../../../shared/entry-bindings/entry-types.ts";
 export type { CreatedSession, RecoverSessionRequest, SessionSnapshot, WorkbenchSnapshot } from "../session-views/session-view-types.ts";
 export type { ToolContent, ToolContentPreview } from "../tool-content/content-types.ts";

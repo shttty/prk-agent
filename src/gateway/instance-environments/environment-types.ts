@@ -31,4 +31,10 @@ export interface DerivationSettingsChangedEvent {
   details: { delegationPolicies: Readonly<Record<string, DelegationPolicy>> };
   sessionId?: never;
 }
-export type GatewayCollectionEvent = SessionLifecycleEvent | TargetEnvironmentEvent | EntryChangedEvent | DerivationSettingsChangedEvent;
+export interface ModelCatalogChangedEvent {
+  type: "model_catalog_changed";
+  timestamp: string;
+  details: Record<string, never>;
+  sessionId?: never;
+}
+export type GatewayCollectionEvent = SessionLifecycleEvent | TargetEnvironmentEvent | EntryChangedEvent | DerivationSettingsChangedEvent | ModelCatalogChangedEvent;

@@ -1,6 +1,7 @@
 import type { HostContext } from "./host-state.ts";
 import { assembleRemotePackages } from "../remote-packages/assemble-remote-packages.ts";
 import { assembleModels } from "../models/assemble-models.ts";
+import { assembleProviderAuth } from "../provider-auth/assemble-provider-auth.ts";
 import { assembleWorkspace } from "../workspace/assemble-workspace.ts";
 import { assembleMonitoring } from "../monitoring/assemble-monitoring.ts";
 import { assembleSessionViews } from "../session-views/assemble-session-views.ts";
@@ -47,6 +48,7 @@ export function assembleHost(options: GatewayHostOptions, dependencies: GatewayH
     lifecycle: {},
     instances: {},
     models: {},
+    providerAuth: { flows: new Map(), activeByProvider: new Map() },
     sessionHosts: {},
     views: {},
     native: { sendRecords: new Map() },
@@ -58,6 +60,7 @@ export function assembleHost(options: GatewayHostOptions, dependencies: GatewayH
   ctx.methods = {
     ...assembleRemotePackages(ctx),
     ...assembleModels(ctx),
+    ...assembleProviderAuth(ctx),
     ...assembleWorkspace(ctx),
     ...assembleMonitoring(ctx),
     ...assembleSessionViews(ctx),

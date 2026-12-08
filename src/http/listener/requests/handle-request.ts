@@ -35,6 +35,7 @@ import { handleKernelExecutionRequest } from "../../kernel-execution-routes/hand
 import { handleToolTitleRequest } from "../../tool-title-routes/handle-tool-title-request.ts";
 import { handleSoulRequest } from "../../soul-routes/handle-soul-request.ts";
 import { handleMetricsRequest } from "../../metrics-routes/handle-metrics-request.ts";
+import { handleProviderAuthRequest } from "../../provider-auth-routes/handle-provider-auth-request.ts";
 import { BROWSER_BRIDGE_BROWSERS, BROWSER_BRIDGE_EXTENSION } from "../../browser-bridge-routes/browser-bridge-paths.ts";
 import { downloadExtension } from "../../browser-bridge-routes/download-extension.ts";
 import { listBridgeBrowsers } from "../../browser-bridge-routes/list-bridge-browsers.ts";
@@ -113,6 +114,10 @@ export async function handleRequest(ctx: ListenerContext, request: IncomingMessa
     }
     if (path === "/api/settings/metrics") {
       await handleMetricsRequest(ctx, request, response);
+      return;
+    }
+    if (path === "/api/settings/provider-auth" || path.startsWith("/api/settings/provider-auth/")) {
+      await handleProviderAuthRequest(ctx, request, response, url);
       return;
     }
     if (path === "/api/capabilities/refresh") {

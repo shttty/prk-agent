@@ -7,6 +7,7 @@ import { dispatchTerminals } from "./dispatch-terminals.ts";
 import { dispatchWorkspace } from "./dispatch-workspace.ts";
 import { dispatchSubscriptions } from "./dispatch-subscriptions.ts";
 import { dispatchCatalogs } from "./dispatch-catalogs.ts";
+import { dispatchProviderAuth } from "./dispatch-provider-auth.ts";
 import { dispatchArtifactsPackages } from "./dispatch-artifacts-packages.ts";
 import { dispatchLibraries, libraryActions, skillActions } from "./dispatch-libraries.ts";
 import { dispatchInstances } from "./dispatch-instances.ts";
@@ -33,6 +34,10 @@ export function dispatchRequest(ctx: PeerContext, respond: Respond, request: Req
       || method === "metricsGet" || method === "metricsSet"
       || method === "capabilitiesList" || method === "capabilitiesRefresh" || method === "capabilitiesChange") {
       return dispatchCatalogs(ctx, respond, request);
+    }
+    if (method === "providerAuthList" || method === "providerAuthLoginStart" || method === "providerAuthLoginGet"
+      || method === "providerAuthLoginRespond" || method === "providerAuthLoginCancel" || method === "providerAuthLogout") {
+      return dispatchProviderAuth(ctx, respond, request);
     }
     if (method === "pluginsList" || method === "pluginsChange" || method === "pluginsInstall" || method === "pluginsUninstall"
       || method === "artifactsList" || method === "artifactsUpload" || method === "artifactsCurrent" || method === "artifactsDelete") {

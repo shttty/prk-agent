@@ -22,6 +22,7 @@ import { validateLibraryParams } from "./method-parameters/validate-library-para
 import { optionalLabel, validateSessionParams } from "./method-parameters/validate-session-params.ts";
 import { validateEntryParams } from "./method-parameters/validate-entry-params.ts";
 import { validateDerivationParams } from "./method-parameters/validate-derivation-params.ts";
+import { validateProviderAuthParams } from "./method-parameters/validate-provider-auth-params.ts";
 import { validProjectSelection } from "./validate-project-selection.ts";
 import { isKernelExecutionSettings } from "../../config/kernel/is-kernel-execution-settings.ts";
 import { isBunPackagePins } from "../../config/execution-target/validation/bun-package-options.ts";
@@ -39,6 +40,7 @@ export function validateRequest(value: unknown, limits: LimitsOptions = DEFAULT_
     && !validateCapabilityParams(request, p, limits)
     && !validateEntryParams(request, p, limits)
     && !validateDerivationParams(request, p)
+    && !validateProviderAuthParams(request, p, limits)
     && !validateLibraryParams(request, p, limits)) {
     if ((workspaceMethods as readonly string[]).includes(value.method)) {
       if (!validateWorkspaceRequest(value.method, p, limits)) return invalid();
