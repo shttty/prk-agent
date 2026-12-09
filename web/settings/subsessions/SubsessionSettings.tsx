@@ -1,12 +1,9 @@
 import type { PageActions, WorkbenchState } from "../../shell/page/page-types.ts";
 import type { CapabilityCatalog } from "../capabilities/capability-types.ts";
 import type { DerivationSettings } from "../../../src/gateway/wire/web-types.ts";
-import type { DelegationPolicyEditorState, DerivationDefaults, DerivationDraft, ModelOption, RoleConfig, RoleEditorState } from "./subsession-types.ts";
+import type { DelegationPolicyEditorState, DerivationDraft, ModelOption, RoleConfig, RoleEditorState } from "./subsession-types.ts";
 import { toFailure } from "../../shell/page/to-failure.ts";
-import { useCallback } from "react";
-import { useEffect } from "react";
-import { useRef } from "react";
-import { useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useWorkbench } from "../../workbench/subscription/use-workbench.js";
 import { Loader } from "@mantine/core";
 import InlineAlert from "../../design-system/inline-alert/InlineAlert.tsx";
@@ -23,15 +20,13 @@ import { useRelink } from "../list-page/use-relink.ts";
 import { LinkWait } from "../list-page/LinkWait.tsx";
 
 type SaveSection = "defaults" | "roles" | "policies";
+let lastDerivation: { settings: DerivationSettings; models: readonly ModelOption[]; catalog: CapabilityCatalog | null } | null = null;
 
 export default function SubsessionSettings({ actions }: { actions: PageActions; mobile?: boolean }) {
   const initialModels = useWorkbench((state: WorkbenchState) => state.modelCatalog?.value?.models);
-  const [defaults, setDefaults] = useState<DerivationDefaults | null>(null);
-  const [draft, setDraft] = useState<DerivationDraft | null>(null);
-  const [roles, setRoles] = useState<Record<string, RoleConfig>>({});
-  // Only the initial list: the page loads its own catalog below.
-  const [models, setModels] = useState<readonly ModelOption[]>(() => initialModels || []);
-  const [catalog, setCatalog] = useState<CapabilityCatalog | null>(null);
+  const [form, setForm] = useState(() => lastDerivation ? derivationForm(lastDerivation.settings) : null);
+  const [models, setModels] = useState<readonly ModelOption[]>(() => initialModels ?? lastDerivation?.models ?? []);
+  const [catalog, setCatalog] = useState<CapabilityCatalog | null>(() => lastDerivation?.catalog ?? null);
   const [editor, setEditor] = useState<RoleEditorState | null>(null);
   const [policyEditor, setPolicyEditor] = useState<DelegationPolicyEditorState | null>(null);
   const [loading, setLoading] = useState(true);
@@ -44,19 +39,9 @@ export default function SubsessionSettings({ actions }: { actions: PageActions; 
   const [error, setError] = useState<{ section: SaveSection; message: string } | null>(null);
   const generation = useRef(0);
   const invalidate = useCallback(() => { generation.current++; }, []);
-  const applyResponse = useCallback(({ derivation, delegation, defaults }: DerivationSettings) => {
-    setDefaults(defaults);
+  const applyResponse = useCallback((settings: DerivationSettings) => {
+    setForm(derivationForm(settings));
     setPoliciesChanged(false);
-    setDraft({
-      delegation,
-      delegationPolicies: derivation.delegationPolicies,
-      defaultToolMode: derivation.defaultToolMode ?? "",
-      defaultIsolated: derivation.defaultIsolated ?? defaults.defaultIsolated,
-      maxDepth: derivation.maxDepth ?? defaults.maxDepth,
-      defaultInstructions: derivation.defaultInstructions ?? defaults.defaultInstructions,
-      defaultCapabilities: derivation.defaultCapabilities ?? {},
-    });
-    setRoles({ ...derivation.roles });
   }, []);
 
   useEffect(() => {
@@ -67,9 +52,14 @@ export default function SubsessionSettings({ actions }: { actions: PageActions; 
       actions.api.get<DerivationSettings>("/derivation"),
       actions.api.get<{ models?: ModelOption[] }>("/models").catch(() => null),
       actions.api.get<{ catalog?: CapabilityCatalog }>("/capabilities").catch(() => null),
-    ]).then(([derivationRes, modelsRes, capabilitiesRes]) => {
+    ]).then(([settings, modelsRes, capabilitiesRes]) => {
       if (current !== generation.current) return;
-      applyResponse(derivationRes);
+      lastDerivation = {
+        settings,
+        models: Array.isArray(modelsRes?.models) ? modelsRes.models : lastDerivation?.models ?? [],
+        catalog: capabilitiesRes?.catalog ?? lastDerivation?.catalog ?? null,
+      };
+      applyResponse(settings);
       setWaiting(false);
       if (Array.isArray(modelsRes?.models)) setModels(modelsRes.models);
       if (capabilitiesRes?.catalog) setCatalog(capabilitiesRes.catalog);
@@ -84,11 +74,13 @@ export default function SubsessionSettings({ actions }: { actions: PageActions; 
   }, [actions, applyResponse, invalidate, attempt]);
 
   if (waiting) return <LinkWait />;
-  if (loading) {
+  if (loading && !form) {
     return <div className="capability-loading" data-status="loading"><Loader size="sm" color="gray" /></div>;
   }
 
-  if (!draft || !defaults) return <InlineAlert data-status="error">{error?.message}</InlineAlert>;
+  if (!form) return <InlineAlert data-status="error">{error?.message}</InlineAlert>;
+  const { defaults, draft, roles } = form;
+  const busy = loading || saving;
   const persist = async (nextDraft: DerivationDraft, nextRoles: Record<string, RoleConfig>, section: SaveSection, onSuccess?: () => void) => {
     const current = generation.current;
     setSaving(true);
@@ -98,6 +90,7 @@ export default function SubsessionSettings({ actions }: { actions: PageActions; 
       const payload = buildDerivationPayload(nextDraft, nextRoles, defaults.delegationPolicies);
       const response = await actions.api.post<DerivationSettings>("/derivation", { derivation: payload, delegation: nextDraft.delegation });
       if (current !== generation.current) return;
+      lastDerivation = { settings: response, models, catalog };
       applyResponse(response);
       onSuccess?.();
     } catch (cause) {
@@ -110,7 +103,7 @@ export default function SubsessionSettings({ actions }: { actions: PageActions; 
   const change = (patch: Partial<DerivationDraft>) => {
     setSaved(false);
     setError(null);
-    setDraft({ ...draft, ...patch });
+    setForm({ ...form, draft: { ...draft, ...patch } });
     if (patch.delegationPolicies) setPoliciesChanged(true);
   };
   const errorAt = (section: SaveSection) => error?.section === section ? error.message : "";
@@ -125,14 +118,14 @@ export default function SubsessionSettings({ actions }: { actions: PageActions; 
   </div>;
 
   if (editor) {
-    return <div className="subsession-settings" aria-busy={saving}>
+    return <div className="subsession-settings" aria-busy={busy}>
       <DerivationRoleEditor
         editor={editor}
         existingNames={Object.keys(roles)}
         models={models}
         policies={delegationPolicies}
         catalog={catalog}
-        busy={saving}
+        busy={busy}
         saving={saving}
         error={errorAt("roles")}
         onCancel={() => { setError(null); setEditor(null); }}
@@ -154,19 +147,19 @@ export default function SubsessionSettings({ actions }: { actions: PageActions; 
     </div>;
   }
 
-  return <div className="subsession-settings" aria-busy={saving}>
+  return <div className="subsession-settings" aria-busy={busy}>
     <DerivationDefaultsSection
       draft={draft}
       defaults={defaults}
       catalog={catalog}
-      busy={saving}
+      busy={busy}
       saving={saving}
       saved={saved}
       error={errorAt("defaults")}
       onChange={change}
       onSave={() => void persist(draft, roles, "defaults", () => setSaved(true))}
     />
-    <DerivationPoliciesSection policies={delegationPolicies} builtinPolicies={defaults.delegationPolicies} busy={saving} error={errorAt("policies")}
+    <DerivationPoliciesSection policies={delegationPolicies} builtinPolicies={defaults.delegationPolicies} busy={busy} error={errorAt("policies")}
       changed={policiesChanged} onSave={() => void persist(draft, roles, "policies", () => setSaved(true))}
       onAdd={() => { setError(null); setPolicyEditor({}); }}
       onEdit={(id) => { const policy = delegationPolicies[id]; if (policy) { setError(null); setPolicyEditor({ id, policy }); } }}
@@ -189,7 +182,7 @@ export default function SubsessionSettings({ actions }: { actions: PageActions; 
     <DerivationRolesSection
       roles={roles}
       builtinRoles={defaults.roles}
-      busy={saving}
+      busy={busy}
       error={errorAt("roles")}
       onAdd={() => { setSaved(false); setError(null); setEditor({ mode: "create", name: "", originalName: "", role: {} }); }}
       onEdit={(name) => { setSaved(false); setError(null); setEditor({ mode: "edit", name, originalName: name, role: roles[name] || {}, builtin: Object.hasOwn(defaults.roles, name) }); }}
@@ -201,4 +194,17 @@ export default function SubsessionSettings({ actions }: { actions: PageActions; 
       }}
     />
   </div>;
+}
+
+function derivationForm({ derivation, delegation, defaults }: DerivationSettings) {
+  const draft: DerivationDraft = {
+    delegation,
+    delegationPolicies: derivation.delegationPolicies,
+    defaultToolMode: derivation.defaultToolMode ?? "",
+    defaultIsolated: derivation.defaultIsolated ?? defaults.defaultIsolated,
+    maxDepth: derivation.maxDepth ?? defaults.maxDepth,
+    defaultInstructions: derivation.defaultInstructions ?? defaults.defaultInstructions,
+    defaultCapabilities: derivation.defaultCapabilities ?? {},
+  };
+  return { defaults, draft, roles: { ...derivation.roles } };
 }

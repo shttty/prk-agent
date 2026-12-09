@@ -7,22 +7,23 @@ export type MetricsSettings = { enabled: boolean; host: string; port: number };
 export type MetricsView = MetricsSettings & { url: string | null; error: string | null };
 
 const PATH = "/settings/metrics";
+let lastMetrics: MetricsView | null = null;
 
 /** The Gateway's metrics endpoint through `/api/settings/metrics`; a save applies at once, so `view` is always the running state. `save` resolves whether it was applied. */
 export function useMetricsSettings(api: PageApi) {
-  const [view, setView] = useState<MetricsView | null>(null);
+  const [view, setView] = useState(() => lastMetrics);
   const [failure, setFailure] = useState("");
   const [saving, setSaving] = useState(false);
   useEffect(() => {
     let current = true;
-    api.get<MetricsView>(PATH).then((next) => { if (current) setView(next); })
+    api.get<MetricsView>(PATH).then((next) => { if (current) { lastMetrics = next; setView(next); } })
       .catch((cause: unknown) => { if (current) setFailure(pageErrorMessage(cause)); });
     return () => { current = false; };
   }, [api]);
   const save = async (change: MetricsSettings) => {
     setSaving(true);
     setFailure("");
-    try { setView(await api.post<MetricsView>(PATH, change)); return true; }
+    try { const next = await api.post<MetricsView>(PATH, change); lastMetrics = next; setView(next); return true; }
     catch (cause) { setFailure(pageErrorMessage(cause) || "保存失败。"); return false; }
     finally { setSaving(false); }
   };

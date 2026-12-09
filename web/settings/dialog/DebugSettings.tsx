@@ -14,8 +14,8 @@ const PORT_RANGE = { min: 1024, max: 65_535 };
 /** Settings → 通用 → 调试: the browser-only debug mode, and the Gateway's metrics endpoint (global config, applied at once). */
 export function DebugSettings({ api }: { api: PageApi }) {
   const { view, failure, setFailure, saving, save } = useMetricsSettings(api);
-  const [draft, setDraft] = useState<number | string>("");
-  const [host, setHost] = useState("");
+  const [draft, setDraft] = useState<number | string>(() => view?.port ?? "");
+  const [host, setHost] = useState(() => view?.host ?? "");
   useEffect(() => { if (view) { setDraft(view.port); setHost(view.host); } }, [view]);
 
   const commitPort = () => {

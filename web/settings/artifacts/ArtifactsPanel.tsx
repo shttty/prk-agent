@@ -23,9 +23,10 @@ import { useRelink } from "../list-page/use-relink.ts";
 import { LinkWait } from "../list-page/LinkWait.tsx";
 import "./artifacts.css";
 const EMPTY_FORM: ArtifactForm = { name: "", version: "", platform: "x86_64", sha256: "" };
+let lastArtifacts: ArtifactList | null = null;
 
 export default function ArtifactsPanel({ actions }: { actions: PageActions }) {
-  const [data, setData] = useState<ArtifactList | null>(null);
+  const [data, setData] = useState(() => lastArtifacts);
   const [busy, setBusy] = useState(true);
   const [error, setError] = useState("");
   const [uploading, setUploading] = useState(false);
@@ -41,7 +42,7 @@ export default function ArtifactsPanel({ actions }: { actions: PageActions }) {
     const current = ++generation.current;
     setBusy(true);
     actions.api.get<ArtifactList>("/artifacts").then((result) => {
-      if (current === generation.current) { setData(result); setWaiting(false); }
+      if (current === generation.current) { lastArtifacts = result; setData(result); setWaiting(false); }
     }).catch((cause: unknown) => {
       if (current !== generation.current) return;
       if (isConnectionFailure(cause)) setWaiting(true);
@@ -56,7 +57,7 @@ export default function ArtifactsPanel({ actions }: { actions: PageActions }) {
     try {
       const result = await operation();
       if (current !== generation.current) return;
-      setData(result); after?.();
+      lastArtifacts = result; setData(result); after?.();
     } catch (cause) {
       if (current === generation.current) setError(pageErrorMessage(cause));
     } finally { if (current === generation.current) setBusy(false); }

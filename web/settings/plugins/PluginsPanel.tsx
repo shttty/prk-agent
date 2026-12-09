@@ -3,7 +3,7 @@ import type { PluginCatalog, PluginList as PluginListData, PluginLocation, Plugi
 import { toFailure } from "../../shell/page/to-failure.ts";
 import { useState } from "react";
 import { useRef } from "react";
-import { useEffect } from "react";
+import { useCallback, useEffect } from "react";
 import { Stack } from "@mantine/core";
 import { Group } from "@mantine/core";
 import { Button } from "@mantine/core";
@@ -32,9 +32,12 @@ function pluginToolGroups(catalog: PluginCatalog | null, name: string): PluginTo
  * capability catalog (`/api/capabilities`). */
 type PluginsPanelProps = { actions: PageActions; gatewayRestartUnit: string | null | undefined; mobile: boolean; onOpenTools: (provider: string) => void };
 
+type PluginView = { data: PluginListData | null; catalog: PluginCatalog | null };
+let lastPlugins: PluginView | null = null;
+
 export default function PluginsPanel({ actions, gatewayRestartUnit, mobile, onOpenTools }: PluginsPanelProps) {
-  const [data, setData] = useState<PluginListData | null>(null);
-  const [catalog, setCatalog] = useState<PluginCatalog | null>(null);
+  const [{ data, catalog }, setView] = useState<PluginView>(() => lastPlugins ?? { data: null, catalog: null });
+  const applyView = useCallback((view: PluginView) => { lastPlugins = view; setView(view); }, []);
   const [busy, setBusy] = useState(true);
   const [failure, setFailure] = useState<PluginRejection | null>(null);
   const [removal, setRemoval] = useState<PluginPackage | null>(null);
@@ -47,17 +50,22 @@ export default function PluginsPanel({ actions, gatewayRestartUnit, mobile, onOp
   const generation = useRef(0);
   useEffect(() => {
     const current = ++generation.current;
-    setData(null); setBusy(true); setFailure(null);
-    actions.api.get<PluginListData>("/plugins").then((result) => {
-      if (current === generation.current) { setData(result); setWaiting(false); }
+    setBusy(true); setFailure(null);
+    Promise.all([
+      actions.api.get<PluginListData>("/plugins"),
+      actions.api.get<{ catalog: PluginCatalog }>("/capabilities").catch(() => null),
+    ]).then(([data, capabilities]) => {
+      if (current === generation.current) {
+        applyView({ data, catalog: capabilities?.catalog ?? lastPlugins?.catalog ?? null });
+        setWaiting(false);
+      }
     }).catch((cause: unknown) => {
       if (current !== generation.current) return;
       if (isConnectionFailure(cause)) setWaiting(true);
       else setFailure({ source: null, ...toFailure(cause) });
     }).finally(() => { if (current === generation.current) setBusy(false); });
-    actions.api.get<{ catalog: PluginCatalog }>("/capabilities").then((result) => { if (current === generation.current) setCatalog(result.catalog); }).catch(() => {});
     return () => { generation.current = current + 1; };
-  }, [actions, attempt]);
+  }, [actions, applyView, attempt]);
 
   const mutate = async (failureSource: string | null, path: string, payload: object, after?: () => void) => {
     const current = generation.current;
@@ -65,7 +73,7 @@ export default function PluginsPanel({ actions, gatewayRestartUnit, mobile, onOp
     try {
       const result = await actions.api.post<PluginListData>(path, payload);
       if (current !== generation.current) return;
-      setData(result); after?.();
+      applyView({ data: result, catalog }); after?.();
     } catch (cause) {
       if (current === generation.current && !isConnectionFailure(cause)) setFailure({ source: failureSource, ...toFailure(cause) });
     } finally { if (current === generation.current) setBusy(false); }
@@ -75,7 +83,7 @@ export default function PluginsPanel({ actions, gatewayRestartUnit, mobile, onOp
     setBusy(true); setFailure(null);
     try {
       const result = await actions.api.post<{ catalog: PluginCatalog }>("/capabilities", { changes: [{ id, enabled }] });
-      if (current === generation.current) setCatalog(result.catalog);
+      if (current === generation.current) applyView({ data, catalog: result.catalog });
     } catch (cause) {
       if (current === generation.current && !isConnectionFailure(cause)) setFailure({ source, ...toFailure(cause) });
     } finally { if (current === generation.current) setBusy(false); }

@@ -29,7 +29,7 @@ export default function SoulSettings({ api }: { api: PageApi }) {
     <Text className="soul-note">保存后对新建、唤醒或重载的会话生效</Text>
     <Text className="soul-path" id="soul-path" title={view.path}>{view.path}</Text>
     {conflict ? <InlineAlert id="soul-conflict" size="sm" color="yellow">
-      <Group justify="space-between" gap="xs"><span>文件已被外部修改，请重新载入</span><Button data-action="soul-reload" size="compact-xs" variant="default" onClick={() => void soul.load()}>重新载入</Button></Group>
+      <Group justify="space-between" gap="xs"><span>文件已被外部修改，请重新载入</span><Button data-action="soul-reload" size="compact-xs" variant="default" onClick={() => void soul.reload()}>重新载入</Button></Group>
     </InlineAlert> : null}
     {error ? <InlineAlert id="soul-error" size="sm">{error}</InlineAlert> : null}
     <CodeMirror className="pi-file-editor soul-editor" id="soul-editor" value={draft} theme={scheme} extensions={extensions} onChange={setDraft} minHeight="240px" maxHeight="min(56dvh, 560px)"

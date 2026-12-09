@@ -5,13 +5,14 @@ import { isConnectionFailure } from "../../workbench/store/requests/is-connectio
 import { pageErrorMessage } from "../../workbench/store/requests/page-error-message.js";
 import { useRelink } from "../list-page/use-relink.ts";
 import { PROVIDER_AUTH_PATH } from "./provider-auth-constants.ts";
+let lastProviders: readonly ProviderAuthEntry[] | null = null;
 
 /**
  * The providers `/api/settings/provider-auth` lists, with their redacted credential state. `pending` names the provider
  * whose logout is in flight; `notice` reports a logout warning from the Gateway.
  */
 export function useProviderAuthList(api: PageApi) {
-  const [providers, setProviders] = useState<readonly ProviderAuthEntry[] | null>(null);
+  const [providers, setProviders] = useState(() => lastProviders);
   const [loading, setLoading] = useState(true);
   const [waiting, setWaiting] = useState(false);
   const [error, setError] = useState("");
@@ -20,7 +21,7 @@ export function useProviderAuthList(api: PageApi) {
   const load = useCallback(() => {
     setLoading(true);
     return api.get<ProviderAuthList>(PROVIDER_AUTH_PATH)
-      .then((list) => { setProviders(list.providers); setError(""); setWaiting(false); })
+      .then((list) => { lastProviders = list.providers; setProviders(list.providers); setError(""); setWaiting(false); })
       .catch((cause: unknown) => { if (isConnectionFailure(cause)) setWaiting(true); else setError(pageErrorMessage(cause)); })
       .finally(() => setLoading(false));
   }, [api]);

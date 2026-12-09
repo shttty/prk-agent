@@ -38,10 +38,13 @@ import "./capabilities.css";
 import { useWorkbench } from "../../workbench/subscription/use-workbench.js";
 type CapabilitiesPanelProps = { kind: "tools" | "skills"; actions: PageActions; session?: boolean; instance?: string; sessionKey?: string; localTools?: unknown; mobile?: boolean; initialProvider?: string };
 
+const lastCapabilities = new Map<string, { data: CapabilityData; library: LibraryEntry[] }>();
+
 export default function CapabilitiesPanel({ kind, actions, session = false, instance = "", sessionKey = "", localTools, mobile = false, initialProvider }: CapabilitiesPanelProps) {
+  const cacheKey = `${kind}\n${instance}\n${session ? sessionKey : ""}`;
   const targets = useWorkbench((state: WorkbenchState) => state.targets);
-  const [data, setData] = useState<CapabilityData | null>(null);
-  const [library, setLibrary] = useState<LibraryEntry[]>([]);
+  const [data, setData] = useState<CapabilityData | null>(() => lastCapabilities.get(cacheKey)?.data ?? null);
+  const [library, setLibrary] = useState<LibraryEntry[]>(() => lastCapabilities.get(cacheKey)?.library ?? []);
   const [selected, setSelected] = useState<string | null>(initialProvider ?? null);
   const [query, setQuery] = useState("");
   const [loading, setLoading] = useState(true);
@@ -74,8 +77,11 @@ export default function CapabilitiesPanel({ kind, actions, session = false, inst
       ]);
       if (current !== generation.current) return;
       if (session && !catalog) throw new Error("会话工具设置读取失败。");
-      setData({ ...settings, catalog: (session ? catalog : settings.catalog) ?? undefined });
-      setLibrary(latest(saved[kind]));
+      const data = { ...settings, catalog: (session ? catalog : settings.catalog) ?? undefined };
+      const library = latest(saved[kind]);
+      lastCapabilities.set(cacheKey, { data, library });
+      setData(data);
+      setLibrary(library);
       setWaiting(false);
     } catch (cause) {
       if (current !== generation.current) return;
@@ -83,22 +89,22 @@ export default function CapabilitiesPanel({ kind, actions, session = false, inst
       else setError(toFailure(cause).message);
     }
     finally { if (current === generation.current) { setLoading(false); setRefreshing(false); } }
-  }, [actions, kind, session, instance]);
-  useEffect(() => { void load(); return invalidate; }, [load, sessionKey, localTools, invalidate]);
+  }, [actions, kind, session, instance, cacheKey]);
+  useEffect(() => { void load(); return invalidate; }, [load, localTools, invalidate]);
   useRelink(() => void load(), waiting);
+  const pending = loading && !data;
   // Provider list scroll offset per page.
   const scrollKey = `${instance ? `instance:${instance}` : session ? "session" : "global"}:${kind}`;
   const restored = useRef(false);
   useLayoutEffect(() => {
-    if (loading || restored.current || !listRef.current) return;
+    if (pending || restored.current || !listRef.current) return;
     restored.current = true;
     listRef.current.scrollTop = scrollMemory.get(scrollKey) ?? 0;
-  }, [loading, scrollKey]);
+  }, [pending, scrollKey]);
   useEffect(() => {
     const list = listRef.current;
     return () => { if (list) scrollMemory.set(scrollKey, list.scrollTop); };
   }, [scrollKey]);
-  const pending = loading && !data;
   const { catalog, savedGroup, savedLabel, savedEmpty, entries, names, groups, counts, providers } = buildCapabilityCatalog(data, kind, library);
   const { needle, hits, visible, current } = capabilityHits(entries, query, providers, selected);
     const disabled = (entry: CapabilityEntry) => saving || entry.locked || entry.available === false || !entry.groupEnabled;
