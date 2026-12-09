@@ -1,5 +1,5 @@
 import Color from "colorjs.io";
-import { builtinThemes, type ThemeDocument } from "../../../shared/themes.ts";
+import { defaultThemes, type ThemeDocument } from "../../../shared/themes.ts";
 import { object } from "../wire/is-record.ts";
 import { WireError } from "../wire/create-error.ts";
 
@@ -11,7 +11,7 @@ export function parseTheme(value: unknown): ThemeDocument {
   if (!object(value.tokens)) throw new WireError("INVALID_REQUEST", "tokens：必须是颜色对象。");
   const tokens: Record<string, string> = {};
   for (const [key, raw] of Object.entries(value.tokens)) {
-    if (!Object.hasOwn(builtinThemes[0]!.tokens, key)) throw new WireError("INVALID_REQUEST", `未知颜色键：${key}`, { key });
+    if (!Object.hasOwn(defaultThemes.light.tokens, key)) throw new WireError("INVALID_REQUEST", `未知颜色键：${key}`, { key });
     try {
       if (typeof raw !== "string") throw new Error();
       const color = new Color(raw);

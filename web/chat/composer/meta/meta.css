@@ -125,7 +125,7 @@
 
 .pi-context-fill { fill: none; stroke: var(--pi-ok); stroke-width: 2.4; stroke-linecap: round; transition: stroke-dasharray var(--pi-motion-slow) var(--pi-motion-ease-spring); }
 
-.pi-context-usage[data-tone="mid"] .pi-context-fill { stroke: var(--pi-warn); }
+.pi-context-usage[data-tone="mid"] .pi-context-fill { stroke: var(--pi-warn-mark); }
 
 .pi-context-usage[data-tone="high"] { color: var(--pi-danger); }
 

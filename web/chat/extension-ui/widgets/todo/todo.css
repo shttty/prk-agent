@@ -43,7 +43,7 @@
 
 .pi-todo-bar i[data-status="in_progress"] { background: var(--pi-accent-ring); }
 
-.pi-todo-bar i[data-status="blocked"] { background: var(--pi-warn); }
+.pi-todo-bar i[data-status="blocked"] { background: var(--pi-warn-mark); }
 
 .pi-todo-current { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: .4rem; }
 
@@ -61,7 +61,7 @@
 
 .pi-todo-icon[data-status="completed"] { color: var(--pi-accent); }
 
-.pi-todo-icon[data-status="blocked"] { color: var(--pi-warn); }
+.pi-todo-icon[data-status="blocked"] { color: var(--pi-warn-mark); }
 
 .pi-todo-list {
   max-height: min(40dvh, 20rem);

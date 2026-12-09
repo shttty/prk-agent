@@ -4,7 +4,7 @@
 // Grouped by source module (alphabetical by path); each type is exported once, whichever web directory uses it.
 
 export type { PeerDelivery, PeerMessage } from "../../../shared/session-messages/message-types.ts";
-export type { ThemeDocument, ThemeEntry, ThemeImport, ThemeLibrary, ThemePreview, ThemeWarning } from "../../../shared/themes.ts";
+export type { ThemeDocument, ThemeEntry, ThemeImport, ThemeLibrary, ThemeMode, ThemePreview, ThemeWarning } from "../../../shared/themes.ts";
 export type { CapabilitySwitches } from "../../config/capabilities/capability-types.ts";
 export type { DerivationSettings } from "../../config/derivation/derivation-types.ts";
 export type { ConfigurationIssue } from "../../config/execution-target/configuration-issue.ts";

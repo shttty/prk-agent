@@ -10,78 +10,78 @@ export type Scale = readonly [string, string, string, string, string, string, st
 export type Scheme = { tokens: Record<string, string>; scales: { accent: Scale; gray: Scale; dark?: Scale } };
 
 export const palette: Record<"light" | "dark", Scheme> = {
-  // Light (2026-10-17, "D"): the session sidebar sits flat on a hue-free canvas, chat / workspace / terminal are white
-  // cards on it; floating layers are translucent white (blur in CSS); soft, short shadows. Sea-teal accent; code uses
-  // GitHub Light (comment uses Primer fg.muted to reach AA).
+  // Light (2026-12-10, Nord Light): Snow Storm surfaces under the Polar Night text of the dark scheme, Frost accent,
+  // Aurora states deepened for AA; the warning splits into text (warn) and a brighter graphic (warn-mark).
   light: {
     tokens: {
       // surfaces
       "bg": "#FFFFFF",
-      "sidebar": "#F7F7F8",
-      "tree": "#FFFFFF", // file-tree column + its collapsed rail (matches chat card bg)
+      "sidebar": "#ECEFF4",
+      "tree": "#FFFFFF",
       "sidebar-selected": "#FFFFFF",
-      "sidebar-hover": "#F0F0F2", // neutral fills of the session sidebar: hovered row, current row (hue-free, text keeps AA)
-      "sidebar-active": "#E5E5E8",
+      "sidebar-hover": "#E5E9F0",
+      "sidebar-active": "#DCE2EB",
       "surface": "#FFFFFF",
-      "surface-2": "#F0F0F2",
+      "surface-2": "#E5E9F0",
       "overlay": "rgb(255 255 255 / 86%)",
       "overlay-solid": "#FFFFFF",
-      "bubble-user": "#EFEFF1",
-      "hover": "rgb(59 120 152 / 11%)",
-      "selected": "#DCE8F6",
-      "scrim": "rgb(28 28 27 / 28%)",
-      "scrim-soft": "rgb(28 28 27 / 14%)",
+      "bubble-user": "#EAEEF4",
+      "hover": "rgb(94 129 172 / 11%)",
+      "selected": "#D6E2F0",
+      "scrim": "rgb(46 52 64 / 28%)",
+      "scrim-soft": "rgb(46 52 64 / 14%)",
       // text
-      "ink": "#1C1C1B",
-      "ink-2": "#353533",
-      "muted": "#5C5B57",
-      "faint": "#666561",
+      "ink": "#2E3440",
+      "ink-2": "#3B4252",
+      "muted": "#4C566A",
+      "faint": "#56607A",
       // lines
-      "line": "#E8E8EC",
-      "line-strong": "#D4D4DA",
-      "track": "#ECECEF",
-      "card-line": "#E8E8EC",
+      "line": "#E1E6EE",
+      "line-strong": "#CBD2DD",
+      "track": "#E5E9F0",
+      "card-line": "#DDE3EC",
       // accent
-      "accent": "#3B7898",
-      "accent-strong": "#245773",
-      "accent-soft": "rgb(59 120 152 / 12%)",
-      "accent-ring": "rgb(59 120 152 / 45%)",
-      // states
-      "ok": "#24734A",
-      "ok-ring": "rgb(36 115 74 / 45%)",
-      "danger": "#B3261E",
-      "warn": "#8A5300",
-      "background": "#86B5CF",
-      "detached": "#B0AFAA",
+      "accent": "#5E81AC",
+      "accent-strong": "#41618A",
+      "accent-soft": "rgb(94 129 172 / 14%)",
+      "accent-ring": "rgb(94 129 172 / 45%)",
+      // states: warn is text (AA); warn-mark is the status dot / ring (3:1), bright amber that text could not be
+      "ok": "#306332",
+      "ok-ring": "rgb(48 99 50 / 45%)",
+      "danger": "#93323D",
+      "warn": "#9C4B26",
+      "warn-mark": "#BF7A06",
+      "background": "#88A9CF",
+      "detached": "#A7B0BE",
       // code
-      "code-bg": "#F6F8FA",
-      "code-ink": "#1F2328",
-      "code-inline-bg": "#EFEFEC",
-      "term-selection": "#BFD9E6", // terminal selection: code-ink stays >= 4.5 on it, clearly apart from code-bg
-      "term-selection-inactive": "#CEE0EA", // same, terminal not focused (e.g. while its menu is open)
+      "code-bg": "#F2F4F8",
+      "code-ink": "#2E3440",
+      "code-inline-bg": "#E8ECF2",
+      "term-selection": "#C9D7E8",
+      "term-selection-inactive": "#D8E2EE",
       // effects
       "shadow": "0 1px 2px rgb(0 0 0 / 4%), 0 4px 12px -6px rgb(0 0 0 / 8%)",
       "shadow-overlay": "0 1px 3px rgb(0 0 0 / 5%), 0 10px 24px -10px rgb(0 0 0 / 14%)",
       "shadow-composer": "0 1px 3px rgb(0 0 0 / 8%), 0 8px 24px -8px rgb(0 0 0 / 22%)",
       "shimmer": "rgb(255 255 255 / 65%)",
       // syntax
-      "syn-keyword": "#CF222E",
-      "syn-number": "#0550AE",
-      "syn-string": "#0A3069",
-      "syn-string2": "#0A3069",
-      "syn-type": "#953800",
-      "syn-function": "#8250DF",
-      "syn-property": "#0550AE",
-      "syn-operator": "#1F2328",
-      "syn-comment": "#59636E",
-      "syn-heading": "#0550AE",
-      "syn-link": "#0A3069",
-      "syn-inserted": "#116329",
-      "syn-deleted": "#82071E",
+      "syn-keyword": "#3F5F8C",
+      "syn-number": "#86507F",
+      "syn-string": "#46702D",
+      "syn-string2": "#46702D",
+      "syn-type": "#26696A",
+      "syn-function": "#2C6680",
+      "syn-property": "#9B3F48",
+      "syn-operator": "#4C566A",
+      "syn-comment": "#5F6A80",
+      "syn-heading": "#3F5F8C",
+      "syn-link": "#41618A",
+      "syn-inserted": "#306332",
+      "syn-deleted": "#93323D",
     },
     scales: {
-      accent: ["#EAF2F6", "#D2E4EE", "#B0CFE0", "#86B5CF", "#5C98B8", "#3B7898", "#245773", "#1E4960", "#183A4D", "#122C3A"],
-      gray: ["#FBFBFA", "#F3F3F2", "#EAEAE7", "#E4E4E1", "#D4D4D0", "#C4C4C0", "#8A8985", "#6B6A66", "#5C5B57", "#1C1C1B"],
+      accent: ["#EEF2F7", "#DCE4EE", "#C2D0E1", "#A3B8D1", "#81A1C1", "#5E81AC", "#41618A", "#36506F", "#2B4058", "#203041"],
+      gray: ["#F8F9FB", "#ECEFF4", "#E5E9F0", "#DCE2EB", "#CBD2DD", "#B4BDCB", "#8A94A6", "#6B7489", "#4C566A", "#2E3440"],
     },
   },
   // Dark (2026-10-17, "D"): Nord — Polar Night surfaces with the cards barely lighter than the canvas, parted by a faint
@@ -125,6 +125,7 @@ export const palette: Record<"light" | "dark", Scheme> = {
       "ok-ring": "rgb(174 202 151 / 40%)",
       "danger": "#EFAEB3",
       "warn": "#EBCB8B",
+      "warn-mark": "#EBCB8B",
       "background": "#6F8FAE",
       "detached": "#6E7787",
       // code
@@ -151,7 +152,7 @@ export const palette: Record<"light" | "dark", Scheme> = {
       "syn-heading": "#E57F87",
       "syn-link": "#61AFEF",
       "syn-inserted": "#98C379",
-      "syn-deleted": "#E57F87",
+      "syn-deleted": "#EA838B",
     },
     scales: {
       accent: ["#E6F3F6", "#CBE6EC", "#B0D9E2", "#9ACDD9", "#88C0D0", "#6FA9BB", "#5E92A6", "#4E7A8C", "#3E6272", "#2F4A57"],

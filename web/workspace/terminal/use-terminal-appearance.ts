@@ -19,8 +19,8 @@ type TerminalAppearance = { host: RefObject<HTMLDivElement | null>; term: RefObj
  * tab is shown. */
 export function useTerminalAppearance({ host, term, fit, active, fontSize, cursorBlink }: TerminalAppearance) {
   const scheme = useComputedColorScheme("light");
-  const selectedTheme = useThemeLibrary()?.selected;
-  useEffect(() => { if (active && term.current && host.current?.isConnected) term.current.options.theme = themeFrom(host.current); }, [host, term, scheme, selectedTheme, active]);
+  const shownTheme = useThemeLibrary()?.chosen[scheme];
+  useEffect(() => { if (active && term.current && host.current?.isConnected) term.current.options.theme = themeFrom(host.current); }, [host, term, scheme, shownTheme, active]);
 
   useEffect(() => { if (term.current) term.current.options.cursorBlink = cursorBlink; }, [term, cursorBlink]);
 

@@ -93,7 +93,7 @@ test("the browser opens a native fish fallback, retains exec errors, and reconne
   if (evidence) {
     await setShells("", "");
     await f.page.locator("#open-settings").click();
-    await f.page.locator("#settings-theme").selectOption("builtin-dark");
+    await f.page.locator("#settings-color-scheme").selectOption("dark");
     await f.page.locator('html[data-mantine-color-scheme="dark"]').waitFor();
     await f.page.locator("#close-settings").click();
     await f.page.locator('#toggle-workspace[aria-expanded="true"]').click();

@@ -6,9 +6,9 @@ type StatusDotProps = { tone: StatusTone; size?: number; className?: string };
 const COLORS: Record<Exclude<StatusTone, "run">, string> = {
   ok: "var(--pi-ok)",
   error: "var(--pi-danger)",
-  warn: "var(--pi-warn)",
+  warn: "var(--pi-warn-mark)",
   idle: "var(--pi-faint)",
-  sleep: "var(--pi-warn)",
+  sleep: "var(--pi-warn-mark)",
   background: "var(--pi-background)",
   detached: "var(--pi-detached)",
 };

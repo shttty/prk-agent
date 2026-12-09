@@ -1,8 +1,10 @@
-import { palette } from "./palette.ts";
+import { oneLight } from "./one-light-palette.ts";
+import { palette, type Scheme } from "./palette.ts";
 
+export type ThemeMode = "light" | "dark";
 export type ThemeDocument = {
   name: string;
-  mode: "light" | "dark";
+  mode: ThemeMode;
   tokens: Record<string, string>;
 };
 export type ThemeEntry = ThemeDocument & { id: string; builtin: boolean };
@@ -11,14 +13,25 @@ export type ThemeLibrary = { themes: ThemeEntry[] };
 export type ThemePreview = { theme: ThemeDocument; warnings: ThemeWarning[] };
 export type ThemeImport = { theme: ThemeEntry; warnings: ThemeWarning[] };
 
-export const builtinThemes: ThemeEntry[] = (["light", "dark"] as const).map((mode) => ({
-  id: `builtin-${mode}`,
+type BuiltinScheme = { id: string; name: string; mode: ThemeMode; scheme: Scheme };
+const nordLight: BuiltinScheme = { id: "builtin-nord-light", name: "Nord Light", mode: "light", scheme: palette.light };
+const nord: BuiltinScheme = { id: "builtin-nord", name: "Nord", mode: "dark", scheme: palette.dark };
+
+/** Read-only themes; Nord Light and Nord are their modes' defaults. */
+export const builtinSchemes: BuiltinScheme[] = [nordLight, { id: "builtin-one-light", name: "One Light", mode: "light", scheme: oneLight }, nord];
+
+const entryOf = ({ id, name, mode, scheme }: BuiltinScheme): ThemeEntry => ({
+  id,
   builtin: true,
-  name: mode === "light" ? "内置浅色" : "内置深色",
+  name,
   mode,
-  tokens: Object.fromEntries(Object.entries(palette[mode].tokens).filter(([key]) => !key.startsWith("shadow")).map(([key, value]) => [`--pi-${key}`, value])),
-}));
+  tokens: Object.fromEntries(Object.entries(scheme.tokens).filter(([key]) => !key.startsWith("shadow")).map(([key, value]) => [`--pi-${key}`, value])),
+});
+
+export const builtinThemes: ThemeEntry[] = builtinSchemes.map(entryOf);
+
+export const defaultThemes: Record<ThemeMode, ThemeEntry> = { light: entryOf(nordLight), dark: entryOf(nord) };
 
 export function resolvedTokens(theme: ThemeDocument): Record<string, string> {
-  return { ...builtinThemes.find((entry) => entry.mode === theme.mode)?.tokens, ...theme.tokens };
+  return { ...defaultThemes[theme.mode].tokens, ...theme.tokens };
 }
