@@ -18,7 +18,7 @@ const CONFIG = "__config";
 /** Global memory page: layer list | selected layer. Project-scoped layers are edited from the sidebar project menu. */
 export default function MemoryDialog({ actions, mobile }: { actions: PageActions; mobile: boolean }) {
   const memory = useMemoryListing(actions.api);
-  const { listing, busy, error, setError, setEditor } = memory;
+  const { listing, ready, busy, error, setError, setEditor } = memory;
   const [selected, setSelected] = useState<string | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
   const currentInstance = useWorkbench((state: WorkbenchState) => state.selectedSessionId ? state.sessions.get(state.selectedSessionId)?.target : undefined);
@@ -26,9 +26,9 @@ export default function MemoryDialog({ actions, mobile }: { actions: PageActions
   const documentsOf = (name: string) => listing.memories.filter((document) => document.target === name);
   const items: { id: string; label: string; count?: number }[] = [
     ...layers.map((layer) => ({ id: layer.name, label: layer.name, count: documentsOf(layer.name).reduce((sum, document) => sum + document.entries.length, 0) })),
-    { id: CONFIG, label: "配置" },
+    ...(ready || error || selected === CONFIG ? [{ id: CONFIG, label: "配置" }] : []),
   ];
-  const active = selected ?? items[0]?.id ?? CONFIG;
+  const active = selected ?? (ready ? items[0]?.id : undefined);
   const choose = (id: string) => { setSelected(id); setEditor(null); setError(""); if (mobile) setSheetOpen(true); };
   const detail = (back: (() => void) | null) => {
     const layer = layers.find((item) => item.name === active);

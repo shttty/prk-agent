@@ -7,6 +7,7 @@ import { Stack } from "@mantine/core";
 import { Text } from "@mantine/core";
 import InlineAlert from "../../design-system/inline-alert/InlineAlert.tsx";
 import { Select } from "@mantine/core";
+import { Loader } from "@mantine/core";
 import { labelForTarget } from "../sidebar/labels/label-for-target.ts";
 import { Group } from "@mantine/core";
 import { TextInput } from "@mantine/core";
@@ -61,10 +62,9 @@ export function RetargetDialog({ actions, onClose, sessionRow, cwdOnly = false }
     {!cwdOnly && <Text size="sm" c="dimmed">原来的执行环境：{current || "—"}</Text>}
     {!cwdOnly && recoveryNote && <InlineAlert color="yellow" size="sm">{recoveryNote}</InlineAlert>}
     <Text size="sm">{cwdOnly ? "终端和 Python 变量会重置。" : "在新的执行环境中继续；原目录的文件和 Python 变量不会迁移。"}</Text>
-    {!cwdOnly && <Select id="retarget-target" label="实例" data={availableTargets.map((item) => ({ value: item.id, label: labelForTarget(item) }))} value={targetName} onChange={(value) => setSelectedTarget(value || "")} allowDeselect={false} disabled={submitting} />}
-    {loading && <Text size="sm" c="dimmed">正在读取实例配置…</Text>}
+    {!cwdOnly && <Select id="retarget-target" label="实例" data={availableTargets.map((item) => ({ value: item.id, label: labelForTarget(item) }))} value={targetName} onChange={(value) => setSelectedTarget(value || "")} rightSection={loading ? <Loader size="xs" aria-label="正在读取实例配置" /> : undefined} allowDeselect={false} disabled={submitting} />}
     <ConfigurationIssueNotice issue={configurationIssue} />
-    <Group align="flex-end" wrap="nowrap"><TextInput id="retarget-cwd" flex={1} label="工作目录" value={cwd} readOnly disabled={loading || !targetConfig} /><Button id="browse-retarget-directory" variant="default" onClick={() => void openDirectory()} disabled={loading || !targetConfig || submitting}>浏览</Button></Group>
+    <Group align="flex-end" wrap="nowrap"><TextInput id="retarget-cwd" flex={1} label="工作目录" value={cwd} rightSection={cwdOnly && loading ? <Loader size="xs" aria-label="正在读取实例配置" /> : undefined} readOnly disabled={loading || !targetConfig} /><Button id="browse-retarget-directory" variant="default" onClick={() => void openDirectory()} disabled={loading || !targetConfig || submitting}>浏览</Button></Group>
     <FormError>{error || (failed ? recoveryMessage || failure : "")}</FormError>
     <Group justify="flex-end"><Button variant="default" onClick={onClose}>取消</Button><Button id="confirm-retarget" onClick={() => void submit()} loading={submitting} disabled={loading || !targetConfig || !cwd.trim() || unchanged}>{cwdOnly ? "切换" : "换到这里继续"}</Button></Group>
   </Stack>;

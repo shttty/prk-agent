@@ -39,6 +39,6 @@ function SessionDialogs({ actions, dialog, mobile, onClose, contentKey }: Sessio
     }
   };
   const wide = type === "archive" || type === "archive-project" || type === "project-memory";
-  return <Modal.Stack><Modal stackId="session-management" id="management-dialog" data-kind={type} opened={Boolean(type)} onClose={onClose} closeButtonProps={{ "aria-label": "关闭管理对话框", id: "close-management-dialog" }} title={dialogTitle(dialog)} centered fullScreen={mobile && type === "project-memory"} size={wide ? 540 : 460} className="management-modal"><Fragment key={contentKey}>{content()}</Fragment></Modal></Modal.Stack>;
+  return <Modal.Stack><Modal stackId="session-management" id="management-dialog" data-kind={type} opened={Boolean(type)} onClose={onClose} closeButtonProps={{ "aria-label": "关闭管理对话框", id: "close-management-dialog" }} title={dialogTitle(dialog)} fullScreen={mobile && type === "project-memory"} size={wide ? 540 : 460} className="management-modal"><Fragment key={contentKey}>{content()}</Fragment></Modal></Modal.Stack>;
 }
 export default memo(SessionDialogs);

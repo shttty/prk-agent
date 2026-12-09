@@ -9,15 +9,18 @@ import { isConnectionFailure } from "../../workbench/store/requests/is-connectio
 import { pageErrorMessage } from "../../workbench/store/requests/page-error-message.js";
 import { useRelink } from "../list-page/use-relink.ts";
 
+const EMPTY_LISTING: MemoryListing = { enabled: true, layers: [], memories: [] };
+let lastListing: MemoryListing | null = null;
+
 /**
  * The memory listing and its edits through `/api/memory/*`. `editor` and `deletion` hold the document scope
  * (`target`, `instance`, `project`) plus `old_text` when an existing entry is replaced or removed.
  */
 export function useMemoryListing(api: PageApi) {
-  const [listing, setListing] = useState<MemoryListing>({ enabled: true, layers: [], memories: [] });
+  const [listing, setListing] = useState(() => lastListing);
   const [editor, setEditor] = useState<MemoryEditor | null>(null);
   const [deletion, setDeletion] = useState<MemoryDeletion | null>(null);
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState(true);
   const [error, setError] = useState("");
   const [waiting, setWaiting] = useState(false);
   const generation = useRef(0);
@@ -26,7 +29,11 @@ export function useMemoryListing(api: PageApi) {
     const current = ++generation.current;
     setBusy(true);
     api.post<MemoryListing>("/memory/list", {}).then((result) => {
-      if (current === generation.current) { setListing(result); setWaiting(false); }
+      if (current === generation.current) {
+        lastListing = result;
+        setListing(result);
+        setWaiting(false);
+      }
     }).catch((cause: unknown) => {
       if (current !== generation.current) return;
       if (isConnectionFailure(cause)) setWaiting(true);
@@ -46,6 +53,7 @@ export function useMemoryListing(api: PageApi) {
     try {
       const result = await api.post<MemoryListing>(path, request);
       if (current !== generation.current) return;
+      lastListing = result;
       setListing(result); setEditor(null); setDeletion(null);
     } catch (cause) {
       if (current === generation.current) setError(pageErrorMessage(cause));
@@ -64,5 +72,5 @@ export function useMemoryListing(api: PageApi) {
       ? { instance: scope.instance, confirm: true }
       : { ...scope, operations: [{ target, action: "remove", old_text }] });
   };
-  return { listing, busy, error, waiting, setError, editor, setEditor, deletion, setDeletion, reload, save, remove };
+  return { listing: listing ?? EMPTY_LISTING, ready: listing !== null, busy, error, waiting, setError, editor, setEditor, deletion, setDeletion, reload, save, remove };
 }

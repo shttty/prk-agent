@@ -10,6 +10,7 @@ import type { WorkbenchActions } from "../workbench-actions-types.ts";
 import { DirectoryPicker } from "../../instances/directory-picker/DirectoryPicker.tsx";
 import { Stack } from "@mantine/core";
 import { Select } from "@mantine/core";
+import { Loader } from "@mantine/core";
 import { labelForTarget } from "../sidebar/labels/label-for-target.ts";
 import { Text } from "@mantine/core";
 import { TextInput } from "@mantine/core";
@@ -69,8 +70,7 @@ export function CreateDialog({ actions, onClose, initialTarget, initialProject, 
 
   return (
     <Stack gap="md">
-      <Select id="create-session-target" label="实例" data={targets.map((item) => ({ value: item.id, label: labelForTarget(item) }))} value={targetName || null} onChange={(value) => { setTargetName(value || ""); setFailure(null); }} allowDeselect={false} disabled={busy || !targets.length} />
-      {loading && <Text size="sm" c="dimmed">正在读取实例配置…</Text>}
+      <Select id="create-session-target" label="实例" data={targets.map((item) => ({ value: item.id, label: labelForTarget(item) }))} value={targetName || null} onChange={(value) => { setTargetName(value || ""); setFailure(null); }} rightSection={loading ? <Loader size="xs" aria-label="正在读取实例配置" /> : undefined} allowDeselect={false} disabled={busy || !targets.length} />
       <ConfigurationIssueNotice issue={configurationIssue} />
       <TextInput id="create-session-label" label="会话名称" placeholder="可选" value={label} onChange={(event) => setLabel(event.currentTarget.value)} maxLength={200} disabled={loading || !targetConfig} />
       <Group align="flex-end" wrap="nowrap"><TextInput id="create-session-cwd" flex={1} label="工作目录" value={cwd} readOnly disabled={loading || !targetConfig} /><Button id="browse-session-directory" variant="default" onClick={() => void openDirectory()} disabled={loading || !targetConfig}>浏览</Button></Group>
@@ -80,7 +80,7 @@ export function CreateDialog({ actions, onClose, initialTarget, initialProject, 
       <FormError>{error}</FormError>
       <Group justify="flex-end">
         <Button data-action="cancel" variant="default" onClick={onClose}>取消</Button>
-        {!loading && targetConfig && <Button id="confirm-create-session" onClick={() => void create()} loading={busy} disabled={!cwd.trim()}>创建并打开</Button>}
+        <Button id="confirm-create-session" onClick={() => void create()} loading={busy} disabled={loading || !targetConfig || !cwd.trim()}>创建并打开</Button>
       </Group>
     </Stack>
   );
