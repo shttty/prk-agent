@@ -49,7 +49,7 @@ List 按配置顺序含每个层：无作用域层一份；instance 层含 confi
 ## Background review and lightweight notices
 
 计数：公开 input source 中非 `extension` 输入，与会话的 `tool_execution_end`；successful main-model memory call 重置两者。
-自上次复盘起用户输入达 `[review].userTurns` 或工具调用达 `[review].toolCalls`，且会话启用了 `memory` 能力（`tool:memory` / `group:tools:package:<inline:memory>`）时，在 main reply settled 时安排至多一个 review；review 使用该 session model 与 public SDK context snapshot，带主会话 `sessionId` 与 `cacheRetention: "none"`，tool set 只有 `memory`，只能写 `review = true` 的层。`config.toml` 的 `memory.review = false` 关闭本网关的复盘。
+自上次复盘起用户输入达 `[review].userTurns` 或工具调用达 `[review].toolCalls`，且会话启用了 `memory` 能力（`tool:memory` / `group:tools:package:<inline:memory>`）时，在 main reply settled 时安排至多一个 review；review 使用该 session model 与 public SDK context snapshot（并在复盘提示中附带当前磁盘已保存记忆快照以核对遗漏和去重，必查助手承诺与用户确认的流程／规矩变更），带主会话 `sessionId` 与 `cacheRetention: "none"`，tool set 只有 `memory`，只能写 `review = true` 的层。`config.toml` 的 `memory.review = false` 关闭本网关的复盘。
 
 Notices 使用 SDK custom message：
 

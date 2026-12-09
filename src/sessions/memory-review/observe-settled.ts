@@ -32,7 +32,7 @@ export function observeSettled(ctx: MemoryReviewContext, event: Parameters<Param
     modelRuntime,
     label: "Memory review",
     sessionId: scope.sessionId,
-    prompt: reviewPrompt(layers),
+    prompt: reviewPrompt(layers, store.render({ instance: scope.instance, ...(scope.project === undefined ? {} : { project: scope.project }) })),
     tools: [tool],
     onComplete: async () => {
       if (changes.length && !ctx.closed) await sendMemoryNotice(session, { source: "review", changes });
