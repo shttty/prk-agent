@@ -55,19 +55,20 @@ export async function verifyMessageImageViewer(page, attachment) {
   await markdownOpener.and(page.locator(":focus")).waitFor();
   await page.waitForFunction(() => !history.state?.piOverlay);
   await page.setViewportSize({ width: 390, height: 844 });
+  const touch = await page.context().newCDPSession(page);
+  await touch.send("Emulation.setTouchEmulationEnabled", { enabled: true, maxTouchPoints: 2 });
   await markdownOpener.click();
-  await verifyFloatingImage(dialog, picture, 390, 844);
+  await verifyPhoneImage(dialog, picture, 390, 844);
   if (process.env.PI_TEST_WEB_EVIDENCE) {
     await page.screenshot({ path: `${process.env.PI_TEST_WEB_EVIDENCE}/lightbox-phone.png`, animations: "disabled" });
   }
-  const touch = await page.context().newCDPSession(page);
-  await touch.send("Emulation.setTouchEmulationEnabled", { enabled: true, maxTouchPoints: 2 });
-  await touch.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: 105, y: 420 }] });
-  for (const x of [145, 195, 245, 305]) {
-    await touch.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x, y: 420 }] });
-  }
-  await touch.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  await gesture(touch, [[105, 420], [145, 420], [195, 420], [245, 420], [305, 420]]);
   await counter.filter({ hasText: /^1 \/ 3$/u }).waitFor();
+  await gesture(touch, [[195, 300], [195, 340], [195, 400], [195, 470], [195, 540]]);
+  await dialog.waitFor({ state: "detached" });
+  await page.waitForFunction(() => !history.state?.piOverlay);
+  await markdownOpener.click();
+  await counter.filter({ hasText: /^2 \/ 3$/u }).waitFor();
   await touch.send("Emulation.setTouchEmulationEnabled", { enabled: false });
   await touch.detach();
   await page.waitForFunction(() => history.state?.piOverlay === true);
@@ -119,4 +120,24 @@ async function verifyFloatingImage(dialog, picture, width, height) {
   `image stays inside the floating controls: ${JSON.stringify({ rect, controls })}`);
   assert(Math.abs(rect.x * 2 + rect.width - width) <= 1 && Math.abs(rect.y * 2 + rect.height - height) <= 1, "the image is centred");
   assert(rect.width <= natural.width && rect.height <= natural.height, "contain never upscales the initial image");
+}
+
+async function verifyPhoneImage(dialog, picture, width, height) {
+  assert.deepEqual(await dialog.boundingBox(), { x: 0, y: 0, width, height });
+  await dialog.locator(".yarl__carousel").evaluate((element) => Promise.all(element.getAnimations().map((animation) => animation.finished)));
+  await picture.evaluate((img) => img.decode());
+  const toolbar = await dialog.locator(".yarl__toolbar").boundingBox();
+  const source = await dialog.locator(".yarl__slide_current .yarl__slide_description_container").boundingBox();
+  const rect = await picture.boundingBox();
+  assert(rect.width >= width * 0.9, `a wide image fills the phone width: ${JSON.stringify(rect)}`);
+  assert(rect.x >= 7 && rect.x + rect.width <= width - 7, "the image keeps the screen inset");
+  assert(rect.y >= toolbar.y + toolbar.height - 1 && rect.y + rect.height <= source.y + 1, "the image stays between the toolbar and its source");
+}
+
+async function gesture(touch, frames) {
+  const points = (frame) => Array.from({ length: frame.length / 2 }, (_, id) => ({ id, x: frame[id * 2], y: frame[id * 2 + 1] }));
+  const [first, ...rest] = frames;
+  await touch.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: points(first) });
+  for (const frame of rest) await touch.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: points(frame) });
+  await touch.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
 }

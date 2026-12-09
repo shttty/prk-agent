@@ -10,6 +10,7 @@ import Captions from "yet-another-react-lightbox/plugins/captions";
 import Counter from "yet-another-react-lightbox/plugins/counter";
 import Zoom from "yet-another-react-lightbox/plugins/zoom";
 import { Loader, Text } from "@mantine/core";
+import { useMediaQuery } from "@mantine/hooks";
 import { useBackToClose } from "../../../design-system/overlay/use-back-to-close.ts";
 import type { ImageItem } from "./image-item-types.ts";
 import { imageOrigin } from "./image-origin.ts";
@@ -20,7 +21,11 @@ type ImageViewerProps = { items: readonly ImageItem[]; index: number; close: () 
 const LABELS = { Previous: "上一张", Next: "下一张", Close: "关闭图片预览", "Zoom in": "放大", "Zoom out": "缩小", Lightbox: "图片预览", Caption: "图片来源" };
 const PLUGINS = [Captions, Counter, Zoom];
 // Default contain still caps the initial view at native size; explicit zoom can magnify small images.
-const ZOOM = { scrollToZoom: true, maxZoomPixelRatio: 8 };
+const ZOOM = { scrollToZoom: true, maxZoomPixelRatio: 8, pinchZoomV4: true };
+// The lightbox closes on any finger lifted from the backdrop, including one ending a pinch, so touch closes by pulling down.
+const TOUCH_CONTROLLER = { closeOnPullDown: true };
+const POINTER_CONTROLLER = { closeOnBackdropClick: true };
+const NO_BUTTON = () => null;
 const STYLES: LightboxProps["styles"] = {
   container: {
     "--yarl__container_background_color": "rgb(0 0 0 / 72%)",
@@ -44,10 +49,14 @@ const STYLES: LightboxProps["styles"] = {
   },
   captionsDescription: { fontSize: "var(--mantine-font-size-sm)", overflowWrap: "anywhere", textShadow: "0 1px 2px #000" },
 };
+// Phones swipe between images, so the arrows and their side gutters give way to the image.
+const PHONE_STYLES: LightboxProps["styles"] = { ...STYLES, slide: { ...STYLES.slide, paddingInline: "var(--pi-image-viewer-inset-x)" } };
 
 /** The conversation's images in a yet-another-react-lightbox; an image's bytes load when its slide becomes current. */
 export function ImageViewer({ items, index, close, resolve }: ImageViewerProps) {
   useBackToClose(true, close);
+  const phone = useMediaQuery("(max-width: 48em)", false, { getInitialValueInEffect: false });
+  const touch = useMediaQuery("(pointer: coarse)", false, { getInitialValueInEffect: false });
   const [current, setCurrent] = useState(index);
   // Resolved source per image key; "" marks one that failed to load.
   const [sources, setSources] = useState<Record<string, string>>({});
@@ -67,13 +76,14 @@ export function ImageViewer({ items, index, close, resolve }: ImageViewerProps) 
     };
   }), [items, sources]);
   if (!item) return null;
-  return <Lightbox open close={close} slides={slides} index={current} plugins={PLUGINS} zoom={ZOOM} labels={LABELS} styles={STYLES}
+  return <Lightbox open close={close} slides={slides} index={current} plugins={PLUGINS} zoom={ZOOM} labels={LABELS} styles={phone ? PHONE_STYLES : STYLES}
     className="pi-image-viewer" portal={{ container: { id: "message-image-viewer" } }}
-    carousel={{ finite: true, padding: 44 }} controller={{ closeOnBackdropClick: true }}
+    // The carousel padding sizes the image; on phones it matches the 8px screen inset.
+    carousel={{ finite: true, padding: phone ? 8 : 44 }} controller={touch ? TOUCH_CONTROLLER : POINTER_CONTROLLER}
     captions={{ descriptionMaxLines: 1 }} counter={{ container: { style: { pointerEvents: "none" } } }}
     toolbar={{ buttons: [<OpenOriginalButton key="open-original" src={sources[item.key]} />, "close"] }}
     on={{ view: ({ index: next }) => setCurrent(next) }}
-    render={{ slide: ({ slide }) => slide.type === "pending"
+    render={{ ...(phone ? { buttonPrev: NO_BUTTON, buttonNext: NO_BUTTON } : null), slide: ({ slide }) => slide.type === "pending"
       ? <Text c="white" data-image-status={slide.failed ? "error" : "loading"} role="status">
         {slide.failed ? `无法显示：${slide.label}` : <Loader size="sm" color="white" aria-label="正在加载图片" />}
       </Text> : undefined }} />;
