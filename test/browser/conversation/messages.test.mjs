@@ -131,7 +131,7 @@ test("sidebar shows a background child running, then waiting even under its fold
     await dot.waitFor();
     assert(await dot.evaluate((element) => {
       const style = getComputedStyle(element);
-      return style.getPropertyValue("--badge-bg").trim() === style.getPropertyValue("--pi-warn").trim();
+      return style.getPropertyValue("--badge-bg").trim() === style.getPropertyValue("--pi-warn-mark").trim();
     }));
     assert(new URL(f.page.url()).hash.includes(active));
     await row.locator('[data-action="select-session"]').click();
