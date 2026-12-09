@@ -45,7 +45,7 @@
 .management-rail-pip { position: absolute; width: 7px; height: 7px; border-radius: 50%; box-shadow: 0 0 0 2px var(--pi-sidebar); pointer-events: none; }
 .management-view-tab > .management-rail-pip { top: -2px; right: -3px; }
 .mantine-ActionIcon-root > .management-rail-pip { top: 5px; right: 5px; }
-.management-rail-pip[data-attention-pip="warn"] { background: var(--pi-warn); }
+.management-rail-pip[data-attention-pip="warn"] { background: var(--pi-warn-mark); }
 .management-rail-pip[data-attention-pip="error"] { background: var(--pi-danger); }
 
 /* List column: the broken-link strip, search, "需要处理", then the scrolling list. */
@@ -67,7 +67,7 @@
 .management-search .mantine-Kbd-root { border: 0; background: transparent; box-shadow: inset 0 0 0 1px var(--pi-line-strong); color: var(--pi-sidebar-dim); font-size: 10.5px; }
 .management-attention { border-bottom: 1px solid var(--pi-line); }
 .management-attention-heading { color: var(--pi-sidebar-dim); font-size: 11.5px; font-weight: 600; }
-.management-attention-heading svg { color: var(--pi-warn); }
+.management-attention-heading svg { color: var(--pi-warn-mark); }
 .management-attention-count { font-weight: 500; font-variant-numeric: tabular-nums; }
 .management-sidebar-list { overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: thin; }
 .management-place-tag { color: var(--pi-sidebar-dim); font-size: 10.5px; line-height: 16px; }
