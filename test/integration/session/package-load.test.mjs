@@ -126,6 +126,9 @@ test("a session that switches off a package on a remote session host never start
   const ctx = await probeFixture(t, [{ name: "remoteprobe", location: "host" }], { remote: true });
   const { f, probes: [probe], exercise } = ctx;
   const [loads, skips] = [await f.create("loads"), await f.create("skips")];
+  const { tools } = await f.request("artifactsList");
+  assert(!Object.keys(tools).some((name) => name.startsWith("remote-ext-")), JSON.stringify(Object.keys(tools)));
+  assert.match(tools["ext-remoteprobe"]?.current ?? "", /^1\.0\.0-[a-f0-9]{8}$/);
   const first = await exercise(loads, probe);
   assert.deepEqual(first.markers, RAN);
   assert.match(text(first.result), /probe ran/);

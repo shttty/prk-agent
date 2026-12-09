@@ -9,10 +9,8 @@ import { sha256 } from "./artifacts/hash-artifact.ts";
 // Public-layer deviation: external bundle fixtures use the extractor directly.
 export async function extractRemoteExtensionBundle(storeDir: string, pkg: RemoteExtensionPackage): Promise<string> {
   if (pkg.platform !== nativePlatform()) throw new Error(`Cannot load a ${pkg.platform} extension bundle on this Gateway.`);
-  const tool = readManifest(storeDir).tools[pkg.bundle];
-  const entry = tool?.versions[tool.current]?.platforms[pkg.platform];
-  if (pkg.bundle !== `remote-ext-bundle-${pkg.sha256}` || tool?.current !== pkg.sha256
-    || Object.keys(tool.versions).length !== 1 || entry?.sha256 !== pkg.sha256) {
+  const entry = readManifest(storeDir).tools[pkg.bundle.name]?.versions[pkg.bundle.version]?.platforms[pkg.platform];
+  if (pkg.bundle.sha256 !== pkg.sha256 || entry?.sha256 !== pkg.sha256) {
     throw new Error(`Remote extension ${pkg.name} does not reference an immutable bundle matching its SHA-256.`);
   }
   const cache = join(storeDir, "remote-extension-bundles");

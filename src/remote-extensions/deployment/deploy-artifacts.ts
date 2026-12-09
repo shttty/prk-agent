@@ -25,11 +25,13 @@ export async function deployRemoteExtensionArtifacts(
   const names = typeof source === "function" ? await source(architecture) : source;
   const ctx: DeploymentContext = { lease, storeDir, target, binChunkBytes };
 
-  const executable = runtime === "bun" ? await install(ctx, "bun", "tool") : await install(ctx, names.node, "binary");
-  const bundle = await install(ctx, names.bundle, "tar");
+  const executable = runtime === "bun"
+    ? await install(ctx, { kind: "tool", name: "bun" })
+    : await install(ctx, { kind: "binary", artifact: names.node });
+  const bundle = await install(ctx, { kind: "tar", artifact: names.bundle });
   const toolDirs: string[] = [];
   if (nativeTools) {
-    for (const name of ["rg", "fd"]) toolDirs.push(posix.dirname(await install(ctx, name, "tool")));
+    for (const name of ["rg", "fd"]) toolDirs.push(posix.dirname(await install(ctx, { kind: "tool", name })));
   }
   return { runtime: executable, bundle, toolDirs };
 }

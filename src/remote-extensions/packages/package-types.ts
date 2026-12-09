@@ -1,11 +1,12 @@
 import type { ToolDefinition } from "@earendil-works/pi-coding-agent";
+import type { ArtifactReference } from "../../artifacts/store/store-types.ts";
 import type { ProviderPolicyError } from "../../sessions/model-providers/provider-types.ts";
 
 export interface RemoteExtensionPackage {
   name: string;
   version: string;
-  bundle: string;
-  node: string;
+  bundle: ArtifactReference;
+  node: ArtifactReference;
   sha256: string;
   platform: "x86_64" | "aarch64";
   extensions: string[];

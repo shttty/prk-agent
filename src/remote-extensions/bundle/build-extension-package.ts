@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import { isAbsolute, join } from "node:path";
 import type { ArtifactPlatform } from "../../artifacts/store/store-types.ts";
 import type { ArtifactStore } from "../../artifacts/store/assemble-store.ts";
+import { formatExtensionArtifactName } from "../../artifacts/internal/format-extension-artifact.ts";
 import { parseRemoteExtensionPackage } from "../packages/parse-package.ts";
 import type { RemoteExtensionPackage } from "../packages/package-types.ts";
 import { nativePlatform } from "./artifacts/detect-artifact-platform.ts";
@@ -51,10 +52,13 @@ export async function buildRemoteExtensionPackage(options: {
     const manifest = JSON.parse(await readFile(join(root, "package.json"), "utf8")) as { name: string; version: string; pi?: { location?: unknown } };
     if (manifest.name !== info.name || manifest.version !== info.version) throw new Error("The locked package identity changed during installation.");
     const extensions = await extensionPaths(bundle, root, join(work, "sdk"));
-    const artifact = await publishBundle(options.store, platform, work, bundle);
+    const artifact = await publishBundle(options.store, platform, work, bundle, {
+      name: formatExtensionArtifactName(info.name),
+      version: info.version,
+    });
     return parseRemoteExtensionPackage({
       name: info.name, version: info.version, bundle: artifact.bundle, node: artifact.node,
-      sha256: artifact.sha256, platform, extensions,
+      sha256: artifact.bundle.sha256, platform, extensions,
     });
   } finally { await rm(work, { recursive: true, force: true }); }
 }

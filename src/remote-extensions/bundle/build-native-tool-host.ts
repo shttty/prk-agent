@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 import { readManifest } from "../../artifacts/store/read-artifact-manifest.ts";
 import { type ArtifactPlatform } from "../../artifacts/store/store-types.ts";
 import { type ArtifactStore } from "../../artifacts/store/assemble-store.ts";
+import { NATIVE_HOST_ARTIFACT_NAME, NODE_ARTIFACT_NAME } from "../../artifacts/internal/internal-artifact-constants.ts";
 import { available } from "./artifacts/check-cached-artifact.ts";
 import { publishBundle } from "./artifacts/publish-bundle.ts";
 import { nativeBuilds } from "./bundle-state.ts";
@@ -28,9 +29,12 @@ export async function buildNativeToolHost(options: { store: ArtifactStore; platf
   const cacheDirectory = join(options.store.directory, "native-tool-hosts");
   const cache = join(cacheDirectory, `${hashNativeHost(packages, hostFiles, options.platform)}.json`);
   try {
-    const cached = JSON.parse(await readFile(cache, "utf8")) as RemoteExtensionArtifacts;
+    const cached = JSON.parse(await readFile(cache, "utf8")) as Partial<RemoteExtensionArtifacts> | null;
     const manifest = readManifest(options.store.directory);
-    if (available(manifest, options.platform, cached.node, "node") && available(manifest, options.platform, cached.bundle, "bundle")) return cached;
+    if (cached && available(manifest, options.platform, cached.node, NODE_ARTIFACT_NAME)
+      && available(manifest, options.platform, cached.bundle, NATIVE_HOST_ARTIFACT_NAME)) {
+      return { node: cached.node, bundle: cached.bundle };
+    }
   } catch (error) { if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error; }
   if (options.cacheOnly) throw new WireError("ENVIRONMENT_REQUIRED", "The current native tool host has not been built; the instance environment deployment builds it.");
   const pending = nativeBuilds.get(cache);
@@ -59,8 +63,11 @@ export async function buildNativeToolHost(options: { store: ArtifactStore; platf
         await mkdir(join(bundle, destination, ".."), { recursive: true });
         await writeFile(join(bundle, destination), hostFiles[index]!);
       }
-      const { node, bundle: artifact } = await publishBundle(options.store, options.platform, work, bundle);
-      const result = { node, bundle: artifact };
+      const pkg = JSON.parse(await readFile(join(root, "package.json"), "utf8")) as { version: string };
+      const result = await publishBundle(options.store, options.platform, work, bundle, {
+        name: NATIVE_HOST_ARTIFACT_NAME,
+        version: pkg.version,
+      });
       await mkdir(cacheDirectory, { recursive: true, mode: 0o700 });
       await writeFile(temporary, JSON.stringify(result) + "\n", { mode: 0o600 });
       await rename(temporary, cache);

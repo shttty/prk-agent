@@ -28,6 +28,11 @@ test("session starts deploy an out-of-date environment once and refuse with DEPL
   assert.equal(deployments(), 2, "two concurrent creates share one deployment");
   assert(environments().some((environment) => environment.status === "transferring" && environment.totalBytes > 0));
   assert.equal(environments().at(-1).status, "ready");
+  const { tools } = await f.request("artifactsList");
+  assert(!Object.keys(tools).some((name) => name.startsWith("remote-ext-")), JSON.stringify(Object.keys(tools)));
+  assert.equal(tools.node?.current, process.versions.node);
+  assert.match(tools["prk-native-tool-host"]?.current ?? "", /^\d+\.\d+\.\d+-[a-f0-9]{8}$/);
+  assert.match(tools["ghostty-shell-integration"]?.current ?? "", /^zsh-[a-f0-9]{8}$/);
   for (const sessionId of ids) await until(async () => (await f.request("state", { sessionId })).state === "sleeping", "idle sleep");
   // The target lost one artifact while the sessions slept: only that one is sent again.
   const bin = join(f.root, "target", "bin");

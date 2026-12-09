@@ -15,16 +15,17 @@ name=prk-$(git rev-parse --short HEAD)
 stage=$(mktemp -d)
 trap 'rm -rf "$stage"' EXIT
 git archive --prefix="$name/" HEAD | tar -x -C "$stage"
-# remote-ext-* artifacts are caches the Gateway publishes for remote plugin hosts; they embed this
-# machine's Node binary, so the target builds its own instead of receiving them.
+# Gateway-built internal artifacts (node, prk-native-tool-host, ghostty-shell-integration, ext-*)
+# are caches generated from this machine's runtime/checkout; targets build their own instead.
 node --input-type=module - "$PRK_HOME/assets" "$stage/$name/assets" <<'EOF'
 import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { readPythonRelease } from "./src/artifacts/python/python-release.ts";
+import { isInternalArtifact } from "./src/artifacts/internal/is-internal-artifact.ts";
 const [from, to] = process.argv.slice(2);
 readPythonRelease(from);
 const manifest = JSON.parse(readFileSync(join(from, "manifest.json"), "utf8"));
-manifest.tools = Object.fromEntries(Object.entries(manifest.tools).filter(([name]) => !name.startsWith("remote-ext-")));
+manifest.tools = Object.fromEntries(Object.entries(manifest.tools).filter(([name]) => !isInternalArtifact(name)));
 mkdirSync(join(to, "store"), { recursive: true });
 for (const tool of Object.values(manifest.tools))
   for (const version of Object.values(tool.versions))

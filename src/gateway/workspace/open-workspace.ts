@@ -27,7 +27,7 @@ export function openWorkspace(ctx: HostContext): void {
         const lease = ctx.host.channels.acquire(name);
         try {
           return await install({ lease, storeDir: ctx.host.artifactStore.directory,
-            target: { system: "Linux", machine: platform }, binChunkBytes: ctx.host.config.codemode.binChunkBytes }, artifact, "tar");
+            target: { system: "Linux", machine: platform }, binChunkBytes: ctx.host.config.codemode.binChunkBytes }, { kind: "tar", artifact });
         } finally { await lease.release(); }
       } catch (error) {
         if (!(error instanceof WireError) || error.code !== "ENVIRONMENT_REQUIRED") throw error;

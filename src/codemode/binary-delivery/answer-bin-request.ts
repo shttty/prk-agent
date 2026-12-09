@@ -2,11 +2,13 @@ import { stat } from "node:fs/promises";
 import { join } from "node:path";
 import type { Static } from "typebox";
 import { readManifest } from "../../artifacts/store/read-artifact-manifest.ts";
+import { isArtifactIdentifier } from "../../artifacts/store/is-artifact-identifier.ts";
+import { isInternalArtifact } from "../../artifacts/internal/is-internal-artifact.ts";
 import { ARCH } from "./binary-platforms.ts";
 import type { binRequest } from "./binary-request-schema.ts";
 
 export async function answerBinRequest(dir: string, request: Static<typeof binRequest>): Promise<{ sha256: string; size: number }> {
-  if (!/^[A-Za-z0-9][A-Za-z0-9._+-]{0,127}$/u.test(request.name)) throw new Error("Invalid or unconfigured tool_bin request.");
+  if (!isArtifactIdentifier(request.name) || isInternalArtifact(request.name)) throw new Error("Invalid or unconfigured tool_bin request.");
   if (request.system !== "Linux") throw new Error(`tool_bin supports Linux targets only; this target reports ${JSON.stringify(request.system)}.`);
   const arch = ARCH[request.machine.toLowerCase()];
   if (!arch) throw new Error(`tool_bin supports x86_64 and aarch64 only; this target reports ${JSON.stringify(request.machine)}.`);

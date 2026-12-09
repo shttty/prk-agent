@@ -1,10 +1,7 @@
-import type { ArtifactManifest, ArtifactPlatform } from "../../../artifacts/store/store-types.ts";
+import type { ArtifactManifest, ArtifactPlatform, ArtifactReference } from "../../../artifacts/store/store-types.ts";
+import { isArtifactReference } from "../../../artifacts/store/is-artifact-reference.ts";
 
-export function available(manifest: ArtifactManifest, platform: ArtifactPlatform, name: string, kind: string): boolean {
-  if (typeof name !== "string") return false;
-  const sha = name.slice(`remote-ext-${kind}-`.length);
-  const tool = manifest.tools[name];
-  return name === `remote-ext-${kind}-${sha}` && /^[a-f0-9]{64}$/u.test(sha)
-    && tool?.current === sha && Object.keys(tool.versions).length === 1
-    && tool.versions[sha]?.platforms[platform]?.sha256 === sha;
+export function available(manifest: ArtifactManifest, platform: ArtifactPlatform, ref: unknown, expectedName: string): ref is ArtifactReference {
+  if (!isArtifactReference(ref) || ref.name !== expectedName) return false;
+  return manifest.tools[ref.name]?.versions[ref.version]?.platforms[platform]?.sha256 === ref.sha256;
 }

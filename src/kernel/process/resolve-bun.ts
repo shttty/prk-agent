@@ -12,7 +12,7 @@ export async function resolveBun({ acquire, storeDir }: NonNullable<KernelConfig
     if (typeof system !== "string" || typeof machine !== "string") throw new Error("Invalid Bun target platform.");
     signal.throwIfAborted();
     // install only checks the existing target cache for the manifest's current immutable hash.
-    return await waitBeforeAbort(install({ lease, storeDir, target: { system, machine }, binChunkBytes: DEFAULT_CODEMODE_OPTIONS.binChunkBytes }, "bun", "tool"), signal);
+    return await waitBeforeAbort(install({ lease, storeDir, target: { system, machine }, binChunkBytes: DEFAULT_CODEMODE_OPTIONS.binChunkBytes }, { kind: "tool", name: "bun" }), signal);
   } finally {
     await waitBeforeAbort(lease.release(), signal);
   }
