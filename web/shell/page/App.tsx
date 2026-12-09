@@ -1,4 +1,3 @@
-import type { MouseEvent } from "react";
 import type { PublicExecutionTarget } from "../../../src/gateway/wire/web-types.ts";
 import type { CssVars, DialogState, PageStore, WorkbenchState } from "./page-types.ts";
 import type { StageShape } from "../stage/stage-types.ts";
@@ -19,16 +18,13 @@ import { AskAlert } from "../../chat/ask-alert/AskAlert.jsx";
 import { useDialogActions } from "./dialogs/use-dialog-actions.ts";
 import { Sidebar } from "../../sessions/sidebar/Sidebar.jsx";
 import { layout } from "../layout/layout-store.ts";
-import { handFocus } from "../layout/hand-focus.ts";
 import { setWorkspaceOpen } from "./chrome/set-workspace-open.ts";
 import { useCallback } from "react";
 import { quoteDraft } from "../../chat/composer/quote-draft.js";
 import { Button } from "@mantine/core";
 import { IconPlugConnected } from "@tabler/icons-react";
-import { Tooltip } from "@mantine/core";
 import { ActionIcon } from "@mantine/core";
 import { toggleWorkspace } from "./chrome/toggle-workspace.ts";
-import { IconLayoutSidebarLeftExpand } from "@tabler/icons-react";
 import { IconX } from "@tabler/icons-react";
 import { Topbar } from "./chrome/Topbar.tsx";
 import { ChatColumn } from "./ChatColumn.tsx";
@@ -100,7 +96,8 @@ export default function App({ store }: { store: PageStore }) {
   // Bumped when a dialog opens so its form state starts fresh; only the content remounts,
   // the modal itself stays mounted so closing returns focus to whatever opened the first dialog.
   const [dialogSerial, setDialogSerial] = useState(0);
-  const collapseSessionBar = useCallback((event: MouseEvent<HTMLElement>) => { layout.set({ sessionOpen: false }); handFocus(event, "expand-session-sidebar"); }, []);
+  const toggleSessionBar = useCallback(() => layout.set({ sessionOpen: !layout.get().sessionOpen }), []);
+  const closeDrawer = useCallback(() => setSidebarOpen(false), []);
   const activeSessionId = useWorkbench((state: WorkbenchState) => state.selectedSessionId && state.sessions.has(state.selectedSessionId) ? state.selectedSessionId : null);
   const closed = status === "closed" || sessionRow?.state === "closed";
   // No runtime and its last start failed; the next message tries again.
@@ -123,7 +120,7 @@ export default function App({ store }: { store: PageStore }) {
   // App render (any store update) would refetch, unmount open dropdowns and reset selections.
   const dialogSessionId = dialog?.sessionId;
   const { dialogActions } = useDialogActions({ actions, store, dialogSessionId });
-  const sidebar = <Sidebar actions={actions} onCollapse={mobile ? undefined : collapseSessionBar} themeToggle={!mobile} onOpen={open} onSettings={openSettings} onSessionAction={sessionAction} onSelected={selectSession} />;
+  const sidebar = <Sidebar actions={actions} mobile={mobile} collapsed={!sessionBarOpen} onToggleCollapse={toggleSessionBar} onClose={closeDrawer} onOpen={open} onSettings={openSettings} onSessionAction={sessionAction} onSelected={selectSession} />;
   const [diffRequest, setDiffRequest] = useState<DiffRequest | null>(null);
   const clearDiffRequest = useCallback(() => setDiffRequest(null), []);
   const [terminalRequest, setTerminalRequest] = useState<TerminalRequest | null>(null);
@@ -147,8 +144,6 @@ export default function App({ store }: { store: PageStore }) {
   const workspaceShown = Boolean(workspaceSessionId) && workspaceOpen;
   // Phone: the workspace overlay's own close button.
   const closeWorkspace = mobile ? <ActionIcon id="toggle-workspace" variant="subtle" color="gray" aria-label="关闭工作区" onClick={() => setWorkspaceOpen(false)}><IconX size={17} /></ActionIcon> : null;
-  const expandSessionBar = <Tooltip label="展开会话栏"><ActionIcon id="expand-session-sidebar" className="pi-quiet-icon" size={26} variant="subtle" color="gray" aria-label="展开会话栏" onClick={(event) => { layout.set({ sessionOpen: true }); handFocus(event, "toggle-session-sidebar"); }}><IconLayoutSidebarLeftExpand size={17} /></ActionIcon></Tooltip>;
-  const sessionFloat = !mobile && !sessionBarOpen;
   // Desktop: the sidebar's saved width fitted into the window (nothing saved is rewritten by this).
   const { fit, sessionSplitter } = useChromeWidths({ mobile, shellWidth, sessionBarOpen, chrome });
   const chatWidth = stageShape?.chatWidth ?? fit?.chat ?? 0;
@@ -177,15 +172,15 @@ export default function App({ store }: { store: PageStore }) {
   const closeSettings = useCallback(() => setSettingsOpen(false), []);
   // Session banners float over the top of the conversation column (the empty view when there is no session).
   const banners = <SessionBanners actions={actions} onBottom={setBannerBottom} />;
-  const chatColumn = sessionRow ? <ChatColumn mobile={mobile} actions={actions} sessionRow={sessionRow} selectedSessionId={selectedSessionId} banners={banners} bannerBottom={bannerBottom} expandSessionBar={sessionFloat ? expandSessionBar : null}
+  const chatColumn = sessionRow ? <ChatColumn mobile={mobile} actions={actions} sessionRow={sessionRow} selectedSessionId={selectedSessionId} banners={banners} bannerBottom={bannerBottom}
     chatWidth={chatWidth} monitor={monitorUnfolded ? (monitorNarrow ? "overlay" : "panel") : "chip"} monitorUnfolded={monitorUnfolded} monitorPanel={monitorPanel} onToggleMonitor={toggleMonitor} onViewTerminal={viewTerminal} onOpenSettings={openSettingsSection} /> : null;
   const shellStyle: CssVars = { "--pi-card-gap": `${CARD_GAP}px`, ...(fit?.session ? { "--pi-sidebar-width": `${fit.session}px` } : {}) };
   return <div className="workbench" id="app-shell" ref={shell} data-desktop-stage={!mobile && sessionRow ? "" : undefined} style={shellStyle}>
     <AskAlert onOpen={selectSession} />
-    {!mobile && <aside className="desktop-sidebar" hidden={!sessionBarOpen} aria-label="实例与会话列表">{sidebar}</aside>}
+    {!mobile && <div className="desktop-sidebar" data-collapsed={sessionBarOpen ? undefined : "true"}>{sidebar}</div>}
     <ChromeMotion mobile={mobile} sidebar={!mobile && sessionBarOpen} monitor={monitorUnfolded} pane={mobile && workspaceShown} workspace={workspaceShown} />
     {!mobile && sessionBarOpen ? <div className="pi-splitter is-x is-session" id="session-splitter" aria-label="调整会话栏宽度" {...sessionSplitter} /> : null}
-    <Drawer opened={mobile && sidebarOpen} keepMounted onClose={() => setSidebarOpen(false)} title="实例与会话" closeButtonProps={{ "aria-label": "关闭会话列表" }} size={300} classNames={{ body: "mobile-sidebar-body" }}>
+    <Drawer opened={mobile && sidebarOpen} keepMounted onClose={closeDrawer} withCloseButton={false} size={320} classNames={{ body: "mobile-sidebar-body" }}>
       {mobile && sidebar}
     </Drawer>
     <main className="workspace" id="workspace">
@@ -203,7 +198,6 @@ export default function App({ store }: { store: PageStore }) {
           terminalEnabled={Boolean(terminalSessionId)} workspaceAvailable={workspaceAvailable} recoverButton={recoverButton} chat={chatColumn} onShape={setStageShape} onEditorOpen={onEditorOpen} diffRequest={diffRequest} onDiffServed={clearDiffRequest} terminalRequest={terminalRequest} onTerminalServed={clearTerminalRequest} onQuote={quoteToComposer} /></Suspense>}
       </div></div> : <section className="empty-view" id="empty-view">
         {banners}
-        {sessionFloat && expandSessionBar}
         {service === "loading" ? <><Loader size="sm" /><Text c="dimmed">正在连接工作台…</Text></> : <>
           <div className="empty-wordmark" aria-hidden="true">Pi.</div>
           <Title order={2} size="h2">{service === "error" ? "暂时无法连接工作台" : "从一个会话开始"}</Title>

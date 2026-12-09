@@ -5,8 +5,7 @@
 .unreadable-reason-file { font-family: var(--pi-font-mono); }
 /* Sidebar row: the warning icon takes the status dot's column. */
 .management-unreadable-mark { color: var(--pi-warn-mark); }
-.management-session-row.is-unreadable .management-session-copy strong { color: var(--pi-muted); }
-.management-session-row.is-unreadable .management-session-state { color: var(--pi-warn); }
+.management-session-row.is-unreadable .management-session-title { color: var(--pi-muted); }
 /* Archive row: the whole node is the button that opens the reason. */
 .management-unreadable-archive { width: 100%; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .management-unreadable-archive:focus-visible { outline: 2px solid var(--pi-accent-ring); outline-offset: 2px; border-radius: var(--pi-radius-sm); }

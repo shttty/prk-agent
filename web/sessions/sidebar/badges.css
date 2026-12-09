@@ -1,5 +1,5 @@
-/* Small marks in the sidebar: counts, role and kind badges, the local-instance mark. All pills, one height, 1px
-   outline in their own text colour; only the text carries hue. */
+/* Small marks: counts (archive dialog) and the pending-owner badge of a session row. Pills, 1px outline in their own
+   text colour; only the text carries hue. */
 .management-count {
   min-width: 18px;
   height: 18px;
@@ -15,9 +15,7 @@
   letter-spacing: 0;
   font-variant-numeric: tabular-nums;
 }
-.management-session-meta .management-session-capability,
-.management-session-title .management-session-pending,
-.management-sidebar .management-local-badge {
+.management-session-aside .management-session-pending {
   height: 16px;
   padding-inline: 5px;
   border: 1px solid color-mix(in srgb, currentColor 45%, transparent);

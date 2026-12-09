@@ -24,22 +24,21 @@ const PANEL_PLACEMENT: PopoverProps["middlewares"] = { flip: false, size: { padd
 
 type ChatColumnProps = {
   mobile: boolean; actions: PageActions; sessionRow: SelectedRow; selectedSessionId: string | null; banners: ReactNode; bannerBottom: number;
-  expandSessionBar: ReactNode; chatWidth: number; monitor: "chip" | "panel" | "overlay"; monitorUnfolded: boolean; monitorPanel: ReactNode;
+  chatWidth: number; monitor: "chip" | "panel" | "overlay"; monitorUnfolded: boolean; monitorPanel: ReactNode;
   onToggleMonitor: () => void; onViewTerminal: (sessionId: string, terminal: TerminalTask) => void; onOpenSettings: (section: string) => void;
 };
 
-/** The conversation column. Desktop: a card whose top is one control strip, a row laid out by Flex: the session sidebar's
- * expand button when that is folded (`expandSessionBar`), the session heading when there is room, the monitor pill
+/** The conversation column. Desktop: a card whose top is one control strip, a row laid out by Flex: the
+ * session heading when there is room, the monitor pill
  * (the panel unfolds from it) and, while the chat holds the stage's top-right corner, the stage's buttons (StageCorner).
  * Phone: the bare column. `chatWidth` is the column's width as laid out; `monitor` is the folding state ("chip" |
  * "panel" | "overlay"). */
-export function ChatColumn({ mobile, actions, sessionRow, selectedSessionId, banners, bannerBottom, expandSessionBar, chatWidth, monitor, monitorUnfolded, monitorPanel, onToggleMonitor, onViewTerminal, onOpenSettings }: ChatColumnProps) {
+export function ChatColumn({ mobile, actions, sessionRow, selectedSessionId, banners, bannerBottom, chatWidth, monitor, monitorUnfolded, monitorPanel, onToggleMonitor, onViewTerminal, onOpenSettings }: ChatColumnProps) {
   const corner = useContext(StageCorner);
   const style: CssVars = { "--pi-banner-bottom": `${bannerBottom}px` };
   return <div className={`pi-chatcol${mobile ? "" : " has-float"}`} style={style} data-monitor={mobile ? undefined : monitor}>
     {banners}
     {!mobile && <Flex className="pi-chat-strip" h={36} pl={10} pr={8} gap={6} align="center" wrap="nowrap" flex="none">
-      {expandSessionBar}
       {chatWidth >= HEADING_ROOM ? <SessionHeading sessionRow={sessionRow} /> : null}
       <Popover opened={monitorUnfolded} position="bottom-end" offset={7} width="var(--pi-monitor-w)" zIndex="var(--pi-z-monitor-panel)" middlewares={PANEL_PLACEMENT} transitionProps={{ duration: 0 }} unstyled>
         <Popover.Target><MonitorPill sessionRow={sessionRow} opened={monitorUnfolded} onToggle={onToggleMonitor} /></Popover.Target>

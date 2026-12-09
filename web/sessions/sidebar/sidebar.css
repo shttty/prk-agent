@@ -1,87 +1,77 @@
-/* Session sidebar frame: brand, the create / instances buttons, the view switch, the list heading and the footer.
-   One visual language for the whole column: controls are surface + line on the flat sidebar, hover and the current
-   item are neutral fills (--pi-sidebar-hover / --pi-sidebar-active). Small controls (buttons, the view switch, icon
-   buttons, counts, badges) are pills; session and project rows round like cards (--pi-radius). */
+/* Session sidebar. Desktop: a 44px icon rail (fold, new session, view tabs; instances, theme, settings and the link's dot
+   at its foot) beside the list column; folded, only the rail is left. Phone: a drawer with one icon row on top and one at
+   the foot around the same list column. Hover and current items are neutral fills (--pi-sidebar-hover / -active); every
+   colour is a --pi-* token. */
 .management-sidebar {
   width: 100%;
   min-width: 0;
   flex: 1;
   height: 100%;
   min-height: 0;
-  padding: 16px 10px 10px;
   background: var(--pi-sidebar);
-  /* Secondary text (row location, list and group headings): a step above --pi-faint so it keeps AA (4.5:1) on the
-     sidebar and on a hovered or current row in both schemes. */
+  /* Secondary text (group tags, counts, placeholders): a step above --pi-faint so it keeps AA (4.5:1) on the sidebar and
+     on a hovered or current row in both schemes. */
   --pi-sidebar-dim: color-mix(in srgb, var(--pi-faint) 40%, var(--pi-muted));
-  --sidebar-row-radius: var(--pi-radius);
+  --sidebar-row-radius: var(--pi-radius-sm);
 }
-.management-sidebar .mantine-ActionIcon-root { border-radius: var(--pi-radius-pill); color: var(--pi-muted); }
-.management-sidebar .mantine-ActionIcon-root:where(:hover, [aria-expanded="true"]):not(:disabled) { background: var(--pi-sidebar-active); color: var(--pi-ink); }
-.management-brand-mark {
-  position: relative;
-  width: 14px;
-  height: 14px;
-  flex: 0 0 14px;
-  overflow: hidden;
-  border-radius: 50%;
+.management-sidebar .mantine-ActionIcon-root { border: 0; border-radius: var(--pi-radius-sm); background: transparent; color: var(--pi-muted); }
+.management-sidebar .mantine-ActionIcon-root:where(:hover, [aria-haspopup][aria-expanded="true"]):not(:disabled) { background: var(--pi-sidebar-active); color: var(--pi-ink); }
+.management-sidebar .management-primary-action.mantine-ActionIcon-root:not(:disabled) { background: var(--pi-surface); box-shadow: inset 0 0 0 1px var(--pi-line-strong); color: var(--pi-ink); }
+.management-sidebar .management-primary-action.mantine-ActionIcon-root:not(:disabled):hover { box-shadow: inset 0 0 0 1px var(--pi-faint); }
+.management-rail { border-inline-end: 1px solid var(--pi-line); }
+.management-phone-foot { border-top: 1px solid var(--pi-line); }
+
+/* View tabs. Rail: two stacked icon buttons, the current one filled with a bar on the rail's edge. Phone: a small
+   two-icon segmented switch. */
+.management-view-switch { overflow: visible; padding: 0; background: transparent; }
+.management-view-switch .mantine-SegmentedControl-control { border: 0; }
+.management-view-switch .mantine-SegmentedControl-label { display: grid; place-items: center; width: 32px; height: 32px; padding: 0; color: var(--pi-muted); }
+.management-view-switch .mantine-SegmentedControl-label:hover { color: var(--pi-ink); }
+.management-view-switch .mantine-SegmentedControl-label[data-active] { color: var(--pi-ink); }
+.management-view-switch .mantine-SegmentedControl-indicator { border-radius: var(--pi-radius-sm); background: var(--pi-sidebar-active); box-shadow: none; }
+.management-rail .management-view-switch .mantine-SegmentedControl-indicator::before {
+  content: "";
+  position: absolute;
+  inset-block: 8px;
+  inset-inline-start: -6px;
+  width: 2px;
+  border-radius: 0 2px 2px 0;
   background: var(--pi-ink);
 }
-.management-brand-mark::after {
-  position: absolute;
-  inset: 50% 0 0;
-  content: "";
-  background: var(--pi-accent);
-}
-.management-brand-name {
-  color: var(--pi-ink);
-  font-size: 11.5px;
-  font-weight: 700;
-  letter-spacing: .16em;
-  white-space: nowrap;
-}
-.management-sidebar-heading .mantine-Button-root {
-  height: 34px;
-  padding-inline: 14px;
-  border: 1px solid transparent;
-  border-radius: var(--pi-radius-pill);
-  background: transparent;
-  color: var(--pi-ink-2);
-  font-size: 13px;
-  font-weight: 500;
-}
-.management-sidebar-heading .mantine-Button-root:not(:disabled):hover { background: var(--pi-sidebar-hover); }
-.management-sidebar-heading .management-primary-action:not(:disabled) {
-  border-color: var(--pi-line-strong);
+.management-phone-bar .management-view-switch { padding: 2px; border-radius: var(--pi-radius-sm); background: var(--pi-sidebar-hover); box-shadow: inset 0 0 0 1px var(--pi-line); }
+.management-phone-bar .management-view-switch .mantine-SegmentedControl-label { width: 38px; height: 30px; }
+.management-phone-bar .management-view-switch .mantine-SegmentedControl-indicator { border-radius: 7px; background: var(--pi-surface); box-shadow: 0 0 0 1px var(--pi-line-strong); }
+/* Notification dots over an icon's corner (attention on the current view tab while folded; an instance to configure). */
+.management-rail-pip { position: absolute; width: 7px; height: 7px; border-radius: 50%; box-shadow: 0 0 0 2px var(--pi-sidebar); pointer-events: none; }
+.management-view-tab > .management-rail-pip { top: -2px; right: -3px; }
+.mantine-ActionIcon-root > .management-rail-pip { top: 5px; right: 5px; }
+.management-rail-pip[data-attention-pip="warn"] { background: var(--pi-warn); }
+.management-rail-pip[data-attention-pip="error"] { background: var(--pi-danger); }
+
+/* List column: the broken-link strip, search, "需要处理", then the scrolling list. */
+.management-connection-strip { border-radius: var(--pi-radius-sm); background: color-mix(in srgb, var(--pi-danger) 11%, transparent); color: var(--pi-danger); font-size: 11.5px; font-weight: 500; }
+.management-search .mantine-Input-input {
+  height: 30px;
+  min-height: 30px;
+  border: 0;
+  border-radius: var(--pi-radius-sm);
   background: var(--pi-surface);
+  box-shadow: inset 0 0 0 1px var(--pi-line);
   color: var(--pi-ink);
+  font-size: 12.5px;
 }
-.management-sidebar-heading .management-primary-action:not(:disabled):hover { border-color: var(--pi-faint); background: var(--pi-surface); }
-.management-view-switch {
-  padding: 3px;
-  border-radius: var(--pi-radius-pill);
-  background: var(--pi-sidebar-hover);
-}
-.management-view-switch .mantine-SegmentedControl-indicator {
-  border-radius: var(--pi-radius-pill);
-  background: var(--pi-surface);
-  box-shadow: inset 0 0 0 1px var(--pi-line-strong);
-}
-.management-view-switch .mantine-SegmentedControl-label { color: var(--pi-muted); font-size: 12px; font-weight: 500; }
-.management-view-switch .mantine-SegmentedControl-label[data-active] { color: var(--pi-ink); font-weight: 600; }
-.management-list-heading {
-  color: var(--pi-sidebar-dim);
-  font-size: 11.5px;
-  font-weight: 600;
-  letter-spacing: .04em;
-}
-.management-sidebar-list {
-  overflow: auto;
-  overscroll-behavior: contain;
-}
-.management-sidebar-footer { border-top: 1px solid var(--pi-line); }
-.management-sidebar-footer .management-connection-dot,
-.management-sidebar-footer .mantine-ActionIcon-root { flex: 0 0 auto; }
-.management-sidebar-footer #management-connection-status { font-size: 11.5px; }
+.management-search .mantine-Input-input:focus { box-shadow: inset 0 0 0 1px var(--pi-line-strong), 0 0 0 3px var(--pi-accent-soft); }
+.management-search .mantine-Input-input::placeholder { color: var(--pi-sidebar-dim); }
+.management-search .mantine-Input-input::-webkit-search-cancel-button { appearance: none; }
+.management-search .mantine-Input-section { color: var(--pi-sidebar-dim); }
+.management-search .mantine-Kbd-root { border: 0; background: transparent; box-shadow: inset 0 0 0 1px var(--pi-line-strong); color: var(--pi-sidebar-dim); font-size: 10.5px; }
+.management-attention { border-bottom: 1px solid var(--pi-line); }
+.management-attention-heading { color: var(--pi-sidebar-dim); font-size: 11.5px; font-weight: 600; }
+.management-attention-heading svg { color: var(--pi-warn); }
+.management-attention-count { font-weight: 500; font-variant-numeric: tabular-nums; }
+.management-sidebar-list { overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: thin; }
+.management-place-tag { color: var(--pi-sidebar-dim); font-size: 10.5px; line-height: 16px; }
+.management-place-tag .management-group-icon { flex: none; color: var(--pi-sidebar-dim); }
 /* Session "…" menu: solid (it scrolls inside on phones), corners concentric with its 9px items over 6px padding. */
 .mantine-Menu-dropdown.management-session-dropdown {
   overflow-y: auto;
@@ -96,6 +86,8 @@
   backdrop-filter: none;
 }
 .management-session-dropdown .mantine-Menu-item { min-height: 34px; border-radius: var(--pi-radius-sm); }
-@media (max-width: 700px) {
-  .management-sidebar { padding-top: 12px; }
+/* Touch: bigger targets in the drawer. */
+@media (max-width: 48em), (hover: none) {
+  .management-search .mantine-Input-input { height: 36px; min-height: 36px; font-size: 14px; }
+  .management-attention-heading { height: 28px; }
 }

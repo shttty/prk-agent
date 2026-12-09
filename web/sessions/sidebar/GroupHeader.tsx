@@ -1,21 +1,24 @@
-import { Box, Flex, Text, UnstyledButton } from "@mantine/core";
-import { IconChevronRight, IconFolder, IconFolderOpen } from "@tabler/icons-react";
-import StatusDot from "../../design-system/status-dot/StatusDot.tsx";
-import { LocalBadge } from "./LocalBadge.tsx";
-import type { RowState } from "./labels/row-state.ts";
+import { Flex, Text, UnstyledButton } from "@mantine/core";
+import { IconAlertTriangle, IconChevronRight } from "@tabler/icons-react";
+import { issueLabel } from "../../instances/configuration-issue/issue-label.ts";
+import { FoldSummary } from "./FoldSummary.tsx";
+import { GROUP_KIND_LABELS, GroupIcon } from "./GroupIcon.tsx";
+import type { GroupKind } from "./grouping/group-kind.ts";
 import { projectCreatedTitle } from "./project-created-title.ts";
-import type { ProjectPayload, SessionGroup } from "./sidebar-types.ts";
+import type { SessionGroup } from "./sidebar-types.ts";
+import { TREE_CARET, TREE_MARKER, TREE_ROW_INSET } from "./sidebar-constants.ts";
 
-type GroupHeaderProps = { group: SessionGroup; project: ProjectPayload | null | undefined; open: boolean; onToggle: () => void; count: number | undefined; state: RowState | false | undefined };
+type GroupHeaderProps = { group: SessionGroup; kind: GroupKind; open: boolean; onToggle: () => void };
 
-export function GroupHeader({ group, project, open, onToggle, count, state }: GroupHeaderProps) {
-  const Folder = open ? IconFolderOpen : IconFolder;
-  return <Flex component={UnstyledButton} align="center" flex={1} miw={0} className="management-group-header" data-action="toggle-session-group" onClick={onToggle} aria-expanded={open} title={project ? projectCreatedTitle(group.created) : undefined}>
-    <IconChevronRight className="management-group-caret" size={14} stroke={2} aria-hidden="true" />
-    {project && <Folder className="management-project-folder" size={16} stroke={1.7} aria-hidden="true" />}
-    <Text component="span" truncate="end" miw={0} flex={project ? "0 1 auto" : 1} className="management-group-name">{group.name}</Text>
-    {group.target?.local === true && <LocalBadge ml={6} flex="none" />}
-    {state && <Box component="span" ml={6} flex="none" data-descendant-state={state.key} role="img" aria-label={`组内会话：${state.label}`} title={`组内会话：${state.label}`}><StatusDot tone={state.tone} size={6} /></Box>}
-    {(!project || !open) && <Box component="span" ml={6} flex="none" className="management-count" data-session-count={count}>{count}</Box>}
+/** A group's fold button: caret, the icon of what the group is, its name, an instance's configuration mark and, folded, the summary of its sessions. */
+export function GroupHeader({ group, kind, open, onToggle }: GroupHeaderProps) {
+  const issue = group.target?.configurationIssue;
+  return <Flex component={UnstyledButton} align="center" flex={1} miw={0} pl={TREE_ROW_INSET} className="management-group-header" data-action="toggle-session-group" onClick={onToggle} aria-expanded={open}
+    title={(kind === "project" && projectCreatedTitle(group.created)) || GROUP_KIND_LABELS[kind]}>
+    <Flex w={TREE_CARET} justify="center" flex="none"><IconChevronRight className="management-group-caret" size={12} stroke={2.2} aria-hidden="true" /></Flex>
+    <Flex w={TREE_MARKER} justify="center" flex="none" mr="var(--tree-label-gap)"><GroupIcon kind={kind} /></Flex>
+    <Text component="span" truncate="end" miw={0} className="management-group-name">{group.name}</Text>
+    {issue && <IconAlertTriangle className="management-group-issue" data-configuration-issue={issue.code} size={14} stroke={2} role="img" aria-label={issueLabel(issue)} title={`${issueLabel(issue)}：在实例设置中补全`} />}
+    {!open && <FoldSummary items={group.sessions} />}
   </Flex>;
 }

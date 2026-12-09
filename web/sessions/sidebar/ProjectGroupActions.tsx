@@ -15,9 +15,9 @@ export function ProjectGroupActions({ project, creating, onOpen }: ProjectGroupA
   const create = () => onOpen("create", undefined, project);
   const { id, name } = project;
   return <>
-    <ActionIcon className="management-group-add" data-action="create-session" data-project={id} variant="subtle" color="gray" size="md" aria-label={`在${name}新建会话`} title={`在${name}新建会话`} disabled={creating} onClick={create}><IconPlus size={15} /></ActionIcon>
+    <ActionIcon className="management-group-add" data-action="create-session" data-project={id} variant="subtle" color="gray" size={24} aria-label={`在${name}新建会话`} title={`在${name}新建会话`} disabled={creating} onClick={create}><IconPlus size={15} /></ActionIcon>
     <Menu position="bottom-end" withinPortal>
-      <Menu.Target><ActionIcon className="management-group-menu" data-action="project-menu" data-project={id} variant="subtle" color="gray" size="md" aria-label={`${name}的项目操作`}><IconDots size={15} /></ActionIcon></Menu.Target>
+      <Menu.Target><ActionIcon className="management-group-menu" data-action="project-menu" data-project={id} variant="subtle" color="gray" size={24} aria-label={`${name}的项目操作`}><IconDots size={15} /></ActionIcon></Menu.Target>
       <Menu.Dropdown>
         <Menu.Item data-action="project-create-session" data-project={id} leftSection={<IconPlus size={14} />} disabled={creating} onClick={create}>在此项目新建会话</Menu.Item>
         <Menu.Item data-action="rename-project" data-project={id} leftSection={<IconPencil size={14} />} onClick={() => onOpen("rename-project", undefined, project)}>重命名项目…</Menu.Item>

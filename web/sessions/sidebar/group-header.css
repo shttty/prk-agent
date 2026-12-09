@@ -1,7 +1,7 @@
-/* Group headers: an instance (instances view) or a project folder (projects view), with drop targets for moving a
-   session between projects. The archive dialog reuses the header and its caret. The header's parts are laid out by
-   Mantine in GroupHeader.tsx; this keeps colour, type and the neutral fills. */
-.management-group { margin: 2px 0 8px; }
+/* Group headings: main, the ungrouped inbox and projects (projects view) or instances (instances view), each with the
+   icon of what it is; drop targets for moving a session between projects. The archive dialog reuses the header, caret
+   and name. Laid out by Mantine (GroupHeader.tsx); this keeps colour, type and the neutral fills. */
+.management-group { margin-bottom: 6px; }
 .management-group[data-droppable="true"] {
   border-radius: var(--pi-radius-sm);
   transition: background var(--pi-motion-fast) ease, outline-color var(--pi-motion-fast) ease;
@@ -38,7 +38,8 @@
 }
 .management-group-header:hover,
 .management-group-header:focus-visible { color: var(--pi-ink-2); }
-.management-group-header:focus-visible { outline: 2px solid var(--pi-accent-ring); outline-offset: -2px; }
+.management-group-header:focus-visible,
+.management-closed-toggle:focus-visible { outline: 2px solid var(--pi-accent-ring); outline-offset: -2px; }
 .management-group-name { font: inherit; }
 .management-group-caret {
   width: var(--tree-caret-width, 24px);
@@ -46,21 +47,21 @@
   color: var(--pi-faint);
   transition: transform var(--pi-motion-slow) var(--pi-motion-ease-spring);
 }
-.management-group-header[aria-expanded="true"] .management-group-caret { transform: rotate(90deg); }
+:is(.management-group-header, .management-closed-toggle)[aria-expanded="true"] .management-group-caret { transform: rotate(90deg); }
 .management-group-children { min-width: 0; }
-/* Projects view: the folder is the top level of the tree, so it carries the most weight. */
-[data-group-kind="project"] .management-group-header {
-  color: var(--pi-ink);
-  font-size: 13px;
-  letter-spacing: 0;
-}
-.management-project-folder { flex: none; width: var(--tree-marker-width); margin-inline-end: var(--tree-label-gap); color: var(--pi-muted); }
+/* In the sidebar a heading is one row like a session's: caret and icon columns line up with the rows' caret and dot. */
+.management-sidebar .management-group-header { align-self: stretch; min-height: 0; color: var(--pi-ink-2); font-size: 12.5px; letter-spacing: 0; }
+.management-sidebar .management-group-header:hover { color: var(--pi-ink); }
+.management-sidebar .management-group-caret { width: auto; }
+.management-group-icon { flex: none; color: var(--pi-muted); }
+.management-group-issue { flex: none; margin-inline-start: 6px; color: var(--pi-warn); }
+.management-fold-summary { color: var(--pi-sidebar-dim); font-size: 11px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.management-closed-toggle { border-radius: var(--sidebar-row-radius); color: var(--pi-sidebar-dim); font-size: 11.5px; }
+.management-closed-toggle:hover { background: var(--pi-sidebar-hover); }
+/* Mouse: a heading's actions (new session, the group menu) show while it is hovered or focused, so names keep the width. */
 @media (min-width: 48.01em) and (hover: hover) and (pointer: fine) {
-  [data-group-kind="project"] .management-group-header-row:not(:hover):not(:focus-within) .mantine-ActionIcon-root:not([aria-expanded="true"]) {
-    opacity: 0;
-    pointer-events: none;
-  }
+  .management-group-header-row:not(:hover, :focus-within) .management-group-actions:not(:has([aria-expanded="true"])) { display: none; }
 }
 @media (max-width: 48em), (hover: none) {
-  .management-group-header { min-height: 36px; }
+  .management-sidebar .management-group-header { font-size: 13.5px; }
 }

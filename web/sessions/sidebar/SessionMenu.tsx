@@ -27,7 +27,7 @@ export function SessionMenu({ sessionRow, rows, onSessionAction }: SessionMenuPr
   return (
     // Long menu: flip to the roomier side and cap to the viewport, scrolling inside (phones).
     <Menu position="bottom-end" withinPortal middlewares={{ flip: { fallbackStrategy: "bestFit" }, shift: true, size: { padding: 8 } }}>
-      <Menu.Target><ActionIcon className="management-session-menu" data-action="session-menu" variant="subtle" color="gray" size={30} radius="md" mr={6} aria-label={`${sessionRow.label || sessionId}的会话设置`}><IconDots size={16} /></ActionIcon></Menu.Target>
+      <Menu.Target><ActionIcon className="management-session-menu" data-action="session-menu" variant="subtle" color="gray" size={24} radius="md" aria-label={`${sessionRow.label || sessionId}的会话设置`}><IconDots size={16} /></ActionIcon></Menu.Target>
       <Menu.Dropdown className="management-session-dropdown">
         <Menu.Label>{sessionRow.label || sessionId}</Menu.Label>
         {/* An archived session has nothing to set: the same dialog opens on its details. */}

@@ -9,7 +9,7 @@ import { targetMap } from "./grouping/target-map.ts";
 import { treeParent } from "./grouping/tree-parent.ts";
 import { unknownLocationGroup } from "../unreadable/unknown-location-group.ts";
 import { unreadableItem } from "../unreadable/unreadable-item.ts";
-import { MAIN_GROUP, MAX_TREE_DEPTH } from "./sidebar-constants.ts";
+import { MAIN_GROUP } from "./sidebar-constants.ts";
 import type { SessionGroup, SidebarItem, TreeState } from "./sidebar-types.ts";
 
 /** The sidebar's rows arranged for the current view: instance or project groups, derived sessions nested under their manager. */
@@ -31,7 +31,6 @@ export function useSidebarGroups(sessions: SessionRows, targetList: PublicExecut
     return { childrenOf, collapsed: collapsedNodes, toggle };
   }, [sessions, collapsedNodes, projectView]);
   const roots = (list: SidebarItem[]) => list.filter((sessionRow) => !treeParent(sessionRow, sessions, projectView));
-  const treeSize = (list: SidebarItem[], depth = 0): number => depth > MAX_TREE_DEPTH ? 0 : list.reduce((sum, sessionRow) => sum + 1 + treeSize(tree.childrenOf.get(sessionRow.sessionId) || [], depth + 1), 0);
   const targets = useMemo(() => targetMap(targetList), [targetList]);
   // Unreadable active sessions take rows in their own instance/project group; archived ones live in the archive list;
   // those whose location is unknown get their own group instead of a guessed one.
@@ -48,5 +47,5 @@ export function useSidebarGroups(sessions: SessionRows, targetList: PublicExecut
   }, [targetList, sessions, unreadableRows, unknownRows, projectView]);
   const sessionCount = [...sessions.values()].filter((sessionRow) => sessionRow.sessionId).length + unreadableRows.length + unknownRows.length;
   const ungroupedPresent = projectView && groups.some((group) => group.id === "project:ungrouped" && closedLast(roots(group.sessions)).length > 0);
-  return { tree, targets, groups, roots, treeSize, sessionCount, ungroupedPresent };
+  return { tree, targets, groups, roots, sessionCount, ungroupedPresent };
 }

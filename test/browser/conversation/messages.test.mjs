@@ -170,7 +170,8 @@ test("sidebar shows a background child running, then waiting even under its fold
     const ungroupedFold = ungrouped.locator('[data-action="toggle-session-group"]');
     await f.page.locator('[data-group-kind="main"] + [data-group-kind="ungrouped"] + [data-group-kind="project"]').waitFor();
     await looseRow.waitFor();
-    await ungroupedFold.locator('[data-session-count="1"]').waitFor();
+    // Open groups show their rows, not a count; folded, they report one.
+    assert.equal(await ungroupedFold.locator('[data-session-count]').count(), 0);
     await ungroupedFold.click();
     await looseRow.waitFor({ state: "detached" });
     await ungroupedFold.locator('[data-session-count="1"]').waitFor();

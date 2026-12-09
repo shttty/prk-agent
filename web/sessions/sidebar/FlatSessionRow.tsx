@@ -1,0 +1,25 @@
+import { Flex, Highlight, Text, UnstyledButton } from "@mantine/core";
+import StatusDot from "../../design-system/status-dot/StatusDot.tsx";
+import type { SessionRow } from "../../workbench/store/store-types.ts";
+import { rowState } from "./labels/row-state.ts";
+import { sessionPlace } from "./labels/session-place.ts";
+import { PlaceTag } from "./PlaceTag.tsx";
+import { TREE_MARKER, TREE_ROW_INSET } from "./sidebar-constants.ts";
+import type { TargetMap } from "./sidebar-types.ts";
+
+type FlatSessionRowProps = { sessionRow: SessionRow; targets: TargetMap; projectView: boolean; selected: boolean; query?: string; attention?: boolean; onSelected: (sessionId: string) => void };
+
+/** A session shown outside the tree (needs attention, or a search hit): dot, title (the match marked) and the group it sits in; a click opens it. */
+export function FlatSessionRow({ sessionRow, targets, projectView, selected, query = "", attention = false, onSelected }: FlatSessionRowProps) {
+  const state = rowState(sessionRow);
+  const place = sessionPlace(sessionRow, targets, projectView);
+  const label = sessionRow.label.trim() || sessionRow.sessionId;
+  return <Flex component={UnstyledButton} align="center" w="100%" pl={TREE_ROW_INSET} pr={8} mih="var(--tree-row-height)" className={`management-session-row management-flat-row${selected ? " is-selected" : ""}`}
+    data-action="select-session" data-session-id={attention ? undefined : sessionRow.sessionId} data-attention-session-id={attention ? sessionRow.sessionId : undefined}
+    aria-current={selected ? "true" : undefined} title={label} onClick={() => onSelected(sessionRow.sessionId)}>
+    <Flex w={TREE_MARKER} justify="center" flex="none" mr="var(--tree-label-gap)" data-state={state.key} role="img" aria-label={state.label}><StatusDot tone={state.tone} size={7} /></Flex>
+    {query ? <Highlight component="span" highlight={query.trim()} truncate="end" miw={0} className="management-session-title">{label}</Highlight>
+      : <Text component="span" truncate="end" miw={0} className="management-session-title">{label}</Text>}
+    <Flex component="span" ml="auto" pl={8} flex="none"><PlaceTag kind={place.kind} name={place.name} /></Flex>
+  </Flex>;
+}

@@ -18,7 +18,8 @@
   overflow: hidden;
   isolation: isolate;
 }
-.desktop-sidebar[hidden] { display: none; }
+/* Folded: only the sidebar's rail is left. */
+.desktop-sidebar[data-collapsed] { flex: none; width: auto; }
 .workspace { position: relative; flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
 .topbar {
   flex-shrink: 0;
@@ -39,7 +40,7 @@
 .chat-container > * { min-height: 0; }
 /* Stage: desktop, the dockview grid of cards (shell/stage); phone, the chat column with the workspace overlay. */
 .pi-stage { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: var(--pi-card-gap); padding: var(--pi-card-gap) var(--pi-card-gap) var(--pi-card-gap) 0; }
-.workbench > .desktop-sidebar[hidden] ~ .workspace .pi-stage { padding-left: var(--pi-card-gap); }
+.workbench > .desktop-sidebar[data-collapsed] ~ .workspace .pi-stage { padding-left: var(--pi-card-gap); }
 /* Regions keep to their own box: content with a z-index (Mantine Select chevrons, dockview overlays) must not paint over a neighbour. The columns clip as a whole; each region also clips and isolates itself. */
 .pi-columns { position: relative; flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: row; gap: var(--pi-card-gap); overflow: hidden; }
 .pi-chatcol { position: relative; flex: 1 1 0; min-width: 0; min-height: 0; display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--pi-card-line); border-radius: var(--pi-radius-lg); background: var(--pi-bg); }
@@ -51,8 +52,8 @@
 .pi-chatcol { --pi-chat-top: 0px; } /* where the thread starts inside the column (toasts offset against it) */
 /* A control strip runs along the chat column's top: leave room for it. */
 .pi-chatcol.has-float { --pi-chat-top: 36px; }
-/* Control strip (desktop): a Flex row at the top of the card, nothing in it measured: the expand button (session bar
-   folded), the session heading taking what is left (cut with an ellipsis), the monitor pill, and the stage's buttons
+/* Control strip (desktop): a Flex row at the top of the card, nothing in it measured: the session heading taking what
+   is left (cut with an ellipsis), the monitor pill, and the stage's buttons
    (.pi-chat-corner) while the chat holds the stage's top-right corner. Alone, the pill keeps --pi-monitor-inset from the
    card's edge; beside the buttons, 6px from them. */
 .pi-session-heading { flex: 1 1 0; min-width: 0; height: 26px; margin-left: 6px; display: flex; align-items: baseline; gap: 8px; overflow: hidden; line-height: 26px; white-space: nowrap; }
@@ -115,7 +116,7 @@
 /* Floats over the top right corner; must not push the work area down. */
 .workbench-notice { position: absolute; z-index: var(--pi-z-notice); top: 12px; right: 20px; margin: 0; width: min(420px, calc(100vw - 32px)); max-width: calc(100vw - 32px); box-shadow: var(--pi-shadow); pointer-events: none; }
 .workbench-notice .mantine-Notification-closeButton { pointer-events: auto; }
-.mobile-sidebar-body { height: calc(100dvh - 64px); padding: 0; display: flex; flex-direction: column; }
+.mobile-sidebar-body { height: 100dvh; padding: 0; display: flex; flex-direction: column; }
 /* Phone: full-bleed, no canvas or cards; the top bar is a translucent strip over the page. */
 @media (max-width: 48em) {
   .workbench { background: var(--pi-bg); }

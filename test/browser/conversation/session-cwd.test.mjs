@@ -88,7 +88,7 @@ test("the session menu switches cwd on its own instance and only offers applicab
   assert.equal((await f.complete(member, receipt)).status, "completed");
   await row(member).and(page.locator('[data-status="idle"]')).waitFor();
   await f.request("assignProject", { sessionId: member, project: { id: "session-example-reloaded", name: "Reload project" } });
-  await page.locator('[data-action="project-menu"][data-project="session-example-reloaded"]').waitFor();
+  await page.locator('[data-group="session-example-reloaded"]').waitFor();
   assert.equal(await page.locator('[data-requires-reload="true"]').count(), 0);
   await openMenu(member);
   await page.locator('#session-settings').click();

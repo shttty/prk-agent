@@ -14,7 +14,6 @@ import type { OpenDialog, SessionGroup } from "./sidebar-types.ts";
 import { useWorkbench } from "../../workbench/subscription/use-workbench.js";
 import { runDialogAction } from "../dialogs/run-dialog-action.ts";
 import { FormError } from "../../design-system/form-error/FormError.tsx";
-import { ConfigurationIssueBadge } from "../../instances/configuration-issue/ConfigurationIssueBadge.tsx";
 import type { WorkbenchState } from "../../workbench/store/store-types.ts";
 /** `+` (new session on this instance) and `…` (settings / delete) of an instance group header, with the delete confirmation. */
 type InstanceGroupActionsProps = { group: SessionGroup; actions: WorkbenchActions; creating: boolean; onOpen: OpenDialog };
@@ -28,10 +27,9 @@ export function InstanceGroupActions({ group, actions, creating, onOpen }: Insta
   const { target } = group;
   if (!target) return null;
   return <>
-    <ConfigurationIssueBadge issue={target.configurationIssue} onOpen={() => onOpen("instance", target.id)} />
-    <ActionIcon className="management-group-add" data-action="create-session" data-target={target.id} variant="subtle" color="gray" size="md" aria-label={`在${group.name}新建会话`} title={`在${group.name}新建会话`} disabled={creating} onClick={() => onOpen("create", target.id)}><IconPlus size={15} /></ActionIcon>
+    <ActionIcon className="management-group-add" data-action="create-session" data-target={target.id} variant="subtle" color="gray" size={24} aria-label={`在${group.name}新建会话`} title={`在${group.name}新建会话`} disabled={creating} onClick={() => onOpen("create", target.id)}><IconPlus size={15} /></ActionIcon>
     <Menu position="bottom-end" withinPortal>
-      <Menu.Target><ActionIcon className="management-group-menu" data-action="instance-menu" data-target={target.id} variant="subtle" color="gray" size="md" aria-label={`${group.name}的实例设置`}><IconDots size={15} /></ActionIcon></Menu.Target>
+      <Menu.Target><ActionIcon className="management-group-menu" data-action="instance-menu" data-target={target.id} variant="subtle" color="gray" size={24} aria-label={`${group.name}的实例设置`}><IconDots size={15} /></ActionIcon></Menu.Target>
       <Menu.Dropdown>
         <Menu.Item data-action="instance-settings" data-target={target.id} onClick={() => onOpen("instance", target.id)}>设置</Menu.Item>
         <Menu.Item data-action="delete-instance" data-target={target.id} color="red" disabled={targetMutating} onClick={() => setPendingDelete(target)}>删除实例</Menu.Item>

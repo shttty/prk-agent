@@ -1,13 +1,10 @@
-/* One session in the sidebar: status dot, title line (name, then state and monitor marks on the right), meta line
-   (role and kind badges, location). Rows, title line and meta line are laid out by Mantine in SessionRow.tsx; this keeps
-   colour, type and the neutral fills. Hover and the current session are neutral fills; the current title also turns
-   semibold. Child sessions are a size smaller than their parent. */
+/* One session on one line: caret column, status dot, title, then only the marks worth showing; the "…" menu over the
+   row's end. Rows are laid out by Mantine (SessionRow.tsx); this keeps colour, type and the neutral fills. Hover and the
+   current session are neutral fills; the current title turns semibold; children are a size smaller. */
 .management-session-row {
-  /* The temporary-child tick (tree-lines.css) is positioned against the row. */
   position: relative;
   min-width: 0;
-  margin-block: 1px;
-  margin-inline: var(--tree-indent, 0px) 2px;
+  padding-inline-end: 8px;
   border-radius: var(--sidebar-row-radius);
   transition: background var(--pi-motion-fast) ease;
 }
@@ -17,55 +14,30 @@
 .management-session-row[draggable="true"] .management-session-select { cursor: grab; }
 .management-session-row.is-dragging { opacity: .48; }
 .management-session-row.is-dragging .management-session-select { cursor: grabbing; }
-.management-session-select {
-  min-height: 30px;
-  padding-block: 5px;
-  border-radius: inherit;
-}
-.management-session-select:focus-visible { outline: 2px solid var(--pi-accent-ring); outline-offset: -2px; }
-.management-session-menu {
-  opacity: 0;
-  transition: opacity var(--pi-motion-fast) ease;
-}
+.management-session-select { display: flex; align-items: center; align-self: stretch; border-radius: inherit; }
+.management-session-select:focus-visible,
+.management-flat-row:focus-visible { outline: 2px solid var(--pi-accent-ring); outline-offset: -2px; }
+/* The "…" menu sits over the row's end (placed against the row, not laid out beside the title) so a title keeps the whole
+   width until the menu shows: on hover, focus, the current row, or while it is open. */
+.management-session-menu.mantine-ActionIcon-root { position: absolute; top: calc(50% - 12px); inset-inline-end: 3px; opacity: 0; transition: opacity var(--pi-motion-fast) ease; }
 .management-session-row:is(:hover, :focus-within, .is-selected) .management-session-menu,
 .management-session-menu[aria-expanded="true"] { opacity: 1; }
-@media (hover: none) { .management-session-menu { opacity: 1; } }
-.management-session-title > .management-session-aside:empty { display: none; }
-:is(.management-session-title, .management-session-meta) > .mantine-Badge-root { flex: none; }
-.management-session-copy strong {
-  color: var(--pi-ink);
-  font-size: 13px;
-  font-weight: 450;
-  line-height: 18px;
-}
-.management-session-row.is-child .management-session-copy strong { color: var(--pi-ink-2); font-size: 12.5px; }
-.management-session-row.is-selected .management-session-copy strong { color: var(--pi-ink); font-weight: 600; }
-/* Closed rows read quieter by their hollow dot and a muted title, never by opacity (that took the location line to 2.6:1). */
-.management-session-row.is-closed .management-session-copy strong { color: var(--pi-muted); }
-.management-session-copy strong,
-.management-session-location,
-.management-session-copy > span:not(.management-session-title, .management-session-meta) {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.management-session-location,
-.management-session-copy > span:not(.management-session-title, .management-session-meta) {
-  color: var(--pi-sidebar-dim);
-  font-size: 11.5px;
-  line-height: 16px;
-}
-.management-session-state {
-  color: var(--pi-muted);
-  font-size: 11px;
-  line-height: 18px;
-  white-space: nowrap;
-}
-.management-session-row.is-temporary .management-session-select { padding-block: 3px; }
-.management-session-row.is-temporary .management-session-copy { row-gap: 0; }
-.management-session-row.is-temporary .management-session-copy strong { color: var(--pi-ink-2); font-size: 12px; }
-.management-session-row.is-temporary .management-session-state { font-size: 10.5px; }
-@media (max-width: 700px) {
-  .management-session-select { padding-block: 8px; }
+.management-session-row:is(:hover, :focus-within, .is-selected):has(> .management-session-menu),
+.management-session-row:has(> .management-session-menu[aria-expanded="true"]) { padding-inline-end: 30px; }
+.management-session-title { color: var(--pi-ink); font-size: 13px; font-weight: 450; line-height: 18px; }
+.management-session-row.is-child .management-session-title { color: var(--pi-ink-2); font-size: 12.5px; }
+.management-session-row.is-temporary .management-session-title { color: var(--pi-ink-2); font-size: 12px; }
+.management-session-row.is-selected .management-session-title { color: var(--pi-ink); font-weight: 600; }
+/* Closed rows read quieter by their hollow dot and a muted title, never by opacity. */
+.management-session-row.is-closed .management-session-title { color: var(--pi-muted); }
+.management-session-title mark { border-radius: 3px; background: var(--pi-accent-soft); color: inherit; }
+.management-session-aside { color: var(--pi-sidebar-dim); font-size: 11px; line-height: 16px; white-space: nowrap; }
+.management-session-aside:empty { display: none; }
+.management-session-aside > * { flex: none; }
+@media (max-width: 48em), (hover: none) {
+  .management-session-menu.mantine-ActionIcon-root { opacity: 1; }
+  .management-session-row:has(> .management-session-menu) { padding-inline-end: 30px; }
+  .management-session-title { font-size: 14px; }
+  .management-session-row.is-child .management-session-title { font-size: 13.5px; }
+  .management-session-row.is-temporary .management-session-title { font-size: 13px; }
 }
