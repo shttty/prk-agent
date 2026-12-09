@@ -23,21 +23,21 @@ def blocked():
         raise AssertionError("unchecked overwrite succeeded")
 
 blocked()
-read(path)
+_ = read(path)
 p.write_bytes(b"head\nmid\nchanged\n")
 blocked()
 p.write_bytes(b"head\n")
 blocked()
 p.write_bytes(b"head\nchanged middle\ntail\n")
 assert read(path, limit=1)["text"] == "head\n"
-assert read(path, offset=3)["text"] == "tail\n"
+assert read(path, offset=3)["text"] == "tail\n" and read(path, offset=-1)["text"] == "tail\n"
 blocked()
-read(path, offset=2, limit=1)
+_ = read(path, offset=2, limit=1)
 assert "file hook:write" in str(write(path, "replaced\n"))
 assert p.read_bytes() == b"replaced\n"
 assert grep("replaced", path)["matches"] == 1
 blocked()
-read(path)
+_ = read(path)
 write(path, "from read\n")
 assert p.read_bytes() == b"from read\n"
 
@@ -61,7 +61,7 @@ assert long["text"] == long_row and len(str(long)) < 1024 and "[57000 bytes not 
 assert "lines" not in long and long["truncated"] and long["next_offset"] == 3
 last = read(path, offset=long["next_offset"])
 assert last["text"] == "last" and last["total_lines"] == 3 and last["next_offset"] is None
-ref = str(long).split("│", 1)[0]
+ref = next(line for line in str(long).splitlines() if "│" in line).split("│", 1)[0]
 result = edit(path, ref, "short")
 assert "file hook:edit" in str(result)
 assert p.read_bytes() == b"first\r\nshort\r\nlast"
@@ -72,7 +72,7 @@ print("FILE_TOOLS_OK")`;
 const batchChecks = String.raw`source = "anchors.txt"
 original = b"\xef\xbb\xbfhead\r\nkeep\r\nbad one\r\nbad two\r\nlast"
 Path(source).write_bytes(original)
-a, b, c, d, e = [line.split("│", 1)[0] for line in str(read(source)).splitlines() if "│" in line]
+a, b, c, d, e = [row["ref"] for row in read(source)["lines"]]
 rejected(lambda: edit(source, [(f"{b}..{d}", "x"), (c, "y")]), "overlap", ValueError)
 rejected(lambda: edit(source, [(a, "replace"), ("before: 5#abc", "insert")]), "edit target", ValueError)
 rejected(lambda: edit(source, [{"op": "replace", "start": a, "end": a, "text": "old shape"}]), "tuple", ValueError)
@@ -91,13 +91,13 @@ rejected(lambda: write({}), "nonempty dict", ValueError)
 rejected(lambda: write({first: "new\n", second: "new\n"}), "Read the existing file", ValueError)
 rejected(lambda: write({first: "new\n", "batch-third.txt": None}), "UTF-8 string", ValueError)
 assert not Path("batch").exists() and Path(second).read_bytes() == b"old\n"
-old_second = str(read(second)).split("│", 1)[0]
+old_second = read(second)["lines"][0]["ref"]
 written = write({first: "first\n", second: "second\n", "third.txt": "third\n"})
 assert [Path(result["path"]).name for result in written] == ["first.txt", "batch-second.txt", "third.txt"]
 assert all("file hook:write" in str(result) for result in written)
 assert Path(first).read_bytes() == b"first\n" and Path(second).read_bytes() == b"second\n"
 rejected(lambda: edit(second, old_second, "stale"), "No displayed references", ValueError)
-refs = [str(read(target)).split("│", 1)[0] for target in (first, second)]
+refs = [read(target)["lines"][0]["ref"] for target in (first, second)]
 edit({first: [(refs[0], "FIRST")], second: [(refs[1], "SECOND")]})
 assert (Path(first).read_bytes(), Path(second).read_bytes()) == (b"FIRST\n", b"SECOND\n")
 
@@ -157,7 +157,7 @@ print('ASYNC_RAW_OK')`, "async"), /^ASYNC_RAW_OK$/m);
 read("raw.bin")
 bash("printf 'hi\\n'; printf 'warn\\n' >&2; exit 2")
 bash("true")`);
-  assert.match(multi, /'=== raw\.bin ==='\n1#[0-9a-f]{3}│same/, multi);
+  assert.match(multi, /'=== raw\.bin ==='\n\['[^\n]*raw\.bin'\]\n1#[0-9a-f]{3}│same/, multi);
   assert.doesNotMatch(multi, /1#[0-9a-f]{3}│updated/, multi);
   assert.match(multi, /^hi\n\[stderr\]\nwarn\n\[exit 2\]\n\[exit 0\]/m, multi);
   const isolated = await cell(`from pathlib import Path

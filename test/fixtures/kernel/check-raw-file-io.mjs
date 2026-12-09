@@ -20,8 +20,8 @@ for call in (lambda: builtins.open(raw, "rb"), lambda: io.open(raw, "wb"),
 assert raw.read_bytes() == b"same\n" and not Path("must-not-exist").exists()
 with raw_io():
     pass
-ref = str(read(str(raw))).split("│", 1)[0]
-other_ref = str(read(str(other))).split("│", 1)[0]
+ref = read(str(raw))["lines"][0]["ref"]
+other_ref = read(str(other))["lines"][0]["ref"]
 with raw_io():
     with raw_io(), io.open(raw, "r+b") as stream:
         assert stream.read() == b"same\n"
@@ -35,7 +35,7 @@ edit(str(other), other_ref, "updated")
 
 # Relative low-level opens may resolve against dir_fd rather than cwd.
 raw.parent.joinpath("scope").mkdir()
-other_ref = str(read(str(other))).split("│", 1)[0]
+other_ref = read(str(other))["lines"][0]["ref"]
 try:
     with raw_io():
         directory = os.open("scope", os.O_DIRECTORY)

@@ -10,6 +10,19 @@ import type { RuntimeContext } from "../runtime-state.ts";
 import { localEnabled } from "../configuration/read-native-tools.ts";
 import { KERNEL_CELL_TOOLS } from "../../../plugins/kernel/register-cell-tools.ts";
 import { orderTools } from "../../../plugins/tool-search/order-tools.ts";
+import { KERNEL_PLUGIN_GROUP } from "../../../plugins/kernel/plugin-identity.ts";
+import { SESSIONS_PLUGIN_GROUP } from "../../../plugins/sessions/plugin-identity.ts";
+import { ASK_PLUGIN_GROUP } from "../../../plugins/ask/plugin-identity.ts";
+import { SKILL_TOOLS_PLUGIN_GROUP } from "../../../plugins/skill-tools/plugin-identity.ts";
+import { MEMORY_PLUGIN_GROUP } from "../../../plugins/memory/plugin-identity.ts";
+import { PLUGIN_CONFIG_PLUGIN_GROUP } from "../../../plugins/plugin-config/plugin-identity.ts";
+import { TERMINALS_PLUGIN_GROUP } from "../../../plugins/terminals/plugin-identity.ts";
+import { SHAKE_PLUGIN_GROUP } from "../../../plugins/shake/plugin-identity.ts";
+import { TOOL_LIBRARY_PLUGIN_GROUP } from "../../../plugins/tool-library/plugin-identity.ts";
+
+/** PRK's own plugins: their tools are always in the code-mode catalog; codemode.inlineBudget is for external packages, MCP and saved tools. */
+const BUILTIN_GROUPS = new Set([KERNEL_PLUGIN_GROUP, SESSIONS_PLUGIN_GROUP, ASK_PLUGIN_GROUP, SKILL_TOOLS_PLUGIN_GROUP, MEMORY_PLUGIN_GROUP,
+  PLUGIN_CONFIG_PLUGIN_GROUP, TERMINALS_PLUGIN_GROUP, SHAKE_PLUGIN_GROUP, TOOL_LIBRARY_PLUGIN_GROUP]);
 
 /** Every tool the request projection and the Gateway callbacks look at, with what the model-facing text needs beyond Pi's ToolInfo: switch state, group, outputSchema. */
 export function declarationTools(ctx: RuntimeContext, session: AgentSession | undefined = ctx.callbackSession): DeclarationTool[] {
@@ -22,7 +35,7 @@ export function declarationTools(ctx: RuntimeContext, session: AgentSession | un
       const lazy = toolLazy({ name: tool.name, group, exposure: tool.exposure, enabled }, layers);
       const definition = session?.getToolDefinition(tool.name);
       return { ...tool, promptSnippet: definition?.promptSnippet, outputSchema: definition?.outputSchema, group,
-        native: ctx.nativeNames.has(tool.name), enabled,
+        native: ctx.nativeNames.has(tool.name), builtin: BUILTIN_GROUPS.has(group), enabled,
         lazy: lazy?.available === true && lazy.enabled,
         callable: tool.exposure !== "model-only" && tool.exposure !== "hidden",
       };

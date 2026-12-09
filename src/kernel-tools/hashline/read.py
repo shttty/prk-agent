@@ -14,15 +14,16 @@ from .display.assemble_result import _Result
 
 
 def read(ctx, path, offset=None, limit=None):
-    """Stream one page; total_lines remains None until this scan reaches EOF."""
-    if offset is not None and (type(offset) is not int or offset < 1):
-        raise ValueError("read offset must be a positive integer line number")
+    """Stream one page; total_lines remains None until this scan reaches EOF. A negative offset starts that many lines before EOF."""
+    if offset is not None and (type(offset) is not int or offset == 0):
+        raise ValueError("read offset must be a line number, or negative to count lines back from the end")
     if limit is not None and (type(limit) is not int or limit < 1):
         raise ValueError("read limit must be a positive integer")
-    path, first, limit = _path(path), offset or 1, min(limit or _ROWS, _ROWS)
+    path, limit = _path(path), min(limit or _ROWS, _ROWS)
     image = _read_image(ctx, path)
     if image is not None:
         return image
+    first = max(1, _line_count(path) + offset + 1) if offset is not None and offset < 0 else offset or 1
     rows, served, size, total, following = [], {}, 0, None, None
     page = bytearray()
     with open(path, "rb") as stream:
@@ -61,3 +62,13 @@ def read(ctx, path, offset=None, limit=None):
     return _Result(path=path, text=page.decode("utf-8"), lines=rows, total_lines=total,
                    truncated=following is not None or any(row["omitted"] for row in rows),
                    next_offset=following, tool_content=outcome.get("content", []))
+
+
+def _line_count(path):
+    """Lines as _scan numbers them: LF-delimited, a final LF ends the last line, an empty file has one line."""
+    count, last = 0, b"\n"
+    with open(path, "rb") as stream:
+        while chunk := stream.read(1024 * 1024):
+            count += chunk.count(b"\n")
+            last = chunk[-1:]
+    return count + (last != b"\n") or 1

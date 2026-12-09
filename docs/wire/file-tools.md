@@ -28,8 +28,8 @@ LF separator / CRLF 中的 CR 不属于 logical line；bare CR 属于内容。
 | `sub` | `(old, new, path=".", *, pattern=None, glob=None, ignore_case=False, gitignore=True, dry_run=False)` | `{files,omitted_diff_rows,dry_run,skipped_lines}`；每个文件带 `replacements` 和 `diff` |
 | `write` | `(path,content)` 或 `({path: content, ...})` | `{path,written:len(content),tool_content,formatted?}`；远程格式化后可带实际 `lines`；批量按输入顺序返回结果列表 |
 
-`read.offset` 是 positive integer line number；`limit` 默认/最高 2000，bool 不在 integer 参数域内。
-`read` 的 `text` 保留本页原文及 LF/CRLF，不含 UTF-8 BOM；`total_lines` 在 scan 到 EOF 前是 `None`。`tool_content` 另带原生工具与插件追加文本，裸 `read(...)` 的格式化输出会一并显示。
+`read.offset` 是 positive integer line number，负数 `-N` 从 EOF 往前数 N 行起读（不足则从第 1 行），返回的仍是真实行号与 ref；`limit` 默认/最高 2000，bool 不在 integer 参数域内。
+`read` 的 `text` 保留本页原文及 LF/CRLF，不含 UTF-8 BOM；`total_lines` 在 scan 到 EOF 前是 `None`。`tool_content` 另带原生工具与插件追加文本，裸 `read(...)` 的格式化输出首行是 `[path]`，`tool_content` 文本会一并显示。
 正文和展示分别按 50 KiB 分页，不拆行。超过正文预算的单行单独成页，`text` 原样保留，`next_offset` 指向下一行。`lines` 对应裸执行显示的行，每行含 `number`、`ref`、`text`、`omitted`；省略长行时 `text=None` 并附 `bytes`，仍可用 `ref` 编辑整行。`truncated` 表示还有下一页或展示有省略。diff 展示仍受 50 KiB cap。
 Empty file 是一条 empty row；BOM 不显示。
 UTF-16/32 BOM、scanned NUL/binary、invalid UTF-8 是错误；未扫描 tail 不在 streaming-read 检测范围。
@@ -117,7 +117,7 @@ find("*", path="src", hidden=True, gitignore=False, include_dirs=True, max_depth
 
 通配区分大小写：`*.py` 匹配任意深度的文件名；含 `/` 的模式从 `path` 起匹配，`src/*.py` 只匹配直接子项，`src/**/*.py` 也匹配后代。使用 `fd` 的 glob 语义（`!` 不表示排除），遵守 `.fdignore` 等忽略规则。
 
-`sort="name"` 按路径分段排序；`sort="mtime"` 最新在前，`sort="size"` 最大在前，同值按路径排列。`reverse=True` 倒转整个顺序。`entries` 每项包含相对根的 `path`、`kind`（file/dir/symlink）、字节 `size` 与 Unix 秒 `mtime`。裸执行按列显示。
+`sort="name"` 按路径分段排序；`sort="mtime"` 最新在前，`sort="size"` 最大在前，同值按路径排列。`reverse=True` 倒转整个顺序。`entries` 每项包含相对根的 `path`、`kind`（file/dir/symlink）、字节 `size` 与 Unix 秒 `mtime`。裸执行按列显示，mtime 显示为目标机本地 ISO 时间（到秒）。
 
 `limit` 默认 100、封顶 1000；输出最多 50 KiB。返回 `truncated`、`limit_reached` 和 `output_limited` 区分截断原因。缺 `fd` 或路径无效时抛错，不回退到其他实现。
 

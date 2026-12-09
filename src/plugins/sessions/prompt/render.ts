@@ -15,7 +15,7 @@ export function renderSessions(identity: SessionIdentity | undefined, delegation
   return [
     ...(spawn ? [
       "Use sessionId for session operations; sessionName is a display label.",
-      "Waiting on children: end the turn. Inbox results and abnormal run notices wake idle sessions. On a run failure, steer, retry or destroy the unfinished child.",
+      "Waiting on children: end the turn. Inbox results and abnormal run notices wake idle sessions. On a run failure, steer, retry or destroy the unfinished child with session_manage(action=\"destroy\", sessionId=...).",
       "If a child should become independent, ask the user to promote it. Only the user can promote a child.",
       "Control extends to your descendants. Main sessions can control any session.",
     ] : []),

@@ -37,7 +37,7 @@ Web 按 `(sessionId,kernelId,cellId,toolCallId)` 将运行快照、提醒及终�
 
 PIENV runner 的最低 Python 为 **3.9**。解释器来自实例级绝对路径，不提供会话级覆盖；S6 负责公开实例 schema 与全部生产装配切换。`src/kernel/assemble-kernel.ts` 是可独立调用的新模块，受控 Gateway fixture 通过 `runtimeDependencies.createKernel` 注入，不存在公开双 runtime 配置。
 
-runner 只支持普通 Python、末表达式、顶层 await 与持久 namespace；不支持 IPython、`%`、`!`、`obj?`。显式 `display(value)`、`_repr_png_` 及未与其他 cell 重叠时的 matplotlib 自动收图走同一图片出口；重叠的 cell 不遍历或关闭全局 figures，用户应显式 display 并自行管理 figure 生命周期。matplotlib 启动环境固定 Agg；业务包需目标解释器已有安装。
+runner 只支持普通 Python、顶层表达式自动显示、顶层 await 与持久 namespace；文本显示规则：含换行的 `str` 原样输出，内置 `dict`/`list`/`tuple` 用 `pprint.pformat(width=120, sort_dicts=False)` 折行（不撞长行截断），其他对象用自身 `repr`；不支持 IPython、`%`、`!`、`obj?`。显式 `display(value)`、`_repr_png_` 及未与其他 cell 重叠时的 matplotlib 自动收图走同一图片出口；重叠的 cell 不遍历或关闭全局 figures，用户应显式 display 并自行管理 figure 生命周期。matplotlib 启动环境固定 Agg；业务包需目标解释器已有安装。
 
 `thread` 由非主线程运行，多个 thread cell 可重叠；若需运行顶层 await，在该 worker 上使用随 cell 关闭的私有事件循环。`async` cell 在同代常驻的专用事件循环上协作执行，共用本代执行位；同步阻塞会卡住该 loop 上的其他 cell。
 

@@ -77,13 +77,14 @@ test("the catalog depends only on the tool set: input order does not matter and 
   assert(first.listed.length > 0 && first.listed.length < tools.length, "the budget must cut the list");
 });
 
-test("the budget counts a stub's TypedDicts and prompt guidelines; zero lists nothing but keeps the pointer to search", () => {
+test("the budget counts a stub's TypedDicts and prompt guidelines; zero lists nothing but PRK's own tools and keeps the pointer to search", () => {
   const withGuidelines = tool("alpha", { promptGuidelines: ["Call alpha before beta"] });
   assert.match(renderCodeCatalog([withGuidelines], 3000).text, /"""Does alpha\.\n\n    - Call alpha before beta"""/);
   const empty = renderCodeCatalog([withGuidelines], 0);
   assert.deepEqual(empty.listed, []);
   assert.doesNotMatch(empty.text, /```/);
   assert.match(empty.text, /<gateway_calls> for discovery/);
+  assert.deepEqual(renderCodeCatalog([withGuidelines, tool("own", { builtin: true, group: "group:own" })], 0).listed, ["own"]);
 });
 
 test("projectDeclarations: code mode lists stubs, direct mode keeps its one-line list and meta tools", () => {

@@ -1,3 +1,6 @@
+from datetime import datetime as _find_result_datetime
+
+
 def _find_result_string(ctx):
     output = [_find_result_row(entry) for entry in ctx["entries"]] or ["[]"]
     if ctx["limit_reached"]:
@@ -8,4 +11,5 @@ def _find_result_string(ctx):
 
 
 def _find_result_row(entry):
-    return f"{entry['kind']:<7} {entry['size']:>8} B  mtime={entry['mtime']!r}  {entry['path']!r}"
+    mtime = _find_result_datetime.fromtimestamp(entry["mtime"]).isoformat(timespec="seconds")
+    return f"{entry['kind']:<7} {entry['size']:>8} B  {mtime}  {entry['path']!r}"

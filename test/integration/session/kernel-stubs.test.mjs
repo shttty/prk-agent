@@ -46,7 +46,7 @@ verify(write, write(path, "alpha\nbeta\n"))
 verify(write, write({os.path.join(folder, "b.txt"): "batch"}))
 shown = read(path)
 verify(read, shown)
-ref = str(shown).split("│", 1)[0]
+ref = shown["lines"][0]["ref"]
 verify(edit, edit(path, ref, "ALPHA"))
 verify(grep, grep("beta", path, context=1))
 verify(bash, bash("echo hi"))

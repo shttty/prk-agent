@@ -19,7 +19,7 @@ class FindResult(_TypedDict):
 def find(pattern: str, path: str = ".", hidden: bool = False, gitignore: bool = True, limit: int = 100, *,
          include_dirs: bool = False, max_depth: _Optional[int] = None, modified_after: _Optional[float] = None,
          sort: _Literal["name", "mtime", "size"] = "name", reverse: bool = False) -> FindResult:
-    """Find paths with kind, byte size, and modification time; up to 1000 entries / 50KB.
+    """Find paths by glob pattern (fd glob, not regex; *.py, src/**/*.ts); entry paths are relative to path, with kind, byte size and mtime; up to 1000 entries / 50KB.
 
     Uses case-sensitive fd globs: *.py matches basenames at any depth; patterns with
     / match relative to path (src/*.py is shallow; src/**/*.py also descends).

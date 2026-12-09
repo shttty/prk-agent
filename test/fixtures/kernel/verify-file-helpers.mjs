@@ -5,7 +5,7 @@ import { text } from "../gateway/assemble-gateway.mjs";
 const code = (name) => `import os
 _path = os.path.join(os.getcwd(), ${JSON.stringify(name)})
 write(_path, "alpha\\n")
-_ref = str(read(_path)).split("│", 1)[0]
+_ref = read(_path)["lines"][0]["ref"]
 edit(_path, _ref, "beta")
 print("file helpers:", read(_path)["text"].rstrip("\\n"), grep("beta", _path)["matches"])`;
 

@@ -19,6 +19,8 @@ def __str__(ctx):
     elif "mime_type" in ctx:
         output.append(f"Read image file [{ctx['mime_type']}]: {ctx['path']}")
     else:
+        if "next_offset" in ctx:
+            output.append(f"[{ctx['path']!r}]")
         output.extend(_render(row) for row in ctx.get("lines", ctx.get("diff", [])))
         if "written" in ctx:
             output.append(f"[Wrote {ctx['written']} characters.]")

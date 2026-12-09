@@ -1,4 +1,5 @@
 import base64
+import pprint
 import sys
 
 
@@ -29,7 +30,7 @@ def display_value(ctx, value, raw=False, metadata=None):
         if isinstance(image, bytes) and len(image) > ctx.options["maxImageBytes"] - cell.image_bytes:
             emit_message(ctx, "image_omitted")
             return
-        data = {"image/png": base64.b64encode(image).decode("ascii")} if isinstance(image, bytes) else {"text/plain": repr(value)}
+        data = {"image/png": base64.b64encode(image).decode("ascii")} if isinstance(image, bytes) else {"text/plain": _plain_text(value)}
     if any(mime.startswith("application/x-prk-") for mime in data):
         emit_message(ctx, "display", data=data, metadata=metadata or {})
         return
@@ -54,3 +55,12 @@ def display_value(ctx, value, raw=False, metadata=None):
             emit_stream(ctx, "result", content if not content or content.endswith("\n") else content + "\n", cell.id)
         else:
             emit_message(ctx, "display", data={mime: content}, metadata=metadata or {})
+
+
+def _plain_text(value):
+    """Multi-line text shows as itself; plain containers fold into lines that stay under the long-line cut. Other objects keep their own repr."""
+    if isinstance(value, str) and "\n" in value:
+        return value
+    if type(value) in (dict, list, tuple):
+        return pprint.pformat(value, width=120, sort_dicts=False)
+    return repr(value)

@@ -9,6 +9,8 @@ export interface DeclarationTool extends ToolInfo {
   /** The settings-page tool group (plugin) the tool belongs to. */
   group?: string;
   native: boolean;
+  /** A PRK plugin's tool: the code-mode catalog lists it outside `inlineBudget`. */
+  builtin?: boolean;
   enabled: boolean;
   lazy: boolean;
   callable: boolean;

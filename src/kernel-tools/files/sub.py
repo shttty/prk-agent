@@ -10,7 +10,7 @@ from .search.read_search_hits import hits
 def sub(old: str, new: str, path: str = ".", *, pattern: Optional[str] = None,
         glob: Optional[str] = None, ignore_case: bool = False, gitignore: bool = True,
         dry_run: bool = False) -> SubResult:
-    """Replace literal old with new in lines selected by rg pattern (default: literal old); use dry_run=True to preview.
+    """Replace single-line literal old (no newline; use edit() refs for multi-line blocks) with new in lines selected by rg pattern (default: literal old); no match returns files=[]; dry_run=True previews.
 
     glob, ignore_case and gitignore affect line selection only. Every exact old
     on selected lines is replaced; selected lines without old are counted and skipped.

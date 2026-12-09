@@ -2,8 +2,8 @@
   {
     "name": "bash",
     "signature": "(command: str, timeout: float | None = None) -> BashResult",
-    "description": "Run a shell command with stdin closed. Use the file helpers, not bash, for file reads, writes or searches.",
-    "stub": "def bash(command: str, timeout: float | None = None) -> BashResult:\n    \"\"\"Run a shell command with stdin closed. Use the file helpers, not bash, for file reads, writes or searches.\"\"\"",
+    "description": "Run a shell command with stdin closed; bare bash(cmd) shows stdout, [stderr] and [exit N], while print(r['stdout']) hides stderr and the exit status. Use the file helpers, not bash, for file reads, writes or searches.",
+    "stub": "def bash(command: str, timeout: float | None = None) -> BashResult:\n    \"\"\"Run a shell command with stdin closed; bare bash(cmd) shows stdout, [stderr] and [exit N], while print(r['stdout']) hides stderr and the exit status. Use the file helpers, not bash, for file reads, writes or searches.\"\"\"",
     "types": {
       "BashResult": "class BashResult(TypedDict):\n    exit_code: int\n    stdout: str\n    stderr: str\n    duration_ms: int\n    timed_out: bool\n    truncated: bool  # always False: output is returned whole"
     },
@@ -37,8 +37,8 @@
   {
     "name": "find",
     "signature": "(pattern: str, path: str = '.', hidden: bool = False, gitignore: bool = True, limit: int = 100, *, include_dirs: bool = False, max_depth: int | None = None, modified_after: float | None = None, sort: Literal['name', 'mtime', 'size'] = 'name', reverse: bool = False) -> FindResult",
-    "description": "Find paths with kind, byte size, and modification time; up to 1000 entries / 50KB.",
-    "stub": "def find(\n    pattern: str,\n    path: str = '.',\n    hidden: bool = False,\n    gitignore: bool = True,\n    limit: int = 100,\n    *,\n    include_dirs: bool = False,\n    max_depth: int | None = None,\n    modified_after: float | None = None,\n    sort: Literal['name', 'mtime', 'size'] = 'name',\n    reverse: bool = False,\n) -> FindResult:\n    \"\"\"Find paths with kind, byte size, and modification time; up to 1000 entries / 50KB.\"\"\"",
+    "description": "Find paths by glob pattern (fd glob, not regex; *.py, src/**/*.ts); entry paths are relative to path, with kind, byte size and mtime; up to 1000 entries / 50KB.",
+    "stub": "def find(\n    pattern: str,\n    path: str = '.',\n    hidden: bool = False,\n    gitignore: bool = True,\n    limit: int = 100,\n    *,\n    include_dirs: bool = False,\n    max_depth: int | None = None,\n    modified_after: float | None = None,\n    sort: Literal['name', 'mtime', 'size'] = 'name',\n    reverse: bool = False,\n) -> FindResult:\n    \"\"\"Find paths by glob pattern (fd glob, not regex; *.py, src/**/*.ts); entry paths are relative to path, with kind, byte size and mtime; up to 1000 entries / 50KB.\"\"\"",
     "types": {
       "FindEntry": "class FindEntry(TypedDict):\n    path: str\n    kind: Literal['file', 'dir', 'symlink']\n    size: int\n    mtime: float",
       "FindResult": "class FindResult(TypedDict):\n    entries: list[FindEntry]\n    truncated: bool\n    limit_reached: bool\n    output_limited: bool"
@@ -102,9 +102,9 @@
   {
     "name": "read",
     "signature": "(path: str, offset: int | None = None, limit: int | None = None) -> ReadResult",
-    "description": "Read text instead of open(); bare read(path) displays N#hhh refs for edit(), result['text'] holds raw text.",
+    "description": "Read text instead of open(); bare read(path) shows the page under a [path] header with N#hhh refs for edit(); offset=-N reads the last N lines. Use result['text'] only to process the text in code.",
     "module": "files",
-    "stub": "def read(path: str, offset: int | None = None, limit: int | None = None) -> ReadResult:\n    \"\"\"Read text instead of open(); bare read(path) displays N#hhh refs for edit(), result['text'] holds raw text.\"\"\"",
+    "stub": "def read(path: str, offset: int | None = None, limit: int | None = None) -> ReadResult:\n    \"\"\"Read text instead of open(); bare read(path) shows the page under a [path] header with N#hhh refs for edit(); offset=-N reads the last N lines. Use result['text'] only to process the text in code.\"\"\"",
     "types": {
       "ReadLine": "class ReadLine(TypedDict):\n    number: int\n    ref: str  # N#hhh: use in edit() target anchors\n    text: str | None  # None when the line is too long to show; its ref still edits the whole line\n    omitted: bool\n    bytes: NotRequired[int]  # size of an omitted line",
       "ReadResult": "class ReadResult(TypedDict):\n    path: str\n    total_lines: int | None  # None until a scan reaches the end of the file\n    truncated: bool\n    next_offset: int | None  # line number to pass as offset for the next page; None at the end\n    tool_content: list[dict[str, Any]]\n    text: NotRequired[str]  # original page text; present for text files only\n    lines: NotRequired[list[ReadLine]]  # display rows with editable refs; present for text files only\n    mime_type: NotRequired[str]  # images only; the image is attached to the cell output\n    size_bytes: NotRequired[int]  # images only"
@@ -114,9 +114,9 @@
   {
     "name": "sub",
     "signature": "(old: str, new: str, path: str = '.', *, pattern: str | None = None, glob: str | None = None, ignore_case: bool = False, gitignore: bool = True, dry_run: bool = False) -> SubResult",
-    "description": "Replace literal old with new in lines selected by rg pattern (default: literal old); use dry_run=True to preview.",
+    "description": "Replace single-line literal old (no newline; use edit() refs for multi-line blocks) with new in lines selected by rg pattern (default: literal old); no match returns files=[]; dry_run=True previews.",
     "module": "files",
-    "stub": "def sub(\n    old: str,\n    new: str,\n    path: str = '.',\n    *,\n    pattern: str | None = None,\n    glob: str | None = None,\n    ignore_case: bool = False,\n    gitignore: bool = True,\n    dry_run: bool = False,\n) -> SubResult:\n    \"\"\"Replace literal old with new in lines selected by rg pattern (default: literal old); use dry_run=True to preview.\"\"\"",
+    "stub": "def sub(\n    old: str,\n    new: str,\n    path: str = '.',\n    *,\n    pattern: str | None = None,\n    glob: str | None = None,\n    ignore_case: bool = False,\n    gitignore: bool = True,\n    dry_run: bool = False,\n) -> SubResult:\n    \"\"\"Replace single-line literal old (no newline; use edit() refs for multi-line blocks) with new in lines selected by rg pattern (default: literal old); no match returns files=[]; dry_run=True previews.\"\"\"",
     "types": {
       "DiffLine": "class DiffLine(TypedDict):\n    number: int\n    ref: str  # N#hhh: '+' and ' ' refs are current, '-' refs are old\n    text: str | None\n    omitted: bool\n    kind: Literal['-', '+', ' ']\n    bytes: NotRequired[int]",
       "SubFileResult": "class SubFileResult(TypedDict):\n    path: str\n    diff: list[DiffLine]\n    truncated: bool\n    tool_content: list[dict[str, Any]]\n    formatted: bool  # a target-side formatter changed the written bytes\n    omitted_diff_rows: int\n    dry_run: bool\n    replacements: int  # literal occurrences in the plan",
