@@ -9,8 +9,10 @@ type LoadCompletion = {
 
 export function loadExtensionCompletion({ completionRequest, setExtensionCompletion, autocomplete, composerText, extensionCursor, actions }: LoadCompletion) {
     const token = ++completionRequest.current;
-    setExtensionCompletion(null);
-    if (!autocomplete || !composerText) return undefined;
+    if (!autocomplete || !composerText) {
+      setExtensionCompletion(null);
+      return undefined;
+    }
     const timer = window.setTimeout(() => {
       const before = composerText.slice(0, extensionCursor).split("\n");
       void actions.extensionUiAction("autocomplete", { lines: composerText.split("\n"), cursorLine: before.length - 1, cursorCol: before.at(-1)?.length ?? 0 }).then((result: unknown) => {

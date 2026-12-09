@@ -27,7 +27,7 @@ import { Overlay } from "./Overlay.tsx";
  */
 export const ExtensionUI = memo(function ExtensionUI({ actions }: { actions: ChatActions }) {
   const store = useWorkbenchStore();
-  const render = useWorkbench((state) => state.session.extensionUiRender);
+  const render = useWorkbench((state) => state.session.extensionUiRender ?? state.session.cachedDisplay?.extensionUiRender);
   const snapshot = useWorkbench((state) => state.session.extensionUi);
   const streamId = useWorkbench((state) => state.session.streamId);
   const toolContents = useWorkbench((state) => state.session.toolContents);
@@ -71,7 +71,8 @@ export const ExtensionUI = memo(function ExtensionUI({ actions }: { actions: Cha
     requestRender();
   }, [renderTriggerKey, toolContents]);
   const act = (args: Record<string, unknown>) => actions.extensionUiAction(String(args.operation), args);
-  const editor = snapshot?.editor && (!render?.editor || snapshot.editor.revision >= render.editor.revision) ? snapshot.editor : render?.editor;
+  // Cached renders paint the tray while connecting, but cannot write back to the draft.
+  const editor = snapshot && (!render?.editor || snapshot.editor.revision >= render.editor.revision ? snapshot.editor : render.editor);
   const editorRevisionRef = useRef<number | null>(null);
   // Read the live cells at click time: subscribing would re-render the tray on every kernel telemetry tick.
   const stopAsk = (prompt: ExtensionPrompt) => {

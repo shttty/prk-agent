@@ -1,14 +1,15 @@
 import { useWorkbench } from "../../../workbench/subscription/use-workbench.ts";
+import { transcriptSnapshot } from "../../../workbench/subscription/transcript-snapshot.ts";
 /** Model, thinking and tool-mode choices for the selected session, shared by the inline selects and the "+" menu. */
 export function useComposerSettings() {
   const selectedSessionId = useWorkbench((state) => state.selectedSessionId);
   const submitting = useWorkbench((state) => state.session.pending.has("sending"));
   const nativePending = useWorkbench((state) => state.session.pending.has("nativeActionPending"));
-  const connected = useWorkbench((state) => state.session.connection === "connected");
+  const connected = useWorkbench((state) => state.session.connection === "connected" && state.session.snapshot !== null);
   const modelCatalog = useWorkbench((state) => state.modelCatalog);
-  const snapshotModel = useWorkbench((state) => state.session.snapshot?.model);
-  const thinkingLevel = useWorkbench((state) => state.session.snapshot?.thinkingLevel);
-  const toolMode = useWorkbench((state) => state.session.snapshot?.toolMode);
+  const snapshotModel = useWorkbench((state) => transcriptSnapshot(state)?.model);
+  const thinkingLevel = useWorkbench((state) => transcriptSnapshot(state)?.thinkingLevel);
+  const toolMode = useWorkbench((state) => transcriptSnapshot(state)?.toolMode);
   const catalog = useWorkbench((state) => state.session.nativeCatalog?.value);
   const models = modelCatalog.value?.models ?? [];
   const modelValue = typeof snapshotModel === "string" ? snapshotModel : "";

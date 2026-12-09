@@ -21,7 +21,7 @@ export async function loadReferenceCandidates(ctx: StoreContext, path = ""): Pro
     patchSession(ctx, { referenceCandidates: { value: [], truncated: false, loading: false, error: referenceError("missing-target") } });
     return [];
   }
-  patchSession(ctx, { referenceCandidates: { value: [], truncated: false, loading: true, error: null } });
+  patchSession(ctx, { referenceCandidates: { ...ctx.state.session.referenceCandidates, loading: true, error: null } });
   try {
     const result = await postJson(nativePath(ctx, name), { requestId: requestId(), action: "reference-candidates", args: { target: sessionRow.target, sessionId: name, path } });
     if (token !== ctx.referenceRequestToken || ctx.state.selectedSessionId !== name) return [];

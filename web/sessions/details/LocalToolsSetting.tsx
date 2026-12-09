@@ -1,19 +1,19 @@
 import { PrkSwitch } from "../../design-system/switch/PrkSwitch.tsx";
-import { useWorkbench } from "../../workbench/subscription/use-workbench.js";
+import { useWorkbench } from "../../workbench/subscription/use-workbench.ts";
+import { transcriptSnapshot } from "../../workbench/subscription/transcript-snapshot.ts";
+import { selectedListedRow } from "../../workbench/payloads/selected-listed-row.ts";
 import type { WorkbenchActions } from "../workbench-actions-types.ts";
-import type { NativeCatalog } from "../../../src/gateway/wire/web-types.ts";
-import type { WorkbenchState } from "../../workbench/store/store-types.ts";
 
 /** 本机工具 (local session) / 原生工具 (remote session): one switch, native action `local-tools`.
  * Permissions switch immediately and declarations apply on the next request without reloading. */
 type LocalToolsSettingProps = { actions: WorkbenchActions; blocked: boolean };
 
 export function LocalToolsSetting({ actions, blocked }: LocalToolsSettingProps) {
-  const catalog: NativeCatalog | null | undefined = useWorkbench((state: WorkbenchState) => state.session.nativeCatalog?.value);
-  const localTools = useWorkbench((state: WorkbenchState) => state.session.snapshot?.localTools);
-  if (!catalog?.target) return null;
-  const local = catalog.target.local === true;
-  const action = catalog.actions?.find((item) => item.name === "local-tools");
+  const local = useWorkbench((state) => state.session.nativeCatalog.value?.target.local
+    ?? state.targets.find((target) => target.id === selectedListedRow(state)?.target)?.local);
+  const localTools = useWorkbench((state) => transcriptSnapshot(state)?.localTools);
+  const action = useWorkbench((state) => state.session.nativeCatalog.value?.actions.find((item) => item.name === "local-tools"));
+  if (local === undefined) return null;
   return <PrkSwitch
     id="chat-local-tools"
     data-local={local ? "true" : "false"}
