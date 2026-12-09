@@ -10,7 +10,7 @@ type MetricProps = {
   unit?: string;
   detail?: string;
   points: ChartPoints | null;
-  window: [number, number];
+  window: [number, number] | null;
   max?: number;
   wide?: boolean;
   /** A custom metric's name: it marks the tile and reports its own status. */
@@ -25,7 +25,7 @@ export function Metric({ id, title, value, unit, detail, points, window, max, wi
       <Text component="span" truncate="end" className="pi-monitor-metric-detail">{detail}</Text>
     </Group>
     <div className="pi-monitor-metric-value">{value ?? "—"}{value !== null && unit ? <small>{unit}</small> : null}</div>
-    {points ? <LineChart points={points} from={window[0]} to={window[1]} max={max} /> : null}
+    {points && window ? <LineChart points={points} from={window[0]} to={window[1]} max={max} /> : <div className="pi-chart" aria-hidden="true" />}
     {error ? <InlineAlert className="pi-monitor-error">{error}</InlineAlert> : null}
   </Flex>;
 }

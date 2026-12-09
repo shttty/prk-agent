@@ -2,7 +2,9 @@ import { useState } from "react";
 import { useEffect } from "react";
 import { useMemo } from "react";
 import type { DiffReply } from "../file-editor/editor-types.ts";
+import { useWorkbench } from "../../workbench/subscription/use-workbench.ts";
 import { useEditorContext } from "../file-editor/use-editor-context.ts";
+import { useTerminalContext } from "../terminal/use-terminal-context.ts";
 import { rowsOf } from "./rows-of.ts";
 import { baseName } from "../file-paths/base-name.ts";
 import InlineAlert from "../../design-system/inline-alert/InlineAlert.tsx";
@@ -14,19 +16,38 @@ import { IconRefresh } from "@tabler/icons-react";
 import "./diff-view.css";
 import "../file-editor/file-editor.css";
 type DiffResult = { status: "idle" | "loading" } | { status: "ok"; reply: DiffReply } | { status: "error"; message: string };
+const lastDiff = new Map<string, DiffReply>();
 
-export function DiffPanel({ path, visible }: { id: string; path: string; visible: boolean }) {
+type DiffPanelProps = { id: string; path: string; visible: boolean };
+
+export function DiffPanel({ path, visible }: DiffPanelProps) {
+  const { sessionId } = useTerminalContext();
+  const key = useWorkbench((state) => {
+    const row = state.sessions.get(sessionId);
+    return JSON.stringify([sessionId, row?.target, row?.cwd, path]);
+  });
+  return <DiffContent key={key} cacheKey={key} path={path} visible={visible} />;
+}
+
+function DiffContent({ cacheKey, path, visible }: { cacheKey: string; path: string; visible: boolean }) {
   const { loadDiff } = useEditorContext();
-  const [result, setResult] = useState<DiffResult>({ status: "idle" });
+  const [result, setResult] = useState<DiffResult>(() => {
+    const reply = lastDiff.get(cacheKey);
+    return reply ? { status: "ok", reply } : { status: "idle" };
+  });
   const [serial, setSerial] = useState(0);
   // Read when first on screen (a tab restored behind another one waits) and again on request.
   useEffect(() => {
     if (!visible) return undefined;
     let live = true;
     setResult((current) => (current.status === "ok" ? current : { status: "loading" }));
-    loadDiff(path).then((reply) => { if (live) setResult({ status: "ok", reply }); }).catch((error) => { if (live) setResult({ status: "error", message: error instanceof Error ? error.message : "无法读取变更。" }); });
+    loadDiff(path).then((reply) => {
+      if (!live) return;
+      lastDiff.set(cacheKey, reply);
+      setResult({ status: "ok", reply });
+    }).catch((error) => { if (live) setResult({ status: "error", message: error instanceof Error ? error.message : "无法读取变更。" }); });
     return () => { live = false; };
-  }, [loadDiff, path, visible, serial]);
+  }, [cacheKey, loadDiff, path, visible, serial]);
   const diff = useMemo(() => (result.status === "ok" ? rowsOf(result.reply) : null), [result]);
   return <section className="pi-file pi-diff" data-path={path} data-status={result.status} data-source={result.status === "ok" ? result.reply.kind : undefined} aria-label={`${baseName(path)} 的变更`}>
     <div className="pi-diff-body">

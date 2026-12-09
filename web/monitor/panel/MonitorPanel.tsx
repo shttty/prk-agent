@@ -22,7 +22,7 @@ type MonitorPanelProps = { actions: WorkbenchActions; sessionRow: SelectedRow; m
 /** Monitor region: memoized; its sections subscribe to the store fields they read. */
 function MonitorPanel({ actions, sessionRow, mobile, place, onOpenDiff, onSelectSession }: MonitorPanelProps) {
   const now = useTicker();
-  const { history, error, retry } = useMonitorHistory(actions, sessionRow.sessionId, sessionRow.monitor);
+  const { history, error, retry } = useMonitorHistory(actions, sessionRow.sessionId, sessionRow.target, sessionRow.monitor);
   const monitor = sessionRow.monitor;
   const points = history ? history.machine.filter(({ at }) => at >= now - history.windowMs).map(machinePoint) : [];
   const collector = monitor?.state;
@@ -35,8 +35,8 @@ function MonitorPanel({ actions, sessionRow, mobile, place, onOpenDiff, onSelect
     <Flex direction="column" className="pi-monitor-card-body" id="monitor-card" data-collector={collector ?? "none"} data-session-id={sessionRow.sessionId} data-target={sessionRow.target}>
       {note && collector !== "ok" ? <InlineAlert className={collector === "error" ? "pi-monitor-error" : "pi-monitor-note"} color={collector === "error" ? "red" : "gray"} id="monitor-note" role={collector === "error" ? "alert" : "status"}>{note}</InlineAlert> : null}
       {error ? <InlineAlert className="pi-monitor-error">{error} <Button id="monitor-history-retry" size="compact-xs" variant="default" onClick={retry}>重试</Button></InlineAlert> : null}
-      {history ? <MachineSection monitor={monitor} now={now} history={points} windowMs={history.windowMs} /> : null}
-      <CustomSection history={history} now={now} />
+      <MachineSection monitor={monitor} now={now} history={points} windowMs={history?.windowMs ?? null} />
+      <CustomSection metrics={monitor?.customMetrics} history={history} now={now} />
       <KernelSection actions={actions} sessionRow={sessionRow} />
       <HostSection remoteHost={monitor?.remoteHost} />
       <ProcessesSection processes={monitor?.processes} truncated={monitor?.processesTruncated} />

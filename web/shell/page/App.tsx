@@ -53,7 +53,9 @@ import { useBackToClose } from "../../design-system/overlay/use-back-to-close.ts
 // Desktop: chat and workspace share one dockview grid (dockview, the panels' code) loaded with the first session.
 const DesktopStage = lazy(() => import("../stage/DesktopStage.tsx"));
 
-export const MonitorPanel = lazy(() => import("../../monitor/panel/MonitorPanel.jsx"));
+const loadMonitor = () => import("../../monitor/panel/MonitorPanel.tsx");
+void loadMonitor();
+const MonitorPanel = lazy(loadMonitor);
 /** The page shell. Its store subscription covers only the fields below; regions subscribe to their own (see useWorkbench). */
 export default function App({ store }: { store: PageStore }) {
   const selectedSessionId = useWorkbench((state: WorkbenchState) => state.selectedSessionId);
@@ -166,8 +168,8 @@ export default function App({ store }: { store: PageStore }) {
   }, [afterMonitorClose, workspaceSessionId]);
   const selectMonitorChild = useCallback((name: string) => afterMonitorClose(() => selectSession(name)), [afterMonitorClose, selectSession]);
   const monitorPlace = !sessionRow ? "" : targetLabel || sessionRow.target || "";
-  // Keyed per session: its chart history (samples received while shown) starts over for another session.
-  const monitorPanel = monitorUnfolded && sessionRow ? <Suspense fallback={null}><MonitorPanel key={sessionRow.sessionId} actions={actions} sessionRow={sessionRow} mobile={mobile} place={monitorPlace} onOpenDiff={openMonitorDiff} onSelectSession={selectMonitorChild} /></Suspense> : null;
+  // A session retarget also changes the source of its chart history.
+  const monitorPanel = monitorUnfolded && sessionRow ? <Suspense fallback={null}><MonitorPanel key={JSON.stringify([sessionRow.sessionId, sessionRow.target])} actions={actions} sessionRow={sessionRow} mobile={mobile} place={monitorPlace} onOpenDiff={openMonitorDiff} onSelectSession={selectMonitorChild} /></Suspense> : null;
   const onEditorOpen = useCallback((open: boolean) => setEditorOpen({ sessionId: workspaceSessionId, open }), [workspaceSessionId]);
   const resetLayout = useCallback(() => resetPageLayout(workspaceSessionId, seenWorkspace === workspaceSessionId), [workspaceSessionId, seenWorkspace]);
   const layoutContext = useCallback(() => pageLayoutContext(mobile, sessionRow, closed, status, filesOpen), [mobile, sessionRow, closed, status, filesOpen]);

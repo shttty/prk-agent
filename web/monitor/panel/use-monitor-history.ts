@@ -3,6 +3,7 @@ import type { MetricView, MonitorHistory } from "../../../src/gateway/wire/web-t
 import type { WorkbenchActions } from "../../sessions/workbench-actions-types.ts";
 import type { StampedMonitor } from "../readings/monitor-types.ts";
 
+const lastHistory = new Map<string, MonitorHistory>();
 type Stamped<Value> = { at: number; value: Value };
 
 function appendSample<Value>(samples: readonly Stamped<Value>[], sample: Stamped<Value> | null | undefined, windowMs: number): readonly Stamped<Value>[] {
@@ -12,8 +13,9 @@ function appendSample<Value>(samples: readonly Stamped<Value>[], sample: Stamped
 }
 
 /** The history that seeds the charts (`GET .../monitor/history`) kept current from the session's live monitor, and the focus lease that asks the Gateway for fast sampling while the panel is open. */
-export default function useMonitorHistory(actions: WorkbenchActions, sessionId: string, monitor: StampedMonitor | undefined) {
-  const [history, setHistory] = useState<MonitorHistory | null>(null);
+export default function useMonitorHistory(actions: WorkbenchActions, sessionId: string, target: string | undefined, monitor: StampedMonitor | undefined) {
+  const key = JSON.stringify([sessionId, target]);
+  const [history, setHistory] = useState<MonitorHistory | null>(() => lastHistory.get(key) ?? null);
   const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);
   const ingest = useEffectEvent((seed?: MonitorHistory) => setHistory((previous) => {
@@ -21,7 +23,7 @@ export default function useMonitorHistory(actions: WorkbenchActions, sessionId: 
     if (!base) return base;
     const machine = monitor?.machine;
     const sample = machine ? { at: machine.sampledAt, value: machine } : null;
-    const definitions = seed ? base.customMetrics : monitor?.customMetrics ?? base.customMetrics;
+    const definitions = monitor?.customMetrics ?? base.customMetrics;
     return { ...base, machine: appendSample(base.machine, sample, base.windowMs), customMetrics: definitions.map((metric) => {
       const old = base.customMetrics.find(({ name }) => name === metric.name);
       const live: MetricView | undefined = monitor?.customMetrics.find(({ name }) => name === metric.name);
@@ -31,6 +33,7 @@ export default function useMonitorHistory(actions: WorkbenchActions, sessionId: 
   const sampledAt = monitor?.machine?.sampledAt;
   const metrics = monitor?.customMetrics;
   useEffect(() => { ingest(); }, [sampledAt, metrics]);
+  useEffect(() => { if (history) lastHistory.set(key, history); }, [key, history]);
   useEffect(() => {
     let live = true;
     let timer: ReturnType<typeof setTimeout> | undefined;

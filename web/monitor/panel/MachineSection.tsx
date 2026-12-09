@@ -7,13 +7,13 @@ import { percent } from "../readings/percent.ts";
 import { formatBytes } from "../readings/format-bytes.ts";
 import { Metric } from "./Metric.tsx";
 
-type MachineSectionProps = { monitor: StampedMonitor | undefined; now: number; history: readonly MachinePoint[]; windowMs: number };
+type MachineSectionProps = { monitor: StampedMonitor | undefined; now: number; history: readonly MachinePoint[]; windowMs: number | null };
 
 export function MachineSection({ monitor, now, history, windowMs }: MachineSectionProps) {
   const machine = monitor?.machine;
   const memory = machineMemory(machine);
   const age = sampleAgeSeconds(monitor, machine, now);
-  const window: [number, number] = [now - windowMs, now];
+  const window: [number, number] | null = windowMs === null ? null : [now - windowMs, now];
   const disk = machine?.disk;
   const load = seriesOf(history, (point) => point.load);
   return <section className="pi-monitor-section is-machine" id="monitor-machine" data-status={machine ? "ok" : "none"} data-points={history.length} data-window-ms={windowMs} aria-label="机器">
@@ -25,7 +25,7 @@ export function MachineSection({ monitor, now, history, windowMs }: MachineSecti
       {machine.gpus.map((gpu, index) => <Metric key={index} id={`monitor-gpu-${index}`} wide={machine.gpus.length % 2 === 1 && index === machine.gpus.length - 1} title={machine.gpus.length > 1 ? `GPU ${index}` : "GPU"} value={percent(gpu.util)} unit="%" detail={`${gpu.name ? `${gpu.name.replace(/^NVIDIA\s+(GeForce\s+)?/u, "")} · ` : ""}${formatBytes(gpu.memUsed)} / ${formatBytes(gpu.memTotal)}`} points={seriesOf(history, (point) => point.gpus[index])} window={window} max={100} />)}
     </SimpleGrid> : <Text size="xs" c="dimmed">暂无数据。</Text>}
     <Group justify="space-between" gap={8} px={14} pt={6} pb={10} className="pi-monitor-window">
-      <span>{windowMs < 60000 ? `${windowMs / 1000} 秒` : `${Number((windowMs / 60000).toFixed(1))} 分钟`}</span>
+      <span aria-hidden={windowMs === null}>{windowMs === null ? "\u00a0" : windowMs < 60000 ? `${windowMs / 1000} 秒` : `${Number((windowMs / 60000).toFixed(1))} 分钟`}</span>
       {age !== null ? <span className="pi-monitor-age" id="monitor-machine-age" data-seconds={age}>{age} 秒前采集</span> : null}
     </Group>
   </section>;

@@ -21,10 +21,8 @@ import { Tooltip } from "@mantine/core";
 import { ActionIcon } from "@mantine/core";
 import { Loader } from "@mantine/core";
 import { Progress } from "@mantine/core";
-import { Modal } from "@mantine/core";
 import { Text } from "@mantine/core";
 import { Group } from "@mantine/core";
-import { Button } from "@mantine/core";
 import { Box } from "@mantine/core";
 import { IconPlus } from "@tabler/icons-react";
 import { IconChevronsRight } from "@tabler/icons-react";
@@ -37,12 +35,15 @@ import { TreeContext } from "./tree-context.ts";
 import { DirectoryList } from "./DirectoryList.tsx";
 import { FileMenu } from "../file-actions/FileMenu.tsx";
 import { fileActionGroups } from "../file-actions/file-action-groups.ts";
-import { baseName } from "../file-paths/base-name.ts";
+import { FileTreeDialogs } from "./FileTreeDialogs.tsx";
 import { useFileOperations } from "./use-file-operations.ts";
 import "./file-tree.css";
 import { isTargetMismatch } from "../file-store/target-mismatch.ts";
 import { TARGET_MISMATCH_NOTICE } from "../file-store/target-mismatch.ts";
 type ListReply = { path: string; entries: DirEntry[]; truncated?: boolean };
+type Listing = { root: string | null; nodes: Record<string, TreeNode> };
+const emptyListing: Listing = { root: null, nodes: {} };
+const lastListing = new Map<string, Listing>();
 
 type FileTreeProps = {
   api: PageApi; sessionId: string; target: string; environment: string; activePath: string | null;
@@ -57,8 +58,12 @@ const jumpFailure = (error: ApiFailure) => (error.code === "NOT_FOUND" ? "路径
   : error.details?.reason === "invalid-path" ? "请输入绝对路径或以 ~ 开头的路径。" : listFailure(error));
 export default function FileTree({ api, sessionId, target, environment, activePath, onOpenFile, onMoved, onDeleted, onOverwritten, hasUnsaved, pinned, onTogglePin, onCollapse, controls }: FileTreeProps) {
   const base = `/sessions/${encodeURIComponent(sessionId)}/files`;
-  const [root, setRoot] = useState<string | null>(null);
-  const [nodes, setNodes] = useState<Record<string, TreeNode>>({});
+  const key = `${sessionId}\n${environment}`;
+  const [listing, setListing] = useState(() => {
+    const cached = lastListing.get(key) ?? emptyListing;
+    return { key, ...cached, startRoot: cached.root };
+  });
+  const { root, nodes } = listing.key === key ? listing : lastListing.get(key) ?? emptyListing;
   const [query, setQuery] = useState("");
   const [searchOpen, setSearchOpen] = useState(false);
   const searchInput = useRef<HTMLInputElement>(null);
@@ -68,30 +73,38 @@ export default function FileTree({ api, sessionId, target, environment, activePa
     // A listing answered after the environment changed belongs to the old one: it must not land in the new tree.
     const serial = generation.current;
     // Cached listings stay on screen while they refresh.
-    if (path !== null) setNodes((current) => ({ ...current, [path]: { ...(current[path] || {}), loading: true, error: "" } }));
+    if (path !== null) setListing((current) => ({ ...current, nodes: { ...current.nodes, [path]: { ...current.nodes[path], loading: true, error: "" } } }));
     try {
       const result: ListReply = await api.post(`${base}/list`, path === null ? { target } : { target, path });
-      if (serial !== generation.current) return result.path;
-      setNodes((current) => ({ ...current, [path === null ? result.path : path]: listed(result) }));
-      return result.path;
+      if (serial !== generation.current) return;
+      setListing((current) => ({
+        ...current, root: path === null ? result.path : current.root, startRoot: path === null ? result.path : current.startRoot,
+        nodes: { ...current.nodes, [path ?? result.path]: listed(result) },
+      }));
     } catch (error) {
-      if (path !== null && serial === generation.current) setNodes((current) => ({ ...current, [path]: { ...(current[path] || {}), loading: false, error: listFailure(toFailure(error)) } }));
+      if (path !== null && serial === generation.current) setListing((current) => ({ ...current, nodes: { ...current.nodes, [path]: { ...current.nodes[path], loading: false, error: listFailure(toFailure(error)) } } }));
       throw error;
     }
   }, [api, base, target]);
 
   // The first listing omits the path: the Gateway lists the saved cwd, which is only where the session starts.
-  // A new target or cwd (same session) starts the tree over and drops everything that referred to the old one.
+  // A new target or cwd (same session) starts from that environment’s own last listing.
   const [rootError, setRootError] = useState("");
   useLayoutEffect(() => {
     const serial = ++generation.current;
-    setRoot(null); setNodes({}); setRootError("");
+    const cached = lastListing.get(key) ?? emptyListing;
+    setListing({ key, ...cached, startRoot: cached.root }); setRootError("");
     setMenu(null); setEditing(null); setClip(null); setRemoving(null); setClashes(null); setQuery(""); setOpError(""); setUploadProgress(null);
-    void list(null).then((path) => { if (serial === generation.current) setRoot(path); })
-      .catch((error) => { if (serial === generation.current) setRootError(listFailure(toFailure(error))); });
-  }, [list, environment]);
+    void list(null).catch((error) => { if (serial === generation.current) setRootError(listFailure(toFailure(error))); });
+  }, [list, key]);
+  useLayoutEffect(() => {
+    // A remount still opens the saved cwd, not the folder last browsed before leaving.
+    const { startRoot, nodes } = listing;
+    const node = startRoot === null ? undefined : nodes[startRoot];
+    if (listing.key === key && node?.entries && !node.loading && !node.error) lastListing.set(key, { root: startRoot, nodes });
+  }, [listing, key]);
 
-  const goTo = (path: string) => { setRoot(path); setEditing(null); setQuery(""); void list(path).catch(() => {}); };
+  const goTo = (path: string) => { setListing((current) => ({ ...current, root: path })); setEditing(null); setQuery(""); void list(path).catch(() => {}); };
   // A typed path may start with ~ (the Gateway expands it). Nothing changes unless it lists; a file opens in its folder.
   const jump = async (typed: string) => {
     const serial = generation.current;
@@ -106,8 +119,8 @@ export default function FileTree({ api, sessionId, target, environment, activePa
         result = await post(path.slice(0, path.lastIndexOf("/")) || "/");
       }
       if (serial !== generation.current) return true;
-      setNodes((current) => ({ ...current, [result.path]: listed(result) }));
-      setRoot(result.path); setEditing(null); setQuery("");
+      setListing((current) => ({ ...current, root: result.path, nodes: { ...current.nodes, [result.path]: listed(result) } }));
+      setEditing(null); setQuery("");
       const file = result.entries.find((entry) => entry.name === name && !isDir(entry));
       if (file) onOpenFile(file);
       return true;
@@ -145,7 +158,7 @@ export default function FileTree({ api, sessionId, target, environment, activePa
     try { await operation(); } catch (error) { if (serial === generation.current) setOpError(failure(toFailure(error))); }
   };
   /** Cached listings under a renamed/moved/deleted path are stale. */
-  const forgetListings = (path: string) => setNodes((current) => Object.fromEntries(Object.entries(current).filter(([key]) => !within(key, path))));
+  const forgetListings = (path: string) => setListing((current) => ({ ...current, nodes: Object.fromEntries(Object.entries(current.nodes).filter(([key]) => !within(key, path))) }));
 
   const onMenu = (event: MouseEvent<HTMLElement>, entry: DirEntry | null) => {
     event.preventDefault();
@@ -192,20 +205,6 @@ export default function FileTree({ api, sessionId, target, environment, activePa
     </div>
     <input id="file-upload-input" ref={uploadInput} type="file" multiple hidden onChange={(event) => void onUpload(event)} />
     <FileMenu menu={menu} groups={fileActionGroups(menu?.entry ?? null, Boolean(clip))} showHidden={showHidden} onAction={(id: FileActionId) => act(id)} onClose={() => setMenu(null)} />
-    <Modal opened={Boolean(removing)} onClose={() => setRemoving(null)} title={removing ? `删除 ${removing.name}？` : ""} size="sm" centered>
-      {removing && isDir(removing) ? <Text size="sm">将删除该目录及其全部内容，不可恢复。</Text> : null}
-      {removingDirty ? <Text size="sm" mt={removing && isDir(removing) ? "xs" : undefined}>有未保存的修改。</Text> : null}
-      <Group justify="flex-end" gap="xs" mt="md">
-        <Button variant="default" onClick={() => setRemoving(null)}>取消</Button>
-        <Button id="confirm-file-delete" color="red" onClick={confirmRemove}>删除</Button>
-      </Group>
-    </Modal>
-    <Modal opened={Boolean(clashes)} onClose={() => setClashes(null)} title="已有同名文件" size="sm" centered>
-      <Text size="sm">{clashes?.items.map((item) => baseName(item.path)).join("、")}</Text>
-      <Group justify="flex-end" gap="xs" mt="md">
-        <Button variant="default" onClick={() => setClashes(null)}>跳过</Button>
-        <Button id="confirm-file-overwrite" color="red" onClick={overwrite}>覆盖</Button>
-      </Group>
-    </Modal>
+    <FileTreeDialogs removing={removing} removingDirty={removingDirty} cancelRemove={() => setRemoving(null)} confirmRemove={confirmRemove} clashes={clashes} skipClashes={() => setClashes(null)} overwrite={overwrite} />
   </nav>;
 }
