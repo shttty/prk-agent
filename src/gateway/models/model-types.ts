@@ -11,3 +11,6 @@ export interface ModelCatalog {
  readonly defaultModel?: string;
  readonly defaultThinkingLevel?: string;
 }
+
+/** A catalog listed after an explicit refresh; `refreshWarnings` lists providers that kept their stored catalogs. */
+export type ModelCatalogRefresh = ModelCatalog & { readonly refreshWarnings?: readonly string[] };

@@ -1,7 +1,7 @@
 import { workspaceMethods } from "../../../workspace/requests/requests-constants.ts";
 
 export const methods = [
- "modelCatalog",
+ "modelCatalog", "modelCatalogRefresh",
   "capabilitiesList", "capabilitiesRefresh", "capabilitiesChange",
   "derivationGet", "derivationSet",
   "kernelExecutionGet", "kernelExecutionSet",

@@ -27,7 +27,7 @@ export function dispatchRequest(ctx: PeerContext, respond: Respond, request: Req
     if (method === "subscribeTerminal" || method === "unsubscribeTerminal") return dispatchTerminals(ctx, respond, request);
     if ((workspaceMethods as readonly string[]).includes(method)) return dispatchWorkspace(ctx, respond, request);
     if (method === "subscribe" || method === "unsubscribe" || method === "subscribeSessions" || method === "unsubscribeSessions") return dispatchSubscriptions(ctx, respond, request);
-    if (method === "workbench" || method === "modelCatalog" || method === "reloadTargets"
+    if (method === "workbench" || method === "modelCatalog" || method === "modelCatalogRefresh" || method === "reloadTargets"
       || method === "derivationGet" || method === "derivationSet"
       || method === "kernelExecutionGet" || method === "kernelExecutionSet"
       || method === "toolTitleGet" || method === "toolTitleSet" || method === "soulGet" || method === "soulSave"

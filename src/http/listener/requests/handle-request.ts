@@ -12,6 +12,7 @@ import { readWorkbench } from "../../workbench-routes/read-workbench.ts";
 import { readUiSettings } from "../../workbench-routes/read-ui-settings.ts";
 import { handleRestartRequest } from "../../gateway-restart/handle-restart-request.ts";
 import { listModels } from "../../workbench-routes/list-models.ts";
+import { refreshModels } from "../../workbench-routes/refresh-models.ts";
 import { handleCapabilityRequest } from "../../capability-routes/handle-capability-request.ts";
 import { refreshCapabilities } from "../../capability-routes/refresh-capabilities.ts";
 import { reloadInstances } from "../../instance-routes/reload-instances.ts";
@@ -90,6 +91,10 @@ export async function handleRequest(ctx: ListenerContext, request: IncomingMessa
     }
   if (path === "/api/models") {
       await listModels(ctx, request, response);
+      return;
+    }
+    if (path === "/api/models/refresh") {
+      await refreshModels(ctx, request, response);
       return;
     }
     if (path === "/api/capabilities") {

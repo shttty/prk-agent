@@ -191,8 +191,9 @@ test("Gateway startup refreshes provider catalogs in the background and publishe
   delete process.env.PI_OFFLINE;
   t.after(() => { if (offline !== undefined) process.env.PI_OFFLINE = offline; });
   let release;
+  let rounds = 0;
   const listed = new Promise((resolve) => { release = resolve; });
-  const growing = catalogProvider("catalog-growing", async (publish) => { await listed; await publish(["catalog-growing-stored", "catalog-growing-new"]); });
+  const growing = catalogProvider("catalog-growing", async (publish) => { rounds++; await listed; await publish(["catalog-growing-stored", "catalog-growing-new"]); });
   const failing = catalogProvider("catalog-failing", async () => { throw new Error("listing failed"); });
   const f = await gatewayFixture(t, { web: true, providers: [growing, failing] });
   const call = api(f);
@@ -206,9 +207,18 @@ test("Gateway startup refreshes provider catalogs in the background and publishe
   assert(before.includes("catalog-growing/catalog-growing-stored"), "stored catalog serves while the refresh is pending");
   assert.equal(before.includes("catalog-growing/catalog-growing-new"), false);
 
+  // The model menu's refresh, sent while the startup refresh is held, joins it instead of starting a round.
+  const joined = call("POST", "/api/models/refresh", {});
+  await new Promise((resolve) => setTimeout(resolve, 300));
   release();
+  const refreshed = (await joined).json;
+  assert.equal(rounds, 1, "the menu refresh joins the running refresh");
+  assert(refreshed.models.some((m) => m.value === "catalog-growing/catalog-growing-new"));
+  assert.match(refreshed.refreshWarnings.join("\n"), /^catalog-failing: /m, "a provider that kept its stored catalog is reported");
   await until(() => collectionEvents.some((e) => e.type === "model_catalog_changed"), "model_catalog_changed after the startup refresh");
   const after = await modelIds();
   assert(after.includes("catalog-growing/catalog-growing-new"), "a provider's new model appears without restarting");
   assert(after.includes("catalog-failing/catalog-failing-stored"), "a failed provider keeps its stored catalog");
+  assert.equal((await call("POST", "/api/models/refresh", {})).status, 200);
+  assert.equal(rounds, 2, "a later menu refresh runs a new round");
 });

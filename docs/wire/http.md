@@ -11,6 +11,7 @@ UI 属于独立 `web/` npm package；同源 Vite proxy 的运行方式见 [desig
 | --- | --- | --- |
 | `GET /api/workbench` | none | `workbench` |
 | `GET /api/models` | none | `modelCatalog` |
+| `POST /api/models/refresh` | exactly `{}`; no query | `modelCatalogRefresh` → `ModelCatalog` 加可选 `refreshWarnings:string[]`（保留旧目录的 provider 与原因，不含凭据）；目录有变化另推 `model_catalog_changed` |
 | `GET /api/entries` | none; no query | `entry_list` → `{entries}` |
 | `POST /api/entries/:entryId/bind` | exactly `{sessionId:string|null}`; no query | `entry_bind` → `EntryRecord` |
 | `POST /api/entries/:entryId/rename` | exactly `{label}`; no query | `entry_rename` → `EntryRecord` |

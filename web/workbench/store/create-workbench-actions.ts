@@ -7,6 +7,7 @@ import { resendLocalMessage } from "./messages/resend-local-message.ts";
 import { editLocalMessage } from "./messages/edit-local-message.ts";
 import { start } from "./lifecycle/start.ts";
 import { reloadTargets } from "./targets/reload-targets.ts";
+import { refreshModelCatalog } from "./workbench-snapshot/refresh-model-catalog.ts";
 import { selectSession } from "./selection/select-session.ts";
 import { extensionUiAction } from "./extension-ui/extension-ui-action.ts";
 import { requestExtensionUiRender } from "./extension-ui/request-extension-ui-render.ts";
@@ -62,6 +63,7 @@ export function createWorkbenchActions(ctx: StoreContext) {
   return {
     start: bind(start),
     reloadTargets: bind(reloadTargets),
+    refreshModelCatalog: bind(refreshModelCatalog),
     selectSession: bind(selectSession),
     extensionUiAction: bind(extensionUiAction),
     requestExtensionUiRender: bind(requestExtensionUiRender),

@@ -11,6 +11,7 @@ export async function dispatchCatalogs(ctx: PeerContext, respond: Respond, reque
   const { host } = ctx.listener;
       if (method === "workbench") { respond(id, host.workbench()); return; }
    if (method === "modelCatalog") { respond(id, await host.modelCatalog()); return; }
+   if (method === "modelCatalogRefresh") { respond(id, await host.modelCatalogRefresh()); return; }
       if (method === "reloadTargets") { respond(id, await host.reloadTargets()); return; }
       if (method === "derivationGet") { respond(id, host.derivationGet()); return; }
       if (method === "derivationSet") { respond(id, await host.derivationSet(params as unknown as DerivationChange)); return; }

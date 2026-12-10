@@ -95,6 +95,16 @@ test("a sleeping session can change model without waking; focusing the composer 
   const afterModel = await f.request("state", { sessionId: sleeping });
   assert.equal(afterModel.model, "verification/faux-alt");
   assert.equal(afterModel.state, "sleeping");
+  // The menu's catalog refresh runs without closing the menu or waking the session.
+  await page.locator('#chat-model-select').click();
+  const refreshed = page.waitForResponse((response) => response.url().endsWith("/api/models/refresh"));
+  await page.locator('[data-action="refresh-model-catalog"]').click();
+  assert.equal((await refreshed).status(), 200);
+  await page.locator('[data-action="refresh-model-catalog"][data-state="idle"]').waitFor();
+  await page.locator('[data-model-option="verification/faux-alt"]').waitFor();
+  assert.equal(await page.locator("[data-refresh-notice]").count(), 0);
+  await page.keyboard.press("Escape");
+  assert.equal((await f.request("state", { sessionId: sleeping })).state, "sleeping");
   await page.evaluate((input) => {
     window.composerBlurs = 0;
     document.addEventListener("focusout", (event) => { if (event.target.id === input.slice(1)) window.composerBlurs += 1; }, true);

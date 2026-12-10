@@ -9,11 +9,12 @@ import type { ChatActions } from "../../thread/chat-actions-types.ts";
 import type { ComposerTier } from "./composer-tier.ts";
 import type { SettingKind } from "./SettingChoices.tsx";
 import { ModelList } from "./ModelList.tsx";
+import { ModelCatalogRefreshItem } from "./ModelCatalogRefreshItem.tsx";
 import { SettingChoices } from "./SettingChoices.tsx";
 import { useComposerSettings } from "./use-composer-settings.ts";
 const TITLES: Record<SettingKind, string> = { thinking: "思考等级", toolMode: "工具模式" };
 /**
- * The model pill and its menu: models by provider, then entries for the settings that have no pill of their own
+ * The model pill and its menu: models by provider, a catalog refresh outside the scrolling list, then entries for the settings that have no pill of their own
  * (`folded`). On the phone those entries switch the same dropdown to their values (with a way back); on the desktop
  * they open a side submenu.
  */
@@ -50,6 +51,8 @@ export function ModelMenu({ actions, tier, folded }: ModelMenuProps) {
           <SettingChoices kind={panel} actions={actions} />
         </> : <>
           <ModelList actions={actions} />
+          <Menu.Divider />
+          <ModelCatalogRefreshItem actions={actions} />
           {folded.length ? <Menu.Divider /> : null}
           {folded.map(entry)}
         </>}

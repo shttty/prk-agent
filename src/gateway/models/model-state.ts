@@ -11,4 +11,6 @@ export interface ModelState {
   providerDiagnostics?: readonly string[];
   resolvedModelRuntime?: SessionRuntimeDependencies["modelRuntime"];
   modelFallbacks: Map<string, NonNullable<SessionHostSnapshot["modelFallback"]>>;
+  /** The running catalog refresh; startup and the model menu share it. */
+  catalogRefreshInFlight?: Promise<readonly string[]>;
 }
