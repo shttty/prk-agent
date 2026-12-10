@@ -108,6 +108,10 @@
   border-radius: 4px;
 }
 
+.pi-markdown .pi-html-stage[hidden] {
+  display: none;
+}
+
 .pi-markdown .pi-mermaid-svg {
   overflow-x: auto;
 }
@@ -143,11 +147,114 @@
   max-height: none !important;
 }
 
+.pi-markdown .pi-html-dialog:not([open]) {
+  display: block;
+  position: static;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  width: 100%;
+  max-width: none;
+  max-height: none;
+  background: transparent;
+  color: inherit;
+  overflow: visible;
+}
+
+.pi-markdown .pi-html-dialog:not([open]) .pi-html-dialog-shell,
+.pi-markdown .pi-html-dialog:not([open]) .pi-html-dialog-body {
+  display: block;
+  width: 100%;
+}
+
+.pi-markdown .pi-html-dialog:not([open]) .pi-html-dialog-header {
+  display: none;
+}
+
+.pi-markdown .pi-html-dialog:not([open]) .pi-html-frame {
+  pointer-events: none;
+}
+
+.pi-markdown .pi-html-dialog[open] {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  padding: 0;
+  border: 0;
+  width: min(1120px, 90vw);
+  height: min(82dvh, 840px);
+  max-width: none;
+  max-height: none;
+  background: transparent;
+  color: var(--pi-ink);
+  overflow: visible;
+}
+
+.pi-markdown .pi-html-dialog[open]:focus {
+  outline: none;
+}
+
+.pi-markdown .pi-html-dialog::backdrop {
+  background: rgb(30 30 28 / 18%);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+
+[data-mantine-color-scheme="dark"] .pi-markdown .pi-html-dialog::backdrop {
+  background: rgb(8 10 14 / 38%);
+}
+
+.pi-markdown .pi-html-dialog[open] .pi-html-dialog-shell {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--pi-surface) 60%, transparent);
+  border-radius: 20px;
+  background: var(--pi-overlay);
+  box-shadow: var(--pi-shadow-overlay);
+  -webkit-backdrop-filter: var(--pi-glass);
+  backdrop-filter: var(--pi-glass);
+}
+
+.pi-markdown .pi-html-dialog[open] .pi-html-dialog-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex: none;
+  min-height: 44px;
+  padding: 10px 14px 10px 18px;
+  border-bottom: 1px solid var(--pi-line);
+  background: transparent;
+}
+
+.pi-markdown .pi-html-dialog-title {
+  font-size: .92rem;
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--pi-ink);
+}
+
+.pi-markdown .pi-html-dialog[open] .pi-html-dialog-body {
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+}
+
 .pi-markdown .pi-html-frame {
   display: block;
   width: 100%;
   border: 0;
   background: var(--pi-bg);
+}
+
+.pi-markdown .pi-html-frame-modal {
+  height: 100%;
+  flex: 1 1 auto;
+  pointer-events: auto;
 }
 
 .pi-markdown .pi-html-preview-hit {
@@ -159,42 +266,6 @@
   background: transparent;
   cursor: pointer;
 }
-
-.pi-html-modal-content.pi-html-modal-content {
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-}
-
-.pi-html-modal-content .pi-html-modal-header {
-  min-height: 44px;
-  padding: 10px 14px 10px 18px;
-  border-bottom: 1px solid var(--pi-line);
-}
-
-.pi-html-modal-content .pi-html-modal-title {
-  font-size: .92rem;
-  font-weight: 600;
-  line-height: 1.2;
-}
-
-.pi-html-modal-content .pi-html-modal-body {
-  display: flex;
-  flex: 1 1 auto;
-  height: min(82dvh, 840px);
-  min-height: 0;
-  padding: 0;
-  overflow: hidden;
-}
-
-.pi-html-frame-modal {
-  display: block;
-  width: 100%;
-  height: 100%;
-  border: 0;
-  background: var(--pi-bg);
-}
-
 @media (max-width: 48em), (pointer: coarse) {
   .pi-markdown .pi-visual-corner-trigger {
     width: 36px;
@@ -211,7 +282,8 @@
     padding: .65rem;
   }
 
-  .pi-html-modal-content .pi-html-modal-body {
+  .pi-markdown .pi-html-dialog[open] {
+    width: 94vw;
     height: 82dvh;
   }
 }
