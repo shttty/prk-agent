@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { gatewayFixture } from "../../fixtures/gateway/assemble-gateway.mjs";
 import { until } from "../../fixtures/until.mjs";
+import { catalogProvider } from "../../fixtures/models/catalog-provider.mjs";
 
 const OAUTH_SECRET_ACCESS = "oauth-access-super-secret-999";
 const OAUTH_SECRET_REFRESH = "oauth-refresh-super-secret-888";
@@ -183,4 +184,31 @@ test("cancelling an in-progress login aborts the flow and releases the provider 
   assert.equal(restarted.status, 200);
   assert.equal(restarted.json.prompt?.type, "secret");
   await call("POST", `/api/settings/provider-auth/login/${restarted.json.loginId}/cancel`, {});
+});
+
+test("Gateway startup refreshes provider catalogs in the background and publishes the change", async (t) => {
+  const offline = process.env.PI_OFFLINE;
+  delete process.env.PI_OFFLINE;
+  t.after(() => { if (offline !== undefined) process.env.PI_OFFLINE = offline; });
+  let release;
+  const listed = new Promise((resolve) => { release = resolve; });
+  const growing = catalogProvider("catalog-growing", async (publish) => { await listed; await publish(["catalog-growing-stored", "catalog-growing-new"]); });
+  const failing = catalogProvider("catalog-failing", async () => { throw new Error("listing failed"); });
+  const f = await gatewayFixture(t, { web: true, providers: [growing, failing] });
+  const call = api(f);
+  const collectionEvents = [];
+  const unsub = f.client.onCollectionEvent((event) => collectionEvents.push(event));
+  await f.request("subscribeSessions", {});
+  t.after(async () => { unsub(); await f.request("unsubscribeSessions", {}).catch(() => undefined); });
+
+  const modelIds = async () => (await call("GET", "/api/models")).json.models.map((m) => m.value);
+  const before = await modelIds();
+  assert(before.includes("catalog-growing/catalog-growing-stored"), "stored catalog serves while the refresh is pending");
+  assert.equal(before.includes("catalog-growing/catalog-growing-new"), false);
+
+  release();
+  await until(() => collectionEvents.some((e) => e.type === "model_catalog_changed"), "model_catalog_changed after the startup refresh");
+  const after = await modelIds();
+  assert(after.includes("catalog-growing/catalog-growing-new"), "a provider's new model appears without restarting");
+  assert(after.includes("catalog-failing/catalog-failing-stored"), "a failed provider keeps its stored catalog");
 });

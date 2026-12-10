@@ -26,6 +26,7 @@
 - 同一 `providerId` 同时只允许一个活跃登录流程；重复启动或登录进行中发起登出返回 `CONFLICT`（HTTP 409）。
 - 登录流程支持 `AbortSignal` 取消与超时（10 分钟）清理；若 provider 通过 `prompt.signal` 取消待答输入（如本机回环回调先完成），待答 `prompt` 自动清除。
 - 登录成功后 Gateway 尝试刷新该 provider 的在线模型目录（失败记入 `catalogWarning`，不否定已保存凭据），并发布 `model_catalog_changed` 集合事件；登出成功后同样发布 `model_catalog_changed`，无需重启 Gateway。
+- Gateway 启动完成能力发现后，像 Pi 交互模式启动一样在后台刷新全部 provider 目录（`PI_OFFLINE` 时只读本地，限时 15 秒），启动期间先用已落盘目录。单个 provider 失败只记带时间戳的日志、保留其已存目录；刷新后目录有变化即发布 `model_catalog_changed`。
 - Gateway 关闭时取消所有活跃登录流程，并等待 `modelRuntime.settleCredentialWrites()`。
 
 ## 约定

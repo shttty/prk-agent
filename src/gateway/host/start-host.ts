@@ -32,6 +32,7 @@ import { openSessionSubscriptions } from "../session-subscriptions/open-session-
 import { openSessionControl } from "../session-control/open-session-control.ts";
 import { openEntries } from "../entries/open-entries.ts";
 import { backfillProjectRecords } from "../projects/backfill-project-records.ts";
+import { refreshModelCatalogs } from "../models/refresh-model-catalogs.ts";
 
 export async function createGatewayHost(options: GatewayHostOptions, dependencies: GatewayHostDependencies = {}): Promise<GatewaySessionHost> {
   const paths = initializePrkHome(options.home);
@@ -93,5 +94,7 @@ export async function createGatewayHost(options: GatewayHostOptions, dependencie
     catch (cleanup) { throw new AggregateError([error, cleanup], "Gateway capability initialization and shutdown failed."); }
     throw error;
   }
+  // After capability discovery: provider registrations restart a provider's refresh without its network phase.
+  void refreshModelCatalogs(ctx, await ctx.methods.sharedModelRuntime());
   return ctx.api;
 }

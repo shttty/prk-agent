@@ -14,8 +14,8 @@ import { startWebServer } from "../../../src/http/listener/start-listener.ts";
 import { prepareArtifacts } from "./prepare-artifacts.mjs";
 import { until } from "../until.mjs";
 
-/** `serveMetrics` binds the metrics listener at start like the Gateway process does (set `config.metrics.port` to a free port). `endpoint` (see startCompletionsEndpoint) replaces the faux model with a real openai-completions provider, so requests go through a provider API. `modelProviders` is the ownership map Gateway bootstrap would have produced. */
-export async function gatewayFixture(t, { answer, remote = false, web = false, rate = 100_000, config = {}, settings = {}, endpoint, modelProviders, serveMetrics = false } = {}) {
+/** `serveMetrics` binds the metrics listener at start like the Gateway process does (set `config.metrics.port` to a free port). `endpoint` (see startCompletionsEndpoint) replaces the faux model with a real openai-completions provider, so requests go through a provider API. `modelProviders` is the ownership map Gateway bootstrap would have produced; `providers` are registered before the Gateway starts. */
+export async function gatewayFixture(t, { answer, remote = false, web = false, rate = 100_000, config = {}, settings = {}, endpoint, modelProviders, providers = [], serveMetrics = false } = {}) {
   const python = process.env.PI_TEST_PYTHON;
   assert(python && isAbsolute(python), "PI_TEST_PYTHON must be an absolute interpreter path");
   const root = await mkdtemp(join(tmpdir(), "g-"));
@@ -43,6 +43,7 @@ export async function gatewayFixture(t, { answer, remote = false, web = false, r
       models: [{ id: "relay", name: "relay", reasoning: false, input: ["text"], cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 }, contextWindow: 128_000, maxTokens: 4096 }] });
   }
   modelRuntime.registerNativeProvider(provider.provider);
+  for (const extra of providers) modelRuntime.registerNativeProvider(extra);
   provider.setResponses(Array.from({ length: 300 }, () => (context, options) => {
     const last = context.messages.at(-1);
     const body = text(last);
