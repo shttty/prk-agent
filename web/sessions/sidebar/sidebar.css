@@ -48,7 +48,7 @@
 .management-rail-pip[data-attention-pip="warn"] { background: var(--pi-warn-mark); }
 .management-rail-pip[data-attention-pip="error"] { background: var(--pi-danger); }
 
-/* List column: the broken-link strip, search, "需要处理", then the scrolling list. */
+/* List column: the broken-link strip, search, permanent status filter bar, then the scrolling list. */
 .management-connection-strip { border-radius: var(--pi-radius-sm); background: color-mix(in srgb, var(--pi-danger) 11%, transparent); color: var(--pi-danger); font-size: 11.5px; font-weight: 500; }
 .management-search .mantine-Input-input {
   height: 30px;
@@ -65,10 +65,39 @@
 .management-search .mantine-Input-input::-webkit-search-cancel-button { appearance: none; }
 .management-search .mantine-Input-section { color: var(--pi-sidebar-dim); }
 .management-search .mantine-Kbd-root { border: 0; background: transparent; box-shadow: inset 0 0 0 1px var(--pi-line-strong); color: var(--pi-sidebar-dim); font-size: 10.5px; }
-.management-attention { border-bottom: 1px solid var(--pi-line); }
-.management-attention-heading { color: var(--pi-sidebar-dim); font-size: 11.5px; font-weight: 600; }
-.management-attention-heading svg { color: var(--pi-warn-mark); }
-.management-attention-count { font-weight: 500; font-variant-numeric: tabular-nums; }
+.management-triage-bar { height: 32px; border-bottom: 1px solid var(--pi-line); }
+.management-triage-button {
+  height: 24px;
+  padding-inline: 8px;
+  border-radius: var(--pi-radius-sm);
+  color: var(--pi-ink-2);
+  font-size: 12px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  transition: background var(--pi-motion-fast) ease, color var(--pi-motion-fast) ease;
+}
+.management-triage-button:hover { background: var(--pi-sidebar-hover); color: var(--pi-ink); }
+.management-triage-button:focus-visible,
+.management-triage-clear:focus-visible { outline: 2px solid var(--pi-accent-ring); outline-offset: -2px; }
+.management-triage-button[data-zero="true"] { color: var(--pi-sidebar-dim); }
+.management-triage-button[data-zero="true"]:not([data-active="true"]) .management-triage-dot { opacity: .55; }
+.management-triage-button[data-zero="true"] [data-tone="run"]::after { animation-play-state: paused; }
+.management-triage-button[data-active="true"] {
+  background: var(--pi-sidebar-active);
+  box-shadow: inset 0 0 0 1px var(--pi-line-strong);
+  color: var(--pi-ink);
+  font-weight: 600;
+}
+.management-triage-clear {
+  height: 24px;
+  padding-inline: 7px;
+  border-radius: var(--pi-radius-sm);
+  color: var(--pi-sidebar-dim);
+  font-size: 11.5px;
+  font-weight: 500;
+  transition: background var(--pi-motion-fast) ease, color var(--pi-motion-fast) ease;
+}
+.management-triage-clear:hover { background: var(--pi-sidebar-hover); color: var(--pi-ink); }
 .management-sidebar-list { overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: thin; }
 .management-place-tag { color: var(--pi-sidebar-dim); font-size: 10.5px; line-height: 16px; }
 .management-place-tag .management-group-icon { flex: none; color: var(--pi-sidebar-dim); }
@@ -89,5 +118,7 @@
 /* Touch: bigger targets in the drawer. */
 @media (max-width: 48em), (hover: none) {
   .management-search .mantine-Input-input { height: 36px; min-height: 36px; font-size: 14px; }
-  .management-attention-heading { height: 28px; }
+  .management-triage-bar { height: 40px; }
+  .management-triage-button { height: 32px; padding-inline: 10px; font-size: 13px; }
+  .management-triage-clear { height: 32px; padding-inline: 9px; font-size: 12.5px; }
 }

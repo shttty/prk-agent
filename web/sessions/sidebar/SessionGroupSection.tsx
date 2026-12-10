@@ -26,23 +26,25 @@ type SessionGroupSectionProps = {
 export function SessionGroupSection(props: SessionGroupSectionProps) {
   const { group, top, projectView, open, droppable, rows, targets, tree, drag, onSelected, onSessionAction } = props;
   const kind = groupKind(group, projectView);
+  const isMain = kind === "main";
+  const expanded = isMain || open;
   const project = projectView ? projectPayloadForGroup(group) : undefined;
   const live = top.filter((item) => !CLOSED_STATES.has(item.state));
   const closed = top.filter((item) => CLOSED_STATES.has(item.state));
   const row = (item: SidebarItem) => item.state === "unreadable"
     ? <UnreadableRow key={item.key} item={item} targets={targets} onOpen={props.onViewUnreadable} />
     : <SessionRow key={item.sessionId} sessionRow={item} targets={targets} rows={rows} onSelected={onSelected} onSessionAction={onSessionAction} projectView={projectView} tree={tree} drag={drag} />;
-  const actionsOf = kind === "main"
+  const actionsOf = isMain
     ? props.canCreateMain && <Tooltip label="新建 main 会话"><ActionIcon data-action="create-main-session" variant="subtle" color="gray" size={24} aria-label="新建 main 会话" onClick={props.onCreateMain} disabled={props.creating}><IconPlus size={15} /></ActionIcon></Tooltip>
     : project ? <ProjectGroupActions project={project} creating={props.creating} onOpen={props.onOpen} />
       : !projectView && <InstanceGroupActions group={group} actions={props.actions} creating={props.creating} onOpen={props.onOpen} />;
   return <section className="management-group" data-group={group.id} data-group-kind={kind === "main" || kind === "ungrouped" || kind === "project" ? kind : undefined}
     data-droppable={droppable ? "true" : undefined} data-drop-target={props.dropTarget ? "true" : undefined} {...props.dropProps}>
-    <Flex align="center" pr={2} mih="var(--tree-row-height)" className="management-group-header-row">
-      <GroupHeader group={group} kind={kind} open={open} onToggle={props.onToggle} />
+    <Flex align="center" pr={2} mih="var(--tree-row-height)" className={`management-group-header-row${isMain ? " is-static" : ""}`}>
+      <GroupHeader group={group} kind={kind} open={expanded} onToggle={props.onToggle} />
       {actionsOf && <Flex align="center" flex="none" className="management-group-actions">{actionsOf}</Flex>}
     </Flex>
-    {open && <Box className="management-group-children">
+    {expanded && <Box className="management-group-children">
       {live.map(row)}
       {closed.length > 0 && <ClosedSessions count={closed.length} open={props.closedOpen} onToggle={props.onToggleClosed}>{closed.map(row)}</ClosedSessions>}
     </Box>}

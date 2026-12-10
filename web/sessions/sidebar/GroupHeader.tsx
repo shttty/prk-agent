@@ -10,8 +10,15 @@ import { TREE_CARET, TREE_MARKER, TREE_ROW_INSET } from "./sidebar-constants.ts"
 
 type GroupHeaderProps = { group: SessionGroup; kind: GroupKind; open: boolean; onToggle: () => void };
 
-/** A group's fold button: caret, the icon of what the group is, its name, an instance's configuration mark and, folded, the summary of its sessions. */
+/** A group's heading: static top-level hub bar for main (always expanded, with subtle count), or a fold button for projects and instances. */
 export function GroupHeader({ group, kind, open, onToggle }: GroupHeaderProps) {
+  if (kind === "main") {
+    return <Flex align="center" flex={1} miw={0} pl={TREE_ROW_INSET + 2} className="management-group-header is-static" title={GROUP_KIND_LABELS.main}>
+      <Flex w={TREE_MARKER} justify="center" flex="none" mr="var(--tree-label-gap)"><GroupIcon kind="main" /></Flex>
+      <Text component="span" truncate="end" miw={0} className="management-group-name">{group.name}</Text>
+      {group.sessions.length > 0 && <Text component="span" ml={6} flex="none" className="management-group-count" data-main-count={group.sessions.length}>{group.sessions.length}</Text>}
+    </Flex>;
+  }
   const issue = group.target?.configurationIssue;
   return <Flex component={UnstyledButton} align="center" flex={1} miw={0} pl={TREE_ROW_INSET} className="management-group-header" data-action="toggle-session-group" onClick={onToggle} aria-expanded={open}
     title={(kind === "project" && projectCreatedTitle(group.created)) || GROUP_KIND_LABELS[kind]}>

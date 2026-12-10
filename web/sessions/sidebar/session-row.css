@@ -32,6 +32,7 @@
 .management-session-row.is-closed .management-session-title { color: var(--pi-muted); }
 .management-session-title mark { border-radius: 3px; background: var(--pi-accent-soft); color: inherit; }
 .management-session-aside { color: var(--pi-sidebar-dim); font-size: 11px; line-height: 16px; white-space: nowrap; }
+.management-session-aside .pi-monitor-delta { color: var(--pi-sidebar-dim); }
 .management-session-aside:empty { display: none; }
 .management-session-aside > * { flex: none; }
 @media (max-width: 48em), (hover: none) {

@@ -8,7 +8,7 @@ import { UnreadableReason } from "../unreadable/UnreadableReason.tsx";
 import type { WorkbenchActions } from "../workbench-actions-types.ts";
 import { ConnectionDot } from "./connection/ConnectionDot.tsx";
 import { useSidebarConnection } from "./connection/use-sidebar-connection.ts";
-import { attentionRows } from "./grouping/attention-rows.ts";
+import { foldCounts } from "./grouping/fold-counts.ts";
 import { PhoneSidebarFoot } from "./rail/PhoneSidebarFoot.tsx";
 import { PhoneSidebarTop } from "./rail/PhoneSidebarBars.tsx";
 import { SidebarRail } from "./rail/SidebarRail.tsx";
@@ -62,16 +62,18 @@ export const Sidebar = memo(function Sidebar({ actions, mobile, collapsed, onTog
     [sessions, selectedSessionId, entries, bindEntry, nativeActionPending, renaming, sessionManaging, recovering, archiving, projectMutating]);
   const [viewingUnreadable, setViewingUnreadable] = useState<string | null>(null);
   const connection = useSidebarConnection();
-  const attention = useMemo(() => attentionRows(sessions), [sessions]);
+  const statusCounts = useMemo(() => foldCounts(sessions.values(), true), [sessions]);
   const projectView = viewMode === "projects";
   const showList = mobile || !collapsed;
-  const pip = !showList && attention.length ? (attention.some((row) => row.stopped) ? "error" : "warn") : null;
+  const stoppedCount = statusCounts.find((entry) => entry.key === "stopped")?.count ?? 0;
+  const blockedCount = statusCounts.find((entry) => entry.key === "blocked")?.count ?? 0;
+  const pip = !showList ? (stoppedCount > 0 ? "error" : blockedCount > 0 ? "warn" : null) : null;
   const create = () => onOpen("create");
   const viewSwitch = <ViewSwitch value={viewMode} onChange={(value) => actions.setViewMode(value)} vertical={!mobile} pip={pip} />;
   const system = <SystemButtons vertical={!mobile} themeId={!mobile} targetIssue={targetList.some((target) => target.configurationIssue)} onTargets={() => onOpen("targets")} onSettings={onSettings} />;
   const dot = <ConnectionDot connection={connection} tooltip={mobile ? "top" : "right"} />;
   const panel = showList && <SidebarPanel mobile={mobile} projectView={projectView} sessions={sessions} targetList={targetList} unreadableSessions={unreadableSessions} service={service}
-    attention={attention} broken={connection.broken} rows={rowContext} creating={creating} actions={actions} onOpen={onOpen} onSelected={onSelected} onSessionAction={onSessionAction} onViewUnreadable={setViewingUnreadable} />;
+    statusCounts={statusCounts} broken={connection.broken} rows={rowContext} creating={creating} actions={actions} onOpen={onOpen} onSelected={onSelected} onSessionAction={onSessionAction} onViewUnreadable={setViewingUnreadable} />;
   return (
     <Flex component="aside" direction={mobile ? "column" : "row"} className="management-sidebar" data-collapsed={showList ? undefined : "true"} aria-label="实例与会话列表">
       {mobile

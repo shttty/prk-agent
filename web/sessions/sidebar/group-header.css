@@ -2,6 +2,11 @@
    icon of what it is; drop targets for moving a session between projects. The archive dialog reuses the header, caret
    and name. Laid out by Mantine (GroupHeader.tsx); this keeps colour, type and the neutral fills. */
 .management-group { margin-bottom: 6px; }
+.management-group[data-group-kind="main"] {
+  padding-bottom: 8px;
+  margin-bottom: 8px;
+  border-bottom: 1px solid var(--pi-line);
+}
 .management-group[data-droppable="true"] {
   border-radius: var(--pi-radius-sm);
   transition: background var(--pi-motion-fast) ease, outline-color var(--pi-motion-fast) ease;
@@ -25,8 +30,8 @@
   border-radius: var(--sidebar-row-radius);
   transition: background var(--pi-motion-fast) ease;
 }
-.management-group-header-row:hover,
-.management-group-header-row:focus-within { background: var(--pi-sidebar-hover); }
+.management-group-header-row:not(.is-static):hover,
+.management-group-header-row:not(.is-static):focus-within { background: var(--pi-sidebar-hover); }
 .management-group-header {
   min-height: 30px;
   border-radius: var(--sidebar-row-radius);
@@ -51,7 +56,9 @@
 .management-group-children { min-width: 0; }
 /* In the sidebar a heading is one row like a session's: caret and icon columns line up with the rows' caret and dot. */
 .management-sidebar .management-group-header { align-self: stretch; min-height: 0; color: var(--pi-ink-2); font-size: 12.5px; letter-spacing: 0; }
-.management-sidebar .management-group-header:hover { color: var(--pi-ink); }
+.management-sidebar .management-group-header:not(.is-static):hover { color: var(--pi-ink); }
+.management-group[data-group-kind="main"] .management-group-name { font-family: var(--pi-font-mono); font-size: 12px; letter-spacing: .01em; }
+.management-group-count { color: var(--pi-sidebar-dim); font-size: 11px; font-weight: 500; font-variant-numeric: tabular-nums; }
 .management-sidebar .management-group-caret { width: auto; }
 .management-group-icon { flex: none; color: var(--pi-muted); }
 .management-group-issue { flex: none; margin-inline-start: 6px; color: var(--pi-warn-mark); }
@@ -60,8 +67,9 @@
 .management-closed-toggle:hover { background: var(--pi-sidebar-hover); }
 /* Mouse: a heading's actions (new session, the group menu) show while it is hovered or focused, so names keep the width. */
 @media (min-width: 48.01em) and (hover: hover) and (pointer: fine) {
-  .management-group-header-row:not(:hover, :focus-within) .management-group-actions:not(:has([aria-expanded="true"])) { display: none; }
+  .management-group:not([data-group-kind="main"]) .management-group-header-row:not(:hover, :focus-within) .management-group-actions:not(:has([aria-expanded="true"])) { display: none; }
 }
 @media (max-width: 48em), (hover: none) {
   .management-sidebar .management-group-header { font-size: 13.5px; }
+  .management-group[data-group-kind="main"] .management-group-name { font-size: 13px; }
 }

@@ -1,40 +1,70 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Box, Flex, Text } from "@mantine/core";
 import type { PublicExecutionTarget } from "../../../src/gateway/wire/web-types.ts";
-import type { SessionRow, SessionRows, WorkbenchState } from "../../workbench/store/store-types.ts";
+import type { SessionRows, WorkbenchState } from "../../workbench/store/store-types.ts";
 import type { UnreadableSession } from "../../workbench/payloads/payload-types.ts";
 import type { WorkbenchActions } from "../workbench-actions-types.ts";
-import { AttentionList } from "./AttentionList.tsx";
 import { ConnectionStrip } from "./connection/ConnectionStrip.tsx";
+import { filterSidebarTree } from "./grouping/filter-sidebar-tree.ts";
+import type { FoldCount } from "./grouping/fold-counts.ts";
+import type { StatusBucket } from "./grouping/status-bucket.ts";
 import { SearchResults } from "./SearchResults.tsx";
 import { SidebarSearch } from "./search/SidebarSearch.tsx";
 import { SessionGroupList } from "./SessionGroupList.tsx";
-import type { OpenDialog, RowContext, SessionAction } from "./sidebar-types.ts";
+import { StatusFilterBar } from "./StatusFilterBar.tsx";
+import type { OpenDialog, RowContext, SessionAction, TreeState } from "./sidebar-types.ts";
 import { useSidebarGroups } from "./use-sidebar-groups.ts";
 
 type SidebarPanelProps = {
   mobile: boolean; projectView: boolean; sessions: SessionRows; targetList: PublicExecutionTarget[]; unreadableSessions: UnreadableSession[]; service: WorkbenchState["service"];
-  attention: SessionRow[]; broken: string; rows: RowContext; creating: boolean; actions: WorkbenchActions; onOpen: OpenDialog; onSelected: (sessionId: string) => void;
+  statusCounts: readonly FoldCount[]; broken: string; rows: RowContext; creating: boolean; actions: WorkbenchActions; onOpen: OpenDialog; onSelected: (sessionId: string) => void;
   onSessionAction: SessionAction; onViewUnreadable: (key: string) => void;
 };
 
-/** The sidebar's list column: the broken-link strip, search, "需要处理", then the grouped list (or, while searching, the matches). */
-export function SidebarPanel({ mobile, projectView, sessions, targetList, unreadableSessions, service, attention, broken, rows, creating, actions, onOpen, onSelected, onSessionAction, onViewUnreadable }: SidebarPanelProps) {
+/** The sidebar's list column: the broken-link strip, search, status filter bar, then the grouped list (or, while searching, the matches). */
+export function SidebarPanel({ mobile, projectView, sessions, targetList, unreadableSessions, service, statusCounts, broken, rows, creating, actions, onOpen, onSelected, onSessionAction, onViewUnreadable }: SidebarPanelProps) {
   const [query, setQuery] = useState("");
+  const [statusFilter, setStatusFilter] = useState<StatusBucket | null>(null);
+  const [filterCollapsedNodes, setFilterCollapsedNodes] = useState<ReadonlySet<string>>(() => new Set());
+  const [filterOpenGroups, setFilterOpenGroups] = useState<Record<string, boolean>>({});
   const searching = query.trim() !== "";
   const { tree, targets, groups, roots, sessionCount, ungroupedPresent } = useSidebarGroups(sessions, targetList, unreadableSessions, projectView);
+  const changeStatusFilter = (next: StatusBucket | null) => {
+    setStatusFilter(next);
+    setFilterCollapsedNodes(new Set());
+    setFilterOpenGroups({});
+  };
+  const filtered = useMemo(
+    () => (statusFilter ? filterSidebarTree(groups, tree.childrenOf, statusFilter) : null),
+    [groups, tree.childrenOf, statusFilter],
+  );
+  const activeTree = useMemo<TreeState>(() => {
+    if (!filtered) return tree;
+    const toggle = (sessionId: string) => setFilterCollapsedNodes((current) => {
+      const next = new Set(current);
+      if (next.has(sessionId)) next.delete(sessionId); else next.add(sessionId);
+      return next;
+    });
+    return { childrenOf: filtered.childrenOf, collapsed: filterCollapsedNodes, toggle };
+  }, [filtered, tree, filterCollapsedNodes]);
+  const activeLabel = statusCounts.find((entry) => entry.key === statusFilter)?.label ?? "";
+  const shownGroups = filtered ? filtered.groups : groups;
+  const toggleFilterGroup = (groupId: string) => setFilterOpenGroups((current) => ({ ...current, [groupId]: current[groupId] === false }));
   return <Flex direction="column" flex={1} miw={0} mih={0} className="management-sidebar-panel">
     <ConnectionStrip text={broken} />
     <SidebarSearch value={query} onChange={setQuery} shortcut={!mobile} />
-    {!searching && <AttentionList rows={attention} targets={targets} projectView={projectView} selectedSessionId={rows.selectedSessionId} onSelected={onSelected} />}
-    <Box flex={1} mih={0} px={6} pb={10} className="management-sidebar-list" data-session-list="" aria-label={searching ? "搜索结果" : projectView ? "按项目分组的会话" : "按实例分组的会话"}>
+    <StatusFilterBar counts={statusCounts} active={statusFilter} onChange={changeStatusFilter} />
+    <Box flex={1} mih={0} px={6} pt={6} pb={10} className="management-sidebar-list" data-session-list="" aria-label={searching ? "搜索结果" : projectView ? "按项目分组的会话" : "按实例分组的会话"}>
       {searching
-        ? <SearchResults query={query} sessions={sessions} targets={targets} projectView={projectView} selectedSessionId={rows.selectedSessionId} onSelected={onSelected} />
-        : <>
-          {groups.length === 1 && !sessionCount && <Text size="sm" c="var(--pi-sidebar-dim)" px="xs" py="md">{service === "error" ? "无法读取会话列表。" : "暂无会话。"}</Text>}
-          <SessionGroupList groups={groups} roots={roots} ungroupedPresent={ungroupedPresent} projectView={projectView} sessions={sessions} targetList={targetList} targets={targets} rows={rows} tree={tree}
-            creating={creating} actions={actions} onOpen={onOpen} onSelected={onSelected} onSessionAction={onSessionAction} onViewUnreadable={onViewUnreadable} />
-        </>}
+        ? <SearchResults query={query} statusFilter={statusFilter} sessions={sessions} targets={targets} projectView={projectView} selectedSessionId={rows.selectedSessionId} onSelected={onSelected} />
+        : filtered && filtered.groups.length === 0
+          ? <Text size="sm" c="var(--pi-sidebar-dim)" px="xs" py="md" data-status-filter-empty={statusFilter ?? undefined}>没有{activeLabel}的会话。</Text>
+          : <>
+            {!filtered && groups.length === 1 && !sessionCount && <Text size="sm" c="var(--pi-sidebar-dim)" px="xs" py="md">{service === "error" ? "无法读取会话列表。" : "暂无会话。"}</Text>}
+            <SessionGroupList groups={shownGroups} roots={roots} ungroupedPresent={ungroupedPresent} projectView={projectView} filtering={Boolean(filtered)} filterOpenGroups={filterOpenGroups} onToggleFilterGroup={toggleFilterGroup}
+              sessions={sessions} targetList={targetList} targets={targets} rows={rows} tree={activeTree}
+              creating={creating} actions={actions} onOpen={onOpen} onSelected={onSelected} onSessionAction={onSessionAction} onViewUnreadable={onViewUnreadable} />
+          </>}
     </Box>
   </Flex>;
 }

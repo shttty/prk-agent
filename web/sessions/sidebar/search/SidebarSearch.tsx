@@ -19,7 +19,7 @@ export function SidebarSearch({ value, onChange, shortcut }: SidebarSearchProps)
     flex="none"
     mx={8}
     mt={8}
-    mb={6}
+    mb={4}
     type="search"
     value={value}
     onChange={(event) => onChange(event.currentTarget.value)}

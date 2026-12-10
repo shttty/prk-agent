@@ -12,6 +12,7 @@ import { useSessionDrag } from "./use-session-drag.ts";
 
 type SessionGroupListProps = {
   groups: SessionGroup[]; roots: (list: SidebarItem[]) => SidebarItem[]; ungroupedPresent: boolean; projectView: boolean;
+  filtering?: boolean; filterOpenGroups?: Record<string, boolean>; onToggleFilterGroup?: (groupId: string) => void;
   sessions: SessionRows; targetList: PublicExecutionTarget[]; targets: TargetMap; rows: RowContext; tree: TreeState; creating: boolean;
   actions: WorkbenchActions; onOpen: OpenDialog; onSelected: (sessionId: string) => void; onSessionAction: SessionAction; onViewUnreadable: (key: string) => void;
 };
@@ -20,7 +21,7 @@ const UNGROUPED_ZONE = { id: "project:ungrouped", name: "未归类" };
 
 /** The grouped list: main first, then (projects view) the ungrouped inbox and the projects, or (instances view) the
  * instances. Groups and closed-session lines fold; in the projects view a row can be dragged onto another group. */
-export function SessionGroupList({ groups, roots, ungroupedPresent, projectView, sessions, targetList, targets, rows, tree, creating, actions, onOpen, onSelected, onSessionAction, onViewUnreadable }: SessionGroupListProps) {
+export function SessionGroupList({ groups, roots, ungroupedPresent, projectView, filtering = false, filterOpenGroups, onToggleFilterGroup, sessions, targetList, targets, rows, tree, creating, actions, onOpen, onSelected, onSessionAction, onViewUnreadable }: SessionGroupListProps) {
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({});
   const [openClosed, setOpenClosed] = useState<Record<string, boolean>>({});
   const { draggedSession, dropGroupId, drag, dropProps } = useSessionDrag(actions, sessions);
@@ -29,15 +30,22 @@ export function SessionGroupList({ groups, roots, ungroupedPresent, projectView,
   return groups.map((group) => {
     const top = closedLast(roots(group.sessions));
     const main = group.id === MAIN_GROUP;
-    if (projectView && !main && !top.length) return null;
+    if ((projectView || filtering) && !main && !top.length) return null;
     const droppable = projectView && canDropSessionToGroup(draggedSession, group);
-    // Closed rows stay folded unless the user opened them or the current session is one of them.
-    const closedOpen = openClosed[group.id] ?? top.some((item) => item.sessionId === rows.selectedSessionId && CLOSED_STATES.has(item.state));
+    // Main stays permanently open; active filters auto-open matching groups without mutating the user's saved fold state.
+    const open = main ? true : filtering ? filterOpenGroups?.[group.id] !== false : openGroups[group.id] !== false;
+    const toggleGroup = () => {
+      if (main) return;
+      if (filtering && onToggleFilterGroup) onToggleFilterGroup(group.id);
+      else setOpenGroups((current) => ({ ...current, [group.id]: current[group.id] === false }));
+    };
+    // Closed rows stay folded unless opened, selected, or expanded to reveal a filtered descendant.
+    const closedOpen = filtering ? true : (openClosed[group.id] ?? top.some((item) => item.sessionId === rows.selectedSessionId && CLOSED_STATES.has(item.state)));
     return <Fragment key={group.id}>
-      <SessionGroupSection group={group} top={top} projectView={projectView} open={openGroups[group.id] !== false} onToggle={() => setOpenGroups((current) => ({ ...current, [group.id]: current[group.id] === false }))}
+      <SessionGroupSection group={group} top={top} projectView={projectView} open={open} onToggle={toggleGroup}
         closedOpen={closedOpen} onToggleClosed={() => setOpenClosed((current) => ({ ...current, [group.id]: !closedOpen }))}
         droppable={droppable} dropTarget={droppable && dropGroupId === group.id} dropProps={dropProps(group, droppable)} canCreateMain={canCreateMain} creating={creating}
-        actions={actions} onOpen={onOpen} onCreateMain={() => { setOpenGroups((current) => ({ ...current, [MAIN_GROUP]: true })); onOpen("create-main"); }}
+        actions={actions} onOpen={onOpen} onCreateMain={() => onOpen("create-main")}
         targets={targets} rows={rows} tree={tree} drag={projectView ? drag : null} onSelected={onSelected} onSessionAction={onSessionAction} onViewUnreadable={onViewUnreadable} />
       {main && showUngroupedDrop && (
         <section className="management-group management-drop-ungrouped" data-group="project:ungrouped" data-droppable="true" data-drop-target={dropGroupId === "project:ungrouped" ? "true" : undefined} {...dropProps(UNGROUPED_ZONE, true)}>

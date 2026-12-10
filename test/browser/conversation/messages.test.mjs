@@ -163,11 +163,9 @@ test("sidebar shows a background child running, then waiting even under its fold
     await f.request("assignProject", { sessionId: background, project });
     const loose = await f.create("Loose note");
     await f.page.locator('#management-view-switch input[value="projects"] + label').click();
-    const ungrouped = f.page.locator('[data-group-kind="ungrouped"]');
-    const group = f.page.locator(`[data-group="${project.id}"]`);
-    const fold = group.locator('[data-action="toggle-session-group"]');
+    const ungrouped = f.page.locator('[data-group-kind="ungrouped"]'), ungroupedFold = ungrouped.locator('[data-action="toggle-session-group"]');
+    const group = f.page.locator(`[data-group="${project.id}"]`), fold = group.locator('[data-action="toggle-session-group"]');
     const looseRow = ungrouped.locator(`[data-session-id="${loose}"]`);
-    const ungroupedFold = ungrouped.locator('[data-action="toggle-session-group"]');
     await f.page.locator('[data-group-kind="main"] + [data-group-kind="ungrouped"] + [data-group-kind="project"]').waitFor();
     await looseRow.waitFor();
     // Open groups show their rows, not a count; folded, they report one.
@@ -184,6 +182,10 @@ test("sidebar shows a background child running, then waiting even under its fold
     await group.locator('[data-session-count="2"]').waitFor();
     await group.locator('[data-descendant-state="stopped"]').waitFor();
     await parent.waitFor({ state: "detached" });
+    await f.page.locator('[data-action="filter-status"][data-status-bucket="stopped"][data-count="1"]').click();
+    await Promise.all([row.locator('[data-state="stopped"]').waitFor(), looseRow.waitFor({ state: "detached" })]);
+    await f.page.locator('[data-action="clear-status-filter"]').click();
+    await Promise.all([parent.waitFor({ state: "detached" }), looseRow.waitFor()]);
     await fold.press("Space");
     await group.locator(`[data-session-id="${active}"][aria-current="true"]`).waitFor();
     await group.locator(".management-group-header-row").hover();

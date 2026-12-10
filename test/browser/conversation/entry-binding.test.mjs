@@ -28,8 +28,8 @@ for (const phone of [false, true]) {
     await showSidebar();
     await labelIn(row(ordinary), firstLabel).waitFor();
     const mainGroup = page.locator('[data-group-kind="main"]');
-    // A group's actions show while its heading is hovered (always on a touch screen).
-    await mainGroup.locator(".management-group-header-row").hover();
+    // Main is an always-expanded hub with a permanently visible create button (no fold toggle or hover gate).
+    assert.equal(await mainGroup.locator('[data-action="toggle-session-group"]').count(), 0);
     await mainGroup.locator('[data-action="create-main-session"]').click();
     const create = page.locator('#management-dialog[data-kind="create-main"]');
     const label = create.locator('#create-session-label:not(:disabled)');
