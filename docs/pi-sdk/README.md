@@ -28,6 +28,15 @@
 
 下载时间：2026-10-12。
 
+## Pi 1.9.0 核对（2026-12-10）
+
+来源：npm 上 `@earendil-works/{chord,pi-agent-core,pi-ai,pi-codemode,pi-coding-agent,pi-env}@1.9.0` 的 changelog、声明和 JS。根锁内 6 个 `@earendil-works/*` 包同版锁定在 `1.9.0`。
+
+- 临时 Google 补丁移除：`@earendil-works/pi-ai` 1.9.0（`@google/genai` 3.6.1）已原生支持 Google thinking level `xhigh`（含 `resolveGoogleThinkingLevel`、`toGoogleThinkingLevel`、`GOOGLE_SDK_THINKING_LEVEL_MAP`）及此前临时补丁的 5 个 `FinishReason`（`MALFORMED_RESPONSE`、`MISSING_THOUGHT_SIGNATURE`、`ESCALATION`、`PUP_LIMITED_DISABLED`、`MODEL_ARMOR`）。`scripts/patch-pi.mjs` 已整段删除对应补丁，并删除 `src/application/sdk-brand/assert-google-patches.ts` 与启动调用。
+- 保留补丁复核：`.prk` 品牌隔离与 `providerPolicy`/`providerOnly` 接缝在 1.9.0 的 `config.js`、`extensions/{loader,runner}.js`、`resource-loader.js` 及声明中锚点一致，无新 provider 注册路径；`scripts/patch-pi.mjs` 与启动检查更新至 `1.9.0`。
+- 内部接缝复核：`keybindings.js`（新增 `loadError` 字段，保持兼容）、`tools/index.js`、`event-bus.js` 与 `pi-tui`/`pi-coding-agent` 导出渲染组件均兼容；`load-keybindings.ts`、远程宿主 `load.mjs` / `load-project-extensions.mjs` 版本闸门更新至 `1.9.0`。
+- 工具声明与发现：`ToolInfo` 新增公开字段 `outputSchema`，`DeclarationTool` 直接继承；Pi 1.9.0 的 codemode 扩展改为在 `before_agent_start` 写入 `sections.codemode`，`selectCatalog` 算法与 `@earendil-works/pi-codemode/discovery` 的 `selectDeclarations` 一致，`tool-rank` 与 1.9.0 `tool_search` 排名一致。
+- `pi-env` 保持 protocol v1 与 `process` 能力（新增 `fsyncdir` 及 agent 专用 `forwards`），`Connection.close()` 返回 `Promise<void>`，精确 daemon 版本与部署缓存目录更新至 `1.9.0`。Chord link protocol 升至 v5，PRK 未受破坏性变更影响。
 ## Pi 1.6.0 核对（2026-11-23）
 
 来源：[v1.6.0 发布说明](https://github.com/earendil-works/pi/releases/tag/v1.6.0)及同版 npm 包的 changelog、声明和 JS。根锁内 Pi／Chord 各包同版。

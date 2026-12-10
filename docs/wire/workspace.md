@@ -99,7 +99,7 @@ Timestamp conflict：`{code:"CONFLICT",message,details:{last_modified:<current t
 Terminal names scoped to session，bound 为 `limits.identityChars`。可选 `shell`、`fallbackShell` 是不含控制字符、长度 ≤ `limits.cwdChars` 的绝对 POSIX 路径，原样发往所属目标；目标按 `shell`、`fallbackShell`、内置 Bash 选择第一个可执行文件；缺省项不尝试，跳过已配置项必须在 PTY 输出提示。已存在的同名终端不换 shell。
 Rows / columns 为 positive safe integers。
 Replay cap 为 `workspace.terminalReplayBytes` UTF-8 bytes，按完整 code points eviction。
-PTY 创建只使用 pi-env 1.6.0 原版 `openTerminal`；输入与尺寸使用其公开 handle。
+PTY 创建只使用 pi-env 1.9.0 原版 `openTerminal`；输入与尺寸使用其公开 handle。
 原版 handle 不公开 request id/session，不能合法关联 `ptyWrite` 入队应答；按 D6 不另造确认机制。
 每次输入限制字节，同终端同步 write 按调用顺序执行；Gateway 不缓存、排队或重发输入。
 D6 接受 daemon 不消费输入时无界队列增长；write 返回不证明入队或消费，不以 echo/OSC/限速冒充确认。

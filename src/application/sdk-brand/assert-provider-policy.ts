@@ -9,7 +9,7 @@ export async function assertProviderPolicy(): Promise<void> {
   const { DefaultResourceLoader, SettingsManager, VERSION } = await import("@earendil-works/pi-coding-agent");
   const cwd = await mkdtemp(join(tmpdir(), "prk-policy-"));
   try {
-    if (VERSION !== "1.6.0") throw new Error("unsupported Pi version");
+    if (VERSION !== "1.9.0") throw new Error("unsupported Pi version");
     const loader = new DefaultResourceLoader({
       cwd, agentDir: cwd, settingsManager: SettingsManager.inMemory({}),
       noExtensions: true, noContextFiles: true, noSkills: true, noThemes: true, noPromptTemplates: true,
@@ -34,7 +34,7 @@ export async function assertProviderPolicy(): Promise<void> {
     await providersOnly.reload();
     if (providersOnly.getExtensions().extensions.length) throw new Error("provider-only loading retained a non-provider");
   } catch (error) {
-    throw new WireError("CLI_ERROR", `Pi 1.6.0 provider policy patch is missing or ineffective; run: node scripts/patch-pi.mjs (${error instanceof Error ? error.message : String(error)})`);
+    throw new WireError("CLI_ERROR", `Pi 1.9.0 provider policy patch is missing or ineffective; run: node scripts/patch-pi.mjs (${error instanceof Error ? error.message : String(error)})`);
   } finally {
     await rm(cwd, { recursive: true, force: true });
   }

@@ -52,7 +52,7 @@ Use Pi's built-in providers with credentials in `<home>/agent/auth.json` or thei
 
 Replace the model IDs and URLs with those served by your proxy. GPT inherits the provider's `openai-responses` API and `/v1` base URL; Claude uses `anthropic-messages` and its model-level base URL. `api` and `baseUrl` overrides belong inside a `models` entry, not `modelOverrides`, which changes metadata on existing models.
 
-This is the Pi 1.6.0 schema: only `id` is required in each model entry. Omitted `reasoning` defaults to `false`, `input` to `["text"]`, `contextWindow` to `128000`, and `maxTokens` to `16384`; set them to the endpoint's actual capabilities and limits. `apiKey` may instead use `"$CLP_API_KEY"` environment interpolation. See Pi's [models configuration reference](https://github.com/earendil-works/pi/blob/v1.6.0/packages/coding-agent/docs/models-configuration.md) for the complete schema.
+This is the Pi 1.9.0 schema: only `id` is required in each model entry. Omitted `reasoning` defaults to `false`, `input` to `["text"]`, `contextWindow` to `128000`, and `maxTokens` to `16384`; set them to the endpoint's actual capabilities and limits. `apiKey` may instead use `"$CLP_API_KEY"` environment interpolation. See Pi's [models configuration reference](https://github.com/earendil-works/pi/blob/v1.9.0/packages/coding-agent/docs/models-configuration.md) for the complete schema.
 
 Keep the handwritten `clp` provider or give a provider plugin a different ID, such as `clp-plugin`; a plugin cannot augment or replace that handwritten `clp` entry.
 

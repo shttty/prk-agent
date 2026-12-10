@@ -150,7 +150,7 @@
 - `TGT-54` 浏览器与 Gateway 终端接收 `CSI 2 J` 必须把当前屏推进滚动缓冲，接收 `CSI 3 J` 不得清除滚动缓冲。
 - `TGT-55` 模型命令超限必须按 output_brake 仅发一次 Ctrl-C 或 warning；status 必须据实结算，人工输入不得刹车或通知。
 - `TGT-56` 超限命令必须仅保留有界 UTF-8 头尾与丢弃字节标记，中段不得取回；分页与 total_bytes 必须对应保留文本。
-- `TGT-57` 用户连接原文仅由本机 `/bin/sh -c` 执行，不得附参；探测/部署/exec 仅走stdin；pi-env hello 必须为 1.6.0/v1 且声明 process。
+- `TGT-57` 用户连接原文仅由本机 `/bin/sh -c` 执行，不得附参；探测/部署/exec 仅走stdin；pi-env hello 必须为 1.9.0/v1 且声明 process。
 - `TGT-58` 终端宿主变尺寸或重新可见时必须按实际组内尺寸fit，并向同代PTY发送cols/rows。
 - `TGT-59` 同代终端的HTTP关闭回执与WS终态必须幂等移除视图；旧代终态不得关闭新代视图。
 - `TGT-60` 连接/部署/超时错误必须保留TARGET_UNREACHABLE及details.reason=connection/deployment/timeout。

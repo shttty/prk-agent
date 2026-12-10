@@ -95,7 +95,7 @@ Linux scope与无scope模式的Python根均设置`PR_SET_PDEATHSIG(SIGHUP)`，�
 根只向runtime专用pipe写一次有界执行宿主退出码，Node/Bun不继承该pipe。`exit`事件分别携带pid、rootPid、`code`（已知的执行宿主退出码，否则null）与`rootExitCode`；根为清理自杀的SIGKILL不得冒充Pi因OOM退出。状态不持久化、不重放。
 事件 `event` 与工具 `execute` 无固定期限；`load/snapshot/shutdown` 仍用控制期限。取消按请求 id 发 `{kind:"abort",id,reason}`，宿主触发所属调用 signal 后回 `{kind:"abort_ack",id}`；Gateway 立即作废钩子关联，迟到 reply 不再匹配。`remoteHost.abortTimeoutMs` 内未收到回执时，停止旧 scope 并经既有 Gateway reload 换代；不同于断线，不重放在途调用。重建沿用会话记录及 kernel，新 SessionHost 使用新 streamId。
 宿主内存帧为 `{kind:"memory",id:"host:memory",payload:encode(KernelMemory)}`；Gateway 复用 kernel 的 schema 校验，按传输 generation 归属，投影至 [monitor.remoteHost](kernel.md#monitor)。停止远程控制请求与 scope 必须先于 SDK runtime.dispose，确保 shutdown 的公开 UI 上下文仍有效；不得保存失效 ctx 再绕过其生命周期检查。
-provider 策略错误使用既有 socket 帧 `{kind:"provider_policy",id,payload:encode({name,diagnostic})}`；`diagnostic` 为 [ProviderPolicyError](native.md#provider-ownership-diagnostics)。Gateway 按当前传输代次校验并追加到原包观测，不设置包的 `error`，不移除工具、hook 或命令。目标项目扩展加载前检查其 bundle 中 Pi 1.6.0 policy 接缝，缺失须重建 bundle，不执行未拦截的项目插件。
+provider 策略错误使用既有 socket 帧 `{kind:"provider_policy",id,payload:encode({name,diagnostic})}`；`diagnostic` 为 [ProviderPolicyError](native.md#provider-ownership-diagnostics)。Gateway 按当前传输代次校验并追加到原包观测，不设置包的 `error`，不移除工具、hook 或命令。目标项目扩展加载前检查其 bundle 中 Pi 1.9.0 policy 接缝，缺失须重建 bundle，不执行未拦截的项目插件。
 `local:true` 也通过本机daemon和共享目标通道启动独立宿主，原生七工具和host插件不在Gateway执行。`location:"gateway"` 插件及provider仍只在Gateway。只有原生工具时先注册同版公开声明，首次执行才启动宿主；有host插件时按既有加载时机启动。
 
 嵌入观测接口为 `onRemoteExtensionEvent(event & {instance,package,sessionId?})` 与 `onRemoteExtensionGeneration(generation,{instance,package,sessionId?})`。

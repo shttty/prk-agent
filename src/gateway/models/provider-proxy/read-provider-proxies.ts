@@ -17,7 +17,7 @@ interface ProviderDocument {
   readonly models?: readonly { readonly api?: Api }[];
 }
 
-// pi-ai 1.6.0 APIs that send every request through StreamOptions.fetch. Bedrock uses the AWS SDK
+// pi-ai 1.9.0 APIs that send every request through StreamOptions.fetch. Bedrock uses the AWS SDK
 // handler, Codex defaults to WebSocket and Vertex ADC fetches tokens itself, so a proxy would be ignored.
 const FETCH_APIS: ReadonlySet<string> = new Set([
   "anthropic-messages", "openai-completions", "openai-responses", "azure-openai-responses",

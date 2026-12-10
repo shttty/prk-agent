@@ -10,29 +10,37 @@ import { projectDeclarations } from "../../../src/sessions/tool-declarations/pro
 const tool = (name, over = {}) => ({ name, description: `Does ${name}.`, parameters: { type: "object", properties: { q: { type: "string" } }, required: ["q"] }, exposure: "direct", lazy: false, group: "group:a", ...over });
 const names = (text) => [...text.matchAll(/^def (\w+)\(/gm)].map((match) => match[1]);
 
-/** Pi's own codemode tool, asked for its description of these tools under a budget: the names of the tool sections it lists. */
-function piListed(tools, namespaces, inlineBudget) {
-  let registered;
-  createCodemodeExtension({ inlineBudget, mode: "on", models: false })({ registerTool: (definition) => { registered = definition; }, getSettings: () => ({}), getAllTools: () => [] });
-  const agentTools = tools.map(({ name, description, parameters }) => ({ name, description, parameters }));
-  const { descriptions } = registered.prepareLoadout({
-    declared: [], callable: agentTools, registered: agentTools,
-    getExposure: () => "codemode", getNamespace: (name) => namespaces.get(name), getPromptGuidelines: () => [],
+/** Pi's own codemode section for these tools under a budget. */
+function piSection(tools, namespaces, inlineBudget) {
+  let onBeforeAgentStart;
+  const allTools = tools.map(({ name, description, parameters }) => ({
+    name, description, parameters, exposure: "codemode", namespace: namespaces.get(name),
+  }));
+  createCodemodeExtension({ inlineBudget, mode: "on", models: false })({
+    registerTool: () => {},
+    on: (event, handler) => { if (event === "before_agent_start") onBeforeAgentStart = handler; },
+    getSettings: () => ({}),
+    getActiveTools: () => ["codemode"],
+    getAllTools: () => allTools,
   });
-  return [...descriptions.codemode.matchAll(/^### `(\w+)`/gm)].map((match) => match[1]);
+  const sections = {};
+  onBeforeAgentStart({ systemPromptOptions: { sections } });
+  return sections.codemode ?? "";
 }
 
-test("selectCatalog places the same tools as Pi's codemode description under every budget", () => {
+/** Names of the tool declarations Pi's codemode section lists under a budget. */
+function piListed(tools, namespaces, inlineBudget) {
+  return [...piSection(tools, namespaces, inlineBudget).matchAll(/^### `(\w+)`/gm)].map((match) => match[1]);
+}
+
+test("selectCatalog places the same tools as Pi's codemode section under every budget", () => {
   const sizes = [10, 40, 90, 160, 250, 400, 650, 900];
   const tools = Array.from({ length: 24 }, (_, index) => tool(`t${String(index).padStart(2, "0")}`, {
     description: `Tool ${index}. ${"word ".repeat(sizes[(index * 5) % sizes.length])}`, group: ["", "group:a", "group:b", "group:c"][index % 4] || undefined,
   }));
   const namespaces = new Map(tools.filter(({ group }) => group).map(({ name, group }) => [name, { name: group }]));
-  let registered;
-  createCodemodeExtension({ inlineBudget: 1e9, mode: "on", models: false })({ registerTool: (definition) => { registered = definition; }, getSettings: () => ({}), getAllTools: () => [] });
-  const agentTools = tools.map(({ name, description, parameters }) => ({ name, description, parameters }));
-  const full = registered.prepareLoadout({ declared: [], callable: agentTools, registered: agentTools, getExposure: () => "codemode", getNamespace: () => undefined, getPromptGuidelines: () => [] });
-  const sections = full.descriptions.codemode.split("Nested tools:\n\n")[1].split(/\n\n(?=### `)/u);
+  const full = piSection(tools, new Map(), 1e9).trim();
+  const sections = full.split(/\n+(?=### `)/u).map((section) => section.trim());
   const cost = new Map(sections.map((section) => [/^### `(\w+)`/u.exec(section)[1], Math.ceil(section.length / 4)]));
   assert.equal(cost.size, tools.length);
   const groups = [...new Set(tools.map(({ group }) => group ?? ""))].sort().map((group) => ({ entries: tools.filter((item) => (item.group ?? "") === group).map(({ name }) => ({ name, cost: cost.get(name) })) }));

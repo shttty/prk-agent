@@ -1,1 +1,1 @@
-export const PI_ENV_VERSION = "1.6.0";
+export const PI_ENV_VERSION = "1.9.0";

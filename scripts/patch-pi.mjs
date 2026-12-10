@@ -17,65 +17,8 @@ if (JSON.stringify(pkg.piConfig) !== JSON.stringify(PRK_PI_CONFIG)) {
   console.log(`patched ${path}: piConfig = ${JSON.stringify(PRK_PI_CONFIG)}`);
 }
 
-// TEMPORARY: teach pi-ai's shared Google helpers (used by google-generative-ai and google-vertex)
-// Gemini API values that @earendil-works/pi-ai 1.6.0 still rejects. Each group is skipped once its
-// marker is present, so remove a group when a released pi-ai handles it natively.
-// src/application/sdk-brand/assert-google-patches.ts refuses to start the Gateway if any is missing.
-const googleSharedPath = join(root, "node_modules", "@earendil-works", "pi-ai", "dist", "api", "google-shared.js");
-const googleSharedPatches = [
-  {
-    // Gemini 4 Hydrogen's "xhigh" level: the resolver whitelists minimal..high and throws before the
-    // request. @google/genai 2.32 has no ThinkingLevel.XHIGH, but passes thinkingConfig through
-    // unvalidated, so the literal "XHIGH" is the wire value.
-    label: 'allow Google thinking level "xhigh"',
-    marker: '"xhigh"',
-    edits: [
-      [
-        "    HIGH: GoogleSdkThinkingLevel.HIGH,\n};",
-        '    HIGH: GoogleSdkThinkingLevel.HIGH,\n    XHIGH: "XHIGH",\n};',
-      ],
-      [
-        '        case "high":\n            return resolvedLevel;',
-        '        case "high":\n        case "xhigh":\n            return resolvedLevel;',
-      ],
-      [
-        '        case "high":\n            return "HIGH";',
-        '        case "high":\n            return "HIGH";\n        case "xhigh":\n            return "XHIGH";',
-      ],
-    ],
-  },
-  {
-    // Unhandled finish reasons still throw and kill the turn. Treat them as errors and keep
-    // rawStopReason. Pi 1.6.0 handles CONTINUATION as length without this patch.
-    label: "map unhandled Google finish reasons",
-    marker: '"MALFORMED_RESPONSE"',
-    edits: [
-      [
-        '        case FinishReason.NO_IMAGE:\n            return "error";',
-        '        case FinishReason.NO_IMAGE:\n        case "MALFORMED_RESPONSE":\n        case "MISSING_THOUGHT_SIGNATURE":\n        case "ESCALATION":\n        case "PUP_LIMITED_DISABLED":\n        case "MODEL_ARMOR":\n            return "error";',
-      ],
-    ],
-  },
-];
-let googleShared = readFileSync(googleSharedPath, "utf8");
-const appliedGooglePatches = [];
-for (const { label, marker, edits } of googleSharedPatches) {
-  if (googleShared.includes(marker)) continue;
-  for (const [from, to] of edits) {
-    if (!googleShared.includes(from)) {
-      throw new Error(`patch-pi: anchor for "${label}" not found in ${googleSharedPath}: ${JSON.stringify(from)}`);
-    }
-    googleShared = googleShared.replace(from, to);
-  }
-  appliedGooglePatches.push(label);
-}
-if (appliedGooglePatches.length > 0) {
-  writeFileSync(googleSharedPath, googleShared);
-  console.log(`patched ${googleSharedPath}: ${appliedGooglePatches.join("; ")}`);
-}
-
 // Approved PRK provider policy seam; reverify every anchor when upgrading Pi.
-if (pkg.version !== "1.6.0") throw new Error(`Provider policy patch requires Pi 1.6.0; found ${pkg.version}`);
+if (pkg.version !== "1.9.0") throw new Error(`Provider policy patch requires Pi 1.9.0; found ${pkg.version}`);
 const sdk = join(dirname(path), "dist", "core");
 function patchProviderFile(relative, edits) {
   const target = join(sdk, relative);
@@ -88,7 +31,7 @@ function patchProviderFile(relative, edits) {
   if (source !== readFileSync(target, "utf8")) writeFileSync(target, source);
 }
 const policyType = '(request: { providerId: string; extensionPath: string; source: string; operation: "register" | "unregister" }) => boolean | string';
-patchProviderFile("resource-loader.d.ts", [["    extensionFactories?: InlineExtension[];", `    extensionFactories?: InlineExtension[];\n    /** PRK Pi 1.6.0 seam: true allows, false acknowledges, string reports a policy error. */\n    providerPolicy?: ${policyType};\n    providerOnly?: boolean;`]]);
+patchProviderFile("resource-loader.d.ts", [["    extensionFactories?: InlineExtension[];", `    extensionFactories?: InlineExtension[];\n    /** PRK Pi 1.9.0 seam: true allows, false acknowledges, string reports a policy error. */\n    providerPolicy?: ${policyType};\n    providerOnly?: boolean;`]]);
 patchProviderFile("extensions/loader.d.ts", [["createExtensionRuntime(): ExtensionRuntime;", `createExtensionRuntime(options?: { providerPolicy?: ${policyType}; providerOnly?: boolean }): ExtensionRuntime;`], ["Promise<Extension>;", "Promise<Extension | null>;"]]);
 patchProviderFile("extensions/types.d.ts", [["export interface ExtensionRuntimeState {", `export interface ExtensionRuntimeState {\n    providerPolicy?: ${policyType};\n    providerOnly?: boolean;\n    providerPolicyErrors: Array<{ path: string; error: string; code: "PROVIDER_POLICY"; providerId: string; operation: "register" | "unregister" }>;\n    reportProviderPolicyError?: (error: ExtensionError) => void;`], ["        error: string;\n    }>;\n    warnings?", '        error: string;\n        code?: "PROVIDER_POLICY";\n        providerId?: string;\n        operation?: "register" | "unregister";\n    }>;\n    warnings?']]);
 const checkPolicy = `    const pendingProviderChanges = [];
@@ -141,4 +84,4 @@ patchProviderFile("resource-loader.js", [
         this.extensionsResult = this.extensionsOverride ? this.extensionsOverride(extensionsResult) : extensionsResult;`],
 ]);
 patchProviderFile("extensions/runner.js", [["    bindCore(actions, contextActions, providerActions) {", '    bindCore(actions, contextActions, providerActions) {\n        this.runtime.reportProviderPolicyError = (error) => this.emitError(error);']]);
-console.log("Pi 1.6.0 provider policy seam applied");
+console.log("Pi 1.9.0 provider policy seam applied");

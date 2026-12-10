@@ -1,6 +1,5 @@
 import { parseArgs } from "node:util";
 import { assertPrkBrand } from "../sdk-brand/assert-brand.ts";
-import { assertGooglePatches } from "../sdk-brand/assert-google-patches.ts";
 import { assertProviderPolicy } from "../sdk-brand/assert-provider-policy.ts";
 import { initializePrkHome } from "../../config/home/initialize-prk-home.ts";
 import { WireError } from "../../gateway/wire/create-error.ts";
@@ -14,7 +13,6 @@ export async function run(): Promise<void> {
     if (values.home !== undefined && typeof values.home !== "string") throw new WireError("CLI_ERROR", "--home requires a directory path.");
     initializePrkHome(values.home);
     await assertPrkBrand();
-    await assertGooglePatches();
     await assertProviderPolicy();
     const { runCli } = await import("../../gateway/cli/run-cli.ts");
     await runCli(args);
