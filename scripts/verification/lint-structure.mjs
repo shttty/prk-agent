@@ -24,6 +24,8 @@ for (const file of tracked) {
   const rules = isCode ? findFileViolations(file, text) : findFileViolations(file, "").filter((rule) => rule === "name");
   for (const rule of rules) found.add(`${rule} ${file}`);
   if (isCode && file.startsWith("test/unit/")) for (const specifier of findUnitUiImports(text)) errors.push(`${file}: unit tests run under Node and cannot import ${specifier}; move the logic into a JSX-free .ts module`);
+  // A full collection snapshot builds every row; one session is read with snapshotOf(id) or stateOf(id).
+  if (isCode && /collection\.snapshot\(\)\.(?:find|some)\(/.test(text)) errors.push(`${file}: search one session with collection.snapshotOf(id) or stateOf(id), not snapshot().find/some`);
 }
 const listed = new Set();
 for (const { scope, rule, file, source } of await readAllowlists(path.join(root, "scripts/verification/structure-allowlist"))) {

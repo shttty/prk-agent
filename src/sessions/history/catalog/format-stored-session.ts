@@ -7,8 +7,14 @@ import { latestProject } from "../metadata/read-project.ts";
 import { oneBinding } from "../binding/read-creation-binding.ts";
 import { latestRetarget } from "../binding/read-target-selection.ts";
 import { readNativeSessionState } from "../read-native-session-state.ts";
+import { reuseProjection } from "../projection-cache/reuse-projection.ts";
 
 export function stored(record: HistoryRecord): StoredSession {
+  // target and cwd are record fields that retarget() changes, so they join the history stamp.
+  return reuseProjection(record.manager, "stored-session", `${record.target}\0${record.cwd}`, () => project(record));
+}
+
+function project(record: HistoryRecord): StoredSession {
   const limits = record.limits;
   const sessionId = record.manager.getSessionId();
   const sessionFile = record.manager.getSessionFile();
@@ -20,6 +26,7 @@ export function stored(record: HistoryRecord): StoredSession {
   const authorityEntries = projectAuthorityEntries(record.manager, limits);
   const binding = oneBinding(authorityEntries, limits);
   if (!binding || binding.sessionId !== sessionId) invalid("binding session identity");
+  // Validate the remaining Gateway records; an invalid one marks the session unreadable.
   latestRetarget(authorityEntries, limits);
   readNativeSessionState(record.manager, limits);
   return Object.freeze({

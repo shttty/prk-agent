@@ -12,7 +12,7 @@ export async function endSession(ctx: HostContext, sessionId: string): Promise<v
    let cleanup: unknown;
     await ctx.methods.closeModelTerminals(sessionId);
     await ctx.workspace.terminals.closeSession(sessionId);
-    const live = ctx.host.collection.snapshot().find((session) => session.sessionId === sessionId);
+    const live = ctx.host.collection.snapshotOf(sessionId);
     const previousState = entry.sleeping ? "sleeping" : live?.state ?? (ctx.lifecycle.recoveryStates.has(sessionId) ? "unavailable" : "closed");
     ctx.host.history.setSleeping(sessionId, false);
     if (live && live.state !== "closed") {

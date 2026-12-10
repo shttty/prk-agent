@@ -1,4 +1,5 @@
 import type { HostContext } from "../../host/host-state.ts";
+import type { StoredSession } from "../../../sessions/history/history-types.ts";
 import { readDerivedSession } from "../../../sessions/derivation/read-derived-session.ts";
 import { boundedError } from "../../../diagnostics/session-errors/truncate-error-detail.ts";
 import { describeError } from "../../../diagnostics/session-errors/describe-error.ts";
@@ -6,20 +7,21 @@ import { appendNativeSessionState } from "../../../sessions/history/append-nativ
 
 export async function reclaimIdle(ctx: HostContext): Promise<void> {
   if (ctx.lifecycle.closing || ctx.lifecycle.mutationInProgress || ctx.lifecycle.runtimeChanges) return;
-  for (const entry of ctx.host.history.listAll()) {
+  const entries = ctx.host.history.listAll();
+  const owners = ownersOf(ctx, entries);
+  for (const entry of entries) {
    if (entry.sleeping) continue;
    const runtime = ctx.host.collection.get(entry.sessionId);
    const binding = ctx.sessionHosts.hostBindings.get(entry.sessionId);
    if (!runtime || !binding) continue;
-   const canReclaim = () => {
+   const canReclaim = (ownsNoChildren: () => boolean) => {
     const derived = readDerivedSession(entry.manager, ctx.derivation.derivationSchemas);
     // Submitted persistent/user children may sleep; delivery is recorded in native history.
-    let settled = !derived || derived.phase === "delivered" || derived.phase === "submitted";
-    try { ctx.derivation.derivation.assertSettled(entry.sessionId); } catch { settled = false; }
+    const settled = (!derived || derived.phase === "delivered" || derived.phase === "submitted") && ownsNoChildren();
     return settled && !ctx.derivation.derivation.isChanging(entry.sessionId) && runtime.host.isIdle === true
      && !ctx.methods.unsettled(runtime) && !runtime.terminalActive;
    };
-   if (!canReclaim()) {
+   if (!canReclaim(() => owners !== undefined && !owners.has(entry.sessionId))) {
     binding.idleSince = undefined;
     continue;
    }
@@ -27,7 +29,7 @@ export async function reclaimIdle(ctx: HostContext): Promise<void> {
    if (Date.now() - binding.idleSince < ctx.lifecycle.sessionIdleTimeoutMs) continue;
    const task = ctx.methods.runtimeChange(async () => {
     if (entry.sleeping || ctx.host.collection.get(entry.sessionId) !== runtime
-     || ctx.sessionHosts.hostBindings.get(entry.sessionId) !== binding || !canReclaim()) {
+     || ctx.sessionHosts.hostBindings.get(entry.sessionId) !== binding || !canReclaim(() => childrenSettled(ctx, entry.sessionId))) {
      binding.idleSince = undefined;
      return;
     }
@@ -53,3 +55,14 @@ export async function reclaimIdle(ctx: HostContext): Promise<void> {
    if (ctx.lifecycle.closing || ctx.lifecycle.runtimeChanges) return;
   }
  }
+
+/** Sessions that still own a visible child this tick; undefined when an ownership record is unreadable. */
+function ownersOf(ctx: HostContext, entries: readonly StoredSession[]): ReadonlySet<string> | undefined {
+  try {
+    return new Set(entries.flatMap((entry) => readDerivedSession(entry.manager, ctx.derivation.derivationSchemas)?.owner ?? []));
+  } catch { return undefined; }
+}
+
+function childrenSettled(ctx: HostContext, sessionId: string): boolean {
+  try { ctx.derivation.derivation.assertSettled(sessionId); return true; } catch { return false; }
+}

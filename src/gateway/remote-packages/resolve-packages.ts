@@ -1,9 +1,9 @@
 import type { HostContext } from "../host/host-state.ts";
-import { resolvePluginPackages } from "../../plugins/packages/resolve-packages.ts";
+import { resolvedPackages } from "./read-resolved-packages.ts";
 
 export function remoteConfiguration(ctx: HostContext, instance: string) {
   return {
-    packages: resolvePluginPackages(ctx.host.paths.home, ctx.host.paths.agentDir),
+    packages: resolvedPackages(ctx),
     packageErrors: ctx.packages.remoteCatalogStatuses.get(instance),
   };
 }

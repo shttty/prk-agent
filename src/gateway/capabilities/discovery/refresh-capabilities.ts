@@ -7,6 +7,7 @@ import { createSessionsPluginGateway } from "../../derivation/create-sessions-pl
 export async function capabilitiesRefresh(ctx: HostContext, instance?: string): Promise<CapabilitySettings> {
     return ctx.methods.exclusive(async () => {
       if (instance !== undefined) return ctx.methods.instanceCapabilitiesList(instance, true);
+      ctx.packages.resolved = undefined;
       const loading = (async () => {
         const runtime = await ctx.methods.sharedModelRuntime();
         if (ctx.lifecycle.closing) throw new WireError("BUSY", "Gateway is shutting down; capability inventory was not replaced.");

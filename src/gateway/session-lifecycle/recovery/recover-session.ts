@@ -20,7 +20,7 @@ export async function recoverSession(ctx: HostContext, sessionId: Parameters<Gat
    return ctx.methods.changeSessionRuntime(sessionId, async () => {
         const session = ctx.methods.storedSession(sessionId);
         let entry = session;
-        const live = ctx.host.collection.snapshot().find((session) => session.sessionId === sessionId);
+        const live = ctx.host.collection.snapshotOf(sessionId);
         const runtime = ctx.host.collection.get(sessionId);
          const retargeting = request.mode === "new";
          const rebuilding = live?.state === "idle" && runtime !== undefined && (retargeting || ctx.methods.kernelUnusable(runtime));

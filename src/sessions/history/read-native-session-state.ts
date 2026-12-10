@@ -8,11 +8,16 @@ import { isCapabilityChanges } from "../../config/capabilities/is-changes.ts";
 import { isRecord } from "./metadata/is-history-metadata-record.ts";
 import { modelSpec } from "./metadata/validate-model-spec.ts";
 import { invalid } from "./reject-invalid-history.ts";
+import { reuseProjection } from "./projection-cache/reuse-projection.ts";
 import type { DelegationLevel } from "../../config/session/delegation-levels.ts";
 
 const NATIVE_STATE_FIELDS = ["version", "autoCompaction", "autoRetry", "models", "toolMode", "kernelLanguage", "delegation", "localTools", "capabilities"];
 
 export function readNativeSessionState(manager: SessionManager, limits: LimitsOptions = DEFAULT_LIMITS_OPTIONS): NativeSessionState {
+  return reuseProjection(manager, "native-state", limits, () => nativeState(manager, limits));
+}
+
+function nativeState(manager: SessionManager, limits: LimitsOptions): NativeSessionState {
   const active = activeModelAndThinking(manager, limits);
   let autoCompaction: boolean | undefined;
   let autoRetry: boolean | undefined;
@@ -42,7 +47,7 @@ export function readNativeSessionState(manager: SessionManager, limits: LimitsOp
     }
     if (typeof entry.data.autoCompaction === "boolean") autoCompaction = entry.data.autoCompaction;
     if (typeof entry.data.autoRetry === "boolean") autoRetry = entry.data.autoRetry;
-    if (Array.isArray(entry.data.models)) scopedModels = [...entry.data.models] as string[];
+    if (Array.isArray(entry.data.models)) scopedModels = Object.freeze([...entry.data.models] as string[]);
     if (entry.data.toolMode !== undefined) toolMode = entry.data.toolMode as ToolMode;
     if (entry.data.kernelLanguage !== undefined) kernelLanguage = entry.data.kernelLanguage;
     if (entry.data.delegation !== undefined) delegation = entry.data.delegation;
@@ -55,7 +60,8 @@ export function readNativeSessionState(manager: SessionManager, limits: LimitsOp
       }
     }
   }
-  return {
+  // Shared by every reader until the history changes.
+  return Object.freeze({
     ...active,
     ...(autoCompaction === undefined ? {} : { autoCompaction }),
     ...(autoRetry === undefined ? {} : { autoRetry }),
@@ -64,6 +70,6 @@ export function readNativeSessionState(manager: SessionManager, limits: LimitsOp
     ...(kernelLanguage === undefined ? {} : { kernelLanguage }),
     ...(delegation === undefined ? {} : { delegation }),
     ...(localTools === undefined ? {} : { localTools }),
-    ...(Object.keys(capabilities).length === 0 ? {} : { capabilities }),
-  };
+    ...(Object.keys(capabilities).length === 0 ? {} : { capabilities: Object.freeze(capabilities) }),
+  });
 }

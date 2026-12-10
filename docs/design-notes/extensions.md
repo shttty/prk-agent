@@ -65,6 +65,7 @@
 ### 切换生效与代价
 
 - 开关立即更新调用权限、下一请求更新声明，不再置重载标记、不经 `excludeTools`。已注册工具保留 active 和原 exposure，统一 `tool_call` 钩子拦截关闭项；kernel 函数通过所属 cell 的 stdin 查询当前开关。切换不重建 SDK、不重启 kernel，Python 变量和文件展示表保留；冷 kernel 不为切换而创建。只有注册资源／文件或包配置变化需要重载。
+- `requiresReload` 只在要展示它的地方按会话现算：工作台与发布行、活动快照、原生目标。集合快照 `snapshot()`／`snapshotOf(id)` 只含内存状态，路由、同级会话表和订阅描述取不带它的行。盘上输入按内容或 stat 复用：已解析的设置包以全局 `settings.json` 文本为键，共享技能清单以记录加各技能 `SKILL.md` 与目录 stat 为键；`savePackages`、能力刷新和技能库写记录时直接丢弃，手改文件也会改变键，照常标出需重载。
 - 原生 read/edit 的整文件内存读写都在目标机；Gateway 只接收所需页、图片或差异，不来回搬整文件。Pi 自身输出限制和既有扩展帧限制生效，不套用 PRK hashline 的 200 MiB 文件限制。
 - Linux aarch64 仅承载既有平台合同，本轮不做实机验证。faux 验收只证明真实调用路径机制，不代表付费模型能力。
 

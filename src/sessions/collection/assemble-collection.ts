@@ -7,6 +7,7 @@ import type { SessionCollection } from "./collection-types.ts";
 import { validateTargets } from "./targets/validate-targets.ts";
 import type { SessionRecord } from "./collection-types.ts";
 import { snapshot } from "./records/get-snapshot.ts";
+import { snapshotOf } from "./records/get-session-snapshot.ts";
 import { replaceTargets } from "./targets/replace-targets.ts";
 import { previewTargets } from "./targets/preview-targets.ts";
 import { get } from "./records/get.ts";
@@ -30,6 +31,7 @@ export function createSessionCollection(targets: readonly ExecutionTarget[], opt
   return {
     list: snapshotView,
     snapshot: snapshotView,
+    snapshotOf: snapshotOf.bind(undefined, ctx),
     previewTargets: previewTargets.bind(undefined, ctx),
     replaceTargets: replaceTargets.bind(undefined, ctx),
     get: get.bind(undefined, ctx),

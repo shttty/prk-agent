@@ -1,6 +1,6 @@
 import type { HostContext } from "../host/host-state.ts";
 import type { PluginList } from "../../plugins/packages/package-types.ts";
-import { resolvePluginPackages } from "../../plugins/packages/resolve-packages.ts";
+import { resolvedPackages } from "./read-resolved-packages.ts";
 import { readPluginPackages } from "../../plugins/packages/read-packages.ts";
 import { requiresProviderRestart } from "./requires-provider-restart.ts";
 
@@ -11,7 +11,7 @@ export async function pluginsList(ctx: HostContext): Promise<PluginList> {
   const statuses = [...ctx.packages.remoteCatalogStatuses.values(), ...ctx.packages.remoteStatuses.values()].flat();
   const diagnostics = [...(ctx.models.modelProviders?.errors ?? []), ...(ctx.capabilities.globalCapabilityCatalog.providerErrors ?? [])];
   const restartRequired = requiresProviderRestart(ctx, readPluginPackages(ctx.host.paths.home, ctx.host.paths.agentDir), diagnostics);
-  return { restartRequired, packages: resolvePluginPackages(ctx.host.paths.home, ctx.host.paths.agentDir).map(({ agentDir: _agentDir, ...pkg }) => {
+  return { restartRequired, packages: resolvedPackages(ctx).map(({ agentDir: _agentDir, ...pkg }) => {
     const observed = statuses.filter((entry) => entry.name === pkg.source);
     const providerErrors = [...diagnostics, ...observed.flatMap((entry) => entry.providerErrors ?? [])]
       .filter((error) => error.source === pkg.source || observed.some((entry) => entry.providerErrors?.includes(error)));

@@ -6,8 +6,11 @@ import type { ManagedSessionSnapshot } from "../../../sessions/collection/collec
 import { readSessionDerivation } from "../readability/read-session-derivation.ts";
 import { readTaskTiming } from "../../../sessions/derivation/read-task-timing.ts";
 
-export function managedSessionSnapshot(ctx: HostContext, entry: StoredSession, recovery?: SessionRecovery): ManagedSessionSnapshot {
-    const live = ctx.host.collection.snapshot().find((session) => session.sessionId === entry.sessionId);
+/** Rows for routing and rosters skip `requiresReload`, whose capability catalog reads skills and packages from disk. */
+export type SessionRowDetail = "full" | "routing";
+
+export function managedSessionSnapshot(ctx: HostContext, entry: StoredSession, recovery?: SessionRecovery, detail: SessionRowDetail = "full"): ManagedSessionSnapshot {
+    const live = ctx.host.collection.snapshotOf(entry.sessionId);
     const liveRecovery = recovery ?? ctx.lifecycle.recoveryStates.get(entry.sessionId);
   const archivedRecovery = !entry.sleeping && (live === undefined || live.state === "closed") ? ctx.methods.recoveryState(entry) : undefined;
     const derived = readSessionDerivation(ctx, entry);
@@ -28,7 +31,8 @@ export function managedSessionSnapshot(ctx: HostContext, entry: StoredSession, r
       sessionId: entry.sessionId,
       main: ctx.methods.isMainSession(entry.sessionId),
       history: true,
-      requiresReload: !entry.sleeping && live?.state !== "closed" && live?.state !== "closing" && live?.requiresReload === true,
+      ...(detail === "full" ? { requiresReload: !entry.sleeping && live !== undefined && live.state !== "closed" && live.state !== "closing"
+        && ctx.host.collection.get(entry.sessionId)?.requiresReload === true } : {}),
       ...(derived ? { derivation: derived } : {}),
       ...readTaskTiming(derived, entry.archived?.at),
       ...(liveRecovery === undefined && archivedRecovery === undefined ? {} : { recovery: liveRecovery ?? archivedRecovery }),

@@ -26,7 +26,8 @@ export function projectCatalog(
   entries: CapabilityMetadata[],
   observeReload?: (pending: boolean, describe: () => Record<string, unknown>) => void,
 ): CapabilityCatalog {
-    const catalog = attachPackageLoad(projectCapabilities(entries.map((entry) => ({ ...entry, ...(entry.group === LOCAL_TOOLS_GROUP ? { ...(!ctx.target.local ? { groupLabel: "原生工具" } : {}), location: "target" as const } : {}), locked: entry.id === "tool:kernel_code" && ctx.toolMode === "code" })), defaults(ctx), ctx.capabilityOverrides, ctx.localOverride, ctx.target.local === true, targetDirectories(ctx), lazyLayers(ctx)), sessionPackages(ctx), lazyLayers(ctx));
+    const packages = sessionPackages(ctx);
+    const catalog = attachPackageLoad(projectCapabilities(entries.map((entry) => ({ ...entry, ...(entry.group === LOCAL_TOOLS_GROUP ? { ...(!ctx.target.local ? { groupLabel: "原生工具" } : {}), location: "target" as const } : {}), locked: entry.id === "tool:kernel_code" && ctx.toolMode === "code" })), defaults(ctx), ctx.capabilityOverrides, ctx.localOverride, ctx.target.local === true, targetDirectories(ctx), lazyLayers(ctx)), packages, lazyLayers(ctx));
     catalog.providerErrors = readProviderErrors(ctx.unfilteredLoader?.getExtensions().errors ?? [],
       [...(ctx.dependencies.modelProviders?.errors ?? []), ...(ctx.remoteLoad?.providerErrors ?? [])]);
     const registered = new Set(ctx.callbackSession?.getAllTools().map((tool) => tool.name) ?? []);
@@ -50,7 +51,7 @@ export function projectCatalog(
     const registrationFiles = fileVersionsChanged(ctx.registrationFiles, currentFiles);
     const remoteRegistration = ctx.loadedRemoteRegistration !== ctx.currentRemoteRegistration;
     const remotePackages = ctx.loadedRemote !== currentRemote;
-    const currentUnloaded = unloadedPackageSources(sessionPackages(ctx), lazyLayers(ctx));
+    const currentUnloaded = unloadedPackageSources(packages, lazyLayers(ctx));
     const loadSwitches = ctx.loadedUnloaded !== JSON.stringify(currentUnloaded);
     const project = ctx.active !== undefined && (loadedProject?.id !== currentProject.id || loadedProject?.name !== currentProject.name);
     catalog.requiresReload = missingEntries || sharedPaths || registrationFiles || remoteRegistration || remotePackages || loadSwitches || project;

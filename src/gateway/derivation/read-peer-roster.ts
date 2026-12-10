@@ -4,7 +4,7 @@ import type { HostContext } from "../host/host-state.ts";
 export function readPeerRoster(ctx: HostContext, sessionId: string): PeerRosterRow[] | undefined {
   if (ctx.methods.isMainSession(sessionId)) return;
   // Messaging's list omits unreachable sessions; the roster includes unarchived peers in any state.
-  const sessions = ctx.methods.managed();
+  const sessions = ctx.methods.managed(undefined, "routing");
   const self = sessions.find((session) => session.sessionId === sessionId);
   if (!self) return;
   const owner = self.derivation?.owner;

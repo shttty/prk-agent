@@ -29,7 +29,7 @@ export async function wake(ctx: HostContext, sessionId: string): Promise<void> {
     ctx.host.history.setSleeping(sessionId, true);
     ctx.sessionHosts.hostBindings.get(sessionId)?.refresh();
     try {
-     if (ctx.host.collection.snapshot().some((session) => session.sessionId === sessionId)) await ctx.host.collection.reset(sessionId);
+     if (ctx.host.collection.stateOf(sessionId) !== undefined) await ctx.host.collection.reset(sessionId);
     } catch (cleanupError) {
      console.error(`[${new Date().toISOString()}] Session ${sessionId} wake cleanup failed. ${boundedError(describeError(cleanupError, ctx.host.config.session), ctx.host.config.session.errorDetailChars)}`);
     }

@@ -76,7 +76,9 @@ export interface SessionCollection {
   /** Rebuild idle SDK resources without replacing the identity, history manager, or Python kernel. */
   reload(sessionId: string): Promise<void>;
   close(): Promise<void>;
+  /** In-memory rows only; capability freshness (`requiresReload`) comes from `get(id)` on demand. */
   snapshot(): readonly ManagedSessionSnapshot[];
+  snapshotOf(sessionId: string): ManagedSessionSnapshot | undefined;
   /** Validate an atomic target replacement without mutating live state. */
   previewTargets(targets: readonly ExecutionTarget[]): void;
   /** Atomically replace configured targets; active session bindings reject changes. */

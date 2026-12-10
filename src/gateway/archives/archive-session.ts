@@ -6,7 +6,7 @@ export async function archiveSession(ctx: HostContext, sessionId: Parameters<Gat
       if (ctx.lifecycle.closing) throw new WireError("BUSY", "Gateway is shutting down.");
       if (request?.confirm !== true) throw new WireError("INVALID_REQUEST", "Archiving a session requires explicit confirmation.");
       ctx.methods.storedSession(sessionId);
-      const live = ctx.host.collection.snapshot().find((session) => session.sessionId === sessionId)?.state;
+      const live = ctx.host.collection.stateOf(sessionId);
       if (live === "starting" || live === "closing" || ctx.lifecycle.transitions.has(sessionId)) {
         throw new WireError("BUSY", "Session is still starting, closing or changing sleep state; nothing was archived.");
       }

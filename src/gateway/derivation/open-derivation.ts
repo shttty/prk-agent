@@ -23,7 +23,7 @@ export function openDerivation(ctx: HostContext): void {
         for (const sessionId of names) {
           const entry = ctx.methods.storedSession(sessionId);
           await ctx.lifecycle.transitions.get(sessionId)?.catch(() => undefined);
-          const session = ctx.host.collection.snapshot().find((candidate) => candidate.sessionId === sessionId);
+          const session = ctx.host.collection.snapshotOf(sessionId);
           let kernelOrphan = false;
           try {
             if (session && session.state !== "closed") await ctx.host.collection.closeSession(sessionId);

@@ -9,7 +9,7 @@ export function workspaceContext(ctx: HostContext, sessionId: string, requireAct
     const entry = ctx.methods.storedSession(sessionId);
     const target = ctx.instances.targets.find((candidate) => candidate.id === entry.target);
     if (!target) throw new WireError("NOT_FOUND", "Session execution target is no longer configured.");
-    const live = ctx.host.collection.snapshot().find((candidate) => candidate.sessionId === sessionId);
+    const live = ctx.host.collection.snapshotOf(sessionId);
     if (requireActive && !entry.sleeping && (!live || live.state === "closed" || live.state === "closing")) {
       throw new WireError("INVALID_REQUEST", "Session is closed; recover it before opening a terminal.");
     }

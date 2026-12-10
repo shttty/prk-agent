@@ -11,7 +11,7 @@ export function sweepPendingChildren(ctx: HostContext, parentSessionId: string):
       const derived = readSessionDerivation(ctx, entry);
       if (derived?.owner !== parentSessionId) continue;
       const manager = ctx.host.collection.get(entry.sessionId)?.session.sessionManager ?? entry.manager;
-      const child = readPendingChild(ctx.methods.managedSessionSnapshot(entry), derived, manager);
+      const child = readPendingChild(ctx.methods.managedSessionSnapshot(entry, undefined, "routing"), derived, manager);
       if (child) pending.push(child);
     } catch (cause) {
       console.error(`[${new Date().toISOString()}] Recovery could not inspect child candidate ${entry.sessionId} for ${parentSessionId}.`, cause);

@@ -4,7 +4,7 @@ import { createAgentMessaging } from "../../sessions/peer-messaging/assemble-pee
 export function openPeerMessages(ctx: HostContext): void {
   ctx.peerMessages.messaging = createAgentMessaging({
     // Only reachable sessions: a sleeping session wakes on delivery.
-    list: () => ctx.methods.managed().filter(({ state }) => state !== "closed" && state !== "closing" && state !== "unavailable")
+    list: () => ctx.methods.managed(undefined, "routing").filter(({ state }) => state !== "closed" && state !== "closing" && state !== "unavailable")
       .map(({ sessionId, label, state, derivation, projectId }) => ({
         sessionId, label, state,
         owner: derivation?.owner ?? null,
@@ -20,14 +20,14 @@ export function openPeerMessages(ctx: HostContext): void {
       return !!from && !from.archived && !!to && !to.archived && ctx.methods.isStrictSuperiorSession(actor, target);
     },
     canControl(actor, target) {
-      const peers = ctx.methods.managed();
+      const peers = ctx.methods.managed(undefined, "routing");
       const from = peers.find(({ sessionId }) => sessionId === actor);
       const to = peers.find(({ sessionId }) => sessionId === target);
       return !!from && !!to && ctx.methods.canControlSession(from.sessionId, to.sessionId);
     },
     async deliver(id, message, delivery) {
       if (ctx.lifecycle.closing) throw new Error("Gateway is shutting down; message was not accepted.");
-      const target = ctx.methods.managed().find(({ sessionId }) => sessionId === id);
+      const target = ctx.methods.managed(undefined, "routing").find(({ sessionId }) => sessionId === id);
       if (!target) throw new Error("Recipient session is no longer reachable; message was not accepted.");
       return ctx.methods.sessionHost(target.sessionId).receivePeer(message, delivery);
     },

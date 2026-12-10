@@ -8,7 +8,7 @@ export async function ensureRuntime(ctx: HostContext, sessionId: string): Promis
   const issue = target && configurationIssue(target);
   if (issue) throw new WireError("INVALID_REQUEST", issue.message, { submitted: false, configurationIssue: issue });
   if (entry.sleeping) return;
-  const live = ctx.host.collection.snapshot().find((session) => session.sessionId === sessionId);
+  const live = ctx.host.collection.snapshotOf(sessionId);
   const runtime = ctx.host.collection.get(sessionId);
   const rebuild = live?.state === "idle" && runtime !== undefined && ctx.methods.kernelUnusable(runtime);
   if (live && live.state !== "closed" && !rebuild) return;

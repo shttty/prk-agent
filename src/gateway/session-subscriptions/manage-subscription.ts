@@ -7,7 +7,7 @@ export function manageSubscription(ctx: HostContext, subscriber: string, request
   const rows = ctx.subscriptions.rows;
   if (request.action === "list") {
     return { subscriptions: rows.filter((row) => row.subscriber === subscriber).map(({ target, events, createdAt }) => {
-      const { sessionName, state, attention } = describe(ctx.methods.managedSessionSnapshot(ctx.methods.stored(target)));
+      const { sessionName, state, attention } = describe(ctx.methods.managedSessionSnapshot(ctx.methods.stored(target), undefined, "routing"));
       return { target, sessionName, events, state, attention, createdAt };
     }) };
   }
@@ -20,7 +20,7 @@ export function manageSubscription(ctx: HostContext, subscriber: string, request
   if (target === subscriber) throw new Error("Cannot subscribe to your own session.");
   if (ctx.subscriptions.archiving.has(target)) throw new Error("Cannot subscribe to a session being archived.");
   if (!ctx.methods.canControlSession(subscriber, target)) throw new Error("Subscription requires control authority: main or an owner-chain ancestor.");
-  const { sessionName, state, attention } = describe(ctx.methods.managedSessionSnapshot(ctx.methods.storedSession(target)));
+  const { sessionName, state, attention } = describe(ctx.methods.managedSessionSnapshot(ctx.methods.storedSession(target), undefined, "routing"));
   const events = request.events ?? SUBSCRIPTION_EVENTS;
   if (!existing || events.length !== existing.events.length || events.some((event, index) => event !== existing.events[index])) {
     replaceSubscriptions(ctx, [...rows.filter((row) => row !== existing), { subscriber, target, events, createdAt: existing?.createdAt ?? Date.now() }]);

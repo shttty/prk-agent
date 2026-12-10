@@ -27,6 +27,8 @@ export interface SkillLibraryContext {
   records: StoredSkill[];
   readonly options: SkillsOptions;
   readonly now: () => number;
+  /** Parsed library entries, reused until the records or a skill's files change. */
+  listing?: { readonly key: string; readonly entries: SkillLibraryEntry[] };
 }
 
 export interface SkillReader {
