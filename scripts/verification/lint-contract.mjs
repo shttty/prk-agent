@@ -28,7 +28,7 @@ for (const [index, line] of lines.entries()) {
 if (!ids.size) errors.push("contract.md: no rules");
 async function scan(dir) {
   for (const entry of await readdir(dir, { withFileTypes: true })) {
-    if (["node_modules", "dist", ".git"].includes(entry.name) || entry.isSymbolicLink()) continue;
+    if (["node_modules", "dist", ".git", "package-lock.json"].includes(entry.name) || entry.isSymbolicLink()) continue;
     const file = path.join(dir, entry.name);
     if (entry.isDirectory()) await scan(file);
     else if (/\.(?:md|mdx|[cm]?[jt]sx?|py|json|html|css|ya?ml|txt)$/.test(entry.name)) {

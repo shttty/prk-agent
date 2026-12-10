@@ -1,0 +1,140 @@
+.pi-markdown .pi-visual-block {
+  margin: .72em 0;
+}
+
+.pi-markdown .pi-visual-block .code-toolbar {
+  margin-top: 0;
+}
+
+.pi-markdown .pi-visual-block pre {
+  margin: 0;
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+}
+
+.pi-markdown .pi-visual-error {
+  color: var(--pi-warn);
+  font-size: .74rem;
+  line-height: 1.4;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pi-markdown .pi-visual-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: .28rem;
+  height: 1.75rem;
+  padding: 0 .5rem;
+  border-radius: var(--pi-radius-sm);
+  color: var(--pi-muted);
+  font: .74rem/1 var(--pi-font-ui);
+  white-space: nowrap;
+  transition: background var(--pi-motion-fast), color var(--pi-motion-fast);
+}
+
+.pi-markdown .pi-visual-toggle:hover {
+  color: var(--pi-ink);
+  background: var(--pi-hover);
+}
+
+.pi-markdown .pi-visual-toggle:focus-visible {
+  outline: 2px solid var(--pi-accent);
+  outline-offset: 1px;
+}
+
+.pi-markdown .pi-mermaid-stage {
+  overflow-x: auto;
+  border: 1px solid var(--pi-line);
+  border-radius: 0 0 var(--pi-radius) var(--pi-radius);
+  padding: 1rem;
+  background: var(--pi-code-bg);
+  cursor: zoom-in;
+}
+
+.pi-markdown .pi-mermaid-stage svg {
+  display: block;
+  margin: 0 auto;
+  max-width: 100%;
+  height: auto;
+}
+
+.pi-mermaid-lightbox-sheet {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.25rem;
+  border: 1px solid var(--pi-line);
+  border-radius: var(--pi-radius);
+  background: var(--pi-code-bg);
+  box-shadow: var(--pi-shadow-overlay);
+}
+
+.pi-mermaid-lightbox-canvas {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+}
+
+.pi-mermaid-lightbox-canvas svg {
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+  max-width: none !important;
+  max-height: none !important;
+}
+
+.pi-markdown .pi-html-stage {
+  overflow: hidden;
+  border: 1px solid var(--pi-line);
+  border-radius: 0 0 var(--pi-radius) var(--pi-radius);
+  background: var(--pi-code-bg);
+}
+
+.pi-markdown .pi-html-frame {
+  display: block;
+  width: 100%;
+  border: 0;
+  background: var(--pi-code-bg);
+}
+
+.pi-html-modal-header {
+  padding: .65rem 1rem;
+  border-bottom: 1px solid var(--pi-line);
+  background: var(--pi-surface);
+}
+
+.pi-html-modal-content {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  background: var(--pi-code-bg);
+}
+
+.pi-html-modal-body {
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 0;
+  overflow: hidden;
+}
+
+.pi-html-frame-fullscreen {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: var(--pi-code-bg);
+}
+
+@media (max-width: 48em) {
+  .pi-markdown .pi-mermaid-stage {
+    padding: .75rem .5rem;
+  }
+
+  .pi-mermaid-lightbox-sheet {
+    padding: .65rem;
+  }
+}
