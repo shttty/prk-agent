@@ -4,6 +4,7 @@ import { useCallback, useRef, useState, type ElementType } from "react";
 import { HighlightedCode } from "../../code/HighlightedCode.tsx";
 import { useVisualTheme } from "../visual/use-visual-theme.ts";
 import { VisualBlockToolbar } from "../visual/VisualBlockToolbar.tsx";
+import { VisualCornerMenu } from "../visual/VisualCornerMenu.tsx";
 import { HtmlPreviewFrame } from "./HtmlPreviewFrame.tsx";
 import { HtmlPreviewModal } from "./HtmlPreviewModal.tsx";
 
@@ -27,15 +28,15 @@ export function HtmlPreviewBlock({
   const theme = useVisualTheme();
   const [manualMode, setManualMode] = useState<"preview" | "source" | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
-  const expandRef = useRef<HTMLButtonElement | null>(null);
+  const hitRef = useRef<HTMLButtonElement | null>(null);
   const hasContent = code.trim().length > 0;
+  const bareSvg = /^\s*<svg\b[\s\S]*<\/svg>\s*$/i.test(code);
   const canPreview = !fenceOpen && hasContent;
   const mode: "preview" | "source" = canPreview ? (manualMode ?? (autoPreview ? "preview" : "source")) : "source";
   const showingPreview = mode === "preview";
-
   const closeModal = useCallback(() => {
     setModalOpen(false);
-    window.requestAnimationFrame(() => expandRef.current?.focus({ preventScroll: true }));
+    window.requestAnimationFrame(() => hitRef.current?.focus({ preventScroll: true }));
   }, []);
 
   return (
@@ -46,24 +47,30 @@ export function HtmlPreviewBlock({
       data-visual-state={fenceOpen ? "streaming" : "ready"}
       data-visual-theme={theme.scheme}
     >
-      <VisualBlockToolbar
-        language={language}
-        code={code}
-        mode={mode}
-        previewLabel="预览"
-        canToggle={canPreview}
-        canExpand={showingPreview}
-        expandLabel="全屏查看 HTML 预览"
-        onToggleMode={() => setManualMode(showingPreview ? "source" : "preview")}
-        onExpand={() => setModalOpen(true)}
-        expandButtonRef={expandRef}
-      />
       {showingPreview ? (
-        <div className="pi-html-stage">
+        <div className="pi-visual-surface pi-html-stage" data-bare-svg={bareSvg ? "true" : undefined}>
           <HtmlPreviewFrame code={code} theme={theme} />
+          <button
+            ref={hitRef}
+            type="button"
+            className="pi-html-preview-hit"
+            data-action="expand-visual"
+            aria-label="放大查看并交互 HTML 预览"
+            onClick={() => setModalOpen(true)}
+          />
+          <VisualCornerMenu code={code} onViewSource={() => setManualMode("source")} />
         </div>
       ) : (
-        <Pre><HighlightedCode component={Code} className="language-html">{code}</HighlightedCode></Pre>
+        <>
+          <VisualBlockToolbar
+            language={language}
+            code={code}
+            previewLabel="预览"
+            canPreview={canPreview}
+            onShowPreview={() => setManualMode("preview")}
+          />
+          <Pre><HighlightedCode component={Code} className="language-html">{code}</HighlightedCode></Pre>
+        </>
       )}
       {modalOpen ? <HtmlPreviewModal code={code} theme={theme} onClose={closeModal} /> : null}
     </div>

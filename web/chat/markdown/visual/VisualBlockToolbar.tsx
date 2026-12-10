@@ -1,35 +1,26 @@
-import { useState, type RefObject } from "react";
+import { useState } from "react";
 import { ActionIcon, Group, Tooltip, UnstyledButton } from "@mantine/core";
-import { IconCode, IconCopy, IconEye, IconMaximize } from "@tabler/icons-react";
+import { IconCopy, IconEye } from "@tabler/icons-react";
 import { copyLiteral } from "../../clipboard/copy-literal.ts";
 import { useFeedback } from "../../transcript/messages/use-feedback.ts";
 
 type VisualBlockToolbarProps = {
   language: string;
   code: string;
-  mode: "preview" | "source";
   previewLabel: string;
-  canToggle: boolean;
-  canExpand: boolean;
-  expandLabel: string;
+  canPreview: boolean;
   errorNotice?: string | null;
-  onToggleMode: () => void;
-  onExpand: () => void;
-  expandButtonRef: RefObject<HTMLButtonElement | null>;
+  onShowPreview: () => void;
 };
 
+/** Code-block header shown only in source, streaming, error-fallback, or default plain-HTML states. */
 export function VisualBlockToolbar({
   language,
   code,
-  mode,
   previewLabel,
-  canToggle,
-  canExpand,
-  expandLabel,
+  canPreview,
   errorNotice,
-  onToggleMode,
-  onExpand,
-  expandButtonRef,
+  onShowPreview,
 }: VisualBlockToolbarProps) {
   const [feedback, setFeedback] = useFeedback();
   const [copySucceeded, setCopySucceeded] = useState<boolean | null>(null);
@@ -38,25 +29,24 @@ export function VisualBlockToolbar({
     setCopySucceeded(success);
     setFeedback(success ? "已复制" : "复制失败，请手动复制");
   };
-  const toggleTitle = mode === "preview" ? "查看源码" : `查看${previewLabel}`;
+  const previewTitle = `查看${previewLabel}`;
   return (
     <div className="code-toolbar">
       <span className="code-language">{language}</span>
       {errorNotice ? <span className="pi-visual-error" data-visual-error="true" title={errorNotice}>图表语法有误</span> : null}
       <Group gap={4} wrap="nowrap">
-        {canToggle ? (
+        {canPreview ? (
           <UnstyledButton
             type="button"
             className="pi-visual-toggle"
             data-action="toggle-visual-mode"
-            data-mode={mode}
-            aria-pressed={mode === "preview"}
-            aria-label={toggleTitle}
-            title={toggleTitle}
-            onClick={onToggleMode}
+            data-mode="source"
+            aria-label={previewTitle}
+            title={previewTitle}
+            onClick={onShowPreview}
           >
-            {mode === "preview" ? <IconCode size={14} aria-hidden /> : <IconEye size={14} aria-hidden />}
-            <span>{mode === "preview" ? "源码" : previewLabel}</span>
+            <IconEye size={14} aria-hidden />
+            <span>{previewLabel}</span>
           </UnstyledButton>
         ) : null}
         <Tooltip
@@ -78,20 +68,6 @@ export function VisualBlockToolbar({
             <IconCopy size={15} />
           </ActionIcon>
         </Tooltip>
-        {canExpand ? (
-          <ActionIcon
-            ref={expandButtonRef}
-            className="code-copy"
-            data-action="expand-visual"
-            variant="subtle"
-            size="sm"
-            onClick={onExpand}
-            aria-label={expandLabel}
-            title={expandLabel}
-          >
-            <IconMaximize size={15} />
-          </ActionIcon>
-        ) : null}
       </Group>
     </div>
   );

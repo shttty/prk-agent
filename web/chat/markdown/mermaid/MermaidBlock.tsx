@@ -1,9 +1,10 @@
 import "../markdown.css";
 import "../visual/visual-block.css";
-import { useCallback, useEffect, useRef, useState, type ElementType, type MouseEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type ElementType, type KeyboardEvent, type MouseEvent } from "react";
 import { HighlightedCode } from "../../code/HighlightedCode.tsx";
 import { useVisualTheme } from "../visual/use-visual-theme.ts";
 import { VisualBlockToolbar } from "../visual/VisualBlockToolbar.tsx";
+import { VisualCornerMenu } from "../visual/VisualCornerMenu.tsx";
 import { MermaidLightbox } from "./MermaidLightbox.tsx";
 import { renderMermaid, type MermaidRenderOutput } from "./render-mermaid.ts";
 
@@ -27,7 +28,7 @@ export function MermaidBlock({ code, language = "mermaid", fenceOpen = false, Pr
   const [showSource, setShowSource] = useState(false);
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const [diagram, setDiagram] = useState<DiagramState | null>(null);
-  const expandRef = useRef<HTMLButtonElement | null>(null);
+  const stageRef = useRef<HTMLDivElement | null>(null);
   const trimmed = code.trim();
   const shouldRender = !fenceOpen && trimmed.length > 0;
 
@@ -55,12 +56,19 @@ export function MermaidBlock({ code, language = "mermaid", fenceOpen = false, Pr
 
   const closeLightbox = useCallback(() => {
     setLightboxOpen(false);
-    window.requestAnimationFrame(() => expandRef.current?.focus({ preventScroll: true }));
+    window.requestAnimationFrame(() => stageRef.current?.focus({ preventScroll: true }));
   }, []);
 
   const handleStageClick = useCallback((event: MouseEvent<HTMLDivElement>) => {
-    if (event.target instanceof Element && event.target.closest("a")) return;
+    if (event.target instanceof Element && event.target.closest("a, .pi-visual-corner")) return;
     if (window.getSelection()?.isCollapsed === false) return;
+    setLightboxOpen(true);
+  }, []);
+
+  const handleStageKeyDown = useCallback((event: KeyboardEvent<HTMLDivElement>) => {
+    if (event.target !== event.currentTarget) return;
+    if (event.key !== "Enter" && event.key !== " ") return;
+    event.preventDefault();
     setLightboxOpen(true);
   }, []);
 
@@ -72,23 +80,32 @@ export function MermaidBlock({ code, language = "mermaid", fenceOpen = false, Pr
       data-visual-state={visualState}
       data-visual-theme={theme.scheme}
     >
-      <VisualBlockToolbar
-        language={language || "mermaid"}
-        code={code}
-        mode={showingDiagram ? "preview" : "source"}
-        previewLabel="图表"
-        canToggle={Boolean(output)}
-        canExpand={showingDiagram}
-        expandLabel="放大查看图表"
-        errorNotice={error}
-        onToggleMode={() => setShowSource((prev) => !prev)}
-        onExpand={() => setLightboxOpen(true)}
-        expandButtonRef={expandRef}
-      />
       {showingDiagram && output ? (
-        <div className="pi-mermaid-stage" data-mermaid-svg-id={output.id} onClick={handleStageClick} dangerouslySetInnerHTML={{ __html: output.svg }} />
+        <div
+          ref={stageRef}
+          role="button"
+          tabIndex={0}
+          aria-label="放大查看 Mermaid 图表"
+          className="pi-visual-surface pi-mermaid-stage"
+          data-mermaid-svg-id={output.id}
+          onClick={handleStageClick}
+          onKeyDown={handleStageKeyDown}
+        >
+          <div className="pi-mermaid-svg" dangerouslySetInnerHTML={{ __html: output.svg }} />
+          <VisualCornerMenu code={code} onViewSource={() => setShowSource(true)} />
+        </div>
       ) : (
-        <Pre><HighlightedCode component={Code} className="language-mermaid">{code}</HighlightedCode></Pre>
+        <>
+          <VisualBlockToolbar
+            language={language || "mermaid"}
+            code={code}
+            previewLabel="图表"
+            canPreview={Boolean(output)}
+            errorNotice={error}
+            onShowPreview={() => setShowSource(false)}
+          />
+          <Pre><HighlightedCode component={Code} className="language-mermaid">{code}</HighlightedCode></Pre>
+        </>
       )}
       {lightboxOpen && output ? <MermaidLightbox svgId={output.id} svg={output.svg} close={closeLightbox} /> : null}
     </div>

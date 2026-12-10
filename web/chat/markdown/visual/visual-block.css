@@ -39,21 +39,80 @@
   background: var(--pi-hover);
 }
 
-.pi-markdown .pi-visual-toggle:focus-visible {
+.pi-markdown .pi-visual-toggle:focus-visible,
+.pi-markdown .pi-mermaid-stage:focus-visible,
+.pi-markdown .pi-html-preview-hit:focus-visible,
+.pi-markdown .pi-visual-corner-trigger:focus-visible {
   outline: 2px solid var(--pi-accent);
-  outline-offset: 1px;
+  outline-offset: 2px;
+}
+
+.pi-markdown .pi-visual-surface {
+  position: relative;
+  border-radius: var(--pi-radius);
+  overflow: hidden;
+  background: transparent;
+}
+
+.pi-markdown .pi-visual-corner {
+  position: absolute;
+  top: 0;
+  inset-inline-end: 0;
+  z-index: 3;
+}
+
+.pi-markdown .pi-visual-corner-trigger {
+  position: relative;
+  display: block;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.pi-markdown .pi-visual-corner-fold {
+  position: absolute;
+  top: 0;
+  inset-inline-end: 0;
+  width: 16px;
+  height: 16px;
+  background: var(--pi-muted);
+  clip-path: polygon(0 0, 100% 0, 100% 100%);
+  opacity: .24;
+  transition: opacity var(--pi-motion-fast);
+}
+
+.pi-markdown .pi-visual-surface:hover .pi-visual-corner-fold {
+  opacity: .58;
+}
+
+.pi-markdown .pi-visual-corner-trigger:hover .pi-visual-corner-fold,
+.pi-markdown .pi-visual-corner-trigger:focus-visible .pi-visual-corner-fold,
+.pi-markdown .pi-visual-corner-trigger[aria-expanded="true"] .pi-visual-corner-fold {
+  opacity: .88;
+}
+
+.pi-visual-corner-dropdown {
+  min-width: 132px;
 }
 
 .pi-markdown .pi-mermaid-stage {
-  overflow-x: auto;
-  border: 1px solid var(--pi-line);
-  border-radius: 0 0 var(--pi-radius) var(--pi-radius);
-  padding: 1rem;
-  background: var(--pi-code-bg);
+  border-radius: 4px;
+  padding: .25rem 0;
   cursor: zoom-in;
 }
 
-.pi-markdown .pi-mermaid-stage svg {
+.pi-markdown .pi-html-stage[data-bare-svg="true"] {
+  border-radius: 4px;
+}
+
+.pi-markdown .pi-mermaid-svg {
+  overflow-x: auto;
+}
+
+.pi-markdown .pi-mermaid-svg svg {
   display: block;
   margin: 0 auto;
   max-width: 100%;
@@ -64,11 +123,9 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 1.25rem;
-  border: 1px solid var(--pi-line);
+  padding: 1rem 1.25rem;
   border-radius: var(--pi-radius);
-  background: var(--pi-code-bg);
-  box-shadow: var(--pi-shadow-overlay);
+  background: var(--pi-bg);
 }
 
 .pi-mermaid-lightbox-canvas {
@@ -86,55 +143,75 @@
   max-height: none !important;
 }
 
-.pi-markdown .pi-html-stage {
-  overflow: hidden;
-  border: 1px solid var(--pi-line);
-  border-radius: 0 0 var(--pi-radius) var(--pi-radius);
-  background: var(--pi-code-bg);
-}
-
 .pi-markdown .pi-html-frame {
   display: block;
   width: 100%;
   border: 0;
-  background: var(--pi-code-bg);
+  background: var(--pi-bg);
 }
 
-.pi-html-modal-header {
-  padding: .65rem 1rem;
-  border-bottom: 1px solid var(--pi-line);
-  background: var(--pi-surface);
+.pi-markdown .pi-html-preview-hit {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
 }
 
-.pi-html-modal-content {
+.pi-html-modal-content.pi-html-modal-content {
   display: flex;
   flex-direction: column;
-  height: 100dvh;
-  background: var(--pi-code-bg);
+  overflow: hidden;
 }
 
-.pi-html-modal-body {
+.pi-html-modal-content .pi-html-modal-header {
+  min-height: 44px;
+  padding: 10px 14px 10px 18px;
+  border-bottom: 1px solid var(--pi-line);
+}
+
+.pi-html-modal-content .pi-html-modal-title {
+  font-size: .92rem;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.pi-html-modal-content .pi-html-modal-body {
   display: flex;
   flex: 1 1 auto;
+  height: min(82dvh, 840px);
   min-height: 0;
   padding: 0;
   overflow: hidden;
 }
 
-.pi-html-frame-fullscreen {
+.pi-html-frame-modal {
   display: block;
   width: 100%;
   height: 100%;
   border: 0;
-  background: var(--pi-code-bg);
+  background: var(--pi-bg);
+}
+
+@media (max-width: 48em), (pointer: coarse) {
+  .pi-markdown .pi-visual-corner-trigger {
+    width: 36px;
+    height: 36px;
+  }
+
+  .pi-markdown .pi-visual-corner-fold {
+    opacity: .44;
+  }
 }
 
 @media (max-width: 48em) {
-  .pi-markdown .pi-mermaid-stage {
-    padding: .75rem .5rem;
-  }
-
   .pi-mermaid-lightbox-sheet {
     padding: .65rem;
+  }
+
+  .pi-html-modal-content .pi-html-modal-body {
+    height: 82dvh;
   }
 }
