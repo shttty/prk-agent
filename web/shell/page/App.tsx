@@ -77,8 +77,8 @@ export default function App({ store }: { store: PageStore }) {
   const [editorOpen, setEditorOpen] = useState<{ sessionId: string | null; open: boolean }>({ sessionId: null, open: false });
   const shell = useRef<HTMLDivElement>(null);
   const shellWidth = useElementWidth(shell);
-  // Phone: the monitor sheet opens on demand (not saved). Desktop: a narrow chat column folds the panel to its button;
-  // `monitorPeek` is the user unfolding it there anyway.
+  // Phone: the monitor sheet opens on demand (not saved). Desktop: a narrow chat column or open workspace folds the panel
+  // to its button; `monitorPeek` is the user unfolding it as an overlay.
   const [monitorSheet, setMonitorSheet] = useState(false);
   const [monitorPeek, setMonitorPeek] = useState(false);
   // Bottom edge of the banner stack inside the chat column (0 = no stack): the plugin toasts start below it.
@@ -142,6 +142,7 @@ export default function App({ store }: { store: PageStore }) {
     ? <Button id="topbar-recover" size="compact-sm" variant="light" leftSection={<IconPlugConnected size={14} />} loading={recovering} onClick={() => void actions.recoverSession("auto")}>恢复</Button> : null;
   // The workspace (files, diffs, terminals) belongs to every session row; the toggle is enabled wherever there is one.
   const workspaceShown = Boolean(workspaceSessionId) && workspaceOpen;
+  useEffect(() => { if (workspaceShown) setMonitorPeek(false); }, [workspaceShown]);
   // Phone: the workspace overlay's own close button.
   const closeWorkspace = mobile ? <ActionIcon id="toggle-workspace" variant="subtle" color="gray" aria-label="关闭工作区" onClick={() => setWorkspaceOpen(false)}><IconX size={17} /></ActionIcon> : null;
   // Desktop: the sidebar's saved width fitted into the window (nothing saved is rewritten by this).

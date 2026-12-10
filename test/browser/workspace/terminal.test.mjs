@@ -106,6 +106,12 @@ test("file tree uploads a multi-megabyte file and downloads its target bytes", a
   assert.equal(await downloaded.failure(), null);
   assert((await readFile(await downloaded.path())).equals(bytes));
   await f.page.locator("#toggle-monitor").click();
+  await f.page.locator('#toggle-workspace[aria-expanded="true"]').waitFor();
+  await f.page.locator("#monitor-card").waitFor();
+  await f.page.locator("#toggle-monitor").click();
+  await f.page.locator("#monitor-card").waitFor({ state: "detached" });
+  await f.page.locator('#toggle-workspace[aria-expanded="true"]').waitFor();
+  await f.page.locator("#toggle-workspace").click();
   await f.page.locator('#toggle-workspace[aria-expanded="false"]').waitFor();
   await f.page.locator("#monitor-card").waitFor();
   await checkProcessPanel(f, id);

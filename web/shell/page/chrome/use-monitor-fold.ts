@@ -10,12 +10,12 @@ type MonitorFoldOptions = {
 };
 
 export function useMonitorFold({ mobile, fit, chrome, monitorPeek, sessionRow, monitorSheet, sidebarOpen, setMonitorPeek, workspaceOpen, setMonitorSheet }: MonitorFoldOptions) {
-  const monitorNarrow = !mobile && (fit?.chat ?? 0) < MONITOR_ROOM;
-  const monitorFolded = !mobile && (chrome.monitorCollapsed || (monitorNarrow && !monitorPeek));
-  const monitorUnfolded = Boolean(sessionRow) && (mobile ? monitorSheet && !sidebarOpen : !workspaceOpen && !monitorFolded);
+  const monitorOverlay = !mobile && ((fit?.chat ?? 0) < MONITOR_ROOM || workspaceOpen);
+  const monitorFolded = !mobile && (monitorOverlay ? !monitorPeek : chrome.monitorCollapsed);
+  const monitorUnfolded = Boolean(sessionRow) && (mobile ? monitorSheet && !sidebarOpen : !monitorFolded);
   const foldMonitor = (folded: boolean) => {
-    setMonitorPeek(!folded && monitorNarrow);
-    if (!folded || !monitorNarrow) layout.set({ monitorCollapsed: folded });
+    setMonitorPeek(!folded && monitorOverlay);
+    if (!monitorOverlay) layout.set({ monitorCollapsed: folded });
   };
   function toggleMonitor() {
     if (mobile) {
@@ -23,9 +23,8 @@ export function useMonitorFold({ mobile, fit, chrome, monitorPeek, sessionRow, m
       if (!monitorSheet && workspaceOpen) setWorkspaceOpen(false);
       setMonitorSheet((value) => !value);
     } else {
-      if (workspaceOpen) setWorkspaceOpen(false);
       foldMonitor(monitorUnfolded);
     }
   }
-  return { monitorNarrow, monitorUnfolded, toggleMonitor };
+  return { monitorNarrow: monitorOverlay, monitorUnfolded, toggleMonitor };
 }
