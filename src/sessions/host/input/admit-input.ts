@@ -15,7 +15,8 @@ import { settle } from "../operations/settle-operation.ts";
 export function admit(ctx: HostContext, request: SubmitMessageRequest): RejectedSubmission | AcceptedSubmission {
   if (ctx.closing || ctx.reloading) return reject(ctx, request.requestId, "Host is closing or reloading.");
   if (ctx.active?.cancelled) return reject(ctx, request.requestId, "Cancellation is still settling.");
-  if (ctx.pendingCompaction || ctx.active?.kind === "compact" || ctx.session.isCompacting) return reject(ctx, request.requestId, "Session is busy with compaction or branch summarization; wait for idle.");
+  // Manual /compact and idle branch summarization cannot drain queued input; active auto-compaction can (REQ-1).
+  if (ctx.pendingCompaction || ctx.active?.kind === "compact" || (!ctx.active && ctx.session.isCompacting)) return reject(ctx, request.requestId, "Session is busy with compaction or branch summarization; wait for idle.");
   if (ctx.active && !request.queue) return reject(ctx, request.requestId, "queue must be 'steer' or 'followUp' while an operation is active.");
   if (!ctx.active && !ctx.session.isIdle) return reject(ctx, request.requestId, "Session is busy; retry when the SDK reports idle.");
   const operation = ctx.active ?? createOperation(ctx);

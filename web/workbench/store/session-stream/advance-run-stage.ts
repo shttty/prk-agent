@@ -18,6 +18,8 @@ export function advanceRunStage(previous: RunStage | null, event: SessionHostEve
   // Calls a tool made through ctx.executeTool() run inside the outer tool's stage.
   if (!details || details.parentToolCallId) return previous;
   if (details.sdkType === "message_update") return safeText(details.assistantEvent).startsWith("toolcall_") ? stage(previous, "output") : previous;
+  if (details.sdkType === "compaction_start") return { stage: "compacting" };
+  if (details.sdkType === "compaction_end") return { stage: "waiting" };
   if (details.sdkType === "auto_retry_start") return { stage: "retry", attempt: typeof details.attempt === "number" && Number.isSafeInteger(details.attempt) ? details.attempt : 1 };
   const running = previous?.stage === "tool" ? previous.tools : [];
   if (details.sdkType === "tool_execution_start") {

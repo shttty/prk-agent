@@ -165,7 +165,7 @@
 
 .pi-message-actions button:hover { color: var(--pi-ink); }
 
-.pi-message-send-actions { max-width: 100%; opacity: 1; }
+.pi-message-send-actions { max-width: 100%; opacity: 1; justify-content: flex-end; }
 .pi-message-send-actions .pi-message-status { margin: 0; }
 
 .pi-message-status { margin-top: .35rem; color: var(--pi-muted); }

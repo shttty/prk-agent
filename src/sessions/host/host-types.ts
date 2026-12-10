@@ -34,6 +34,7 @@ export interface SessionHostSnapshot extends SessionAttention {
   readonly modelFallback?: { readonly previousModel: string; readonly model: string; readonly reason: string };
   readonly contextUsage?: ContextUsage | undefined | null;
   readonly requiresReload?: boolean;
+  readonly compacting?: true;
   readonly operation?: HostOperationSnapshot;
   readonly kernel?: KernelSnapshot;
   readonly kernelCells?: readonly KernelCellDelivery[];
@@ -126,6 +127,7 @@ export interface SessionHost {
   /** Display timestamp for the active admitted run, absent while idle. */
   readonly startedAt?: number;
   readonly operationKind?: OperationKind;
+  readonly compacting?: boolean;
   /** Host-owned requests and lifecycle work are settled; does not clone conversation history. */
   readonly isIdle?: boolean;
   /** A cell still owns execution or its durable result write; independent of user-turn admission. */

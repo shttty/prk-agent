@@ -9,7 +9,7 @@ export function recordSnapshot(record: SessionRecord): ManagedSessionSnapshot {
     label: record.sessionManager.getSessionName() ?? record.sessionId,
     state: record.state,
     ...record.session?.host.attention,
-    ...(record.state === "running" && record.session?.host.operationKind === "compact" ? { compacting: true } : {}),
+    ...(record.state === "running" && record.session?.host.compacting ? { compacting: true } : {}),
     ...(record.session?.host.startedAt === undefined ? {} : { startedAt: record.session.host.startedAt }),
     ...(record.session?.kernel ? { kernel: record.session.kernel.getSnapshot() } : {}),
   }) as ManagedSessionSnapshot;

@@ -47,12 +47,21 @@ export function projectConversation(state: ConversationState): TranscriptMessage
   output.push(...historical.afterLive);
   if (state.session.localMessages) output.push(...pendingUserMessages(state.session.localMessages, state.session.snapshot));
   const merged = mergeTurns(output);
-  const last = merged.at(-1);
+  const lastIndex = lastAdmittedIndex(merged);
+  const last = lastIndex >= 0 ? merged[lastIndex] : undefined;
   if ((state.running ?? isBusy(state)) && last?.role === "assistant" && last.metadata.custom.toolUse
     && !last.content.some((part) => part.type === "tool-call" && isInterrupted(part.result))) {
-    merged[merged.length - 1] = { ...last, status: { type: "running" } };
+    merged[lastIndex] = { ...last, status: { type: "running" } };
   }
   return merged;
+}
+
+function lastAdmittedIndex(messages: readonly TranscriptMessage[]): number {
+  for (let index = messages.length - 1; index >= 0; index -= 1) {
+    const item = messages[index];
+    if (item && !(item.role === "user" && item.metadata.custom.sendState)) return index;
+  }
+  return -1;
 }
 
 function isInterrupted(result: unknown): boolean {

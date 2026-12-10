@@ -10,7 +10,8 @@ export function setState(ctx: HostContext, next: HostState, settlement?: Operati
   const completed = next === "idle" && idleSettlement?.completion.status === "completed";
   ctx.backgroundSettlement = next === "background" ? settlement : undefined;
   ctx.state = next;
-  emit(ctx, "state_changed", { details: { state: next, operation: snapshotOperation(ctx) ?? null, ...(completed ? { completed: true } : {}) } });
+  const compacting = ctx.active?.kind === "compact" || ctx.session.isCompacting;
+  emit(ctx, "state_changed", { details: { state: next, operation: snapshotOperation(ctx) ?? null, compacting, ...(completed ? { completed: true } : {}) } });
   if (next === "idle" && (previous === "running" || previous === "cancel_requested" || previous === "background")) {
     ctx.options.onSessionIdle?.(previous === "background" ? "background" : "running", idleSettlement);
   }

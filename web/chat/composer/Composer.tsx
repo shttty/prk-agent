@@ -37,7 +37,7 @@ import type { ComposerTier } from "./meta/composer-tier.ts";
 import type { KeyboardEvent } from "react";
 /** The composer form; ComposerDock owns its state and passes it as `model`. */
 export function Composer({ actions, model }: { actions: ChatActions; model: ComposerModel }) {
-  const { submitDraft, busy, commandMenuOpen, candidateOptions, candidateIndex, selectCandidate, setCandidateIndex, setHelpCommand, referenceMenuOpen, references, referenceCandidates, referenceIndex, plainSuggested, commandElsewhere, unknownControl, normalizedComposerText, plainMode, setPlainMode, replaceReference, attach, attachments, attachedReferences, status, connected, queueMode, composerText, inputChanged, setExtensionCursor, composingRef, setComposition, uploadFiles, resumable, sleeping, selectedSessionId, uiLoading, handleInputKeyDown, setComposerValue, findCurrentPage, setShortcutsOpen, cancelling, hasDraft, submitting, otherQueue, compacting, expanded, setExpanded } = model;
+  const { submitDraft, busy, commandMenuOpen, candidateOptions, candidateIndex, selectCandidate, setCandidateIndex, setHelpCommand, referenceMenuOpen, references, referenceCandidates, referenceIndex, plainSuggested, commandElsewhere, unknownControl, normalizedComposerText, plainMode, setPlainMode, replaceReference, attach, attachments, attachedReferences, status, connected, queueMode, composerText, inputChanged, setExtensionCursor, composingRef, setComposition, uploadFiles, resumable, sleeping, selectedSessionId, uiLoading, handleInputKeyDown, setComposerValue, findCurrentPage, setShortcutsOpen, cancelling, hasDraft, submitting, otherQueue, compacting, autoCompacting, expanded, setExpanded } = model;
   const stopTarget = useStopTarget();
   const stopping = useWorkbench((state) => state.session.pending.has("stopping"));
   const canStop = Boolean(stopTarget && connected && !cancelling && !stopping);
@@ -90,7 +90,7 @@ export function Composer({ actions, model }: { actions: ChatActions; model: Comp
                 onDrop={(event) => { event.preventDefault(); void uploadFiles(event.dataTransfer?.files || []); }}
                 onDragOver={(event) => event.preventDefault()}
                 maxLength={MAX_TEXT}
-                placeholder={expanded ? "回车换行，点发送按钮发送" : resumable ? "发消息即恢复执行环境" : sleeping ? "会话休眠中，输入时自动唤醒" : compacting ? "压缩中，结束后可发送" : busy ? `运行中，发送会${QUEUE_LABELS[queueMode]}` : "发消息，/ 调出命令，@ 引用文件"}
+                placeholder={expanded ? "回车换行，点发送按钮发送" : resumable ? "发消息即恢复执行环境" : sleeping ? "会话休眠中，输入时自动唤醒" : compacting ? "压缩中，结束后可发送" : autoCompacting ? `压缩中，发送会${QUEUE_LABELS[queueMode]}` : busy ? `运行中，发送会${QUEUE_LABELS[queueMode]}` : "发消息，/ 调出命令，@ 引用文件"}
                 // Stays enabled while plugin UI initializes, like the thread's isDisabled (Chat.tsx); only sending waits for it.
                 disabled={!selectedSessionId}
                 submitMode="none"

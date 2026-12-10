@@ -82,6 +82,7 @@ test("sleeping /compact wakes, acknowledges before the model, and persists a com
     assert(JSON.stringify(await until(() => contextSeen, "compaction provider call")).includes(instruction));
     const compacting = f.state(id);
     assert.equal(compacting.operation?.kind, "compact");
+    assert.equal(compacting.compacting, true);
     assert.notEqual(compacting.streamId, sleeping.streamId);
     assert.notEqual(compacting.streamId, awake.streamId);
     assert.equal(compacting.thinkingLevel, "low");

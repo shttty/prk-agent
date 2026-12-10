@@ -10,6 +10,7 @@ export function snapshot(ctx: HostContext, includeMessages = true): SessionHostS
     sequence: ctx.sequence,
     state: ctx.state,
     ...readAttention(ctx),
+    ...(ctx.active?.kind === "compact" || ctx.session.isCompacting ? { compacting: true as const } : {}),
     ...(ctx.active ? { operation: snapshotOperation(ctx) } : {}),
     messages: includeMessages ? ctx.session.messages : [],
     receivingUserText: receivingUserText(ctx.session),

@@ -26,6 +26,7 @@ export function attachObservers(ctx: CollectionContext, record: SessionRecord, s
     if (session.host) {
       const host = session.host;
       let attention: typeof host.attention;
+      let compacting = host.compacting === true;
       const syncAttention = () => {
         const next = host.attention;
         if (attention && next && attention.blocked === next.blocked && attention.asking === next.asking
@@ -41,14 +42,20 @@ export function attachObservers(ctx: CollectionContext, record: SessionRecord, s
         if (event.type === "session_event" && event.details?.sdkType === "session_info_changed") emit(ctx, "session_renamed", record);
         if (event.type === "extension_ui" || event.type === "host_closed" || event.details?.attentionChanged === true
           || event.details?.terminals || event.details?.kernel) syncAttention();
-        if (!(event.type === "state_changed" && event.details?.state) && event.type !== "host_closed") return;
+        const compactingChanged = event.type === "state_changed" && typeof event.details?.compacting === "boolean";
+        if (!(event.type === "state_changed" && event.details?.state) && !compactingChanged && event.type !== "host_closed") return;
         const state = host.state;
         const next = state === "running" || state === "cancel_requested" ? "running" : state;
+        const nextCompacting = next === "running" && (compactingChanged ? event.details?.compacting === true : host.compacting === true);
         if (record.state !== next) {
           const completed = (record.state === "running" || record.state === "background") && next === "idle" && event.details?.completed === true;
           record.state = next;
+          compacting = nextCompacting;
           if (next === "closed") record.tombstoned = true;
-          emit(ctx, `session_${next}`, record, completed ? { completed: true } : next === "running" && host.operationKind === "compact" ? { compacting: true } : undefined);
+          emit(ctx, `session_${next}`, record, completed ? { completed: true } : nextCompacting ? { compacting: true } : undefined);
+        } else if (next === "running" && compacting !== nextCompacting) {
+          compacting = nextCompacting;
+          emit(ctx, "session_running", record, { compacting: nextCompacting });
         }
       }).unsubscribe;
       syncAttention();

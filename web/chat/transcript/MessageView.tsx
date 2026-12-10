@@ -29,6 +29,7 @@ import { PeerResultReport } from "./messages/peer/PeerResultReport.tsx";
 import { PeerFailureReport } from "./messages/peer/PeerFailureReport.tsx";
 import { projectPeerBody } from "./messages/peer/project-peer-body.ts";
 import type { MessagePart, TranscriptMessage } from "../conversation/conversation-types.ts";
+import { hideOptimisticAssistant } from "../conversation/messages/hide-optimistic-assistant.ts";
 import { SearchMatchContext } from "./search-match-context.ts";
 const HiddenPart = () => null;
 const PEER_OUTCOME: Record<string, string | undefined> = { result: "已交付结果", failure: "运行失败" };
@@ -50,9 +51,9 @@ export function MessageView({ message }: { message: TranscriptMessage }) {
   const streaming = message?.role === "assistant" && message.status?.type === "running";
   const foldMode = display?.turnFoldMode;
   const groupParts = useCallback((parts: readonly MessagePart[]) => turnGrouping(parts, !streaming, foldMode, { showThinking, showText }), [streaming, foldMode, showThinking, showText]);
-  // assistant-ui appends an empty running assistant when the last row is not an assistant; a notice
-  // rendered after a turn that is still running must not add a second "generating" row.
-  const duplicatePlaceholder = useAuiState((value) => Boolean(message?.metadata?.isOptimistic) && value.thread.messages.some((item) => item.role === "assistant" && !item.metadata?.isOptimistic && item.status?.type === "running"));
+  // assistant-ui appends an empty running assistant when the last row is not an assistant; suppress it
+  // when a real assistant turn is already running or the tail row is an unaccepted local send.
+  const duplicatePlaceholder = useAuiState((value) => hideOptimisticAssistant(message, value.thread.messages));
   if (duplicatePlaceholder) return null;
   if (custom.memoryNotice) return <MessagePrimitive.Root className={`message-row pi-message pi-message-system system${matchClass}`} data-message-id={message.id}>
     <MemoryNotice notice={custom.memoryNotice} />

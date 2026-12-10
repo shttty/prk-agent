@@ -32,7 +32,7 @@ export function handleOperationCompletion(ctx: StoreContext, details: unknown, e
     const recentOperations = [...(snapshot.recentOperations || []).filter((item) => item.operationId !== operationId), completion].slice(-MAX_RECENT_OPERATIONS);
     snapshot = { ...snapshot, recentOperations };
     // A terminal frame can retire its own operation, but only state_changed and the next snapshot know if the host is idle.
-    if (snapshot.operation?.operationId === operationId) snapshot = { ...snapshot, operation: undefined };
+    if (snapshot.operation?.operationId === operationId) snapshot = { ...snapshot, operation: undefined, compacting: undefined };
   }
   const banner = ctx.state.session.banner?.operationId === operationId ? null : ctx.state.session.banner;
   patch(ctx, { session: { ...ctx.state.session, operations, localMessages, snapshot, banner, transcriptRevision: ctx.state.session.transcriptRevision + 1 } });

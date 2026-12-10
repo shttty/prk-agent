@@ -5,7 +5,7 @@ import type { ComposerCommand, ExtensionCompletion, ExtensionCompletionItem, Que
 
 /** What ComposerDock hands the composer form and its menus: draft state, menu state and the handlers that change them. */
 export type ComposerModel = {
-  busy: boolean; cancelling: boolean; compacting: boolean;
+  busy: boolean; cancelling: boolean; compacting: boolean; autoCompacting: boolean;
   referenceMenuOpen: boolean; referenceListRef: RefObject<HTMLDivElement | null>; references: ReferenceCandidateView[];
   referenceCandidates: { loading: boolean; error: { reason?: string; text: string } | null; truncated: boolean };
   referenceIndex: number; setReferenceIndex: Setter<number>; selectReference: (reference: ReferenceCandidateView | undefined) => void;

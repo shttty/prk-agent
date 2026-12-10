@@ -73,7 +73,7 @@ export type OperationEntry = {
 export type StreamSegment = { afterTools: number; part?: "thinking"; contentIndex?: number; text: string };
 
 export type RunStage =
-  | { stage: "waiting" | "thinking" | "output" }
+  | { stage: "waiting" | "thinking" | "output" | "compacting" }
   | { stage: "retry"; attempt: number }
   | { stage: "tool"; tools: { id: string; name: string }[] };
 

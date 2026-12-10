@@ -18,7 +18,7 @@ export function handleStateChanged(ctx: StoreContext, event: SessionHostEvent) {
   if (selected) {
     const sessionState = rowStateOf(snapshot.state);
     if (LISTED_STATES.includes(sessionState)) {
-      sessions = mergeEntry(sessions, selected, { state: sessionState, compacting: sessionState === "running" && snapshot.operation?.kind === "compact", sessionId: selected });
+      sessions = mergeEntry(sessions, selected, { state: sessionState, compacting: sessionState === "running" && (snapshot.compacting === true || snapshot.operation?.kind === "compact"), sessionId: selected });
     }
   }
   patch(ctx, { sessions, session: { ...ctx.state.session, snapshot } });

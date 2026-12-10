@@ -10,7 +10,7 @@ export function currentRunStage(state: WorkbenchState): { stage: string; text: s
     return { stage: "sending", text: "发送中…" };
   }
   if (!isBusy(state)) return null;
-  if (state.session.snapshot?.operation?.kind === "compact") return { stage: "compacting", text: "压缩中…" };
+  if (state.session.snapshot?.compacting === true || state.session.snapshot?.operation?.kind === "compact") return { stage: "compacting", text: "压缩中…" };
   const record = state.session.runStage;
   if (record?.stage === "thinking") return { stage: "thinking", text: "思考中…" };
   if (record?.stage === "output") return { stage: "output", text: "输出中…" };

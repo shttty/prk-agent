@@ -9,6 +9,7 @@ export function readStateChange(details: Readonly<Record<string, unknown>> | und
   return {
     ...(typeof details.state === "string" ? { state: details.state as HostState } : {}),
     ...(Object.hasOwn(details, "operation") ? { operation: isRecord(details.operation) ? details.operation as unknown as HostOperationSnapshot : undefined } : {}),
+    ...(Object.hasOwn(details, "compacting") ? { compacting: details.compacting === true ? true : undefined } : {}),
     ...(isRecord(details.kernel) ? { kernel: details.kernel as unknown as KernelSnapshot } : {}),
     ...(Array.isArray(details.kernelCells) ? { kernelCells: details.kernelCells as SessionHostSnapshot["kernelCells"] } : {}),
     ...(Array.isArray(details.terminals) ? { terminals: details.terminals as SessionHostSnapshot["terminals"] } : {}),

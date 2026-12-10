@@ -76,7 +76,7 @@ export function ingestSnapshot(ctx: StoreContext, value: unknown, observation = 
   const selected = ctx.state.selectedSessionId;
   const routeSessionRow = selected ? ctx.state.sessions.get(selected) : undefined;
   const sessions = selected && routeSessionRow
-    ? new Map(ctx.state.sessions).set(selected, { ...routeSessionRow, sessionId: selected, state: sessionState, compacting: sessionState === "running" && snapshot.operation?.kind === "compact" })
+    ? new Map(ctx.state.sessions).set(selected, { ...routeSessionRow, sessionId: selected, state: sessionState, compacting: sessionState === "running" && (snapshot.compacting === true || snapshot.operation?.kind === "compact") })
     : ctx.state.sessions;
   const historyPage = !changedStream && snapshot.historyBefore === previous?.historyBefore ? ctx.state.session.historyPage : { loading: false, error: "" };
   patch(ctx, { sessions, session: { ...ctx.state.session, snapshot, cachedDisplay: null, ...(cached ? { toolContents: cached.toolContents, extensionUiRender: cached.extensionUiRender } : {}), lastSequence: snapshot.sequence, streams, operations, toolRuns, localMessages, nativeFeedback, banner, transcriptRevision, historyPage, ...extensionUiOf(ctx, snapshot.extensionUi) } });

@@ -19,9 +19,12 @@ function unknownPythonOutcome(event: Extract<AgentSessionEvent, { type: "tool_ex
 }
 
 export function observeSdkEvents(ctx: HostContext, event: AgentSessionEvent): void {
-  if (event.type === "compaction_start" && event.reason === "manual" && ctx.active?.kind === "compact" && ctx.active.cancelled) {
-    // compact() first awaits its own SDK abort; its controller does not exist until this event.
-    ctx.session.abortCompaction();
+  if (event.type === "compaction_start") {
+    if (event.reason === "manual" && ctx.active?.kind === "compact" && ctx.active.cancelled) {
+      // compact() first awaits its own SDK abort; its controller does not exist until this event.
+      ctx.session.abortCompaction();
+    }
+    emit(ctx, "state_changed", { details: { compacting: true } });
   }
   if (event.type === "message_end" && event.message.role === "assistant" && ctx.active) {
     if (event.message.stopReason === "aborted") ctx.active.aborted = true;
@@ -71,5 +74,10 @@ export function observeSdkEvents(ctx: HostContext, event: AgentSessionEvent): vo
   } else if (event.type === "message_start" || event.type === "message_end") {
     if (event.message.role === "custom" && event.message.customType === PEER_MESSAGE_CUSTOM_TYPE) return;
     emit(ctx, "session_event", { operationId: ctx.active?.id, details: { sdkType: event.type, message: cloneEventValue(event.message), ...(event.type === "message_start" && event.message.role === "user" ? { receivingUserText: receivingUserText(ctx.session) } : {}) } });
+  } else if (event.type === "compaction_start") {
+    emit(ctx, "session_event", { operationId: ctx.active?.id, details: { sdkType: event.type, reason: event.reason } });
+  } else if (event.type === "compaction_end") {
+    emit(ctx, "session_event", { operationId: ctx.active?.id, details: { sdkType: event.type, reason: event.reason, aborted: event.aborted } });
+    emit(ctx, "state_changed", { details: { compacting: false } });
   } else emit(ctx, "session_event", { operationId: ctx.active?.id, details: { sdkType: event.type } });
 }

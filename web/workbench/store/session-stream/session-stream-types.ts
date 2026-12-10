@@ -9,4 +9,4 @@ export type HistoryPage = {
 };
 
 /** The fields of a `state_changed` event that move the snapshot; a key is present only when the event carried it. */
-export type StateChange = Partial<Pick<SessionHostSnapshot, "state" | "operation" | "kernel" | "kernelCells" | "terminals">>;
+export type StateChange = Partial<Pick<SessionHostSnapshot, "state" | "operation" | "compacting" | "kernel" | "kernelCells" | "terminals">>;
