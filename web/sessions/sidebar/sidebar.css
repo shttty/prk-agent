@@ -48,8 +48,12 @@
 .management-rail-pip[data-attention-pip="warn"] { background: var(--pi-warn-mark); }
 .management-rail-pip[data-attention-pip="error"] { background: var(--pi-danger); }
 
-/* List column: the broken-link strip, search, permanent status filter bar, then the scrolling list. */
+/* List column: the broken-link strip, merged search + status filter row, then the scrolling list. */
 .management-connection-strip { border-radius: var(--pi-radius-sm); background: color-mix(in srgb, var(--pi-danger) 11%, transparent); color: var(--pi-danger); font-size: 11.5px; font-weight: 500; }
+.management-search .mantine-Input-wrapper {
+  --input-left-section-width: 28px;
+  --input-right-section-width: 26px;
+}
 .management-search .mantine-Input-input {
   height: 30px;
   min-height: 30px;
@@ -65,20 +69,36 @@
 .management-search .mantine-Input-input::-webkit-search-cancel-button { appearance: none; }
 .management-search .mantine-Input-section { color: var(--pi-sidebar-dim); }
 .management-search .mantine-Kbd-root { border: 0; background: transparent; box-shadow: inset 0 0 0 1px var(--pi-line-strong); color: var(--pi-sidebar-dim); font-size: 10.5px; }
-.management-triage-bar { height: 32px; border-bottom: 1px solid var(--pi-line); }
+.management-triage-collapse {
+  display: grid;
+  grid-template-columns: 1fr;
+  flex: none;
+  margin-inline-start: 6px;
+  overflow: hidden;
+  opacity: 1;
+  transition: grid-template-columns var(--pi-motion-fast) ease, margin-inline-start var(--pi-motion-fast) ease, opacity var(--pi-motion-fast) ease;
+}
+.management-triage-collapse > .management-triage-bar { min-width: 0; overflow: hidden; }
+.management-top-bar[data-search-expanded="true"] .management-triage-collapse {
+  grid-template-columns: 0fr;
+  margin-inline-start: 0;
+  opacity: 0;
+  pointer-events: none;
+}
 .management-triage-button {
-  height: 24px;
-  padding-inline: 8px;
+  height: 28px;
+  padding-inline: 5px;
   border-radius: var(--pi-radius-sm);
   color: var(--pi-ink-2);
   font-size: 12px;
   font-weight: 500;
   font-variant-numeric: tabular-nums;
-  transition: background var(--pi-motion-fast) ease, color var(--pi-motion-fast) ease;
+  transition: background var(--pi-motion-fast) ease, color var(--pi-motion-fast) ease, opacity var(--pi-motion-fast) ease;
 }
 .management-triage-button:hover { background: var(--pi-sidebar-hover); color: var(--pi-ink); }
-.management-triage-button:focus-visible,
-.management-triage-clear:focus-visible { outline: 2px solid var(--pi-accent-ring); outline-offset: -2px; }
+.management-triage-button:focus-visible { outline: 2px solid var(--pi-accent-ring); outline-offset: -2px; }
+.management-triage-bar[data-has-filter="true"] .management-triage-button:not([data-active="true"]) { opacity: .48; }
+.management-triage-bar[data-has-filter="true"] .management-triage-button:not([data-active="true"]):hover { opacity: 1; }
 .management-triage-button[data-zero="true"] { color: var(--pi-sidebar-dim); }
 .management-triage-button[data-zero="true"]:not([data-active="true"]) .management-triage-dot { opacity: .55; }
 .management-triage-button[data-zero="true"] [data-tone="run"]::after { animation-play-state: paused; }
@@ -88,17 +108,7 @@
   color: var(--pi-ink);
   font-weight: 600;
 }
-.management-triage-clear {
-  height: 24px;
-  padding-inline: 7px;
-  border-radius: var(--pi-radius-sm);
-  color: var(--pi-sidebar-dim);
-  font-size: 11.5px;
-  font-weight: 500;
-  transition: background var(--pi-motion-fast) ease, color var(--pi-motion-fast) ease;
-}
-.management-triage-clear:hover { background: var(--pi-sidebar-hover); color: var(--pi-ink); }
-.management-sidebar-list { overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: thin; }
+.management-sidebar-list { overflow: hidden auto; overscroll-behavior: contain; }
 .management-place-tag { color: var(--pi-sidebar-dim); font-size: 10.5px; line-height: 16px; }
 .management-place-tag .management-group-icon { flex: none; color: var(--pi-sidebar-dim); }
 /* Session "…" menu: solid (it scrolls inside on phones), corners concentric with its 9px items over 6px padding. */
@@ -117,8 +127,7 @@
 .management-session-dropdown .mantine-Menu-item { min-height: 34px; border-radius: var(--pi-radius-sm); }
 /* Touch: bigger targets in the drawer. */
 @media (max-width: 48em), (hover: none) {
+  .management-search .mantine-Input-wrapper { --input-left-section-width: 32px; --input-right-section-width: 30px; }
   .management-search .mantine-Input-input { height: 36px; min-height: 36px; font-size: 14px; }
-  .management-triage-bar { height: 40px; }
-  .management-triage-button { height: 32px; padding-inline: 10px; font-size: 13px; }
-  .management-triage-clear { height: 32px; padding-inline: 9px; font-size: 12.5px; }
+  .management-triage-button { height: 32px; padding-inline: 7px; font-size: 13px; }
 }

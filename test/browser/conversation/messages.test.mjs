@@ -182,9 +182,10 @@ test("sidebar shows a background child running, then waiting even under its fold
     await group.locator('[data-session-count="2"]').waitFor();
     await group.locator('[data-descendant-state="stopped"]').waitFor();
     await parent.waitFor({ state: "detached" });
-    await f.page.locator('[data-action="filter-status"][data-status-bucket="stopped"][data-count="1"]').click();
+    const stoppedFilter = f.page.locator('[data-action="filter-status"][data-status-bucket="stopped"][data-count="1"]');
+    await stoppedFilter.click();
     await Promise.all([row.locator('[data-state="stopped"]').waitFor(), looseRow.waitFor({ state: "detached" })]);
-    await f.page.locator('[data-action="clear-status-filter"]').click();
+    await stoppedFilter.click();
     await Promise.all([parent.waitFor({ state: "detached" }), looseRow.waitFor()]);
     await fold.press("Space");
     await group.locator(`[data-session-id="${active}"][aria-current="true"]`).waitFor();

@@ -7,6 +7,8 @@ const MAX_RULE_CHARS = 100;
 const FORBIDDEN = ["因为", "由于", "所以", "目前", "现在", "原型", "待修", "TODO", "以前", "曾经", "历史", "例如", "比如"];
 const RULE = /^- `((?:GEN|WEB|KER|TGT|REQ|ORD|LIFE)-[1-9]\d*)` .*?(?:必须|不得).+$/;
 const REFERENCE = /\b(?:GEN|WEB|KER|TGT|IF|REQ|ORD|LIFE|PERS|CFG)-[1-9]\d*\b/gi;
+const SCROLLBAR_EXEMPT = "web/design-system/element-styles/element-styles.css";
+const FORBIDDEN_SCROLLBAR = /(?<![-\w])scrollbar-width\s*:\s*thin\b|(?<![-\w])scrollbar-color\s*:/i;
 const root = fileURLToPath(new URL("../../", import.meta.url));
 const content = await readFile(path.join(root, "docs/contract.md"), "utf8");
 const lines = content.split("\n");
@@ -31,7 +33,13 @@ async function scan(dir) {
     if (entry.isDirectory()) await scan(file);
     else if (/\.(?:md|mdx|[cm]?[jt]sx?|py|json|html|css|ya?ml|txt)$/.test(entry.name)) {
       const text = await readFile(file, "utf8");
-      for (const match of text.matchAll(REFERENCE)) if (!ids.has(match[0].toUpperCase())) errors.push(`${path.relative(root, file)}: unknown rule ${match[0]}`);
+      const rel = path.relative(root, file).replaceAll("\\", "/");
+      for (const match of text.matchAll(REFERENCE)) if (!ids.has(match[0].toUpperCase())) errors.push(`${rel}: unknown rule ${match[0]}`);
+      if (rel.startsWith("web/") && rel.endsWith(".css") && rel !== SCROLLBAR_EXEMPT) {
+        const clean = text.replace(/\/\*[\s\S]*?\*\//g, "");
+        const hit = clean.match(FORBIDDEN_SCROLLBAR);
+        if (hit) errors.push(`${rel}: forbidden ${hit[0].trim()} (disables ::-webkit-scrollbar on Chromium)`);
+      }
     }
   }
 }

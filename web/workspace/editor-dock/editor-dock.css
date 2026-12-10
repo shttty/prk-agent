@@ -50,3 +50,6 @@
 @media (max-width: 48em) {
   .dockview-theme-pi .dv-tabs-container, .dockview-theme-pi .dv-tab { touch-action: pan-x; }
 }
+@supports selector(::-webkit-scrollbar) {
+  .dockview-theme-pi :is(.dv-tabs-container, .dv-tabs-overflow-container) { scrollbar-width: auto; }
+}

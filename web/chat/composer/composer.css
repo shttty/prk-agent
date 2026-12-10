@@ -123,8 +123,7 @@
 
 .pi-reference-list, .pi-attachment-list { flex-wrap: wrap; min-width: 0; margin: 0 0 .35rem; }
 
-.pi-composer-input textarea,
-.pi-composer-input {
+.pi-composer-input textarea {
   min-height: 1.6rem;
   max-height: min(160px, 25dvh);
   overflow-y: auto;
@@ -140,19 +139,15 @@
 /* Browser sizing avoids a synchronous hidden textarea measurement on every keystroke. */
 .pi-composer-input textarea { field-sizing: content; max-height: min(calc(6lh + .3rem), 25dvh); }
 
-.pi-composer-input[data-sending] { color: var(--pi-muted); }
+.pi-composer-input textarea[data-sending] { color: var(--pi-muted); }
 
 /* The large editor: most of the visible height. dvh follows the on-screen keyboard because the page asks for
    interactive-widget=resizes-content (index.html). */
-.pi-composer[data-expanded] .pi-composer-input,
-.pi-composer[data-expanded] .pi-composer-input textarea { max-height: none; }
-
-.pi-composer[data-expanded] .pi-composer-input textarea { field-sizing: fixed; height: 65dvh; }
+.pi-composer[data-expanded] .pi-composer-input textarea { field-sizing: fixed; height: 65dvh; max-height: none; }
 
 .pi-composer-input textarea::placeholder { color: var(--pi-faint); }
 
-.pi-composer-input textarea:focus,
-.pi-composer-input:focus { box-shadow: none; }
+.pi-composer-input textarea:focus { box-shadow: none; }
 
 .pi-composer-footer { min-height: 2.15rem; margin-top: .2rem; }
 

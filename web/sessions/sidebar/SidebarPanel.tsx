@@ -24,10 +24,12 @@ type SidebarPanelProps = {
 /** The sidebar's list column: the broken-link strip, search, status filter bar, then the grouped list (or, while searching, the matches). */
 export function SidebarPanel({ mobile, projectView, sessions, targetList, unreadableSessions, service, statusCounts, broken, rows, creating, actions, onOpen, onSelected, onSessionAction, onViewUnreadable }: SidebarPanelProps) {
   const [query, setQuery] = useState("");
+  const [searchFocused, setSearchFocused] = useState(false);
   const [statusFilter, setStatusFilter] = useState<StatusBucket | null>(null);
   const [filterCollapsedNodes, setFilterCollapsedNodes] = useState<ReadonlySet<string>>(() => new Set());
   const [filterOpenGroups, setFilterOpenGroups] = useState<Record<string, boolean>>({});
   const searching = query.trim() !== "";
+  const searchExpanded = searchFocused || query !== "";
   const { tree, targets, groups, roots, sessionCount, ungroupedPresent } = useSidebarGroups(sessions, targetList, unreadableSessions, projectView);
   const changeStatusFilter = (next: StatusBucket | null) => {
     setStatusFilter(next);
@@ -52,8 +54,12 @@ export function SidebarPanel({ mobile, projectView, sessions, targetList, unread
   const toggleFilterGroup = (groupId: string) => setFilterOpenGroups((current) => ({ ...current, [groupId]: current[groupId] === false }));
   return <Flex direction="column" flex={1} miw={0} mih={0} className="management-sidebar-panel">
     <ConnectionStrip text={broken} />
-    <SidebarSearch value={query} onChange={setQuery} shortcut={!mobile} />
-    <StatusFilterBar counts={statusCounts} active={statusFilter} onChange={changeStatusFilter} />
+    <Flex align="center" px={8} pt={8} pb={2} flex="none" className="management-top-bar" data-search-expanded={searchExpanded ? "true" : undefined}>
+      <SidebarSearch value={query} onChange={setQuery} shortcut={!mobile} expanded={searchExpanded} onFocusChange={setSearchFocused} />
+      <div className="management-triage-collapse" aria-hidden={searchExpanded || undefined}>
+        <StatusFilterBar counts={statusCounts} active={statusFilter} onChange={changeStatusFilter} hidden={searchExpanded} />
+      </div>
+    </Flex>
     <Box flex={1} mih={0} px={6} pt={6} pb={10} className="management-sidebar-list" data-session-list="" aria-label={searching ? "搜索结果" : projectView ? "按项目分组的会话" : "按实例分组的会话"}>
       {searching
         ? <SearchResults query={query} statusFilter={statusFilter} sessions={sessions} targets={targets} projectView={projectView} selectedSessionId={rows.selectedSessionId} onSelected={onSelected} />

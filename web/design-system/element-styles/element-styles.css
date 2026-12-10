@@ -1,4 +1,3 @@
-:root { color-scheme: light dark; }
 * { box-sizing: border-box; }
 /* Scrollbars: thin, transparent track, token-colored thumb. Chromium/Safari style ::-webkit-scrollbar (rounded,
    inset thumb); Chromium ignores it on any element that sets scrollbar-width/-color, so only Firefox gets those. */
