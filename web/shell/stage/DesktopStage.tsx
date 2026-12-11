@@ -4,6 +4,7 @@ import { createPortal } from "react-dom";
 import { useCallback } from "react";
 import { useEffect } from "react";
 import { useEffectEvent } from "react";
+import { useLayoutEffect } from "react";
 import { useRef } from "react";
 import { useState } from "react";
 import { DockviewReact } from "dockview-react";
@@ -29,6 +30,7 @@ import { CHAT_ID } from "./grid/stage-constants.ts";
 import { seedGrid } from "./grid/seed-grid.ts";
 import { workspaceView } from "./grid/workspace-view.ts";
 import { holdGroupSizes } from "./grid/hold-group-sizes.ts";
+import { animateStageToggle } from "./grid/animate-stage-toggle.ts";
 import { preferredSizes } from "./grid/preferred-sizes.ts";
 import { leafExtents } from "./grid/leaf-extents.ts";
 import { chatGroup } from "./grid/chat-group.ts";
@@ -73,6 +75,10 @@ export default function DesktopStage({ api, sessionId, target, cwd, place, refre
   const resetsSeen = useRef(resets);
   const frame = useRef<HTMLDivElement>(null);
   const teardown = useRef<(() => void) | null>(null);
+  const animatorRef = useRef<ReturnType<typeof animateStageToggle> | null>(null);
+  const prevOpen = useRef<boolean | null>(null);
+  const openRef = useRef(open);
+  const pendingFirstOpen = useRef(0);
   const main = useRef<string | null>(null); // the main area's group id (null: the chat's)
   const box = useRef<HTMLDivElement>(null);
   const gridSize = () => ({ width: box.current?.clientWidth ?? 0, height: box.current?.clientHeight ?? 0 });
@@ -120,8 +126,16 @@ export default function DesktopStage({ api, sessionId, target, cwd, place, refre
     const observer = new ResizeObserver(measure);
     if (frame.current) observer.observe(frame.current);
     const maximized = grid.onDidMaximizedGroupChange(measure);
-    const parts = [saving, maximized, refuseTopDrops(grid), holdGroupSizes(grid, liveMain, gridSize, sizing), created, view];
-    teardown.current = () => { observer.disconnect(); for (const part of parts) part.dispose(); };
+    const animator = frame.current && box.current ? animateStageToggle(frame.current, box.current) : null;
+    animatorRef.current = animator;
+    const added = grid.onDidAddGroup(() => {
+      if (openRef.current && pendingFirstOpen.current && Date.now() - pendingFirstOpen.current < 1500 && grid.groups.length > 1) {
+        pendingFirstOpen.current = 0;
+        animator?.arrive();
+      }
+    });
+    const parts = [saving, maximized, added, refuseTopDrops(grid), holdGroupSizes(grid, liveMain, gridSize, sizing, box.current), created, view, ...(animator ? [animator] : [])];
+    teardown.current = () => { observer.disconnect(); animatorRef.current = null; for (const part of parts) part.dispose(); };
     measure();
     setDock({ grid, engine: created, liveMain, sizing, extents });
   };
@@ -129,15 +143,31 @@ export default function DesktopStage({ api, sessionId, target, cwd, place, refre
 
   useEffect(() => { onEditorOpen(hasTabs); }, [hasTabs, onEditorOpen]);
   // Collapsed: the chat's group maximized over the others (they keep their place, tabs and shells).
-  useEffect(() => {
+  useLayoutEffect(() => {
+    openRef.current = open;
     if (!dock) return;
     const { grid } = dock;
     const chatPanel = grid.getPanel(CHAT_ID);
-    if (open) { if (grid.hasMaximizedGroup()) grid.exitMaximizedGroup(); }
-    else if (chatPanel && grid.groups.length > 1 && !grid.hasMaximizedGroup()) grid.maximizeGroup(chatPanel);
+    const toggled = prevOpen.current !== null && prevOpen.current !== open;
+    prevOpen.current = open;
+    if (open) {
+      if (grid.hasMaximizedGroup()) {
+        if (toggled) animatorRef.current?.run(() => grid.exitMaximizedGroup(), true);
+        else grid.exitMaximizedGroup();
+      } else if (toggled && grid.groups.length <= 1) {
+        pendingFirstOpen.current = Date.now();
+      }
+    } else {
+      pendingFirstOpen.current = 0;
+      if (chatPanel && grid.groups.length > 1 && !grid.hasMaximizedGroup()) {
+        if (toggled) animatorRef.current?.run(() => grid.maximizeGroup(chatPanel), false);
+        else grid.maximizeGroup(chatPanel);
+      }
+    }
   }, [dock, open, groups]);
   const arrange = (preset: Preset, id: string) => {
     if (!dock) return;
+    animatorRef.current?.cancel();
     const applied = applyPreset(dock.grid, preset, gridSize);
     main.current = applied.main;
     dock.sizing.set(applied.preferred, dock.extents());

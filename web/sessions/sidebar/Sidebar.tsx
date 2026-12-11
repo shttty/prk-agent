@@ -26,6 +26,8 @@ type SidebarProps = {
   /** Phone: the drawer's content (top bar with close, list, foot bar); desktop: the rail and, unless `collapsed`, the list. */
   mobile: boolean;
   collapsed: boolean;
+  /** Desktop: keeps SidebarPanel mounted through the drawer close transition before unmounting. */
+  panelMounted?: boolean;
   onToggleCollapse: () => void;
   onClose: () => void;
   onOpen: OpenDialog;
@@ -35,7 +37,7 @@ type SidebarProps = {
 };
 
 /** Session sidebar: subscribes to the fields below only, so stream deltas, typing and telemetry leave it alone. */
-export const Sidebar = memo(function Sidebar({ actions, mobile, collapsed, onToggleCollapse, onClose, onOpen, onSettings, onSelected, onSessionAction }: SidebarProps) {
+export const Sidebar = memo(function Sidebar({ actions, mobile, collapsed, panelMounted = !collapsed, onToggleCollapse, onClose, onOpen, onSettings, onSelected, onSessionAction }: SidebarProps) {
   const viewMode: WorkbenchState["viewMode"] = useWorkbench((state: WorkbenchState) => state.viewMode);
   const sessions: SessionRows = useWorkbench((state: WorkbenchState) => state.sessions);
   const targetList: PublicExecutionTarget[] = useWorkbench((state: WorkbenchState) => state.targets);
@@ -72,13 +74,16 @@ export const Sidebar = memo(function Sidebar({ actions, mobile, collapsed, onTog
   const viewSwitch = <ViewSwitch value={viewMode} onChange={(value) => actions.setViewMode(value)} vertical={!mobile} pip={pip} />;
   const system = <SystemButtons vertical={!mobile} themeId={!mobile} targetIssue={targetList.some((target) => target.configurationIssue)} onTargets={() => onOpen("targets")} onSettings={onSettings} />;
   const dot = <ConnectionDot connection={connection} tooltip={mobile ? "top" : "right"} />;
-  const panel = showList && <SidebarPanel mobile={mobile} projectView={projectView} sessions={sessions} targetList={targetList} unreadableSessions={unreadableSessions} service={service}
+  const panel = (mobile || panelMounted) && <SidebarPanel mobile={mobile} projectView={projectView} sessions={sessions} targetList={targetList} unreadableSessions={unreadableSessions} service={service}
     statusCounts={statusCounts} broken={connection.broken} rows={rowContext} creating={creating} actions={actions} onOpen={onOpen} onSelected={onSelected} onSessionAction={onSessionAction} onViewUnreadable={setViewingUnreadable} />;
   return (
     <Flex component="aside" direction={mobile ? "column" : "row"} className="management-sidebar" data-collapsed={showList ? undefined : "true"} aria-label="实例与会话列表">
       {mobile
         ? <><PhoneSidebarTop creating={creating} onCreate={create} onClose={onClose} viewSwitch={viewSwitch} />{panel}<PhoneSidebarFoot connection={dot} system={system} /></>
-        : <><SidebarRail collapsed={collapsed} onToggleCollapse={onToggleCollapse} creating={creating} onCreate={create} viewSwitch={viewSwitch} system={system} connection={dot} />{panel}</>}
+        : <>
+          <SidebarRail collapsed={collapsed} onToggleCollapse={onToggleCollapse} creating={creating} onCreate={create} viewSwitch={viewSwitch} system={system} connection={dot} />
+          <div className="management-sidebar-drawer" inert={collapsed || undefined} aria-hidden={collapsed || undefined}>{panel}</div>
+        </>}
       <UnreadableReason issue={unreadableSessions.find((issue) => issue.key === viewingUnreadable)} onClose={() => setViewingUnreadable(null)} />
     </Flex>
   );

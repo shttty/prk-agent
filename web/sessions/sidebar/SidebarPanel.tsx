@@ -52,7 +52,7 @@ export function SidebarPanel({ mobile, projectView, sessions, targetList, unread
   const activeLabel = statusCounts.find((entry) => entry.key === statusFilter)?.label ?? "";
   const shownGroups = filtered ? filtered.groups : groups;
   const toggleFilterGroup = (groupId: string) => setFilterOpenGroups((current) => ({ ...current, [groupId]: current[groupId] === false }));
-  return <Flex direction="column" flex={1} miw={0} mih={0} className="management-sidebar-panel">
+  return <Flex direction="column" mih={0} className="management-sidebar-panel">
     <ConnectionStrip text={broken} />
     <Flex align="center" px={8} pt={8} pb={2} flex="none" className="management-top-bar" data-search-expanded={searchExpanded ? "true" : undefined}>
       <SidebarSearch value={query} onChange={setQuery} shortcut={!mobile} expanded={searchExpanded} onFocusChange={setSearchFocused} />

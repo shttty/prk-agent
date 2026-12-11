@@ -27,7 +27,7 @@ export function StageTree({ api, sessionId, target, cwd, shown, activePath, engi
   return <>
     {/* Exception to native layout: the column's resize handle (a drag handle sits on the gap between two cards). */}
     {visible && treePinned ? <div className="pi-splitter is-x pi-stage-tree-splitter" aria-label="调整目录栏宽度" {...splitter} /> : null}
-    <aside className="pi-tree" id="file-tree" data-mode={treePinned ? "pinned" : "popover"} hidden={!visible}>
+    <aside className="pi-tree" id="file-tree" data-mode={treePinned ? "pinned" : "popover"} data-open={visible ? "true" : "false"} inert={!visible || undefined} aria-hidden={!visible || undefined}>
       <FileTree api={api} sessionId={sessionId} target={target} environment={`${target}\n${cwd}`} activePath={activePath}
         onOpenFile={(entry) => { engine?.openFile(entry.path); if (!treePinned) layout.set({ treeOpen: false }); }}
         onMoved={(from, to) => { store.remap(from, to); engine?.renamePaths(from, to); }}

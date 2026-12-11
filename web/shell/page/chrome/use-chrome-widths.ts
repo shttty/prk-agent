@@ -10,11 +10,13 @@ import { RAIL_WIDTH } from "../../../sessions/sidebar/sidebar-constants.ts";
 type ChromeWidthsOptions = { mobile: boolean; shellWidth: number; sessionBarOpen: boolean; chrome: LayoutState };
 
 export function useChromeWidths({ mobile, shellWidth, sessionBarOpen, chrome }: ChromeWidthsOptions) {
-  const total = (shellWidth || window.innerWidth) - (sessionBarOpen ? 0 : RAIL_WIDTH);
+  const full = shellWidth || window.innerWidth;
+  const total = full - (sessionBarOpen ? 0 : RAIL_WIDTH);
   const fit = mobile ? null : fitWidths({ total, session: { open: sessionBarOpen, width: chrome.sessionWidth } });
+  const sidebarWidth = mobile ? 0 : (sessionBarOpen ? fit?.session ?? 0 : fitWidths({ total: full, session: { open: true, width: chrome.sessionWidth } }).session);
   const range = fit?.sessionRange ?? [0, 0] as const;
   const clampSession = (value: number) => Math.round(Math.max(range[0], Math.min(range[1], value)));
   const saveSession = (value: number) => layout.set({ sessionWidth: clampSession(value) });
   const sessionSplitter = useSplitter("x", fit?.session ?? 0, saveSession, saveSession, clampSession, { invert: true });
-  return { fit, sessionSplitter };
+  return { fit, sidebarWidth, sessionSplitter };
 }

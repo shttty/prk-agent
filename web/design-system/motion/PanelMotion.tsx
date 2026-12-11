@@ -15,6 +15,8 @@ type PanelMotionProps = {
   edge: MotionEdge;
   distance?: MotionDistance;
   fade?: boolean;
+  /** Skip the leaving ghost when this flag turns true on the same update that closes the panel. */
+  muteLeave?: boolean;
   drop?: readonly string[];
 };
 
@@ -27,7 +29,9 @@ export default class PanelMotion extends Component<PanelMotionProps, unknown, Gh
   frame = 0;
 
   getSnapshotBeforeUpdate(previous: PanelMotionProps): Ghost | null {
-    if (previous.shown && !this.props.shown) return captureGhost(this.props.find(), this.props.drop);
+    if (previous.shown && !this.props.shown && !(this.props.muteLeave && !previous.muteLeave)) {
+      return captureGhost(this.props.find(), this.props.drop);
+    }
     return null;
   }
 

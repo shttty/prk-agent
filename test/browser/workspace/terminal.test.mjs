@@ -166,7 +166,7 @@ test("cursor blink survives animation toggles; a gone restored shell and the new
   await openTerminal(f.page);
   // An empty workspace with the directory popover open: the new-terminal button opens a shell, the workspace stays open.
   await f.page.locator("#toggle-tree").click();
-  await f.page.locator("#file-tree:not([hidden])").waitFor();
+  await f.page.locator('#file-tree[data-open="true"]').waitFor();
   assert.equal(await endShell(f.page, id, "shell"), 200);
   await f.page.locator(".pi-term").waitFor({ state: "detached" });
   await f.page.locator("#new-terminal").click();

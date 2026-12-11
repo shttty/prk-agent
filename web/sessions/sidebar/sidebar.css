@@ -18,7 +18,14 @@
 .management-sidebar .mantine-ActionIcon-root:where(:hover, [aria-haspopup][aria-expanded="true"]):not(:disabled) { background: var(--pi-sidebar-active); color: var(--pi-ink); }
 .management-sidebar .management-primary-action.mantine-ActionIcon-root:not(:disabled) { background: var(--pi-surface); box-shadow: inset 0 0 0 1px var(--pi-line-strong); color: var(--pi-ink); }
 .management-sidebar .management-primary-action.mantine-ActionIcon-root:not(:disabled):hover { box-shadow: inset 0 0 0 1px var(--pi-faint); }
-.management-rail { border-inline-end: 1px solid var(--pi-line); }
+.management-rail { position: relative; z-index: 2; border-inline-end: 1px solid var(--pi-line); background: var(--pi-sidebar); }
+.management-sidebar-drawer { position: relative; z-index: 1; flex: 1 1 0; min-width: 0; min-height: 0; display: flex; justify-content: flex-end; overflow: clip; }
+.management-sidebar-panel { flex: 1; min-width: 0; }
+.desktop-sidebar .management-sidebar-panel {
+  flex: 0 0 calc(var(--pi-sidebar-width) - var(--pi-rail-width, 44px));
+  width: calc(var(--pi-sidebar-width) - var(--pi-rail-width, 44px));
+  min-width: calc(var(--pi-sidebar-width) - var(--pi-rail-width, 44px));
+}
 .management-phone-foot { border-top: 1px solid var(--pi-line); }
 
 /* View tabs. Rail: two stacked icon buttons, the current one filled with a bar on the rail's edge. Phone: a small

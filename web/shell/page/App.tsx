@@ -31,6 +31,8 @@ import { ChatColumn } from "./ChatColumn.tsx";
 import { ChromeMotion } from "./chrome/ChromeMotion.tsx";
 import { useChromeWidths } from "./chrome/use-chrome-widths.ts";
 import { useMonitorFold } from "./chrome/use-monitor-fold.ts";
+import { usePresence } from "../../design-system/motion/use-presence.ts";
+import { RAIL_WIDTH } from "../../sessions/sidebar/sidebar-constants.ts";
 import { Suspense } from "react";
 import { resetLayout as resetPageLayout } from "./chrome/reset-layout.ts";
 import { layoutContext as pageLayoutContext } from "./chrome/layout-context.ts";
@@ -76,6 +78,7 @@ export default function App({ store }: { store: PageStore }) {
   // context records it).
   const [editorOpen, setEditorOpen] = useState<{ sessionId: string | null; open: boolean }>({ sessionId: null, open: false });
   const shell = useRef<HTMLDivElement>(null);
+  const desktopSidebar = useRef<HTMLDivElement>(null);
   const shellWidth = useElementWidth(shell);
   // Phone: the monitor sheet opens on demand (not saved). Desktop: a narrow chat column or open workspace folds the panel
   // to its button; `monitorPeek` is the user unfolding it as an overlay.
@@ -120,7 +123,8 @@ export default function App({ store }: { store: PageStore }) {
   // App render (any store update) would refetch, unmount open dropdowns and reset selections.
   const dialogSessionId = dialog?.sessionId;
   const { dialogActions } = useDialogActions({ actions, store, dialogSessionId });
-  const sidebar = <Sidebar actions={actions} mobile={mobile} collapsed={!sessionBarOpen} onToggleCollapse={toggleSessionBar} onClose={closeDrawer} onOpen={open} onSettings={openSettings} onSessionAction={sessionAction} onSelected={selectSession} />;
+  const sidebarMounted = usePresence(sessionBarOpen, desktopSidebar, "width");
+  const sidebar = <Sidebar actions={actions} mobile={mobile} collapsed={!sessionBarOpen} panelMounted={mobile || sidebarMounted} onToggleCollapse={toggleSessionBar} onClose={closeDrawer} onOpen={open} onSettings={openSettings} onSessionAction={sessionAction} onSelected={selectSession} />;
   const [diffRequest, setDiffRequest] = useState<DiffRequest | null>(null);
   const clearDiffRequest = useCallback(() => setDiffRequest(null), []);
   const [terminalRequest, setTerminalRequest] = useState<TerminalRequest | null>(null);
@@ -142,11 +146,15 @@ export default function App({ store }: { store: PageStore }) {
     ? <Button id="topbar-recover" size="compact-sm" variant="light" leftSection={<IconPlugConnected size={14} />} loading={recovering} onClick={() => void actions.recoverSession("auto")}>恢复</Button> : null;
   // The workspace (files, diffs, terminals) belongs to every session row; the toggle is enabled wherever there is one.
   const workspaceShown = Boolean(workspaceSessionId) && workspaceOpen;
-  useEffect(() => { if (workspaceShown) setMonitorPeek(false); }, [workspaceShown]);
+  const [prevWorkspaceShown, setPrevWorkspaceShown] = useState(workspaceShown);
+  if (workspaceShown !== prevWorkspaceShown) {
+    setPrevWorkspaceShown(workspaceShown);
+    if (workspaceShown && monitorPeek) setMonitorPeek(false);
+  }
   // Phone: the workspace overlay's own close button.
   const closeWorkspace = mobile ? <ActionIcon id="toggle-workspace" variant="subtle" color="gray" aria-label="关闭工作区" onClick={() => setWorkspaceOpen(false)}><IconX size={17} /></ActionIcon> : null;
   // Desktop: the sidebar's saved width fitted into the window (nothing saved is rewritten by this).
-  const { fit, sessionSplitter } = useChromeWidths({ mobile, shellWidth, sessionBarOpen, chrome });
+  const { fit, sidebarWidth, sessionSplitter } = useChromeWidths({ mobile, shellWidth, sessionBarOpen, chrome });
   const chatWidth = stageShape?.chatWidth ?? fit?.chat ?? 0;
   const filesOpen = Boolean(workspaceSessionId) && editorOpen.sessionId === workspaceSessionId && editorOpen.open;
   // Monitor panel: desktop at the right of the chat column, unfolded from the pill at its top corner (folded is saved
@@ -175,11 +183,11 @@ export default function App({ store }: { store: PageStore }) {
   const banners = <SessionBanners actions={actions} onBottom={setBannerBottom} />;
   const chatColumn = sessionRow ? <ChatColumn mobile={mobile} actions={actions} sessionRow={sessionRow} selectedSessionId={selectedSessionId} banners={banners} bannerBottom={bannerBottom}
     chatWidth={chatWidth} monitor={monitorUnfolded ? (monitorNarrow ? "overlay" : "panel") : "chip"} monitorUnfolded={monitorUnfolded} monitorPanel={monitorPanel} onToggleMonitor={toggleMonitor} onViewTerminal={viewTerminal} onOpenSettings={openSettingsSection} /> : null;
-  const shellStyle: CssVars = { "--pi-card-gap": `${CARD_GAP}px`, ...(fit?.session ? { "--pi-sidebar-width": `${fit.session}px` } : {}) };
+  const shellStyle: CssVars = { "--pi-card-gap": `${CARD_GAP}px`, ...(!mobile && sidebarWidth ? { "--pi-sidebar-width": `${sidebarWidth}px`, "--pi-rail-width": `${RAIL_WIDTH}px` } : {}) };
   return <div className="workbench" id="app-shell" ref={shell} data-desktop-stage={!mobile && sessionRow ? "" : undefined} style={shellStyle}>
     <AskAlert onOpen={selectSession} />
-    {!mobile && <div className="desktop-sidebar" data-collapsed={sessionBarOpen ? undefined : "true"}>{sidebar}</div>}
-    <ChromeMotion mobile={mobile} sidebar={!mobile && sessionBarOpen} monitor={monitorUnfolded} pane={mobile && workspaceShown} workspace={workspaceShown} />
+    {!mobile && <div className="desktop-sidebar" ref={desktopSidebar} data-collapsed={sessionBarOpen ? undefined : "true"}>{sidebar}</div>}
+    <ChromeMotion mobile={mobile} monitor={monitorUnfolded} pane={mobile && workspaceShown} workspace={workspaceShown} />
     {!mobile && sessionBarOpen ? <div className="pi-splitter is-x is-session" id="session-splitter" aria-label="调整会话栏宽度" {...sessionSplitter} /> : null}
     <Drawer opened={mobile && sidebarOpen} keepMounted onClose={closeDrawer} withCloseButton={false} size={320} classNames={{ body: "mobile-sidebar-body" }}>
       {mobile && sidebar}
