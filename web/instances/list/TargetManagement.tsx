@@ -5,11 +5,11 @@ import type { EditorConfig } from "../editor/editor-types.ts";
 import { InstanceSettings } from "../settings/InstanceSettings.tsx";
 import { TargetList } from "./TargetList.tsx";
 
-type TargetManagementProps = { actions: WorkbenchActions; mobile?: boolean };
+type TargetManagementProps = { actions: WorkbenchActions; mobile?: boolean; initialAdd?: boolean };
 type Editing = { id: string | null; config: EditorConfig | null };
 
-export function TargetManagement({ actions, mobile = false }: TargetManagementProps) {
-  const [editor, setEditor] = useState<Editing | null>(null);
+export function TargetManagement({ actions, mobile = false, initialAdd = false }: TargetManagementProps) {
+  const [editor, setEditor] = useState<Editing | null>(() => (initialAdd ? { id: null, config: null } : null));
   const [settings, setSettings] = useState<string | null>(null);
   const [loadingId, setLoadingId] = useState<string | null>(null);
   const requestRef = useRef(0);

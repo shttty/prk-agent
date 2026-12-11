@@ -19,6 +19,7 @@ export function useDialogRouting({ sessionRequest, setDialog, actions, setSideba
     const open = (type: string, targetName?: string | null, project?: { id: string; name: string } | null) => {
       sessionRequest.current += 1;
       if (type === "targets") { showSettings("targets"); return; }
+      if (type === "add-target") { showSettings("targets:add"); return; }
       setSidebarOpen(false);
       const sessionId = ["rename", "derivation", "close", "project", "delete", "retarget"].includes(type) ? store.getSnapshot().selectedSessionId : null;
       setDialogSerial((value) => value + 1);

@@ -142,4 +142,15 @@ test("the session menu switches cwd on its own instance and only offers applicab
   await archiveProject.locator('#confirm-archive-project:not(:disabled)').click();
   await archiveProject.waitFor({ state: "hidden" });
   await emptyGroup.waitFor({ state: "hidden" });
+
+  await page.locator('#create-session').hover();
+  await createMenu.waitFor();
+  await createMenu.locator('[data-action="add-target"]').click();
+  await createMenu.waitFor({ state: "hidden" });
+  await page.locator('#settings-targets #target-label').waitFor();
+  await page.locator('#settings-targets #save-target').waitFor();
+  await page.locator('#settings-targets [data-action="cancel"]').click();
+  await page.locator('#settings-targets #add-target').waitFor();
+  await page.locator('#close-settings').click();
+  await page.locator('#close-settings').waitFor({ state: "hidden" });
 });

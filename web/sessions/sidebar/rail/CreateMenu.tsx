@@ -1,16 +1,17 @@
 import { useState } from "react";
 import { ActionIcon, Menu } from "@mantine/core";
-import { IconFolderPlus, IconMessagePlus, IconPlus } from "@tabler/icons-react";
+import { IconFolderPlus, IconMessagePlus, IconPlugConnected, IconPlus } from "@tabler/icons-react";
 
 type CreateMenuProps = {
   mobile?: boolean;
   creating: boolean;
   onCreate: () => void;
   onCreateProject: () => void;
+  onAddTarget: () => void;
 };
 
 /** Left rail / phone bar `+` button: desktop opens a hover menu while clicking `+` directly starts a session; phone opens the same menu on tap. */
-export function CreateMenu({ mobile = false, creating, onCreate, onCreateProject }: CreateMenuProps) {
+export function CreateMenu({ mobile = false, creating, onCreate, onCreateProject, onAddTarget }: CreateMenuProps) {
   const [opened, setOpened] = useState(false);
   const triggerProps = mobile
     ? { position: "bottom-end" as const, offset: 6, trigger: "click" as const }
@@ -18,7 +19,7 @@ export function CreateMenu({ mobile = false, creating, onCreate, onCreateProject
       position: "right-start" as const,
       offset: 8,
       trigger: "hover" as const,
-      openDelay: 60,
+      openDelay: 0,
       closeDelay: 180,
       trapFocus: false,
       returnFocus: false,
@@ -32,7 +33,7 @@ export function CreateMenu({ mobile = false, creating, onCreate, onCreateProject
           className="management-primary-action"
           variant="default"
           size={mobile ? 36 : 32}
-          aria-label={mobile ? "新建会话或项目" : "新建会话"}
+          aria-label={mobile ? "新建会话、项目或连接新实例" : "新建会话"}
           disabled={creating}
           onClick={mobile ? undefined : () => { setOpened(false); onCreate(); }}
         >
@@ -45,6 +46,9 @@ export function CreateMenu({ mobile = false, creating, onCreate, onCreateProject
         </Menu.Item>
         <Menu.Item data-action="create-project" leftSection={<IconFolderPlus size={14} />} onClick={() => { setOpened(false); onCreateProject(); }}>
           新建项目
+        </Menu.Item>
+        <Menu.Item data-action="add-target" leftSection={<IconPlugConnected size={14} />} onClick={() => { setOpened(false); onAddTarget(); }}>
+          连接新实例
         </Menu.Item>
       </Menu.Dropdown>
     </Menu>

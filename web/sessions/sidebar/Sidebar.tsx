@@ -73,6 +73,7 @@ export const Sidebar = memo(function Sidebar({ actions, mobile, collapsed, panel
   const pip = !showList ? (stoppedCount > 0 ? "error" : blockedCount > 0 ? "warn" : null) : null;
   const create = () => onOpen("create");
   const createProject = () => onOpen("create-project");
+  const addTarget = () => onOpen("add-target");
   const viewSwitch = <ViewSwitch value={viewMode} onChange={(value) => actions.setViewMode(value)} vertical={!mobile} pip={pip} />;
   const system = <SystemButtons vertical={!mobile} themeId={!mobile} targetIssue={targetList.some((target) => target.configurationIssue)} onTargets={() => onOpen("targets")} onSettings={onSettings} />;
   const dot = <ConnectionDot connection={connection} tooltip={mobile ? "top" : "right"} />;
@@ -81,9 +82,9 @@ export const Sidebar = memo(function Sidebar({ actions, mobile, collapsed, panel
   return (
     <Flex component="aside" direction={mobile ? "column" : "row"} className="management-sidebar" data-collapsed={showList ? undefined : "true"} aria-label="实例与会话列表">
       {mobile
-        ? <><PhoneSidebarTop creating={creating} onCreate={create} onCreateProject={createProject} onClose={onClose} viewSwitch={viewSwitch} />{panel}<PhoneSidebarFoot connection={dot} system={system} /></>
+        ? <><PhoneSidebarTop creating={creating} onCreate={create} onCreateProject={createProject} onAddTarget={addTarget} onClose={onClose} viewSwitch={viewSwitch} />{panel}<PhoneSidebarFoot connection={dot} system={system} /></>
         : <>
-          <SidebarRail collapsed={collapsed} onToggleCollapse={onToggleCollapse} creating={creating} onCreate={create} onCreateProject={createProject} viewSwitch={viewSwitch} system={system} connection={dot} />
+          <SidebarRail collapsed={collapsed} onToggleCollapse={onToggleCollapse} creating={creating} onCreate={create} onCreateProject={createProject} onAddTarget={addTarget} viewSwitch={viewSwitch} system={system} connection={dot} />
           <div className="management-sidebar-drawer" inert={collapsed || undefined} aria-hidden={collapsed || undefined}>{panel}</div>
         </>}
       <UnreadableReason issue={unreadableSessions.find((issue) => issue.key === viewingUnreadable)} onClose={() => setViewingUnreadable(null)} />
