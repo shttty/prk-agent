@@ -99,7 +99,7 @@ for (const phone of [true, false]) {
     assert.equal(await delegation.inputValue(), "gated");
     assert.equal(await defaults.locator('[data-field="capabilities"]').getAttribute("data-override-count"), "1");
     const policies = page.locator('[data-section="delegation-policies"]');
-    assert.deepEqual(await policies.locator('[data-builtin="true"]').evaluateAll((rows) => rows.map((row) => row.getAttribute("data-policy-row"))), ["gated", "restrained", "eager", "always"]);
+    assert.deepEqual(await policies.locator('[data-builtin="true"]').evaluateAll((rows) => rows.map((row) => row.getAttribute("data-policy-row"))), ["gated", "restrained", "eager", "always", "triage"]);
     assert.equal(await policies.locator('[data-action="delete-policy"]').count(), 0);
     const evidence = process.env.PI_TEST_WEB_EVIDENCE;
     if (evidence) {
