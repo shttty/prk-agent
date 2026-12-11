@@ -41,7 +41,7 @@ async function prependLastPage(page) {
 function misplacedRows(page) {
   return page.evaluate(async () => {
     // Let <details> height transitions finish: mid-transition boxes run ahead of the last ResizeObserver pass.
-    await Promise.all(document.getAnimations().filter((animation) => animation instanceof CSSTransition).map((animation) => animation.finished));
+    await Promise.allSettled(document.getAnimations().filter((animation) => animation instanceof CSSTransition).map((animation) => animation.finished));
     await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
     const list = document.querySelector("#transcript .pi-transcript-list");
     const gap = parseFloat(getComputedStyle(list.parentElement).rowGap) || 0;
