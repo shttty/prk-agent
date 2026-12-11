@@ -1,17 +1,17 @@
 import type { KeyboardEvent, RefObject } from "react";
 import type { ComposerCommand, ExtensionCompletion, ExtensionCompletionItem, QueueMode, ReferenceCandidateView, Setter } from "./composer-types.ts";
 import { referenceAvailable } from "./references/reference-available.ts";
+import { isImeGuarded } from "./ime-guard.ts";
 type KeyDownContext = {
-  composingRef: RefObject<boolean>; composition: boolean; referenceMenuOpen: boolean; setPopupDismissed: Setter<boolean>; references: ReferenceCandidateView[]; referenceIndex: number;
+  composingRef: RefObject<boolean>; compositionEndAtRef?: RefObject<number>; composition: boolean; referenceMenuOpen: boolean; setPopupDismissed: Setter<boolean>; references: ReferenceCandidateView[]; referenceIndex: number;
   setReferenceIndex: Setter<number>; referenceCandidates: { error: unknown; loading: boolean }; selectReference: (reference: ReferenceCandidateView | undefined) => void; popupDismissed: boolean;
   extensionCompletion: ExtensionCompletion | null; applyExtensionCompletion: (item: ExtensionCompletionItem) => Promise<void>; extensionIndex: number; commandMenuOpen: boolean;
   setExtensionIndex: Setter<number>; setCandidateIndex: Setter<number>; candidateOptions: ComposerCommand[]; candidateIndex: number; selectCandidate: (command: ComposerCommand | undefined) => void;
   composerText: string; historyCursor: number | null; recallPrompt: (delta: number) => boolean; sendDraft: (queue: QueueMode) => void; busy: boolean; otherQueue: QueueMode; queueMode: QueueMode; expanded: boolean;
 };
 
-export function handleInputKeyDown({ composingRef, composition, referenceMenuOpen, setPopupDismissed, references, referenceIndex, setReferenceIndex, referenceCandidates, selectReference, popupDismissed, extensionCompletion, applyExtensionCompletion, extensionIndex, commandMenuOpen, setExtensionIndex, setCandidateIndex, candidateOptions, candidateIndex, selectCandidate, composerText, historyCursor, recallPrompt, sendDraft, busy, otherQueue, queueMode, expanded }: KeyDownContext, event: KeyboardEvent<HTMLTextAreaElement>) {
-    const composingNow = composingRef.current || composition || event.nativeEvent.isComposing || event.keyCode === 229;
-    if (composingNow) return;
+export function handleInputKeyDown({ composingRef, compositionEndAtRef, composition, referenceMenuOpen, setPopupDismissed, references, referenceIndex, setReferenceIndex, referenceCandidates, selectReference, popupDismissed, extensionCompletion, applyExtensionCompletion, extensionIndex, commandMenuOpen, setExtensionIndex, setCandidateIndex, candidateOptions, candidateIndex, selectCandidate, composerText, historyCursor, recallPrompt, sendDraft, busy, otherQueue, queueMode, expanded }: KeyDownContext, event: KeyboardEvent<HTMLTextAreaElement>) {
+    if (isImeGuarded({ composing: composingRef.current || composition, compositionEndAt: compositionEndAtRef?.current ?? 0, isComposing: event.nativeEvent.isComposing, keyCode: event.keyCode })) return;
     if (referenceMenuOpen) {
       if (event.key === "Escape") {
         event.preventDefault();

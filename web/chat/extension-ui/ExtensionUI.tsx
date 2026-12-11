@@ -12,8 +12,10 @@ import type { OverlayGeometry } from "./Overlay.tsx";
 import type { ExtensionPrompt } from "../../workbench/store/extension-ui/extension-render-types.ts";
 import { extensionUiRenderTriggerKey } from "./extension-ui-render-trigger-key.ts";
 import { stripAnsi } from "../ansi/strip-ansi.ts";
+import { saved } from "../ask/ask-draft-memory.ts";
 import { pruneAskDrafts } from "../ask/prune-ask-drafts.ts";
 import { askStopTarget } from "../ask/ask-stop-target.ts";
+import { AskCollapsedBar } from "../ask/AskCollapsedBar.tsx";
 import { AskDialog } from "../ask/AskDialog.tsx";
 import InlineAlert from "../../design-system/inline-alert/InlineAlert.tsx";
 import { Prompt } from "./Prompt.tsx";
@@ -75,10 +77,25 @@ export const ExtensionUI = memo(function ExtensionUI({ actions }: { actions: Cha
   const editor = snapshot && (!render?.editor || snapshot.editor.revision >= render.editor.revision ? snapshot.editor : render.editor);
   const editorRevisionRef = useRef<number | null>(null);
   // Read the live cells at click time: subscribing would re-render the tray on every kernel telemetry tick.
-  const stopAsk = (prompt: ExtensionPrompt) => {
+  const stopAsk = (prompt: ExtensionPrompt): Promise<boolean> => {
     const state = store.getSnapshot();
     const target = askStopTarget(prompt, stopTarget, { sessionId: state.selectedSessionId, streamId: state.session.streamId, activeCells: state.session.snapshot?.kernel?.activeCells });
-    if (target) void actions.cancelOperation(target, prompt.id);
+    return target ? actions.cancelOperation(target, prompt.id) : Promise.resolve(false);
+  };
+  const [collapsedAsks, setCollapsedAsks] = useState<ReadonlySet<string>>(() => new Set());
+  const [expandedAskKey, setExpandedAskKey] = useState<string | null>(null);
+  const collapseAsk = (key: string) => {
+    setExpandedAskKey((current) => (current === key ? null : current));
+    setCollapsedAsks((previous) => (previous.has(key) ? previous : new Set(previous).add(key)));
+  };
+  const expandAsk = (key: string) => {
+    setExpandedAskKey(key);
+    setCollapsedAsks((previous) => {
+      if (!previous.has(key)) return previous;
+      const next = new Set(previous);
+      next.delete(key);
+      return next;
+    });
   };
   useEffect(() => { editorRevisionRef.current = null; }, [streamId]);
   useEffect(() => {
@@ -98,14 +115,30 @@ export const ExtensionUI = memo(function ExtensionUI({ actions }: { actions: Cha
   const asks = (snapshot?.prompts || []).filter((prompt) => prompt.kind === "ask");
   const askIds = asks.map((prompt) => prompt.id).join("|");
   const hasSnapshot = Boolean(snapshot);
-  useEffect(() => { if (hasSnapshot) pruneAskDrafts(askSession, askIds ? askIds.split("|") : []); }, [hasSnapshot, askSession, askIds]);
+  useEffect(() => {
+    if (!hasSnapshot) return;
+    const liveIds = askIds ? askIds.split("|") : [];
+    pruneAskDrafts(askSession, liveIds);
+    const liveKeys = new Set(liveIds.map((id) => saved.keyOf(askSession, id)));
+    const prefix = `${askSession}:`;
+    setCollapsedAsks((previous) => {
+      const kept = [...previous].filter((key) => !key.startsWith(prefix) || liveKeys.has(key));
+      return kept.length === previous.size ? previous : new Set(kept);
+    });
+  }, [hasSnapshot, askSession, askIds]);
   return <div ref={hostRef} className="extension-ui-host pi-tray" data-extension-ui-revision={snapshot?.revision ?? render?.revision} data-stream-id={streamId}>
     <span ref={metricRef} className="extension-ui-metric" aria-hidden="true">MMMMMMMMMM</span>
     {(render?.rendererErrors || []).map((error) => <InlineAlert key={error.id} data-extension-renderer-error={error.id}>{stripAnsi(error.message)}</InlineAlert>)}
     {prompts.filter((prompt) => prompt.overlay).map((prompt, index) => <Overlay key={prompt.id} prompt={prompt} index={index} actions={act} geometry={geometry} />)}
     {prompts.flatMap((prompt) => (prompt.overlays || []).map(({ options, ...overlay }, index) => <Overlay key={overlay.id} prompt={{ ...overlay, kind: "custom", overlay: options || {}, parentId: prompt.id }} index={prompts.length + index} actions={act} geometry={geometry} />))}
     {cards.map((prompt) => <Prompt key={prompt.id} prompt={prompt} actions={act} />)}
-    {asks.map((prompt) => <AskDialog key={prompt.id} prompt={prompt} sessionKey={askSession} onAction={act} onStop={() => stopAsk(prompt)} />)}
+    {asks.map((prompt) => {
+      const askKey = saved.keyOf(askSession, String(prompt.id));
+      const canStop = Boolean(stopTarget || (prompt.kernelId && prompt.cellId));
+      return collapsedAsks.has(askKey)
+        ? <AskCollapsedBar key={prompt.id} prompt={prompt} sessionKey={askSession} onExpand={() => expandAsk(askKey)} />
+        : <AskDialog key={prompt.id} prompt={prompt} sessionKey={askSession} autoFocus={expandedAskKey === askKey} canStop={canStop} onAction={act} onCollapse={() => collapseAsk(askKey)} onStop={() => stopAsk(prompt)} />;
+    })}
     <ExtensionRegion actions={actions} placement="aboveEditor" />
     <ExtensionRegion actions={actions} placement="belowEditor" />
   </div>;

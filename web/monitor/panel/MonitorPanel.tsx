@@ -40,7 +40,7 @@ function MonitorPanel({ actions, sessionRow, mobile, place, onOpenDiff, onSelect
       <KernelSection actions={actions} sessionRow={sessionRow} />
       <HostSection remoteHost={monitor?.remoteHost} />
       <ProcessesSection processes={monitor?.processes} truncated={monitor?.processesTruncated} />
-      <ChildrenSection sessionId={sessionRow.sessionId} now={now} onSelect={onSelectSession} />
+      <ChildrenSection actions={actions} sessionId={sessionRow.sessionId} now={now} onSelect={onSelectSession} />
       <ChangesSection monitor={monitor} now={now} onOpen={onOpenDiff} />
     </Flex>
   </Flex>;

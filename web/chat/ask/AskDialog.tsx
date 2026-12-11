@@ -4,7 +4,8 @@ import type { KeyboardEvent } from "react";
 import { useEffect } from "react";
 import { useRef } from "react";
 import { useEffectEvent } from "react";
-import { Button, Group, Stack, Tabs } from "@mantine/core";
+import { ActionIcon, Button, Group, Stack, Tabs, Text } from "@mantine/core";
+import { IconChevronDown } from "@tabler/icons-react";
 import StatusDot from "../../design-system/status-dot/StatusDot.tsx";
 import { Countdown } from "../extension-ui/Countdown.tsx";
 import { blankDraft } from "./answers/blank-draft.ts";
@@ -17,23 +18,35 @@ import { tabLabel } from "./answers/tab-label.ts";
 import { setCustom } from "./answers/set-custom.ts";
 import { answersPayload } from "./answers/answers-payload.ts";
 import { saved } from "./ask-draft-memory.ts";
-import { keyOf } from "./ask-draft-memory.ts";
 import { clamp } from "./clamp.ts";
 import { AskQuestionPanel } from "./AskQuestionPanel.tsx";
 import { AskReview } from "./AskReview.tsx";
 import type { AskPrompt, AskState, Draft, OpenField } from "./ask-types.ts";
 
-type AskDialogProps = { prompt: AskPrompt; sessionKey: string; onAction: (args: Record<string, unknown>) => Promise<unknown>; onStop: () => unknown };
+type AskDialogProps = {
+  prompt: AskPrompt; sessionKey: string; autoFocus?: boolean; canStop?: boolean;
+  onAction: (args: Record<string, unknown>) => Promise<unknown>; onCollapse: () => void; onStop: () => unknown;
+};
 
-export function AskDialog({ prompt, sessionKey, onAction, onStop }: AskDialogProps) {
+export function AskDialog({ prompt, sessionKey, autoFocus = false, canStop = true, onAction, onCollapse, onStop }: AskDialogProps) {
   const id = String(prompt.id);
   const questions = prompt.questions ?? [];
-  const key = keyOf(sessionKey, id);
-  const [state, setState] = useState<AskState>(() => saved.get(key) ?? {
-    drafts: Object.fromEntries(questions.map((question) => [question.id, blankDraft()])),
-    tab: 0,
+  const key = saved.keyOf(sessionKey, id);
+  // Tabs are the questions by position, then the review tab at `questions.length`; one single-select question has
+  // no review tab, its page submits.
+  const direct = isDirect(questions);
+  const tabCount = direct ? 1 : questions.length + 1;
+  const [state, setState] = useState<AskState>(() => {
+    const defaultDrafts = Object.fromEntries(questions.map((question) => [question.id, blankDraft()]));
     // The highlighted row (not the answer): the recommended option when there is one.
-    cursors: Object.fromEntries(questions.map((question) => [question.id, question.recommended ?? 0])),
+    const defaultCursors = Object.fromEntries(questions.map((question) => [question.id, question.recommended ?? 0]));
+    const restored = saved.get(key);
+    if (!restored) return { drafts: defaultDrafts, tab: 0, cursors: defaultCursors };
+    return {
+      drafts: { ...defaultDrafts, ...restored.drafts },
+      tab: clamp(restored.tab, 0, Math.max(0, tabCount - 1)),
+      cursors: { ...defaultCursors, ...restored.cursors },
+    };
   });
   const { drafts, tab, cursors } = state;
   useEffect(() => { saved.set(key, state); }, [key, state]);
@@ -43,10 +56,6 @@ export function AskDialog({ prompt, sessionKey, onAction, onStop }: AskDialogPro
   const submitRef = useRef<HTMLButtonElement>(null);
   const tabsRef = useRef<HTMLDivElement>(null);
 
-  // Tabs are the questions by position, then the review tab at `questions.length`; one single-select question has
-  // no review tab, its page submits.
-  const direct = isDirect(questions);
-  const tabCount = direct ? 1 : questions.length + 1;
   const go = (target: number) => { setOpenField(null); setState((previous) => ({ ...previous, tab: target })); };
   const step = (delta: number) => go((tab + delta + tabCount) % tabCount);
   const setDraft = (qid: string, change: (draft: Draft) => Draft) => setState((previous) => ({ ...previous, drafts: { ...previous.drafts, [qid]: change(previous.drafts[qid] ?? blankDraft()) } }));
@@ -58,10 +67,20 @@ export function AskDialog({ prompt, sessionKey, onAction, onStop }: AskDialogPro
   useEffect(() => {
     const first = !mounted.current;
     mounted.current = true;
-    if (first && document.activeElement && document.activeElement !== document.body) return;
+    if (first && !autoFocus && document.activeElement && document.activeElement !== document.body) return;
     tabsRef.current?.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: "nearest", inline: "nearest" });
     focusPanel();
-  }, [tab]);
+  }, [tab, autoFocus]);
+  const handleWindowEscape = useEffectEvent((event: globalThis.KeyboardEvent) => {
+    if (event.key !== "Escape" || event.defaultPrevented || event.isComposing || event.keyCode === 229) return;
+    if ([...document.querySelectorAll('[role="dialog"], [data-portal] [role="menu"], .mantine-Popover-dropdown')].some((node) => node.checkVisibility({ visibilityProperty: true }))) return;
+    event.preventDefault();
+    onCollapse();
+  });
+  useEffect(() => {
+    window.addEventListener("keydown", handleWindowEscape);
+    return () => window.removeEventListener("keydown", handleWindowEscape);
+  }, []);
 
   const answers = questions.map((question) => effectiveAnswer(question, drafts[question.id] ?? blankDraft()));
   const unanswered = answers.filter((answer) => !isAnswered(answer)).length;
@@ -122,20 +141,31 @@ export function AskDialog({ prompt, sessionKey, onAction, onStop }: AskDialogPro
       }
     }
   };
+  const onDialogKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (event.key !== "Escape" || event.defaultPrevented || event.nativeEvent.isComposing || event.keyCode === 229) return;
+    event.preventDefault();
+    event.stopPropagation();
+    onCollapse();
+  };
 
-  return <Stack gap={10} className="extension-ui-prompt extension-ui-prompt-ask pi-ask" tabIndex={-1} data-prompt-id={id} data-prompt-kind="ask" data-ask-id={id} data-ask-tab={reviewing ? "review" : String(tab)} data-submitting={submitting ? "true" : undefined}>
-    {direct && !prompt.expiresAt ? null : <Group justify="space-between" wrap="nowrap" gap={10} miw={0}>
-      {direct ? <span /> : <Tabs value={reviewing ? "review" : String(tab)} onChange={(value) => go(value === "review" ? questions.length : Number(value))} variant="pills" radius="xl" color="accent" miw={0} styles={{ tab: { padding: "4px 11px", fontSize: "var(--mantine-font-size-xs)", maxWidth: "14rem" } }}>
-        <Tabs.List ref={tabsRef} className="pi-ask-tabs">
-          {questions.map((item, position) => {
-            const answered = Boolean(answers[position] && isAnswered(answers[position]));
-            return <Tabs.Tab key={item.id} value={String(position)} className="pi-ask-tab" data-ask-tab-button={position} data-answered={answered ? "true" : "false"} leftSection={<StatusDot tone={answered ? "ok" : "idle"} size={6} />}>{tabLabel(item, position)}</Tabs.Tab>;
-          })}
-          <Tabs.Tab value="review" className="pi-ask-tab" data-ask-tab-button="review">汇总</Tabs.Tab>
-        </Tabs.List>
-      </Tabs>}
-      <Countdown expiresAt={prompt.expiresAt} label={(seconds) => `${seconds} 秒后自动选择`} />
-    </Group>}
+  return <Stack gap={10} className="extension-ui-prompt extension-ui-prompt-ask pi-ask" tabIndex={-1} data-prompt-id={id} data-prompt-kind="ask" data-ask-id={id} data-ask-tab={reviewing ? "review" : String(tab)} data-submitting={submitting ? "true" : undefined} onKeyDown={onDialogKeyDown}>
+    <Group justify="space-between" wrap="nowrap" gap={10} miw={0}>
+      {direct
+        ? <Group gap={6} wrap="nowrap" miw={0}><StatusDot tone="warn" size={6} /><Text span size="xs" fw={600} c="dimmed">等待回答</Text></Group>
+        : <Tabs value={reviewing ? "review" : String(tab)} onChange={(value) => go(value === "review" ? questions.length : Number(value))} variant="pills" radius="xl" color="accent" miw={0} styles={{ tab: { padding: "4px 11px", fontSize: "var(--mantine-font-size-xs)", maxWidth: "14rem" } }}>
+          <Tabs.List ref={tabsRef} className="pi-ask-tabs">
+            {questions.map((item, position) => {
+              const answered = Boolean(answers[position] && isAnswered(answers[position]));
+              return <Tabs.Tab key={item.id} value={String(position)} className="pi-ask-tab" data-ask-tab-button={position} data-answered={answered ? "true" : "false"} leftSection={<StatusDot tone={answered ? "ok" : "idle"} size={6} />}>{tabLabel(item, position)}</Tabs.Tab>;
+            })}
+            <Tabs.Tab value="review" className="pi-ask-tab" data-ask-tab-button="review">汇总</Tabs.Tab>
+          </Tabs.List>
+        </Tabs>}
+      <Group gap={6} wrap="nowrap" flex="none">
+        <Countdown expiresAt={prompt.expiresAt} label={(seconds) => `${seconds} 秒后自动选择`} />
+        <ActionIcon type="button" size="sm" variant="subtle" color="gray" data-action="ask-collapse" aria-label="收起提问" title="收起弹窗（保留草稿 · Esc）" onClick={onCollapse}><IconChevronDown size={16} stroke={1.8} /></ActionIcon>
+      </Group>
+    </Group>
 
     {question && answer
       ? <AskQuestionPanel id={id} position={tab} question={question} draft={draft} answer={answer} cursor={cursor} openField={openField} listRef={listRef}
@@ -147,7 +177,7 @@ export function AskDialog({ prompt, sessionKey, onAction, onStop }: AskDialogPro
     <Group justify="space-between" gap={8} wrap="nowrap">
       <Group gap={6} wrap="nowrap">
         <Button size="compact-sm" variant="subtle" color="gray" data-action="ask-chat" disabled={submitting} onClick={() => void send({ chat: true })}>先聊聊</Button>
-        <Button size="compact-sm" variant="default" data-action="ask-cancel" disabled={submitting} onClick={() => void cancel()}>取消</Button>
+        <Button size="compact-sm" variant="subtle" color="red" data-action="ask-cancel" disabled={submitting} title={canStop ? "停止当前任务并取消提问" : "取消提问"} onClick={() => void cancel()}>{canStop ? "停止任务" : "取消提问"}</Button>
       </Group>
       {question && !direct
         ? <Button size="compact-sm" data-action="ask-next" onClick={() => step(1)}>下一步</Button>

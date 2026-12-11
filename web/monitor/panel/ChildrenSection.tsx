@@ -1,34 +1,137 @@
-import StatusDot from "../../design-system/status-dot/StatusDot.tsx";
-import { RunTime } from "../../sessions/children/RunTime.tsx";
+import { useCallback, useEffect, useRef, useState } from "react";
+import InlineAlert from "../../design-system/inline-alert/InlineAlert.tsx";
 import { useWorkbench } from "../../workbench/subscription/use-workbench.js";
 import type { PublicExecutionTarget } from "../../../src/gateway/wire/web-types.ts";
-import type { SessionRows } from "../../workbench/store/store-types.ts";
+import type { WorkbenchActions } from "../../sessions/workbench-actions-types.ts";
+import type { SessionRows, WorkbenchState } from "../../workbench/store/store-types.ts";
 import { childSessions } from "../readings/child-sessions.ts";
 import { childrenSummary } from "../readings/children-summary.ts";
+import { ChildSessionRow, type ChildStopPhase } from "./ChildSessionRow.tsx";
 import { FoldSection } from "./FoldSection.tsx";
-import type { WorkbenchState } from "../../workbench/store/store-types.ts";
+import { CHILD_STOP_ARM_MS, STOPPABLE_CHILD_STATES, stopChildSession } from "./stop-child-session.ts";
 
-type ChildrenSectionProps = { sessionId: string; now: number; onSelect?: (sessionId: string) => void };
+type ChildrenSectionProps = {
+  actions: WorkbenchActions;
+  sessionId: string;
+  now: number;
+  onSelect?: (sessionId: string) => void;
+};
 
-/** Child sessions this one manages: name, machine, state ("已交付" once the result is handed in) and, when the row
- * carries `startedAt`, how long it has run (total once delivered, with `finishedAt`). A click selects the child.
- * The heading counts them by state in one muted line, folded or open. */
-export function ChildrenSection({ sessionId, now, onSelect }: ChildrenSectionProps) {
+/** Child sessions this one manages: name, machine, state ("已交付" once the result is handed in), run time and
+ * inline two-step stop for running children. A click selects the child; the heading counts them by state. */
+export function ChildrenSection({ actions, sessionId, now, onSelect }: ChildrenSectionProps) {
   const sessions: SessionRows = useWorkbench((state: WorkbenchState) => state.sessions);
   const targets: PublicExecutionTarget[] = useWorkbench((state: WorkbenchState) => state.targets);
   const children = childSessions(sessions, sessionId, targets);
+  const [armedId, setArmedId] = useState<string | null>(null);
+  const [stoppingIds, setStoppingIds] = useState<ReadonlySet<string>>(() => new Set());
+  const [error, setError] = useState("");
+  const armTimerRef = useRef<number | null>(null);
+  const errorTimerRef = useRef<number | null>(null);
+  const mountedRef = useRef(true);
+
+  const clearArmTimer = useCallback(() => {
+    if (armTimerRef.current !== null) {
+      window.clearTimeout(armTimerRef.current);
+      armTimerRef.current = null;
+    }
+  }, []);
+
+  const clearErrorTimer = useCallback(() => {
+    if (errorTimerRef.current !== null) {
+      window.clearTimeout(errorTimerRef.current);
+      errorTimerRef.current = null;
+    }
+  }, []);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      clearArmTimer();
+      clearErrorTimer();
+    };
+  }, [clearArmTimer, clearErrorTimer]);
+
+  const disarm = useCallback((childId?: string) => {
+    setArmedId((current) => {
+      if (childId !== undefined && current !== childId) return current;
+      clearArmTimer();
+      return null;
+    });
+  }, [clearArmTimer]);
+
+  const arm = useCallback((childId: string) => {
+    clearArmTimer();
+    setArmedId(childId);
+    armTimerRef.current = window.setTimeout(() => {
+      armTimerRef.current = null;
+      if (mountedRef.current) setArmedId((current) => (current === childId ? null : current));
+    }, CHILD_STOP_ARM_MS);
+  }, [clearArmTimer]);
+
+  const showError = useCallback((message: string) => {
+    clearErrorTimer();
+    setError(message);
+    errorTimerRef.current = window.setTimeout(() => {
+      errorTimerRef.current = null;
+      if (mountedRef.current) setError("");
+    }, CHILD_STOP_ARM_MS);
+  }, [clearErrorTimer]);
+
+  const confirmStop = useCallback(async (childId: string) => {
+    disarm(childId);
+    clearErrorTimer();
+    setError("");
+    setStoppingIds((previous) => (previous.has(childId) ? previous : new Set(previous).add(childId)));
+    try {
+      const result = await stopChildSession(actions.api, childId);
+      if (mountedRef.current && !result.ok) showError(result.message);
+    } catch (failure) {
+      if (mountedRef.current) showError(failure instanceof Error ? failure.message : "停止子会话失败。");
+    } finally {
+      if (mountedRef.current) {
+        setStoppingIds((previous) => {
+          if (!previous.has(childId)) return previous;
+          const next = new Set(previous);
+          next.delete(childId);
+          return next;
+        });
+      }
+    }
+  }, [actions.api, clearErrorTimer, disarm, showError]);
+
+  const armedStillStoppable = armedId !== null
+    && children.some((child) => child.sessionId === armedId && STOPPABLE_CHILD_STATES.has(child.state.key));
+
+  useEffect(() => {
+    if (armedId !== null && !armedStillStoppable) disarm(armedId);
+  }, [armedId, armedStillStoppable, disarm]);
+
   if (!children.length) return null;
   const { counts, text } = childrenSummary(children);
   return <FoldSection name="children" title="子会话" summary={text} id="monitor-children" data-count={children.length} data-running={counts.running ?? 0} data-delivered={counts.delivered ?? 0} aria-label="子会话">
     <ul className="pi-monitor-children">
-      {children.map((child) => <li key={child.sessionId}>
-        <button type="button" data-action="select-child" data-child={child.sessionId} data-state={child.state.key} onClick={() => onSelect?.(child.sessionId)}>
-          <StatusDot tone={child.state.tone} size={6} />
-          <span className="pi-monitor-path">{child.label}</span>
-          <span className="pi-monitor-counts">{child.place}</span>
-          <span className="pi-monitor-child-state">{child.state.label}<RunTime startedAt={child.startedAt} finishedAt={child.finishedAt} delivered={child.state.key === "delivered"} now={now} /></span>
-        </button>
-      </li>)}
+      {children.map((child) => {
+        const stoppable = STOPPABLE_CHILD_STATES.has(child.state.key);
+        const phase: ChildStopPhase = stoppingIds.has(child.sessionId)
+          ? "stopping"
+          : armedStillStoppable && armedId === child.sessionId
+            ? "armed"
+            : "idle";
+        return <ChildSessionRow
+          key={child.sessionId}
+          child={child}
+          now={now}
+          stoppable={stoppable}
+          phase={phase}
+          onSelect={onSelect}
+          onArm={arm}
+          onDisarm={disarm}
+          onConfirmStop={(id) => void confirmStop(id)}
+        />;
+      })}
     </ul>
+    {error ? <InlineAlert className="pi-monitor-error">{error}</InlineAlert> : null}
   </FoldSection>;
 }

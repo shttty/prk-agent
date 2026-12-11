@@ -118,6 +118,7 @@
 @media (hover: none) { .pi-extension-candidates-menu button { min-height: 2.5rem; } }
 
 .pi-composer-hint { margin: 0 .1rem .35rem; }
+.pi-esc-stop-hint { color: var(--pi-warn); }
 
 .pi-upload-error { margin: 0 .2rem .25rem; }
 

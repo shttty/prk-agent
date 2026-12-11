@@ -18,7 +18,7 @@ export type ComposerModel = {
   replaceReference: (reference: StoredReference, index: number) => void;
   attach: ReturnType<typeof useAttachmentInput>; attachments: StoredAttachment[]; attachedReferences: StoredReference[];
   status: string | undefined; connected: boolean; queueMode: QueueMode; composerText: string;
-  inputChanged: (event: ChangeEvent<HTMLTextAreaElement>) => void; setExtensionCursor: Setter<number>; composingRef: RefObject<boolean>; setComposition: Setter<boolean>;
+  inputChanged: (event: ChangeEvent<HTMLTextAreaElement>) => void; setExtensionCursor: Setter<number>; composingRef: RefObject<boolean>; compositionEndAtRef: RefObject<number>; setComposition: Setter<boolean>;
   uploadFiles: (files: Iterable<File> | ArrayLike<File>) => Promise<void>;
   resumable: boolean; sleeping: boolean; selectedSessionId: string; uiLoading: boolean;
   handleInputKeyDown: (event: KeyboardEvent<HTMLTextAreaElement>) => void; setComposerValue: (value: unknown) => void;

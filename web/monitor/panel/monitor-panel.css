@@ -50,10 +50,48 @@
 .pi-monitor-summary .is-zero, .pi-monitor-counts .is-zero { color: var(--pi-muted); }
 .pi-monitor-files { max-height: 220px; margin: 6px -6px 0; padding: 0; overflow-y: auto; list-style: none; }
 /* Changed files and child sessions are rows of aligned columns (status, path that truncates, counts), not equal cells. */
-.pi-monitor-files button, .pi-monitor-children button { width: 100%; display: grid; align-items: center; gap: 8px; padding: 3px 6px; border: 0; border-radius: var(--pi-radius-sm); background: transparent; color: var(--pi-ink); font: inherit; font-size: 12.5px; text-align: left; cursor: pointer; }
+.pi-monitor-files button, .pi-monitor-child-select { width: 100%; display: grid; align-items: center; gap: 8px; padding: 3px 6px; border: 0; border-radius: var(--pi-radius-sm); background: transparent; color: var(--pi-ink); font: inherit; font-size: 12.5px; text-align: left; cursor: pointer; }
 .pi-monitor-files button { grid-template-columns: 14px minmax(0, 1fr) auto; }
-.pi-monitor-children button { grid-template-columns: 10px minmax(0, 1fr) auto auto; }
-.pi-monitor-files button:hover, .pi-monitor-files button:focus-visible, .pi-monitor-children button:hover, .pi-monitor-children button:focus-visible { background: var(--pi-hover); }
+.pi-monitor-child-row { display: flex; align-items: center; gap: 4px; border-radius: var(--pi-radius-sm); }
+.pi-monitor-child-select { flex: 1 1 auto; min-width: 0; grid-template-columns: 10px minmax(0, 1fr) auto auto; }
+.pi-monitor-files button:hover, .pi-monitor-files button:focus-visible, .pi-monitor-child-row:hover, .pi-monitor-child-row:focus-within { background: var(--pi-hover); }
+.pi-monitor-child-stop {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  height: 22px;
+  min-width: 22px;
+  margin-right: 3px;
+  padding: 0 5px;
+  border: 1px solid transparent;
+  border-radius: var(--pi-radius-sm);
+  background: transparent;
+  color: var(--pi-muted);
+  font: inherit;
+  font-size: 11px;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--pi-motion-fast) ease, background-color var(--pi-motion-fast) ease, border-color var(--pi-motion-fast) ease, color var(--pi-motion-fast) ease;
+}
+.pi-monitor-child-row:hover .pi-monitor-child-stop,
+.pi-monitor-child-row:focus-within .pi-monitor-child-stop,
+.pi-monitor-child-stop[data-stop-phase="armed"],
+.pi-monitor-child-stop[data-stop-phase="stopping"] { opacity: 1; pointer-events: auto; }
+.pi-monitor-child-stop:hover { color: var(--pi-danger); background: color-mix(in srgb, var(--pi-danger) 12%, transparent); }
+.pi-monitor-child-stop[data-stop-phase="armed"] {
+  padding-inline: 7px;
+  border-color: color-mix(in srgb, var(--pi-danger) 55%, transparent);
+  background: color-mix(in srgb, var(--pi-danger) 16%, transparent);
+  color: var(--pi-danger);
+  font-weight: 600;
+}
+.pi-monitor-child-stop[data-stop-phase="armed"]:hover { background: color-mix(in srgb, var(--pi-danger) 24%, transparent); }
+.pi-monitor-child-stop[data-stop-phase="stopping"] { padding-inline: 6px; color: var(--pi-muted); cursor: default; }
 .pi-monitor-status { color: var(--pi-muted); font-family: var(--pi-font-mono); font-variant-ligatures: none; font-size: 11px; }
 .pi-monitor-path { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pi-monitor-counts { color: var(--pi-muted); font-size: 11.5px; font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -86,6 +124,10 @@
 @media (pointer: coarse) {
   .pi-monitor-actions { --group-gap: 10px; }
   .pi-monitor-actions .mantine-Button-root { height: 38px; padding-inline: 14px; font-size: 13.5px; }
-  .pi-monitor-files button { min-height: 38px; }
+  .pi-monitor-files button, .pi-monitor-child-select { min-height: 38px; }
   .pi-monitor-fold { min-height: 38px; align-items: center; }
+}
+@media (hover: none), (pointer: coarse) {
+  .pi-monitor-child-stop { opacity: 0.78; pointer-events: auto; min-width: 30px; height: 30px; }
+  .pi-monitor-child-stop[data-stop-phase="armed"] { opacity: 1; }
 }
