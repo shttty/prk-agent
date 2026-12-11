@@ -26,7 +26,7 @@ Every kernel runs in its own systemd scope with a memory limit, so running out o
 
 ## Before you run it
 
-PRK is built for one person working on their own machines and private network. The web UI has no login: anyone who can open it can run any command on your targets. It listens on `127.0.0.1` by default. To reach it from another computer, use an SSH tunnel; don't put it on the internet.
+PRK is built for one person working on their own machines and private network. It listens on `127.0.0.1:8787` by default (auto-incrementing if busy) and serves both the API and the built web UI from one process with Jupyter-style token login enabled by default (persistent 256-bit token saved to `<PRK home>/web-token` with mode `0600`, configurable under `[http.auth]`). To reach it from another computer, use an SSH tunnel or private reverse proxy; don't expose it to the public internet.
 
 Linux only for now. The project changes often, and configuration formats and interfaces can change without a migration path. Most of the design docs are in Chinese.
 

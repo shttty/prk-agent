@@ -6,7 +6,7 @@ import { parseTraceOptions } from "../trace/parse-trace-options.ts";
 import { parseGlobalKernelOptions } from "../kernel/parse-global-kernel-options.ts";
 import { DEFAULT_NAMESPACE_OPTIONS } from "../namespace/namespace-options.ts";
 import { DEFAULT_GATEWAY_OPTIONS } from "../gateway/gateway-options.ts";
-import { DEFAULT_HTTP_OPTIONS } from "../http/http-options.ts";
+import { parseHttpOptions } from "../http/parse-http-options.ts";
 import { DEFAULT_LIMITS_OPTIONS } from "../limits/limits-options.ts";
 import { DEFAULT_CODEMODE_OPTIONS } from "../codemode/codemode-options.ts";
 import { parseToolsOptions } from "../tools/parse-tools-options.ts";
@@ -20,7 +20,6 @@ import { DEFAULT_MEMORY_OPTIONS } from "../memory/memory-options.ts";
 import { parseTerminalOptions } from "../terminal/parse-terminal-options.ts";
 import { DEFAULT_ARTIFACTS_OPTIONS } from "../artifacts/artifacts-options.ts";
 import { DEFAULT_REMOTE_HOST_OPTIONS } from "../remote-host/remote-host-options.ts";
-import { validateWebAddress } from "../../http/request/validate-web-address.ts";
 import { parseKernelModuleConfig } from "../../codemode/module-payload/parse-kernel-module-config.ts";
 import type { PrkConfig } from "./document-types.ts";
 import { groupOptions } from "./validation/group-options.ts";
@@ -43,8 +42,7 @@ export function parsePrkConfig(value: unknown, instanceDocument: unknown = { ins
     || Object.keys(instanceDocument).some((key) => key !== "instances")) throw new Error("Invalid instance configuration: instances.toml must contain only an instances array.");
   const instanceValues = (instanceDocument as Record<string, unknown>).instances;
   const limits = groupOptions("limits", document.limits, DEFAULT_LIMITS_OPTIONS);
-  const http = groupOptions("http", document.http, DEFAULT_HTTP_OPTIONS);
-  validateWebAddress(http.host, http.port);
+  const http = parseHttpOptions(document.http);
   const gateway = groupOptions("gateway", document.gateway, DEFAULT_GATEWAY_OPTIONS);
   if (gateway.socketPath.length === 0 || !isAbsolute(gateway.socketPath) || /\p{Cc}/u.test(gateway.socketPath)
     || Buffer.byteLength(resolve(gateway.socketPath)) > limits.socketPathBytes) {

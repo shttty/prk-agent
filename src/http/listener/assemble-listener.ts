@@ -14,8 +14,10 @@ import { createTerminalSockets } from "../terminal-sockets/assemble-terminal-soc
 import { dispatchUpgrade } from "./requests/dispatch-upgrade.ts";
 import { assembleBrowserBridge } from "../../browser-bridge/assemble-browser-bridge.ts";
 import { attachLoopbackCdp } from "../../browser-bridge/loopback/attach-loopback-cdp.ts";
+import type { WebAuthState } from "../auth/auth-types.ts";
+import { defaultUiDir } from "../static-ui/default-ui-dir.ts";
 
-export function assembleListener(gateway: WebGatewayClient, options: WebServerOptions): ListenerContext {
+export function assembleListener(gateway: WebGatewayClient, options: WebServerOptions, auth: WebAuthState): ListenerContext {
   const http = options.http ?? DEFAULT_HTTP_OPTIONS;
   const limits = options.limits ?? DEFAULT_LIMITS_OPTIONS;
   const artifacts = options.artifacts ?? DEFAULT_ARTIFACTS_OPTIONS;
@@ -23,6 +25,8 @@ export function assembleListener(gateway: WebGatewayClient, options: WebServerOp
   const home = resolvePrkHome(options.home);
   const host = options.host ?? http.host;
   const port = options.port ?? http.port;
+  const strictPort = options.strictPort ?? http.strictPort;
+  const uiDir = options.uiDir ?? defaultUiDir();
   validateWebAddress(host, port);
 
   const responses = new Set<ServerResponse>();
@@ -30,15 +34,17 @@ export function assembleListener(gateway: WebGatewayClient, options: WebServerOp
     (request, response) => acceptRequest(ctx, request, response));
 
   const done = Promise.withResolvers<void>();
-  const ctx: ListenerContext = { gateway, http, limits, artifacts, gatewayRestart, home, host, port, responses, server, done, origin: "", authority: "", stopping: false, closing: undefined, terminalSockets: undefined, browserBridge: assembleBrowserBridge(attachLoopbackCdp) };
- void done.promise.catch(() => { });
+  const ctx: ListenerContext = {
+    gateway, http, limits, artifacts, gatewayRestart, home, auth, host, port, strictPort, uiDir, responses, server, done,
+    boundPort: port, origin: "", authority: "", stopping: false, closing: undefined, terminalSockets: undefined,
+    browserBridge: assembleBrowserBridge(attachLoopbackCdp),
+  };
+  void done.promise.catch(() => { });
 
-
-  // Both terminal and browser bridge upgrades require the exact workbench Origin.
+  // Both terminal and browser bridge upgrades require the exact workbench Origin and authentication.
   const terminalSockets = createTerminalSockets(gateway, http, limits);
   ctx.terminalSockets = terminalSockets;
   server.on("upgrade", (request, socket, head) => dispatchUpgrade(ctx, request, socket, head));
 
-
- return ctx;
+  return ctx;
 }

@@ -16,7 +16,12 @@
 | Key | Default | Range / meaning |
 | --- | --- | --- |
 | `host` | `"127.0.0.1"` | Any host accepted by Node's listener (IP address or hostname); no application-level address-range restriction. |
-| `port` | 8787 | **port**; API-only Web listener. |
+| `port` | 8787 | **port**; starting Web listener port (serves `/api` and `web/dist`). Non-zero ports auto-increment `+1` up to 50 times on `EADDRINUSE` unless `strictPort` is true; `0` picks an ephemeral port. |
+| `ui` | `true` | Boolean; serve built `web/dist` static files and the inline login page. Set `false` (or `--no-ui`) for API-only mode where non-`/api/*` returns 404. |
+| `strictPort` | `false` | Boolean; when `true` (or `--strict-port`), fail immediately on `EADDRINUSE` instead of incrementing the port. |
+| `auth.enabled` | `true` | Boolean (`[http.auth]`); enable Web token auth (Cookie + `Authorization: Bearer`). Set `false` (or `--no-auth`) to disable login on a trusted private network. |
+| `auth.rotateOnStart` | `false` | Boolean (`[http.auth]`); generate a fresh in-memory 256-bit token on every start (session Cookie, does not overwrite `<PRK home>/web-token`). Cannot be combined with `auth.token`. |
+| `auth.token` | *(unset)* | Optional non-empty string up to 1024 chars without control chars or surrounding whitespace (`[http.auth]`). When unset and `rotateOnStart` is false, PRK auto-generates and persists a 256-bit hex token in `<PRK home>/web-token` (`0600`). Gateway config saves write `config.toml` as `0600` whenever `http.auth.token` is set. Never pass a token via CLI arguments. |
 | `connectionsMax` | 64 | **positive**; HTTP connection cap. |
 | `streamsMax` | 24 | **positive**; simultaneous SSE stream cap, shared with terminal WebSockets (one Gateway connection each). |
 | `requestTimeoutMs` | 120000 | **timer**; fixed budget to receive a non-upload request body once its headers have arrived. Incoming bytes do not extend this budget; incomplete bodies receive 408 and the connection closes. Does not limit response streaming. |

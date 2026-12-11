@@ -97,7 +97,7 @@ At startup Gateway logs one line per provider with `proxy`, without credentials:
 Top-level `targetCacheRoot` selects the [target cache root](configuration/execution.md#targetcacheroot-top-level) and `targetUploadsRoot` the [target upload library](configuration/execution.md#targetuploadsroot-top-level). Top-level `pythonIndexUrl` supplies the default [PyPI mirror for instances](configuration/instances.md); omit both global and instance mirrors to keep uv offline.
 Loading/defaults: [模块约定](configuration.md#约定); numeric validation: [模块约定](configuration.md#约定).
 Instance/config persistence: [模块约定](configuration.md#约定); reload boundaries: [模块约定](wire/targets.md#约定)、[模块约定](configuration.md#约定).
-Complete instance definitions are plaintext in the server-side `instances.toml` file, written atomically with mode `0600`. The editable SSH command is returned by the instance API; `config.toml` and session directories follow the process umask.
+Complete instance definitions are plaintext in the server-side `instances.toml` file, written atomically with mode `0600`. The auto-generated Web auth token is stored in `<PRK home>/web-token` (`0600`), and `config.toml` is also written as `0600` when `http.auth.token` is set; otherwise `config.toml` and session directories follow the process umask. Config and instance APIs never return saved tokens or secrets.
 
 Only TOML is read for PRK configuration. If either legacy `config.json` or `instances.json` remains in the selected home, Gateway startup fails with migration instructions, even when TOML files also exist. SDK/provider configuration, project `.prk/settings.json`, and PRK-generated state such as `session-control.json`, library indexes and `assets/manifest.json` remain JSON.
 

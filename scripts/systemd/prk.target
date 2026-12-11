@@ -1,7 +1,7 @@
 # All of PRK: systemctl --user start|stop|restart prk.target
 [Unit]
-Description=PRK (Gateway, API and UI)
-Wants=prk-gateway.service prk-api.service prk-ui.service
+Description=PRK (Gateway and Web)
+Wants=prk-gateway.service prk-web.service
 
 [Install]
 WantedBy=default.target

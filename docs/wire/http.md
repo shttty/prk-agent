@@ -1,21 +1,23 @@
 # Independent Web workbench HTTP/SSE
 
 规则：[GEN-1](../contract.md)、[WEB-4](../contract.md)、[GEN-7](../contract.md)、[模块约定](native.md#约定)、[LIFE-1](../contract.md)。
-Backend 只发布 `/api` JSON / SSE、工作区二进制传输与 terminal WebSocket。
-UI 属于独立 `web/` npm package；同源 Vite proxy 的运行方式见 [design notes](../design-notes.md#运行与验收证据)。
-`API_ROOT` 为 same-origin `/api`。
+`node src/main.ts web` 统一在同一监听地址提供 `/api`（JSON / SSE / 工作区二进制传输 / 终端与 browser-bridge WebSocket）和构建后的 `web/dist` 静态 UI（可用 `http.ui = false` 或 `--no-ui` 关闭静态 UI 与登录页，非 `/api/*` 返回 404）。
+`web/` 仍为独立 npm package，`vite` 仅用于前端开发热更新（`npm --prefix web run dev`）和浏览器测试；`API_ROOT` 为 same-origin `/api`。
+默认从 `http.port`（8787）起监听，遇 `EADDRINUSE` 自动 `+1` 顺延最多 50 次（`--port 0` 取临时端口，`http.strictPort = true` 或 `--strict-port` 关闭顺延）。
 
 ## Independent Web workbench
 
 | Route | Body / query | Gateway method / result |
 | --- | --- | --- |
+| `POST /api/auth/login` | `{token:string}`；no query | 校验 token（`timingSafeEqual`），通过则种 `HttpOnly; SameSite=Lax; Path=/`（HTTPS 或 `X-Forwarded-Proto: https` 加 `Secure`；非 `rotateOnStart` 设 30 天 Max-Age）HMAC Cookie，返回 `{authenticated:true,authEnabled}`；错误返回 401 |
+| `POST /api/auth/logout` | `{}`；no query | 清除 `prk_auth` Cookie，返回 `{authenticated:false}` |
 | `GET /api/workbench` | none | `workbench` |
 | `GET /api/models` | none | `modelCatalog` |
 | `POST /api/models/refresh` | exactly `{}`; no query | `modelCatalogRefresh` → `ModelCatalog` 加可选 `refreshWarnings:string[]`（保留旧目录的 provider 与原因，不含凭据）；目录有变化另推 `model_catalog_changed` |
 | `GET /api/entries` | none; no query | `entry_list` → `{entries}` |
 | `POST /api/entries/:entryId/bind` | exactly `{sessionId:string|null}`; no query | `entry_bind` → `EntryRecord` |
 | `POST /api/entries/:entryId/rename` | exactly `{label}`; no query | `entry_rename` → `EntryRecord` |
-| `GET /api/ui` | none | `{extensionUiRenderIntervalMs,sessionDisplayCacheSize,gatewayRestartUnit}`（Web-local config；`gatewayRestartUnit` 为 `null` 表示未配置） |
+| `GET /api/ui` | none | `{extensionUiRenderIntervalMs,sessionDisplayCacheSize,gatewayRestartUnit,authEnabled}`（Web-local config；不回传任何 token） |
 | `GET /api/settings/kernel-execution` | none | `kernelExecutionGet` → `KernelExecutionSettings` |
 | `POST /api/settings/kernel-execution` | exactly `KernelExecutionSettings`; no query | `kernelExecutionSet` → `KernelExecutionSettings` |
 | `GET /api/settings/tool-title` | none | `toolTitleGet` → `{enabled:boolean}` |
@@ -123,14 +125,19 @@ Browser selection fragment：`/#sessionId=SESSION_ID`。
 
 ## Browser request boundary
 
-Specific bind 的 Host 为 exact listener authority；`0.0.0.0` 接受 syntactically valid Host，并以其构造本次 expected origin。
+Specific bind 的 Host 为 exact listener authority；`0.0.0.0` / `::` 接受 syntactically valid Host，并按 `https`（直连 TLS 或 `X-Forwarded-Proto: https`）或 `http` 构造本次 expected origin。
+默认开启 Web Token 认证（`[http.auth]`）：
+- 凭据来源四态：默认生成 256-bit 随机 hex 持久化到 `<PRK home>/web-token`（`0600`）；`rotateOnStart = true` 每次启动仅在内存生成新 token（会话 Cookie）；`token = "..."` 使用固定 token；`enabled = false` 或 `--no-auth` 免登。禁止通过 CLI 传明文 token，配置接口不回传 token。
+- Cookie `prk_auth` 存 `HMAC-SHA256(token, "prk-web-auth-v1")`，换 token 后旧 Cookie 立即失效。
+- 页面 GET 带 `?token=<val>` 经 `timingSafeEqual` 校验通过后种 Cookie 并 `302` 重定向至剥掉 `token` query 的原路径；无效 `?token=` 返回 401 登录页。
+- 未认证访问：开 UI 时普通页面导航返回自包含内联 HTML 登录页（不暴露 SPA bundle），静态资源返回 401；`/api/*`（含普通 API、SSE、终端 WS、browser-bridge WS、extension.zip、附件预览）未带有效 Cookie 且未带有效 `Authorization: Bearer <token>` 一律返回 401（WS 在 upgrade 前拒绝）。
 JSON error shape / status mapping 见 [workspace](workspace.md#private-workspace-http-routes)。
-界面 presentation、可信网络及非认证边界见 [design notes](../design-notes.md#可信单用户与传输边界)。
+界面 presentation、可信网络及认证边界见 [design notes](../design-notes.md#可信单用户与传输边界)。
 
 ## 约定
 
-- Web 监听 host 不做 IP 范围或 DNS 名称限制，由 Node 解析并绑定；port 必须是 0–65535 的整数，0 表示临时端口。
+- Web 监听 host 不做 IP 范围或 DNS 名称限制，由 Node 解析并绑定；port 必须是 0–65535 的整数，0 表示临时端口，非 0 且非 strictPort 遇 `EADDRINUSE` 自动 `+1` 顺延至多 50 次。
 - `src/http/application/start-application.ts` 先建立 Gateway 控制连接再启动 `listener/start-listener.ts`；应用关闭依次释放 HTTP listener 和 Web 拥有的 Gateway 客户端。
 - `gateway-connection/client-state.ts` 持有原控制连接和共享流额度；路由直接调用 Gateway，同一 ctx 不另建会话、连接池或 SDK 状态。
-- HTTP 路由表位于 `listener/requests/handle-request.ts`，业务入口位于各 `*-routes` 的公开层；请求体、响应编码、SSE 与终端 WebSocket 分别归 `request`、`responses`、`observations` 和 `terminal-sockets`。
+- HTTP 路由表位于 `listener/requests/handle-request.ts`，静态 UI 与登录页归 `static-ui/` 与 `auth/`，业务入口位于各 `*-routes` 的公开层；请求体、响应编码、SSE 与终端 WebSocket 分别归 `request`、`responses`、`observations` 和 `terminal-sockets`。
 - 每个 SSE、观察连接和终端连接各持有自己的 ctx；结束与关闭只清理原先归其所有的订阅、定时器和连接，不停止 Gateway 会话。

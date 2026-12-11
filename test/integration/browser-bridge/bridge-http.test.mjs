@@ -4,6 +4,7 @@ import { request } from "node:http";
 import { test } from "node:test";
 import { setTimeout as delay } from "node:timers/promises";
 import { WebSocket } from "ws";
+import { DEFAULT_HTTP_OPTIONS } from "../../../src/config/http/http-options.ts";
 import { startWebServer } from "../../../src/http/listener/start-listener.ts";
 import { readExtensionZip } from "../../fixtures/browser/read-extension-zip.mjs";
 
@@ -131,8 +132,22 @@ test("reverse WebSocket rejects payloads over 16 MiB", { timeout: 5000 }, async 
   assert.deepEqual(await browsers(server), []);
 });
 
-async function start(t) {
-  const server = await startWebServer({}, { host: "127.0.0.1", port: 0 });
+test("enabled web token auth guards bridge HTTP, ZIP, and WS until Cookie or Bearer is presented", { timeout: 5000 }, async (t) => {
+  const server = await start(t, { enabled: true, rotateOnStart: true });
+  const token = server.auth.token;
+  assert.equal((await fetch(server.url + listPath)).status, 401);
+  assert.equal((await fetch(server.url + "/api/browser-bridge/extension.zip")).status, 401);
+  assert.equal(await upgradeStatus(server, `${wsPath}?name=Office`, { Origin: server.url }), 401);
+  const redir = await fetch(`${server.url}/?token=${token}`, { redirect: "manual" });
+  assert.equal(redir.status, 302);
+  assert.equal(redir.headers.get("location"), "/");
+  const cookie = redir.headers.get("set-cookie").split(";")[0];
+  assert.equal((await fetch(server.url + listPath, { headers: { Cookie: cookie } })).status, 200);
+  assert.equal(await upgradeStatus(server, `${wsPath}?name=Office`, { Origin: server.url, Authorization: `Bearer ${token}` }), 101);
+});
+
+async function start(t, auth = { enabled: false, rotateOnStart: false }) {
+  const server = await startWebServer({}, { host: "127.0.0.1", port: 0, http: { ...DEFAULT_HTTP_OPTIONS, auth } });
   t.after(() => server.close());
   return server;
 }

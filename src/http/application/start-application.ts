@@ -20,7 +20,10 @@ export async function startWebApplication(options: WebApplicationOptions) {
   const gateway = await connectWebGateway({ socket: options.socket, gateway: options.gateway, http, limits: options.limits });
   let server: WebServer;
   try {
-    server = await startWebServer(gateway, { host, port, http, limits: options.limits, home, artifacts, gatewayRestart: { unit: restart.systemdUnit, timeoutMs: restart.restartTimeoutMs } });
+    server = await startWebServer(gateway, {
+      host, port, strictPort: options.strictPort, uiDir: options.uiDir, http, limits: options.limits, home, artifacts,
+      gatewayRestart: { unit: restart.systemdUnit, timeoutMs: restart.restartTimeoutMs },
+    });
   } catch (error) {
     try {
       await gateway.close();

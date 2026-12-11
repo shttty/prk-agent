@@ -144,17 +144,18 @@ scripts/prk.sh status
 检查直连 API、网页和网页代理均返回 HTTP 200（使用默认端口）：
 
 ```sh
-curl -fsS -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8788/api/workbench
+TOKEN=$(cat "$H/web-token")
+curl -fsS -H "Authorization: Bearer $TOKEN" -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8787/api/workbench
 curl -fsS -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8787/
-curl -fsS -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8787/api/workbench
 ```
 
-新建、唤醒或重载会话时，Gateway 发现实例环境不是当前版本会自动下发并等它完成，首次可能要多等一会儿。也可以先手动准备 `default` 实例环境，提前看到结果。下面使用默认 API 端口 `8788`；如果改过 `PRK_API_PORT`，同步调整两处 URL 和 `Origin`：
+新建、唤醒或重载会话时，Gateway 发现实例环境不是当前版本会自动下发并等它完成，首次可能要多等一会儿。也可以先手动准备 `default` 实例环境，提前看到结果。下面使用默认 Web 端口 `8787`；如果端口顺延或改过 `PRK_WEB_PORT`，同步调整 URL 和 `Origin`：
 
 ```sh
-curl -fsS -H 'Origin: http://127.0.0.1:8788' -H 'Content-Type: application/json' \
-  --data '{}' http://127.0.0.1:8788/api/targets/default/environment
-curl -fsS http://127.0.0.1:8788/api/targets/default/environment
+TOKEN=$(cat "$H/web-token")
+curl -fsS -H "Authorization: Bearer $TOKEN" -H 'Origin: http://127.0.0.1:8787' -H 'Content-Type: application/json' \
+  --data '{}' http://127.0.0.1:8787/api/targets/default/environment
+curl -fsS -H "Authorization: Bearer $TOKEN" http://127.0.0.1:8787/api/targets/default/environment
 ```
 
 隔几秒重新执行 GET，等 `status` 为 `ready`；如为 `failed`，按返回的错误排查。这时创建会话同样会报 `DEPLOYMENT_FAILED`。
@@ -185,14 +186,14 @@ node src/main.ts attach close-session --session "$SID"
 
 ## 5. 访问网页
 
-UI 默认只听 `127.0.0.1:8787`。PRK 网页没有登录，能访问的人就能操控终端，所以从自己的电脑用 SSH 隧道访问：
+Web 服务默认监听 `127.0.0.1:8787`（端口被占自动 `+1` 顺延，设 `PRK_WEB_STRICT_PORT=1` 或 `--strict-port` 可关闭顺延），同一进程同时提供 `/api` 和 `web/dist` 静态页，并默认开启 Token 登录（首次启动自动生成 256-bit 随机令牌写入 `$H/web-token`（`0600`），启动日志会打印一次 `http://<host>:<port>/?token=...` 链接）。从自己的电脑用 SSH 隧道访问：
 
 ```sh
 ssh -L 8787:127.0.0.1:8787 user@server.example.com
-# 浏览器打开 http://127.0.0.1:8787/
+# 用启动日志里的一次性链接登录，或打开 http://127.0.0.1:8787/ 输入 $H/web-token 中的令牌
 ```
 
-只有用户明确要求时才把 `PRK_UI_HOST` 改成局域网地址。端口可用 `PRK_UI_PORT`、`PRK_API_PORT` 调整；API 只听 loopback。
+只有用户明确要求时才把 `PRK_WEB_HOST` 改成局域网地址；起始端口可用 `PRK_WEB_PORT` 调整，纯 API 模式设 `PRK_WEB_UI=0`（`--no-ui`），可信私网按需免登可在 `config.toml` 配 `[http.auth] enabled = false` 或设 `PRK_WEB_AUTH=0`（`--no-auth`）。不要通过命令行参数传递明文 token。
 
 ## 6. 日常操作
 
@@ -200,15 +201,14 @@ ssh -L 8787:127.0.0.1:8787 user@server.example.com
 scripts/prk.sh status
 scripts/prk.sh stop
 scripts/prk.sh start
-scripts/prk.sh logs gateway  # 或 api、ui
+scripts/prk.sh logs gateway  # 或 web
 ```
 
-pid 和日志在 `.runtime/prk/`。每个组件在自己的进程组里，`stop` 按 UI、API、Gateway 的顺序结束整组。本机及远程 daemon 由 Gateway 按需管理，不需要独立的 Jupyter 服务。
+pid 和日志在 `.runtime/prk/`。每个组件在自己的进程组里，`stop` 按 Web、Gateway 的顺序结束整组。本机及远程 daemon 由 Gateway 按需管理，不需要独立的 Jupyter 服务。
 
 ### 用 systemd 用户服务管理
 
-`scripts/systemd/` 里有 `prk-gateway.service`、`prk-api.service`、`prk-ui.service` 和把三者编成一组的 `prk.target`。它们运行 `~/prk` 这个 checkout（可以是目录，也可以是指向当前版本的软链），各自执行 `scripts/prk.sh run <组件>`：在前台起一个组件，设置照样读 `$H/prk.env`。装了 `prk.target` 后 `prk.sh start` 会拒绝运行，`install` 结束时也改为提示 `systemctl --user start prk.target`：两套会抢端口和 Gateway socket。误用 `prk.sh start` 起过的那套用 `prk.sh stop` 停掉。
-
+`scripts/systemd/` 里有 `prk-gateway.service`、`prk-web.service` 和把两者编成一组的 `prk.target`。它们运行 `~/prk` 这个 checkout（可以是目录，也可以是指向当前版本的软链），各自执行 `scripts/prk.sh run <组件>`：在前台起一个组件，设置照样读 `$H/prk.env`。装了 `prk.target` 后 `prk.sh start` 会拒绝运行，`install` 结束时也改为提示 `systemctl --user start prk.target`：两套会抢端口和 Gateway socket。误用 `prk.sh start` 起过的那套用 `prk.sh stop` 停掉。
 ```sh
 ln -sfn /absolute/path/to/prk-<commit> ~/prk
 mkdir -p ~/.config/systemd/user
@@ -218,7 +218,7 @@ systemctl --user enable --now prk.target
 loginctl enable-linger "$USER"   # 未登录时也保持运行
 ```
 
-systemd 用户实例的 `PATH` 通常不含 nvm 等装的 node，在 `$H/prk.env` 写 `export PATH=/path/to/node/bin:$PATH`。PRK home 不在默认位置时，用 `systemctl --user edit prk-gateway.service`（api、ui 同理）加 `Environment=PRK_HOME=/absolute/path`。日志看 `journalctl --user -u prk-gateway -f`。
+systemd 用户实例的 `PATH` 通常不含 nvm 等装的 node，在 `$H/prk.env` 写 `export PATH=/path/to/node/bin:$PATH`。PRK home 不在默认位置时，用 `systemctl --user edit prk-gateway.service`（`prk-web.service` 同理）加 `Environment=PRK_HOME=/absolute/path`。日志看 `journalctl --user -u prk-gateway -f` 或 `journalctl --user -u prk-web -f`。
 
 升级：
 
@@ -230,9 +230,9 @@ ln -sfn /absolute/releases/prk-<new> ~/prk
 systemctl --user start prk.target
 ```
 
-回滚时把 `~/prk` 指回旧目录再 `start`。单独重启 Gateway 不会带着重启 API。
+回滚时把 `~/prk` 指回旧目录再 `start`。单独重启 Gateway 不会带着重启 Web。
 
-已经有自己写的 PRK unit 时，先 `systemctl --user disable --now <旧的 gateway/api/ui unit>`，再按上面安装这套；两套同时启用会抢端口和 Gateway socket。
+已经有自己写的 PRK unit（或旧版 `prk-api.service` / `prk-ui.service`）时，先 `systemctl --user disable --now <旧 unit>`，再按上面安装这套；两套同时启用会抢端口和 Gateway socket。
 
 ### 查看 Gateway 指标
 

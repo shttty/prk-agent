@@ -1,5 +1,6 @@
 import { readJsonResponse } from "./read-json-response.ts";
 import { RequestError } from "./request-error.ts";
+import { reloadOnUnauthorized } from "./reload-on-unauthorized.ts";
 
 export type RequestOptions = { method?: string; body?: string | Blob; headers?: Record<string, string>; timeoutMs?: number };
 
@@ -24,5 +25,6 @@ export async function requestJson(path: string, { timeoutMs, method, body, heade
     if (!(error instanceof TypeError)) throw error;
     throw new RequestError("无法连接工作台服务。", 0, undefined, { cause: error });
   }
+  if (response.status === 401) reloadOnUnauthorized();
   return readJsonResponse(text, response.status);
 }

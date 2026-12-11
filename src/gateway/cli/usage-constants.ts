@@ -8,6 +8,7 @@ export const usage = `Usage:
   node src/main.ts attach [--home DIR] [--socket PATH] trigger
       --session ID --source SOURCE --event EVENT --message TEXT [--wake]
   node src/main.ts web [--home DIR] [--socket PATH] [--host PRIVATE_IP] [--port PORT]
+      [--strict-port] [--no-ui] [--no-auth]
 
 The gateway command is the Agent host: it embeds the Pi SDK and owns every
 session. Each conversation retains its explicit target and working directory.
@@ -27,11 +28,13 @@ socket cleanup. Check the gateway process exit when that matters.
 The web command is a private browser client for an already running Gateway. It
 addresses that Gateway through --socket, defaulting to the same private path as
 attach, and holds no model, SDK, session or kernel; the default address is
-http://127.0.0.1:8787 (configurable); loopback/RFC1918/Tailscale literal IP or 0.0.0.0 binds. Stopping
-or updating it interrupts observation only: sessions and Python variables
-stay in the Gateway. When the Gateway is unavailable the web service reports
-unavailability and never starts a replacement host. No TLS/login: trusted
-single-user private access only.
+http://127.0.0.1:8787 (busy ports auto-increment +1 unless --strict-port is set)
+and serves both /api and the built Web UI (--no-ui serves /api only). Stopping
+or updating it interrupts observation only: sessions and Python variables stay in
+the Gateway. When the Gateway is unavailable the web service reports
+unavailability and never starts a replacement host. Token authentication is on by
+default (<PRK home>/web-token or [http.auth] in config.toml; --no-auth disables
+it; tokens are never passed on the command line). Put TLS on a reverse proxy.
 Configuration: --home > PRK_HOME > XDG_CONFIG_HOME/pi-remote-kernel >
 ~/.config/pi-remote-kernel. config.toml contains global behavior options;
 instances.toml contains complete instance definitions (0600). agent/ contains

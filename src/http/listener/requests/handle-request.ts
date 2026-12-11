@@ -4,8 +4,12 @@ import type { ServerResponse } from "node:http";
 import { API_HEADERS } from "../../request/response-constants.ts";
 import { HttpError } from "../../request/create-error.ts";
 import { enforceBodyDeadline } from "./enforce-body-deadline.ts";
+import { parseRawUrl } from "../../request/parse-raw-url.ts";
 import { routePath } from "../../request/parse-request-url.ts";
 import { validateBrowserRequest } from "../validate-browser-request.ts";
+import { handleAuthRequest } from "../../auth/handle-auth-request.ts";
+import { isAuthenticatedRequest } from "../../auth/is-authenticated-request.ts";
+import { handleUiRequest } from "../../static-ui/handle-ui-request.ts";
 import { handleArtifactRequest } from "../../artifact-routes/handle-artifact-request.ts";
 import { handlePackageRequest } from "../../remote-package-routes/handle-package-request.ts";
 import { readWorkbench } from "../../workbench-routes/read-workbench.ts";
@@ -43,15 +47,28 @@ import { listBridgeBrowsers } from "../../browser-bridge-routes/list-bridge-brow
 
 export async function handleRequest(ctx: ListenerContext, request: IncomingMessage, response: ServerResponse): Promise<void> {
   const { limits } = ctx;
+  if (ctx.stopping) {
     for (const [key, value] of Object.entries(API_HEADERS)) response.setHeader(key, value);
-    if (ctx.stopping) throw new HttpError(503, "Web service is shutting down.");
-    const url = routePath(limits, request, ctx.origin);
-    const path = url.pathname;
-    const mutation = request.method === "POST" || request.method === "PATCH" || request.method === "DELETE";
-    validateBrowserRequest(ctx, request, mutation);
-    const workspaceRoute = workspaceHttpRoute(path);
-    const streamingUpload = request.method === "POST" && (path === "/api/artifacts/upload" || workspaceRoute?.method === "filesUpload");
-    if (!streamingUpload) enforceBodyDeadline(ctx.http, request, response);
+    throw new HttpError(503, "Web service is shutting down.");
+  }
+  const rawUrl = parseRawUrl(request, ctx.origin);
+  if (rawUrl.pathname !== "/api" && !rawUrl.pathname.startsWith("/api/")) {
+    await handleUiRequest(ctx, request, response, rawUrl);
+    return;
+  }
+  for (const [key, value] of Object.entries(API_HEADERS)) response.setHeader(key, value);
+  const mutation = request.method === "POST" || request.method === "PATCH" || request.method === "DELETE";
+  validateBrowserRequest(ctx, request, mutation);
+  if (await handleAuthRequest(ctx, request, response, rawUrl)) return;
+  if (ctx.auth.enabled && !isAuthenticatedRequest(ctx.auth, request)) {
+    response.setHeader("WWW-Authenticate", 'Bearer realm="prk"');
+    throw new HttpError(401, "Authentication required.", "UNAUTHORIZED");
+  }
+  const url = routePath(limits, request, ctx.origin);
+  const path = url.pathname;
+  const workspaceRoute = workspaceHttpRoute(path);
+  const streamingUpload = request.method === "POST" && (path === "/api/artifacts/upload" || workspaceRoute?.method === "filesUpload");
+  if (!streamingUpload) enforceBodyDeadline(ctx.http, request, response);
 
     if (path === BROWSER_BRIDGE_BROWSERS) {
       listBridgeBrowsers(ctx, request, response);

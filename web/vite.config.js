@@ -1,11 +1,11 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import { fileURLToPath } from "node:url";
-// The backend (`node src/main.ts web`) serves only /api and accepts browser
-// requests only from its own origin. The dev and preview servers proxy /api to
-// it (PRK_API, default http://127.0.0.1:8787) and present requests that come
-// from this page as the backend's own origin. Any other Origin is forwarded
-// unchanged, so the backend still rejects cross-site mutations.
+// Production runs a single `node src/main.ts web` process serving both /api and
+// web/dist. Vite is kept only for frontend dev HMR (`npm --prefix web run dev`)
+// and browser tests: the dev server proxies /api to PRK_API (default
+// http://127.0.0.1:8787) and presents requests from this page as the backend's
+// own origin. Any other Origin is forwarded unchanged so cross-site mutations fail.
 const api = new URL(process.env.PRK_API ?? "http://127.0.0.1:8787").origin;
 const allowedHosts = (process.env.PRK_ALLOWED_HOSTS ?? "").split(",").map((host) => host.trim()).filter(Boolean);
 const proxy = {
@@ -43,5 +43,4 @@ export default defineConfig({
   build: { outDir: "dist", emptyOutDir: true, assetsInlineLimit: 0 },
   css: { postcss: { plugins: [mapleFamily] } },
   server: { proxy, allowedHosts },
-  preview: { proxy, allowedHosts },
 });

@@ -10,6 +10,8 @@ export interface WebApplicationOptions {
   readonly artifacts?: ArtifactsOptions;
   readonly host?: string;
   readonly port?: number;
+  readonly strictPort?: boolean;
+  readonly uiDir?: string;
   readonly gateway?: GatewayOptions;
   readonly http?: HttpOptions;
   readonly limits?: LimitsOptions;

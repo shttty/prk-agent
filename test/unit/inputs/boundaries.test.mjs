@@ -7,6 +7,7 @@ import { commandLine } from "../../../src/workspace/model-terminals/commands/com
 import { projectToolDetails } from "../../../src/gateway/tool-content/format-details.ts";
 import { DEFAULT_LIMITS_OPTIONS } from "../../../src/config/limits/limits-options.ts";
 import { parseShellCwd } from "../../../src/workspace/model-terminals/output/parse-shell-cwd.ts";
+import { parsePrkConfig } from "../../../src/config/document/parse-prk-config.ts";
 
 test("instance routing identity is id; the legacy name and mixed form are rejected", () => {
   const fields = { local: true, label: "Workbench", cwd: "/work" };
@@ -75,5 +76,29 @@ test("live messages drop their images", () => {
   const content = [{ type: "text", text: "Look" }, { type: "image", data: "AA==", mimeType: "image/png" }];
   for (const message of [{ role: "user", content }, { role: "custom", customType: "kernel-event", content, details: {} }]) {
     assert.deepEqual(projectToolDetails({ sdkType: "message_end", message }, options).message.content, [content[0]]);
+  }
+});
+
+test("http options default to UI + persistent token auth on port 8787 and reject invalid auth combinations", () => {
+  const defaults = parsePrkConfig({});
+  assert.equal(defaults.http.port, 8787);
+  assert.equal(defaults.http.ui, true);
+  assert.equal(defaults.http.strictPort, false);
+  assert.deepEqual(defaults.http.auth, { enabled: true, rotateOnStart: false });
+  assert.equal(parsePrkConfig({ http: { ui: false, strictPort: true, auth: { enabled: false } } }).http.auth.enabled, false);
+  assert.equal(parsePrkConfig({ http: { auth: { rotateOnStart: true } } }).http.auth.rotateOnStart, true);
+  assert.equal(parsePrkConfig({ http: { auth: { token: "my-fixed-secret" } } }).http.auth.token, "my-fixed-secret");
+  for (const bad of [
+    { auth: { unknown: true } },
+    { auth: { enabled: "yes" } },
+    { auth: { rotateOnStart: 1 } },
+    { auth: { token: "" } },
+    { auth: { token: " padded " } },
+    { auth: { token: "bad\ntoken" } },
+    { auth: { rotateOnStart: true, token: "fixed" } },
+    { ui: "no" },
+    { strictPort: 1 },
+  ]) {
+    assert.throws(() => parsePrkConfig({ http: bad }), /Invalid PRK configuration/);
   }
 });

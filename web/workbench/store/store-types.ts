@@ -155,6 +155,7 @@ export type WorkbenchState = {
   session: SelectedSessionState;
   extensionUiRenderIntervalMs: number | null;
   gatewayRestartUnit: string | null;
+  authEnabled: boolean;
   /** Count of workbench-stream losses (a waiting page compares it with the value it started under) and whether the
    *  stream is open now (progress can be observed; a retry waits for it). */
   workbenchLinkLosses: number;

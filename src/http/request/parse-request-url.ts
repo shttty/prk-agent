@@ -1,6 +1,6 @@
 import type { LimitsOptions } from "../../config/limits/limits-options.ts";
 import type { IncomingMessage } from "node:http";
-import { rejectPathTraversal } from "./reject-path-traversal.ts";
+import { parseRawUrl } from "./parse-raw-url.ts";
 import { HttpError } from "./create-error.ts";
 import { nativeRequest } from "./validate-wire-params.ts";
 import { routeSessionPath } from "../session-routes/parse-session-route.ts";
@@ -11,15 +11,7 @@ import { BROWSER_BRIDGE_WS } from "../browser-bridge-routes/browser-bridge-paths
 import { parseBrowserBridgeQuery } from "../browser-bridge-routes/parse-browser-bridge-query.ts";
 
 export function routePath(limits: LimitsOptions, request: IncomingMessage, origin: string): URL {
-  const rawUrl = request.url ?? "/";
-  rejectPathTraversal(rawUrl);
-  let parsed: URL;
-  try {
-    parsed = new URL(rawUrl, origin);
-  } catch {
-    throw new HttpError(400, "Request URL is invalid.");
-  }
-  if (parsed.origin !== origin) throw new HttpError(403, "Request URL origin is not allowed.");
+  const parsed = parseRawUrl(request, origin);
   if (request.method === "GET" && parsed.pathname === BROWSER_BRIDGE_WS) {
     parseBrowserBridgeQuery(parsed);
     return parsed;

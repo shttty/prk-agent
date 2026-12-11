@@ -12,6 +12,7 @@ export async function readUiSettings(ctx: RequestContext, request: IncomingMessa
         extensionUiRenderIntervalMs: http.extensionUiRenderIntervalMs,
         sessionDisplayCacheSize: http.sessionDisplayCacheSize,
         gatewayRestartUnit: gatewayRestart.unit || null,
+        authEnabled: ctx.auth.enabled,
       });
       return;
     

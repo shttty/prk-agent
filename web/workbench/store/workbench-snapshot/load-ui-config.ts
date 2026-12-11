@@ -9,6 +9,10 @@ export async function loadUiConfig(ctx: StoreContext) {
     const ui = await getJson(`${ctx.apiRoot}/ui`);
     if (ctx.disposed || !isRecord(ui)) return;
     if (typeof ui.sessionDisplayCacheSize === "number" && Number.isSafeInteger(ui.sessionDisplayCacheSize) && ui.sessionDisplayCacheSize > 0) ctx.sessionDisplayCacheSize = ui.sessionDisplayCacheSize;
-    patch(ctx, { extensionUiRenderIntervalMs: typeof ui.extensionUiRenderIntervalMs === "number" ? ui.extensionUiRenderIntervalMs : null, gatewayRestartUnit: typeof ui.gatewayRestartUnit === "string" ? ui.gatewayRestartUnit : null });
+    patch(ctx, {
+      extensionUiRenderIntervalMs: typeof ui.extensionUiRenderIntervalMs === "number" ? ui.extensionUiRenderIntervalMs : null,
+      gatewayRestartUnit: typeof ui.gatewayRestartUnit === "string" ? ui.gatewayRestartUnit : null,
+      authEnabled: ui.authEnabled === true,
+    });
   } catch { /* browser defaults apply */ }
 }

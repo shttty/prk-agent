@@ -6,6 +6,7 @@ import type { ServerResponse } from "node:http";
 import { createServer } from "node:http";
 import type { assembleBrowserBridge } from "../../browser-bridge/assemble-browser-bridge.ts";
 import { createTerminalSockets } from "../terminal-sockets/assemble-terminal-sockets.ts";
+import type { WebAuthState } from "../auth/auth-types.ts";
 
 export interface RequestContext {
   readonly gateway: WebGatewayClient;
@@ -14,6 +15,7 @@ export interface RequestContext {
   readonly artifacts: ArtifactsOptions;
   readonly gatewayRestart: { readonly unit: string; readonly timeoutMs: number };
   readonly home: string;
+  readonly auth: WebAuthState;
   readonly responses: Set<ServerResponse>;
 }
 
@@ -22,7 +24,10 @@ export interface ListenerContext extends RequestContext {
   readonly server: ReturnType<typeof createServer>;
   readonly host: string;
   readonly port: number;
+  readonly strictPort: boolean;
+  readonly uiDir: string;
   readonly done: ReturnType<typeof Promise.withResolvers<void>>;
+  boundPort: number;
   origin: string;
   authority: string;
   stopping: boolean;

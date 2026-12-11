@@ -3,6 +3,7 @@ import { test } from "node:test";
 import { setTimeout as delay } from "node:timers/promises";
 import { pathToFileURL } from "node:url";
 import { WebSocket } from "ws";
+import { DEFAULT_HTTP_OPTIONS } from "../../../src/config/http/http-options.ts";
 import { startWebServer } from "../../../src/http/listener/start-listener.ts";
 import { connectChromiumExtension } from "./connect-chromium-extension.mjs";
 import { startChromium } from "./start-chromium.mjs";
@@ -10,7 +11,7 @@ import { startChromium } from "./start-chromium.mjs";
 test("Playwright drives real Chromium pages through the loopback CDP bridge", { timeout: 30_000 }, async (t) => {
   assert(process.env.PI_TEST_PLAYWRIGHT, "Set PI_TEST_PLAYWRIGHT to playwright-core/index.mjs");
   const { chromium: playwright } = await import(pathToFileURL(process.env.PI_TEST_PLAYWRIGHT));
-  const server = await startWebServer({}, { host: "127.0.0.1", port: 0 });
+  const server = await startWebServer({}, { host: "127.0.0.1", port: 0, http: { ...DEFAULT_HTTP_OPTIONS, auth: { enabled: false, rotateOnStart: false } } });
   t.after(() => server.close());
   const chromium = await startChromium(t);
   const { welcome, tab } = await connectChromiumExtension(t, server.url, chromium);

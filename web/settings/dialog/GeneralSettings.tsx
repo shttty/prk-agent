@@ -19,11 +19,12 @@ import { KernelExecutionSetting } from "./KernelExecutionSetting.tsx";
 import { ToolTitleSetting } from "./ToolTitleSetting.tsx";
 import { TerminalDisplaySettings } from "./TerminalDisplaySettings.tsx";
 import { DebugSettings } from "./DebugSettings.tsx";
+import { AuthLogoutSetting } from "./AuthLogoutSetting.tsx";
 type GeneralStatus = { kind: "reset" } | { kind: "copied" } | { kind: "manual"; code: string };
 
-type GeneralSettingsProps = { onReset: () => void; layoutContext: () => LayoutCodeContext; gatewayRestartUnit: string | null | undefined; api: PageApi };
+type GeneralSettingsProps = { onReset: () => void; layoutContext: () => LayoutCodeContext; gatewayRestartUnit: string | null | undefined; authEnabled: boolean; api: PageApi };
 
-export function GeneralSettings({ onReset, layoutContext, gatewayRestartUnit, api }: GeneralSettingsProps) {
+export function GeneralSettings({ onReset, layoutContext, gatewayRestartUnit, authEnabled, api }: GeneralSettingsProps) {
   const [status, setStatus] = useState<GeneralStatus | null>(null);
   const available = notificationsAvailable();
   const [notify, setNotify] = useState(askNotifyEnabled);
@@ -62,5 +63,6 @@ export function GeneralSettings({ onReset, layoutContext, gatewayRestartUnit, ap
     <ToolTitleSetting api={api} />
     <DebugSettings api={api} />
     <GatewayRestartSettings unit={gatewayRestartUnit} api={api} />
+    <AuthLogoutSetting enabled={authEnabled} api={api} />
   </div>;
 }

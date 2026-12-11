@@ -1,9 +1,13 @@
 #!/usr/bin/env bash
-# PRK launcher: install dependencies, then run Gateway, API and UI from this checkout.
+# PRK launcher: install dependencies, then run Gateway and Web from this checkout.
 # Settings come from the environment or <PRK home>/prk.env (written once by install):
-# PRK_PYTHON Python >= 3.9 used for the local target environment (default: python3)
-# PRK_UI_HOST UI listen address (default: 127.0.0.1); the UI has no login
-#   PRK_SOCKET       Gateway socket (default: the Gateway's own default under TMPDIR)
+#   PRK_PYTHON           Python >= 3.9 used for the local target environment (default: python3)
+#   PRK_WEB_HOST         Web listen address (default: 127.0.0.1)
+#   PRK_WEB_PORT         Web starting port (default: 8787; increments +1 if busy unless strict)
+#   PRK_WEB_STRICT_PORT  1/true to fail instead of incrementing a busy port
+#   PRK_WEB_UI           0/false to run API-only (--no-ui)
+#   PRK_WEB_AUTH         0/false to disable token auth (--no-auth)
+#   PRK_SOCKET           Gateway socket (default: the Gateway's own default under TMPDIR)
 set -euo pipefail
 
 ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
@@ -12,11 +16,10 @@ RUN=$ROOT/.runtime/prk
 [ ! -f "$PRK_HOME/prk.env" ] || . "$PRK_HOME/prk.env"
 [[ "$PRK_HOME" = /* ]] || PRK_HOME=$PWD/$PRK_HOME
 PRK_PYTHON=${PRK_PYTHON:-python3}
-PRK_UI_HOST=${PRK_UI_HOST:-127.0.0.1}
-PRK_UI_PORT=${PRK_UI_PORT:-8787}
-PRK_API_PORT=${PRK_API_PORT:-8788}
+PRK_WEB_HOST=${PRK_WEB_HOST:-}
+PRK_WEB_PORT=${PRK_WEB_PORT:-}
 export PRK_HOME
-COMPONENTS=(gateway api ui)
+COMPONENTS=(gateway web)
 
 die() { echo "prk: $*" >&2; exit 1; }
 
@@ -24,10 +27,10 @@ main() {
   case "${1:-}" in
     install) shift; install "$@" ;;
     start) start ;;
-    run) case "${2:-}" in gateway|api|ui) run "$2" ;; *) die "usage: prk.sh run ${COMPONENTS[*]}" ;; esac ;;
+    run) case "${2:-}" in gateway|web) run "$2" ;; *) die "usage: prk.sh run ${COMPONENTS[*]}" ;; esac ;;
     stop) stop ;;
     status) status ;;
-    logs) case "${2:-}" in gateway|api|ui) tail -n 100 -f "$RUN/$2.log" ;; *) die "usage: prk.sh logs ${COMPONENTS[*]}" ;; esac ;;
+    logs) case "${2:-}" in gateway|web) tail -n 100 -f "$RUN/$2.log" ;; *) die "usage: prk.sh logs ${COMPONENTS[*]}" ;; esac ;;
     *) die "usage: prk.sh install|start|stop|status|logs NAME|run NAME" ;;
   esac
 }
@@ -92,8 +95,8 @@ EOF
   [ -f "$PRK_HOME/prk.env" ] || cat > "$PRK_HOME/prk.env" <<'EOF'
 # Sourced by scripts/prk.sh.
 #PRK_PYTHON=python3
-#PRK_UI_HOST=127.0.0.1
-#PRK_UI_PORT=8787
+#PRK_WEB_HOST=127.0.0.1
+#PRK_WEB_PORT=8787
 EOF
 }
 
@@ -115,18 +118,25 @@ start() {
   component gateway; launch gateway "${CMD[@]}"
   # The web command exits when no Gateway answers; a first start also installs the agent's provider packages.
   wait_until gateway 600 node "$ROOT/src/main.ts" attach workbench "${socket[@]}"
-  component api; launch api "${CMD[@]}"
-  wait_http api "http://127.0.0.1:$PRK_API_PORT/api/workbench" 200
-  component ui; (cd "$ROOT/web" && launch ui "${CMD[@]}")
-  wait_http ui "http://127.0.0.1:$PRK_UI_PORT/" 200
-  echo "PRK is up: http://$PRK_UI_HOST:$PRK_UI_PORT/"
+  local log_offset=0 already=false
+  if running web; then already=true
+  elif [ -f "$RUN/web.log" ]; then log_offset=$(wc -l < "$RUN/web.log"); fi
+  component web; launch web "${CMD[@]}"
+  local web_url
+  web_url=$(wait_web_url "$log_offset" "$already")
+  local probe_url=${web_url/#"http://0.0.0.0:"/http://127.0.0.1:}
+  probe_url=${probe_url/#"http://[::]:"/http://[::1]:}
+  wait_http web "$probe_url/api/workbench" "200|401"
+  echo "PRK is up: $web_url/"
+  local login_line
+  login_line=$(tail -n "+$((log_offset + 1))" "$RUN/web.log" 2>/dev/null | grep -E 'Web auth (login|enabled|disabled)' | tail -n 1 || true)
+  [ -z "$login_line" ] || echo "$login_line"
 }
 
 # One component in the foreground, for a service manager (scripts/systemd/); it owns restarts and logs.
 run() {
   installed
   component "$1"
-  [ "$1" != ui ] || cd "$ROOT/web"
   exec "${CMD[@]}"
 }
 
@@ -134,17 +144,24 @@ run() {
 systemd_managed() { command -v systemctl >/dev/null && systemctl --user cat prk.target >/dev/null 2>&1; }
 
 installed() {
-  [ -d "$ROOT/node_modules" ] && [ -d "$ROOT/web/dist" ] || die "run scripts/prk.sh install first"
+  [ -d "$ROOT/node_modules" ] || die "run scripts/prk.sh install first"
+  if [ "${PRK_WEB_UI:-}" != 0 ] && [ "${PRK_WEB_UI:-}" != false ]; then
+    [ -d "$ROOT/web/dist" ] || die "run scripts/prk.sh install first"
+  fi
 }
 
 # Sets CMD to the command line of a component; start and run share it.
 component() {
-  local socket=()
+  local socket=() web_flags=()
   [ -z "${PRK_SOCKET:-}" ] || socket=(--socket "$PRK_SOCKET")
+  [ -z "${PRK_WEB_HOST:-}" ] || web_flags+=(--host "$PRK_WEB_HOST")
+  [ -z "${PRK_WEB_PORT:-}" ] || web_flags+=(--port "$PRK_WEB_PORT")
+  [ "${PRK_WEB_STRICT_PORT:-}" = 1 ] || [ "${PRK_WEB_STRICT_PORT:-}" = true ] && web_flags+=(--strict-port) || true
+  [ "${PRK_WEB_UI:-}" = 0 ] || [ "${PRK_WEB_UI:-}" = false ] && web_flags+=(--no-ui) || true
+  [ "${PRK_WEB_AUTH:-}" = 0 ] || [ "${PRK_WEB_AUTH:-}" = false ] && web_flags+=(--no-auth) || true
   case "$1" in
     gateway) CMD=(node "$ROOT/src/main.ts" gateway "${socket[@]}") ;;
-    api) CMD=(node "$ROOT/src/main.ts" web --host 127.0.0.1 --port "$PRK_API_PORT" "${socket[@]}") ;;
-    ui) CMD=(env PRK_API="http://127.0.0.1:$PRK_API_PORT" npx vite preview --host "$PRK_UI_HOST" --port "$PRK_UI_PORT" --strictPort) ;;
+    web) CMD=(node "$ROOT/src/main.ts" web "${web_flags[@]}" "${socket[@]}") ;;
   esac
 }
 
@@ -153,6 +170,26 @@ launch() {
   if running "$name"; then echo "$name already running (pid $(cat "$RUN/$name.pid"))"; return; fi
   setsid "$@" >> "$RUN/$name.log" 2>&1 < /dev/null &
   echo $! > "$RUN/$name.pid"
+}
+
+# Waits for the Web listener log line (capturing any +1 shifted port) and echoes the bound URL.
+wait_web_url() {
+  local offset=$1 already=$2 line url
+  for _ in $(seq 120); do
+    running web || die "web exited; see $RUN/web.log"
+    if [ "$already" = true ]; then
+      line=$(grep -E 'Web ready at http://[^ ;]+' "$RUN/web.log" 2>/dev/null | tail -n 1 || true)
+    else
+      line=$(tail -n "+$((offset + 1))" "$RUN/web.log" 2>/dev/null | grep -E 'Web ready at http://[^ ;]+' | tail -n 1 || true)
+    fi
+    if [ -n "$line" ]; then
+      url=$(printf '%s\n' "$line" | sed -E 's/.*Web ready at (http:\/\/[^ ;]+).*/\1/')
+      printf '%s\n' "$url"
+      return
+    fi
+    sleep 0.5
+  done
+  die "web is not ready after 60s; see $RUN/web.log"
 }
 
 # Waits until the URL answers with a status matching the pattern.
@@ -177,7 +214,7 @@ running() { [ -f "$RUN/$1.pid" ] && kill -0 "$(cat "$RUN/$1.pid")" 2>/dev/null; 
 # Reverse start order; each component runs in its own process group (setsid), so children stop with it.
 stop() {
   local name pid
-  for name in ui api gateway; do
+  for name in web gateway; do
     running "$name" || { rm -f "$RUN/$name.pid"; continue; }
     pid=$(cat "$RUN/$name.pid")
     kill -TERM -- "-$pid" 2>/dev/null || true
