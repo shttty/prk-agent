@@ -6,6 +6,12 @@ import { validateSkillChange } from "../../../src/sessions/skill-library/tools/v
 import { validateOperations } from "../../../src/sessions/memory/batches/validate-operations.ts";
 import { createManageTool } from "../../../src/plugins/sessions/tools/manage-session.ts";
 import { DEFAULT_DERIVED_SCHEMAS } from "../../../src/plugins/sessions/default-schema.ts";
+import { assembleSessionsPlugin } from "../../../src/plugins/sessions/assemble-sessions-plugin.ts";
+import { createSessionsPluginGateway } from "../../../src/gateway/derivation/create-sessions-plugin-gateway.ts";
+import { assembleProjects } from "../../../src/gateway/projects/assemble-projects.ts";
+import { sanitizeTargets } from "../../../src/gateway/instances/format-public-instances.ts";
+import { DEFAULT_SESSION_OPTIONS } from "../../../src/config/session/session-options.ts";
+import { renderCodeCatalog } from "../../../src/sessions/tool-declarations/code-catalog/render-code-catalog.ts";
 import { createTerminalTools } from "../../../src/plugins/terminals/tools/create-tools.ts";
 import { validateRequest } from "../../../src/gateway/wire/validate-request.ts";
 
@@ -105,6 +111,40 @@ for (const [action, fields, removed] of [
   });
 }
 
+test("only main can discover and execute unlisted workbench operations", async () => {
+  const config = { session: DEFAULT_SESSION_OPTIONS, limits: DEFAULT_DERIVED_SCHEMAS.limits };
+  const target = { id: "remote", label: "Remote", local: false, tags: [], kernel: { cwd: "/work" },
+    sshCommand: "ssh private-host", pythonIndexUrl: "https://private-token@example.invalid" };
+  let main = true;
+  const ctx = {
+    host: { config, projects: new Map(), memoryStore: { registerProject: (id, name, created, fields) => ({ id, name, created, ...fields }) } },
+    derivation: { derivationSchemas: DEFAULT_DERIVED_SCHEMAS }, instances: { targets: [target], publicTargets: sanitizeTargets([target]) }, events: { listeners: [] },
+    methods: { isMainSession: () => main, modelCatalogRefresh: async () => ({ models: [], refreshWarnings: ["offline"] }) },
+  };
+  Object.assign(ctx.methods, assembleProjects(ctx));
+  const registered = () => {
+    const tools = new Map();
+    assembleSessionsPlugin(createSessionsPluginGateway(ctx, "actor"))({ on() {}, registerTool: (tool) => tools.set(tool.name, tool) });
+    return tools;
+  };
+  const tools = registered();
+  const call = (tool, args = {}) => tool.execute("call", parse(tool, args));
+  const names = ["project_manage", "session_settings", "instance_list", "model_catalog", "model_catalog_refresh"];
+  assert.deepEqual(renderCodeCatalog(names.map((name) => tools.get(name)), 1e6).listed, []);
+  const project = tools.get("project_manage");
+  const created = await call(project, { action: "create", name: "Sample", defaultTarget: target.id });
+  assert.equal(created.structuredContent.defaultTarget, target.id);
+  assert.throws(() => parse(project, { action: "archive", projectId: created.structuredContent.id }), /Validation failed/);
+  const instances = JSON.stringify(await call(tools.get("instance_list")));
+  assert.match(instances, /remote/);
+  assert.doesNotMatch(instances, /private-host|private-token/);
+  const refresh = tools.get("model_catalog_refresh");
+  assert.deepEqual((await call(refresh)).structuredContent.refreshWarnings, ["offline"]);
+  main = false;
+  const other = registered();
+  for (const name of names) assert.equal(other.has(name), false);
+  await assert.rejects(async () => call(refresh), /main/i);
+});
 const terminals = Object.fromEntries(createTerminalTools(() => {}).map((tool) => [tool.name, tool]));
 test("terminal_textsend takes text and only terminal_set accepts the switches", () => {
   const text = { text: "printf hello", name: "main" };

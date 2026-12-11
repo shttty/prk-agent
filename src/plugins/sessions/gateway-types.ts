@@ -8,10 +8,12 @@ import type { SessionAttention } from "../../sessions/host/attention/read-attent
 import type { SessionOptions } from "../../config/session/session-options.ts";
 import type { PeerReceipt } from "../../sessions/host/host-types.ts";
 import type { DerivedSessionInfo, DerivedSessionSchemas, PeerRosterRow, SessionIdentity, SessionListRequest, SessionListRow, SessionObservation, SessionSendRequest, SpawnableRole, SpawnSessionRequest } from "./session-types.ts";
+import type { WorkbenchAdmin } from "./workbench/admin-types.ts";
 
 /** Bound to one Gateway session; the plugin never owns history, control or delivery state. */
 export interface SessionsGateway {
   readonly schemas: DerivedSessionSchemas;
+  readonly workbenchAdmin?: WorkbenchAdmin;
   readonly sessionOptions: Pick<SessionOptions, "maxMessageChars" | "expectReplyForNewMessages" | "expectReplyForReplies">;
   spaceStatus(target?: string): Promise<JsonValue>;
   spawn(request: SpawnSessionRequest): Promise<Static<DerivedSessionSchemas["spawnResultSchema"]>>;

@@ -8,6 +8,7 @@ import { listSessions } from "./list-sessions.ts";
 import { readSpawnableRoles } from "./read-spawnable-roles.ts";
 import { openSession } from "./open-session.ts";
 import { isUserSession } from "./is-user-session.ts";
+import { bindWorkbenchAdmin } from "./bind-workbench-admin.ts";
 
 export function createSessionsPluginGateway(ctx: HostContext, sessionId?: string): SessionsGateway {
   const derivation = ctx.derivation.derivation;
@@ -17,6 +18,7 @@ export function createSessionsPluginGateway(ctx: HostContext, sessionId?: string
   };
   return {
     schemas: ctx.derivation.derivationSchemas,
+    ...(sessionId !== undefined && ctx.methods.isMainSession(sessionId) ? { workbenchAdmin: bindWorkbenchAdmin(ctx, sessionId) } : {}),
     sessionOptions: ctx.host.config.session,
     spaceStatus: (target) => readSpaceStatus(ctx, target),
     spawn: (request) => derivation.spawn(requireSession(), request),

@@ -28,6 +28,12 @@
 
 下载时间：2026-10-12。
 
+## 升级时核对原生 RPC
+
+[RPC 命令穷举表](../../src/sessions/native-interaction/catalog/pi-rpc-command-coverage.ts)直接用包根导出的 `RpcCommand["type"]` 约束键集合。升级后运行 `npm test`；其中的 TypeScript 检查会报告新增命令缺项、已删除或改名的旧键。
+
+逐条对照新版本的 `dist/modes/rpc/rpc-types.d.ts`、`rpc-mode.js` 和 PRK 的实际分派：有对应能力就标 `mapped` 并指向现有 Gateway 方法；不承载就标 `excluded` 并写明原因。键不变也要复核参数、结果和副作用，类型检查只验证覆盖，不验证行为等价。这张表不参与运行时分派。
+
 ## Pi 1.9.0 核对（2026-12-10）
 
 来源：npm 上 `@earendil-works/{chord,pi-agent-core,pi-ai,pi-codemode,pi-coding-agent,pi-env}@1.9.0` 的 changelog、声明和 JS。根锁内 6 个 `@earendil-works/*` 包同版锁定在 `1.9.0`。

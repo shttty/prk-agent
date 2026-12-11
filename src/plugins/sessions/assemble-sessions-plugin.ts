@@ -13,6 +13,11 @@ import { createOpenSessionTool } from "./tools/open-session.ts";
 import { createReadTool } from "./tools/read-tool.ts";
 import { applyPeerRoster } from "./roster/apply-peer-roster.ts";
 import { renderMain } from "./prompt/main/render.ts";
+import { createProjectManageTool } from "./workbench/manage-project.ts";
+import { createSessionSettingsTool } from "./workbench/change-session-settings.ts";
+import { createInstanceListTool } from "./workbench/list-instances.ts";
+import { createModelCatalogTool } from "./workbench/list-models.ts";
+import { createModelCatalogRefreshTool } from "./workbench/refresh-model-catalog.ts";
 
 export function assembleSessionsPlugin(gateway: SessionsGateway | undefined, runtime: {
   enabled(): boolean;
@@ -24,6 +29,14 @@ export function assembleSessionsPlugin(gateway: SessionsGateway | undefined, run
     if (gateway) {
       pi.on("context", (event, context) => applyPeerRoster(event, context, pi, gateway.readPeerRoster));
       for (const tool of [createSpaceStatusTool(gateway), createSpawnTool(gateway), createOpenSessionTool(gateway), createSubscribeSessionTool(gateway), createResultTool(gateway), createManageTool(gateway), createEntrySendTool(gateway), createReadTool(gateway), ...createMessagingTools(gateway)]) pi.registerTool(tool);
+      const admin = gateway.workbenchAdmin;
+      if (admin && gateway.isMain()) {
+        pi.registerTool(createProjectManageTool(admin, gateway.schemas));
+        pi.registerTool(createSessionSettingsTool(admin, gateway.schemas));
+        pi.registerTool(createInstanceListTool(admin));
+        pi.registerTool(createModelCatalogTool(admin));
+        pi.registerTool(createModelCatalogRefreshTool(admin));
+      }
     }
 
     pi.on("context_with_system", (event) => {
