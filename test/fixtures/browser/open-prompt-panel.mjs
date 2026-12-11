@@ -4,6 +4,7 @@ export async function openPromptPanel(page) {
   if (await toggle.getAttribute("aria-expanded") !== "true") await toggle.click();
   await page.locator("#new-terminal").waitFor();
   await page.locator("#open-settings").click();
+  await page.locator("#open-system").click();
   await page.locator('label.pi-settings-title[for="setting-debug-mode"]').click();
   await page.locator("#close-settings").click();
   await page.locator('[data-action="debug-tools"]').click();

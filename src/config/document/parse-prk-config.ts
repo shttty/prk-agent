@@ -1,6 +1,7 @@
 import { isAbsolute, resolve } from "node:path";
 import { parseInstanceConfig } from "../execution-target/parse-instance-config.ts";
 import { parseDerivationConfig } from "../derivation/parse-config.ts";
+import { parseMainConfig } from "../main/parse-main-config.ts";
 import { DEFAULT_SESSION_OPTIONS } from "../session/session-options.ts";
 import { parseTraceOptions } from "../trace/parse-trace-options.ts";
 import { parseGlobalKernelOptions } from "../kernel/parse-global-kernel-options.ts";
@@ -33,7 +34,7 @@ import { parseTargetRoot } from "../target-cache/parse-target-root.ts";
 export function parsePrkConfig(value: unknown, instanceDocument: unknown = { instances: [] }): PrkConfig {
   if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("Invalid PRK configuration: root must be an object.");
   const document = value as Record<string, unknown>;
-  const fields = ["derivation", "session", "codemode", "trace", "kernel", "namespace", "gateway", "http", "limits", "tools", "skills", "learning", "memory", "extensions", "workspace", "terminal", "monitor", "metrics", "artifacts", "remoteHost", "toolContent", "kernelTools", "processWindow", "references", "targetConnection", "pythonIndexUrl", "targetCacheRoot", "targetUploadsRoot"];
+  const fields = ["derivation", "main", "session", "codemode", "trace", "kernel", "namespace", "gateway", "http", "limits", "tools", "skills", "learning", "memory", "extensions", "workspace", "terminal", "monitor", "metrics", "artifacts", "remoteHost", "toolContent", "kernelTools", "processWindow", "references", "targetConnection", "pythonIndexUrl", "targetCacheRoot", "targetUploadsRoot"];
   if (Object.keys(document).some((key) => !fields.includes(key))) throw new Error("Invalid PRK configuration: root contains an unsupported field.");
   if (document.pythonIndexUrl !== undefined && !isPythonIndexUrl(document.pythonIndexUrl)) {
     throw new Error("Invalid PRK configuration: pythonIndexUrl must be an HTTP(S) URL without credentials, query or fragment.");
@@ -54,6 +55,7 @@ export function parsePrkConfig(value: unknown, instanceDocument: unknown = { ins
     throw new Error("Invalid PRK configuration: gateway.systemdUnit must be empty or a systemd unit name (letters, digits and : _ . @ \\ -; not starting with -).");
   }
   const derivation = parseDerivationConfig(document);
+  const main = parseMainConfig(document.main, derivation.delegationPolicies, limits);
   const session = groupOptions("session", document.session, DEFAULT_SESSION_OPTIONS, derivation.delegationPolicies);
   if (session.historyDir.trim().length === 0 || /\p{Cc}/u.test(session.historyDir)) {
     throw new Error("Invalid PRK configuration: session.historyDir must be a non-empty path (relative paths resolve against the PRK home).");
@@ -71,6 +73,7 @@ export function parsePrkConfig(value: unknown, instanceDocument: unknown = { ins
     targetUploadsRoot,
     instances: parseInstanceConfig(instanceValues, limits, kernel),
     derivation,
+    main,
     session,
     trace: parseTraceOptions(document.trace),
     codemode,

@@ -56,7 +56,7 @@ export async function verifyFoldedKernelImages(f, id) {
   await opener.and(page.locator(":focus")).waitFor();
 
   await page.locator("#open-settings").click();
-  await page.locator("#open-visual-effects").click();
+  await page.locator("#open-appearance").click();
   await page.locator("#setting-turn-fold-mode").selectOption("whole");
   await page.locator("#close-settings").click();
   const whole = await assertFolded("whole");
@@ -72,12 +72,12 @@ export async function verifyFoldedKernelImages(f, id) {
   if (process.env.PI_TEST_WEB_EVIDENCE) await page.screenshot({ path: `${process.env.PI_TEST_WEB_EVIDENCE}/kernel-gallery.png`, animations: "disabled" });
 
   await page.locator("#open-settings").click();
-  await page.locator("#open-visual-effects").click();
+  await page.locator("#open-appearance").click();
   await page.locator('label.pi-settings-title[for="setting-show-message-images"]').click();
   await page.locator("#close-settings").click();
   await gallery.waitFor({ state: "detached" });
   await page.locator("#open-settings").click();
-  await page.locator("#open-visual-effects").click();
+  await page.locator("#open-appearance").click();
   await page.locator('label.pi-settings-title[for="setting-show-message-images"]').click();
   await page.locator("#close-settings").click();
   await page.emulateMedia({ colorScheme: "dark" });

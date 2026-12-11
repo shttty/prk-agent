@@ -35,4 +35,5 @@ export interface SessionsGateway {
   identity(): SessionIdentity | undefined;
   delegationSettings(): { readonly delegation: DelegationLevel; readonly delegationPolicies: Readonly<Record<string, DelegationPolicy>> };
   spawnableRoles(): readonly SpawnableRole[];
+  mainInstructions?(): string | undefined;
 }

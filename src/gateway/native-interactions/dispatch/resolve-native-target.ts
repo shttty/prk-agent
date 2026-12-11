@@ -32,7 +32,7 @@ export function nativeTarget(ctx: HostContext, sessionId: string): NativeTarget 
       toolMode: runtime?.toolMode ?? nativeState.toolMode ?? ctx.host.config.session.workerTools,
       kernelLanguage: nativeState.kernelLanguage ?? "python",
       kernelBusy: runtime?.setKernelLanguage && runtime.kernel.hasInFlightCell?.(),
-      delegation: runtime?.delegation ?? resolveDelegationLevel(nativeState.delegation, ctx.host.config.session.delegation, delegationPolicies),
+      delegation: runtime?.delegation ?? resolveDelegationLevel(nativeState.delegation, ctx.methods.isMainSession(sessionId) ? ctx.host.config.main.delegation : ctx.host.config.session.delegation, delegationPolicies),
       delegationPolicies,
       localTools: runtime?.localTools ?? nativeState.localTools ?? (configured?.local === true && ctx.capabilities.capabilityDefaults.localTools),
       requiresReload: runtime?.requiresReload ?? false,

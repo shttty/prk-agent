@@ -33,9 +33,10 @@ test("main is a local, persistent space with its own prompt and cross-space hand
   const mainConversation = await f.send(main.sessionId, "Observe main.");
   await f.complete(main.sessionId, mainConversation);
   const mainPrompt = seen.find(({ body }) => body === "Observe main.");
-  assert.match(mainPrompt.sections.main, /<main>[\s\S]*timeout=10/);
+  assert.match(mainPrompt.sections.main, /<main>[\s\S]*You are in main/);
+  assert.doesNotMatch(mainPrompt.sections.main, /timeout=10|Main has no child sessions/);
   assert.ok(mainPrompt.tools.includes("session_open"));
-  assert.ok(!mainPrompt.tools.includes("session_spawn"));
+  assert.ok(mainPrompt.tools.includes("session_spawn"));
 
   const call = async (sessionId, name, args) => {
     await f.complete(sessionId, await f.send(sessionId, `TOOL ${JSON.stringify({ name, args })}`));

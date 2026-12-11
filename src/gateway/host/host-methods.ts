@@ -30,6 +30,8 @@ import type { soulGet } from "../soul/read-soul-settings.ts";
 import type { soulSave } from "../soul/save-soul.ts";
 import type { metricsGet } from "../metrics/read-settings.ts";
 import type { metricsSet } from "../metrics/save-settings.ts";
+import type { mainSpaceGet } from "../main-space/read-settings.ts";
+import type { mainSpaceSet } from "../main-space/save-settings.ts";
 
 type WithoutContext<T> = T extends (ctx: never, ...args: infer A) => infer R ? (...args: A) => R : never;
 
@@ -43,6 +45,8 @@ export interface HostMethods {
   soulSave: WithoutContext<typeof soulSave>;
   metricsGet: WithoutContext<typeof metricsGet>;
   metricsSet: WithoutContext<typeof metricsSet>;
+  mainSpaceGet: WithoutContext<typeof mainSpaceGet>;
+  mainSpaceSet: WithoutContext<typeof mainSpaceSet>;
 }
 
 export interface GatewayMethods extends RemotePackagesMethods, ModelsMethods, ProviderAuthMethods, WorkspaceMethods, MonitoringMethods, SessionViewsMethods, ArchivesMethods, CapabilitiesMethods, SessionLifecycleMethods, InstancesMethods, DerivationMethods, NativeInteractionsMethods, ProjectsMethods, ArtifactsMethods, ToolLibraryMethods, SkillLibraryMethods, ThemesMethods, MemoriesMethods, PluginConfigurationMethods, CollectionEventsMethods, ControlMethods, SubscriptionMethods, HostMethods, ReturnType<typeof assembleEntries> {}

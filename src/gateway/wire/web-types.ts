@@ -9,6 +9,7 @@ export type { CapabilitySwitches } from "../../config/capabilities/capability-ty
 export type { DerivationSettings } from "../../config/derivation/derivation-types.ts";
 export type { ConfigurationIssue } from "../../config/execution-target/configuration-issue.ts";
 export type { KernelExecutionSettings } from "../../config/kernel/kernel-options.ts";
+export type { MainSpaceConfig, MainSpaceSettings } from "../../config/main/main-types.ts";
 export type { DelegationLevel, DelegationPolicy } from "../../config/session/delegation-levels.ts";
 export type { ArchiveGroup, ArchivePreview, ArchivePreviewSession, ArchivedSession, ProjectArchivePreview, ProjectArchiveResult } from "../archives/archive-types.ts";
 export type { TargetEnvironmentSnapshot } from "../instance-environments/environment-types.ts";

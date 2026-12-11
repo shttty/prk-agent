@@ -1,46 +1,50 @@
 import type { LayoutCodeContext } from "../../shell/layout/layout-types.ts";
 import type { PageApi } from "../../shell/page/page-types.ts";
 import { useState } from "react";
-import { notificationsAvailable } from "../../chat/ask-alert/notifications-available.js";
+import { Text, Textarea } from "@mantine/core";
+import { IconBell, IconClipboardCopy, IconLayoutBoardSplit } from "@tabler/icons-react";
 import { askNotifyEnabled } from "../../chat/ask-alert/ask-notify-enabled.js";
-import { encodeLayoutCode } from "../../shell/layout/encode-layout-code.ts";
 import { disableAskNotify } from "../../chat/ask-alert/disable-ask-notify.js";
 import { enableAskNotify } from "../../chat/ask-alert/enable-ask-notify.js";
+import { notificationsAvailable } from "../../chat/ask-alert/notifications-available.js";
+import { PrkSwitch } from "../../design-system/switch/PrkSwitch.tsx";
+import { encodeLayoutCode } from "../../shell/layout/encode-layout-code.ts";
 import ThemeSettings from "../theme-library/ThemeSettings.tsx";
 import { Row } from "./SettingsRow.tsx";
-import { IconLayoutBoardSplit } from "@tabler/icons-react";
-import { IconClipboardCopy } from "@tabler/icons-react";
-import { Textarea } from "@mantine/core";
-import { IconBell } from "@tabler/icons-react";
-import { PrkSwitch } from "../../design-system/switch/PrkSwitch.tsx";
-import { Text } from "@mantine/core";
-import GatewayRestartSettings from "../gateway-restart/GatewayRestartSettings.tsx";
-import { KernelExecutionSetting } from "./KernelExecutionSetting.tsx";
-import { ToolTitleSetting } from "./ToolTitleSetting.tsx";
 import { TerminalDisplaySettings } from "./TerminalDisplaySettings.tsx";
-import { DebugSettings } from "./DebugSettings.tsx";
-import { AuthLogoutSetting } from "./AuthLogoutSetting.tsx";
-type GeneralStatus = { kind: "reset" } | { kind: "copied" } | { kind: "manual"; code: string };
+import { VisualEffectsSettings } from "./VisualEffectsSettings.tsx";
 
-type GeneralSettingsProps = { onReset: () => void; layoutContext: () => LayoutCodeContext; gatewayRestartUnit: string | null | undefined; authEnabled: boolean; api: PageApi };
+type LayoutStatus = { kind: "reset" } | { kind: "copied" } | { kind: "manual"; code: string };
 
-export function GeneralSettings({ onReset, layoutContext, gatewayRestartUnit, authEnabled, api }: GeneralSettingsProps) {
-  const [status, setStatus] = useState<GeneralStatus | null>(null);
+type AppearanceSettingsProps = {
+  onReset: () => void;
+  layoutContext: () => LayoutCodeContext;
+  setShowImages: (enabled: boolean) => void;
+  api: PageApi;
+};
+
+export function AppearanceSettings({ onReset, layoutContext, setShowImages, api }: AppearanceSettingsProps) {
+  const [status, setStatus] = useState<LayoutStatus | null>(null);
   const available = notificationsAvailable();
   const [notify, setNotify] = useState(askNotifyEnabled);
   const [refused, setRefused] = useState(false);
+
   const copy = async () => {
     const code = await encodeLayoutCode(layoutContext());
     try { await navigator.clipboard.writeText(code); setStatus({ kind: "copied" }); }
     catch { setStatus({ kind: "manual", code }); }
   };
+
   const toggleNotify = async (on: boolean) => {
     if (!on) { disableAskNotify(); setNotify(false); setRefused(false); return; }
     const granted = await enableAskNotify();
-    setNotify(granted); setRefused(!granted);
+    setNotify(granted);
+    setRefused(!granted);
   };
+
   return <div className="pi-settings-body">
     <ThemeSettings api={api} />
+    <VisualEffectsSettings setShowImages={setShowImages} />
     <TerminalDisplaySettings />
     <section className="settings-section" data-section="layout">
       <h3 className="pi-settings-heading">布局</h3>
@@ -59,10 +63,5 @@ export function GeneralSettings({ onReset, layoutContext, gatewayRestartUnit, au
       </div></div>
       {!available ? <Text id="ask-notify-note" size="xs" c="dimmed">需要 HTTPS 或 localhost 访问。</Text> : refused ? <Text id="ask-notify-note" size="xs" c="dimmed">浏览器未允许通知。</Text> : null}
     </section>
-    <KernelExecutionSetting api={api} />
-    <ToolTitleSetting api={api} />
-    <DebugSettings api={api} />
-    <GatewayRestartSettings unit={gatewayRestartUnit} api={api} />
-    <AuthLogoutSetting enabled={authEnabled} api={api} />
   </div>;
 }

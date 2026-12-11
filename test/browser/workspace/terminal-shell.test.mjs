@@ -100,7 +100,7 @@ test("the browser opens a native fish fallback, retains exec errors, and reconne
     await f.page.setViewportSize({ width: 390, height: 844 });
     await f.page.locator("#open-sidebar").click();
     await f.page.locator("#open-settings").click();
-    await f.page.locator('.pi-settings-shell[data-mode="list"] #open-general').click();
+    await f.page.locator('.pi-settings-shell[data-mode="list"] #open-appearance').click();
     await settings.screenshot({ path: join(evidence, "mobile-dark.png"), animations: "disabled" });
   }
 });

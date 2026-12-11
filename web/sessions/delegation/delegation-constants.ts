@@ -5,7 +5,7 @@ export const DELEGATION_LABEL = "委派档位";
 /** A role without its own level: no delegation policy reaches its prompt. */
 export const DELEGATION_UNSET = { name: "不注入", text: "不向该角色注入委派策略，默认专注自身切片" };
 
-const BUILT_IN_ORDER: readonly string[] = ["gated", "restrained", "eager", "always"];
+const BUILT_IN_ORDER: readonly string[] = ["gated", "restrained", "eager", "always", "triage"];
 
 export function delegationOptions(policies: Readonly<Record<string, DelegationPolicy>>) {
   const builtIn = BUILT_IN_ORDER.filter((id) => Object.hasOwn(policies, id));

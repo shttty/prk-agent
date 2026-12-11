@@ -34,7 +34,7 @@ test("composer and viewport stay put through send, wait, thinking, output, tool 
   try {
     await f.open(id);
     await f.page.locator("#open-settings").click();
-    await f.page.locator("#open-visual-effects").click();
+    await f.page.locator("#open-appearance").click();
     await f.page.locator("#setting-stream-output").press("Space");
     assert.equal(await f.page.locator("#setting-stream-output").isChecked(), false);
     await f.page.locator("#setting-show-thinking").press("Space");
@@ -114,7 +114,7 @@ test("composer and viewport stay put through send, wait, thinking, output, tool 
     assert.equal(await f.page.locator(".pi-thinking").count(), 0);
 
     await f.page.locator("#open-settings").click();
-    await f.page.locator("#open-visual-effects").click();
+    await f.page.locator("#open-appearance").click();
     await f.page.locator("#setting-show-thinking").press("Space");
     assert.equal(await f.page.locator("#setting-show-thinking").isChecked(), true);
     await f.page.locator("#setting-expand-thinking").press("Space");
@@ -137,11 +137,8 @@ test("composer and viewport stay put through send, wait, thinking, output, tool 
     await tool.waitFor();
 
     await f.page.locator("#open-settings").click();
-    await f.page.locator('#settings-content[data-section="general"]').waitFor();
+    await f.page.locator('#settings-content[data-section="appearance"]').waitFor();
     const visualControls = "#setting-turn-fold-mode, #setting-no-animation, #setting-terminal-cursor-blink, #setting-show-message-images";
-    assert.equal(await f.page.locator(visualControls).count(), 0);
-    await f.page.locator("#open-visual-effects").click();
-    await f.page.locator('#settings-content[data-section="visual-effects"]').waitFor();
     for (const selector of visualControls.split(", ")) await f.page.locator(selector).waitFor();
     await f.page.locator("#setting-turn-fold-mode").selectOption("whole");
     await f.page.locator("#close-settings").click();
@@ -150,7 +147,7 @@ test("composer and viewport stay put through send, wait, thinking, output, tool 
     await after.waitFor();
 
     await f.page.locator("#open-settings").click();
-    await f.page.locator("#open-visual-effects").click();
+    await f.page.locator("#open-appearance").click();
     await f.page.locator("#setting-turn-fold-mode").selectOption("segmented");
     await f.page.locator("#close-settings").click();
     await before.waitFor();

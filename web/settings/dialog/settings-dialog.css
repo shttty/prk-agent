@@ -6,13 +6,15 @@
 .pi-settings-titlebar > span { position: absolute; left: 0; white-space: nowrap; pointer-events: none; transition: opacity var(--pi-motion-base) var(--pi-motion-ease-out), transform var(--pi-motion-base) var(--pi-motion-ease-out); }
 .pi-settings-title-page, .pi-settings-back { display: none; }
 .pi-settings-shell { position: relative; display: grid; grid-template-columns: 200px minmax(0, 1fr); height: min(720px, 80dvh); }
-.pi-settings-nav { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: 10px 8px; overflow-y: auto; background: var(--pi-sidebar); border-right: 1px solid var(--pi-line); }
-.pi-settings-nav > button { display: flex; align-items: center; gap: 10px; height: 38px; padding: 0 10px; border: 0; border-radius: 9px; background: transparent; color: var(--pi-ink-2); font: inherit; text-align: left; cursor: pointer; }
-.pi-settings-nav > button:hover { background: var(--pi-hover); }
-.pi-settings-nav > button[aria-current] { background: var(--pi-sidebar-selected); color: var(--pi-ink); box-shadow: var(--pi-shadow); }
+.pi-settings-nav { display: flex; flex-direction: column; gap: 10px; min-width: 0; padding: 10px 8px; overflow-y: auto; background: var(--pi-sidebar); border-right: 1px solid var(--pi-line); }
+.pi-settings-nav-group { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.pi-settings-nav-group-label { padding: 4px 10px 3px; color: var(--pi-faint); font-size: 11px; font-weight: 600; letter-spacing: .06em; user-select: none; }
+.pi-settings-nav button { display: flex; align-items: center; gap: 10px; height: 36px; padding: 0 10px; border: 0; border-radius: 9px; background: transparent; color: var(--pi-ink-2); font: inherit; text-align: left; cursor: pointer; }
+.pi-settings-nav button:hover { background: var(--pi-hover); }
+.pi-settings-nav button[aria-current] { background: var(--pi-sidebar-selected); color: var(--pi-ink); box-shadow: var(--pi-shadow); }
 .pi-settings-nav-icon { display: grid; place-items: center; color: var(--pi-muted); }
 .pi-settings-nav-icon > span { display: grid; place-items: center; }
-.pi-settings-nav > button[aria-current] .pi-settings-nav-icon { color: var(--pi-accent); }
+.pi-settings-nav button[aria-current] .pi-settings-nav-icon { color: var(--pi-accent); }
 .pi-settings-nav-text { flex: 1; min-width: 0; display: flex; align-items: center; }
 .pi-settings-nav-text > span { flex: 1; }
 .pi-settings-nav .pi-settings-chevron { display: none; }
@@ -29,18 +31,21 @@
      which reads as the list folding into its icon column. Rows, icons and padding keep one geometry; only
      transform/opacity animate; the page's edge shadow is on the page itself, so it rides the same transform. */
   .pi-settings-shell { display: block; height: 100%; flex: 1; }
-  .pi-settings-nav { position: absolute; inset: 0; padding: 6px 0; gap: 0; border: 0; background: var(--pi-surface); }
-  .pi-settings-nav > button, .pi-settings-nav > button:hover, .pi-settings-nav > button[aria-current] { height: 60px; padding: 0; gap: 0; border-radius: 0; background: none; box-shadow: none; }
+  .pi-settings-nav { position: absolute; inset: 0; padding: 6px 0 18px; gap: 6px; border: 0; background: var(--pi-surface); }
+  .pi-settings-nav-group { gap: 0; }
+  .pi-settings-nav-group-label { padding: 10px 16px 4px; font-size: 12px; white-space: nowrap; transition: opacity var(--pi-motion-base) var(--pi-motion-ease-out), transform var(--pi-motion-base) var(--pi-motion-ease-out); will-change: transform, opacity; }
+  .pi-settings-nav button, .pi-settings-nav button:hover, .pi-settings-nav button[aria-current] { height: 56px; padding: 0; gap: 0; border-radius: 0; background: none; box-shadow: none; }
   .pi-settings-nav-icon { width: 56px; height: 100%; flex: none; }
   .pi-settings-nav-icon > span { position: relative; width: 38px; height: 38px; border-radius: 12px; background: var(--pi-surface-2); color: var(--pi-muted); }
   .pi-settings-nav-icon > span::before { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--pi-accent-soft); opacity: 0; transition: opacity var(--pi-motion-base) var(--pi-motion-ease-out); }
   .pi-settings-nav-icon svg { position: relative; }
   .pi-settings-nav-text { height: 100%; gap: 8px; padding: 0 14px 0 6px; border-bottom: 1px solid var(--pi-line); font-size: 15.5px; color: var(--pi-ink); transition: opacity var(--pi-motion-base) var(--pi-motion-ease-out), transform var(--pi-motion-base) var(--pi-motion-ease-out); will-change: transform, opacity; }
-  .pi-settings-nav > button:last-child .pi-settings-nav-text { border-bottom: 0; }
+  .pi-settings-nav-group button:last-child .pi-settings-nav-text { border-bottom: 0; }
   .pi-settings-nav .pi-settings-chevron { display: block; color: var(--pi-faint); }
-  .pi-settings-shell[data-mode="content"] .pi-settings-nav-text { opacity: 0; transform: translateX(-16px); pointer-events: none; }
-  .pi-settings-shell[data-mode="content"] .pi-settings-nav > button[aria-current] .pi-settings-nav-icon > span { color: var(--pi-accent); }
-  .pi-settings-shell[data-mode="content"] .pi-settings-nav > button[aria-current] .pi-settings-nav-icon > span::before { opacity: 1; }
+  .pi-settings-shell[data-mode="content"] .pi-settings-nav-text,
+  .pi-settings-shell[data-mode="content"] .pi-settings-nav-group-label { opacity: 0; transform: translateX(-16px); pointer-events: none; }
+  .pi-settings-shell[data-mode="content"] .pi-settings-nav button[aria-current] .pi-settings-nav-icon > span { color: var(--pi-accent); }
+  .pi-settings-shell[data-mode="content"] .pi-settings-nav button[aria-current] .pi-settings-nav-icon > span::before { opacity: 1; }
   .pi-settings-shell[data-mode="content"] .pi-settings-nav { cursor: pointer; }
   .pi-settings-content { position: absolute; top: 0; bottom: 0; left: 56px; right: 0; border-left: 1px solid var(--pi-line); box-shadow: var(--pi-shadow-overlay);
     transform: translateX(28%); opacity: 0; pointer-events: none; transition: transform var(--pi-motion-base) var(--pi-motion-ease-out), opacity var(--pi-motion-base) var(--pi-motion-ease-out); will-change: transform, opacity; }

@@ -83,7 +83,7 @@ async function verifyImages(f, provided, replying, external) {
   assert.equal(await image.count(), 1, "history keeps exactly one user thumbnail");
   assert.equal(await f.page.locator("#messages .pi-message-user [data-attachment-badge]").count(), 0, "images show no file badge");
   await f.page.locator("#open-settings").click();
-  await f.page.locator("#open-visual-effects").click();
+  await f.page.locator("#open-appearance").click();
   await f.page.locator('label.pi-settings-title[for="setting-show-message-images"]').click();
   await f.page.locator("#close-settings").click();
   await image.waitFor({ state: "detached" });
@@ -94,7 +94,7 @@ async function verifyImages(f, provided, replying, external) {
   await f.page.locator(send).click();
   await image.waitFor();
   await f.page.locator("#open-settings").click();
-  await f.page.locator("#open-visual-effects").click();
+  await f.page.locator("#open-appearance").click();
   assert.equal(await f.page.locator("#setting-show-message-images").isChecked(), true);
   await f.page.locator("#close-settings").click();
   await verifyFoldedKernelImages(f, id);

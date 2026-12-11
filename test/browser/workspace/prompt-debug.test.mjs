@@ -31,6 +31,7 @@ test("debug mode gates the debug tools menu; the prompt panel lists sections and
   assert.equal(await f.page.locator('[data-action="debug-tools"]').count(), 0, "debug mode is off by default");
 
   await f.page.locator("#open-settings").click();
+  await f.page.locator("#open-system").click();
   await f.page.locator('label.pi-settings-title[for="setting-debug-mode"]').click();
   assert.equal(await f.page.locator("#setting-debug-mode").isChecked(), true);
   await f.page.locator("#close-settings").click();
@@ -56,6 +57,7 @@ test("debug mode gates the debug tools menu; the prompt panel lists sections and
   assert.equal(await panel.locator('[data-tool-name="probe"]').count(), 1);
 
   await f.page.locator("#open-settings").click();
+  await f.page.locator("#open-system").click();
   await f.page.locator('label.pi-settings-title[for="setting-debug-mode"]').click();
   await f.page.locator("#close-settings").click();
   await f.page.locator('[data-action="debug-tools"]').waitFor({ state: "detached" });

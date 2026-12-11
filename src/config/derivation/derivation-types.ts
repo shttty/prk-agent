@@ -36,6 +36,13 @@ export const DEFAULT_DERIVATION_ROLES: Readonly<Record<string, DerivationRole>> 
     toolMode: "direct",
     spawns: Object.freeze([]),
   }),
+  research: Object.freeze({
+    description: "Read-only investigation, log inspection, and fact-finding. Brief it with the question and scope; returns concise evidence.",
+    instructions: "Investigate the assigned question and gather concrete evidence with file:line or command outputs. Do not edit project files or make unrelated changes; submit a concise answer via session_result.",
+    toolMode: "direct",
+    isolated: false,
+    spawns: Object.freeze([]),
+  }),
 });
 
 export interface DerivationConfig {

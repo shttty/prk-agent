@@ -20,7 +20,7 @@ export async function createManagedSession(ctx: HostContext, request: CreateSess
       if (request.label !== undefined && (typeof request.label !== "string" || request.label.length > ctx.host.config.limits.labelChars || /\p{Cc}/u.test(request.label))) {
         throw new WireError("INVALID_REQUEST", `Session label must contain at most ${ctx.host.config.limits.labelChars} characters without control characters.`);
       }
-      let cwd = request.cwd ?? target.kernel.cwd;
+      let cwd = request.cwd ?? (request.main ? ctx.host.config.main.defaultCwd : undefined) ?? target.kernel.cwd;
       if (!validSessionCwd(cwd, ctx.host.config.limits) || !isAbsoluteCwd(cwd)) throw new WireError("INVALID_REQUEST", ABSOLUTE_CWD_MESSAGE);
       if (!configurationIssue(target)) await ctx.methods.ensureEnvironment(target.id);
       const label = request.label?.trim() || `新会话 ${ctx.host.history.list().length + 1}`;
@@ -31,6 +31,19 @@ export async function createManagedSession(ctx: HostContext, request: CreateSess
       const sessionId = manager.getSessionId();
       try {
         if (checkedProject !== undefined) ctx.host.history.assignProject(sessionId, checkedProject);
+        if (request.main && cloneSource === undefined) {
+          const main = ctx.host.config.main;
+          manager.appendCustomEntry("gateway-native-session-state", {
+            version: 1,
+            delegation: main.delegation,
+            ...(main.capabilities && Object.keys(main.capabilities).length > 0 ? { capabilities: { ...main.capabilities } } : {}),
+          });
+          if (main.model !== undefined) {
+            const separator = main.model.indexOf("/");
+            manager.appendModelChange(main.model.slice(0, separator), main.model.slice(separator + 1));
+          }
+          if (main.thinkingLevel !== undefined) manager.appendThinkingLevelChange(main.thinkingLevel);
+        }
         const preparedCwd = await prepare?.(manager);
         if (preparedCwd !== undefined) {
           if (!validSessionCwd(preparedCwd, ctx.host.config.limits) || !isAbsoluteCwd(preparedCwd)) throw new WireError("INVALID_REQUEST", ABSOLUTE_CWD_MESSAGE);

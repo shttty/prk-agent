@@ -4,6 +4,7 @@ export const methods = [
  "modelCatalog", "modelCatalogRefresh",
   "capabilitiesList", "capabilitiesRefresh", "capabilitiesChange",
   "derivationGet", "derivationSet",
+  "mainSpaceGet", "mainSpaceSet",
   "kernelExecutionGet", "kernelExecutionSet",
   "toolTitleGet", "toolTitleSet",
   "soulGet", "soulSave",

@@ -9,19 +9,19 @@ These defaults apply to every newly derived lifecycle. Model and thinking select
 | `maxDepth` | `3` | Integer 1..10; top-level depth is 0 and a child above the limit is rejected before creation. |
 | `defaultInstructions` | built-in text below | String, including empty string. |
 | `defaultCapabilities` | omitted | Sparse capability-ID-to-boolean map for newly spawned children. Uses the same keys and validation as role `capabilities`. |
-| `roles` | built-in `task` and `small` | Object keyed by non-blank role names, distinct from task labels; user fields override each built-in field. |
-| `roles.<name>.description` | built-in description for `task` / `small`, otherwise omitted | String; discovery/settings description. |
+| `roles` | built-in `task`, `small`, `research` | Object keyed by non-blank role names, distinct from task labels; user fields override each built-in field. |
+| `roles.<name>.description` | built-in description for `task` / `small` / `research`, otherwise omitted | String; discovery/settings description. |
 | `roles.<name>.model` | omitted (inherit current parent) | Non-empty `PROVIDER/MODEL`, no whitespace/control characters. |
 | `roles.<name>.thinkingLevel` | omitted (inherit current parent) | `off`, `minimal`, `low`, `medium`, `high`, `xhigh`, or `max`. |
 | `roles.<name>.toolMode` | omitted (global/host default) | `code` or `direct`; not selectable by the model's spawn task parameters. |
 | `roles.<name>.isolated` | omitted (global default) | Boolean; an explicit spawn `isolated` value wins. |
 | `roles.<name>.delegation` | omitted (none injected) | Optional configured delegation policy ID from `derivation.delegationPolicies`; rendered in `<sessions>` only when the role can spawn. Derived sessions do not inherit the parent's delegation level. |
-| `delegationPolicies.<id>.description` | built-in baseline for `gated`/`restrained`/`eager`/`always` | Optional short UI description for dropdown and comparison hint. |
-| `delegationPolicies.<id>.prompt` | built-in baseline for 4 built-in policies | Non-empty static policy text rendered into `<sessions>` (never via dynamic reminder hooks). |
+| `delegationPolicies.<id>.description` | built-in baseline for `gated`/`restrained`/`eager`/`always`/`triage` | Optional short UI description for dropdown and comparison hint. |
+| `delegationPolicies.<id>.prompt` | built-in baseline for 5 built-in policies | Non-empty static policy text rendered into `<sessions>` (never via dynamic reminder hooks). |
 | `delegationPolicies.<id>.spawns` | omitted (unrestricted) | Optional list of configured role names; intersected with role `spawns` when both are present. |
 | `roles.<name>.instructions` | `task`: built-in text below; others: omitted (global/built-in default) | String; explicit `""` suppresses instruction injection rather than inheriting. |
 | `roles.<name>.capabilities` | omitted (derivation defaults only) | Sparse capability-ID-to-boolean map. Each role value overrides the same key in `defaultCapabilities`; other default keys still apply. The merged map is saved with tool mode in the child's initial `gateway-native-session-state` to override instance/global defaults. |
-| `roles.<name>.spawns` | `task`: `["small", "task"]`; `small`: `[]`; custom roles: omitted (may spawn any role) | List of configured role names this role's sessions may spawn; `[]` means none. Unknown names and requests for roles outside the list are rejected. Top-level sessions are not limited by a role. The Web editor offers it as 「可派生的 Role」. |
+| `roles.<name>.spawns` | `task`: `["small", "task"]`; `small`/`research`: `[]`; custom roles: omitted (may spawn any role) | List of configured role names this role's sessions may spawn; `[]` means none. Unknown names and requests for roles outside the list are rejected. Top-level sessions follow their delegation policy's `spawns` list when set. The Web editor offers it as 「可派生的 Role」. |
 
 The native-tools master remains `session.localTools`; derivation defaults and roles can override individual native tool IDs, but cannot store `group:tools:local`. Both Web forms omit that group's master control while keeping its individual tool switches. The merged switches cannot unload a package that owns a Gateway provider.
 
@@ -38,6 +38,19 @@ Built-in instructions (`DEFAULT_DERIVED_INSTRUCTIONS`): `Your parent planned the
 
 Save via [`GET` / `POST /api/derivation`](../wire/native.md#derived-session-settings). POST replaces this entire group atomically and immediately updates spawn configuration; it does not rewrite existing children. Isolation uses request > role > global > false and preserves the selected base cwd's subdirectory in a detached target-side worktree; [patch delivery and cleanup](../wire/native.md#worktree-isolation-and-patch-results) do not apply changes to the parent automatically.
 
+## `main`
+
+Defaults for Main space sessions (`GET` / `POST /api/settings/main`, RPC `mainSpaceGet` / `mainSpaceSet`).
+
+| Key | Default | Valid value |
+| --- | --- | --- |
+| `delegation` | `"triage"` | Policy ID from `derivation.delegationPolicies`. Controls main's default delegation level and spawnable role whitelist (`triage` allows `["small", "research"]`; empty `spawns` disables `session_spawn`). |
+| `model` | omitted (inherit global default) | Non-empty `PROVIDER/MODEL`, no whitespace/control characters. Applied when creating a new main session. |
+| `thinkingLevel` | omitted (inherit global default) | `off`, `minimal`, `low`, `medium`, `high`, `xhigh`, or `max`. Applied when creating a new main session. |
+| `defaultCwd` | omitted (local instance cwd) | Absolute path without control characters within `limits.cwdChars`. Applied when `createSession({main:true})` omits `cwd`. |
+| `capabilities` | omitted | Sparse capability-ID-to-boolean map applied to new main sessions (same validation as `derivation.defaultCapabilities`; cannot unload a provider package). |
+| `defaultSubscribe` | `false` | Boolean; default value when main calls `session_open` without explicit `subscribe`. |
+| `instructions` | omitted | Optional extra instructions appended to the `<main>` system prompt section. |
 ## `session`
 
 Pi session settings (`steeringMode`, `followUpMode`, `compaction.*`, `cacheWarming`, ...) use `<home>/agent/settings.json` and project `.prk/settings.json`: [模块约定](../configuration.md#约定).
@@ -47,7 +60,7 @@ Pi session settings (`steeringMode`, `followUpMode`, `compaction.*`, `cacheWarmi
 | `historyDir` | `"sessions"` | Gateway Pi JSONL history directory; relative paths resolve against the PRK home (`<home>/sessions`). Must be non-empty and contain no control characters. |
 | `soulFile` | `""` | The soul layer: an operator-authored identity/persona prompt, normally `"prompts/soul.md"`. Empty disables it; relative paths resolve against the PRK home. Read for new, rebuilt, woken and natively reloaded sessions. Models never edit it through the memory tool; operators can edit it on the Web settings page 人格 (`soulGet`/`soulSave`). |
 | `workerTools` | `"code"` | New-worker default: `code` or `direct` only. Both modes use the same owned `kernel_code {code,title?,reset?}`, target helpers, Gateway callbacks, shared tool library, and `tool_bin`. Before adding independently enabled local tools, `code` declares only `kernel_code`; `direct` declares resident tools plus `tool_search` / `tool_call` when enabled tools have hidden declarations. [Tool declaration lazy loading](../configuration.md#tool-declaration-lazy-loading) controls that declaration-only selection. Other values, including `local`, `python`, and `all`, are invalid; there are no aliases. |
-| `delegation` | `"eager"` | New-session saved policy ID from `derivation.delegationPolicies` (built-ins: `gated`, `restrained`, `eager`, `always`, plus custom policies). Rendered only for ownerless top-level sessions (and derived roles with explicit `role.delegation`). Deleted custom IDs on existing sessions fall back to global `session.delegation` on wake/render. |
+| `delegation` | `"eager"` | New-session saved policy ID from `derivation.delegationPolicies` (built-ins: `gated`, `restrained`, `eager`, `always`, `triage`, plus custom policies). Rendered only for ownerless top-level sessions (and derived roles with explicit `role.delegation`). Deleted custom IDs on existing sessions fall back to global `session.delegation` (or `main.delegation` for main sessions) on wake/render. |
 | `localTools` | `false` | Native-tools master; permissions apply immediately and declarations on the next request. New explicit `local:true` sessions inherit this default; remote sessions start off and can enable it explicitly. Seven Pi tools are always registered: Gateway execution for local, target-host execution for remote. PRK kernel files stays loaded but cannot execute while native tools are on. Switching never restarts a kernel or clears variables; a native-only remote host starts on its first real call. |
 | `toolTitle` | `true` | Boolean; every declared tool requires a short call title (kernel_code's own `title` becomes required). Changes apply on the next model request without reloading or waking sessions. Recorded titles remain visible. |
 | `capabilities` | `{}` | Sparse boolean defaults keyed by `tool:<SDK name>`, `kernel:<helper name>`, `skill:<absolute path>`, source `group:*` IDs, or [declaration-lazy IDs](../configuration.md#tool-declaration-lazy-loading). Missing enable keys mean enabled; lazy keys have their own tool/source defaults. The local-tools master is stored only in `localTools`. |
@@ -100,7 +113,7 @@ Capability inheritance, saving and reload: [模块约定](../configuration.md#�
 Global pages offer “刷新工具列表”; session pages overlay desired switches and actual loaded state on the inventory.
 Snapshots and the session catalog expose `requiresReload`; reload boundary: [模块约定](../configuration.md#约定).
 
-The Web settings dialog has General, Instances, Tools, Skills, Memory and Archive sections in one surface. On phones, the section list opens a detail page with Back. Tools/Skills share the same source-filtered list/detail component with each session's row-menu entry: global settings edit defaults; the session entry edits sparse overrides and offers per-item restore. A mixed group master appears gray without changing remembered item switches. The local-tools group master and composer switch are the same value. Persisted tool/shared skill lifecycle actions live in the selected detail, including archived records; terminal details edit the global terminal settings. The session settings dialog's pending-change notice and the session row menu both expose idle-only reload.
+The Web settings dialog organizes sections into 6 groups: 外观与交互 (appearance, visual effects, terminal display, layout, notifications), 模型与连接 (provider auth, instances, entries), 会话与编排 (Main space, subsessions, archive), 能力与扩展 (plugins, Skills, tools), 记忆与人格 (memory, soul), and 系统与调试 (kernel execution, tool title, debug/metrics, gateway restart, logout, remote tool artifacts). On phones, the full-screen grouped list folds into an icon rail with Back. Tools/Skills share the same source-filtered list/detail component with each session's row-menu entry: global settings edit defaults; the session entry edits sparse overrides and offers per-item restore. A mixed group master appears gray without changing remembered item switches. The local-tools group master and composer switch are the same value. Persisted tool/shared skill lifecycle actions live in the selected detail, including archived records; terminal details edit the global terminal settings. The session settings dialog's pending-change notice and the session row menu both expose idle-only reload.
 
 
 Native tool names on either instance kind: `read`, `bash`, `edit`, `write`, `grep`, `find`, `ls`. Local instances execute on the Gateway; remote instances execute in the target Pi host over the shared channel. Both retain `kernel_code`; native mode hides and denies kernel files without unloading it.

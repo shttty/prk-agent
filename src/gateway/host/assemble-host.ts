@@ -33,6 +33,8 @@ import { soulGet } from "../soul/read-soul-settings.ts";
 import { soulSave } from "../soul/save-soul.ts";
 import { metricsGet } from "../metrics/read-settings.ts";
 import { metricsSet } from "../metrics/save-settings.ts";
+import { mainSpaceGet } from "../main-space/read-settings.ts";
+import { mainSpaceSet } from "../main-space/save-settings.ts";
 
 import { assembleSessionSubscriptions } from "../session-subscriptions/assemble-session-subscriptions.ts";
 import { assembleSessionControl } from "../session-control/assemble-session-control.ts";
@@ -90,6 +92,8 @@ export function assembleHost(options: GatewayHostOptions, dependencies: GatewayH
     soulSave: soulSave.bind(undefined, ctx),
     metricsGet: metricsGet.bind(undefined, ctx),
     metricsSet: metricsSet.bind(undefined, ctx),
+    mainSpaceGet: mainSpaceGet.bind(undefined, ctx),
+    mainSpaceSet: mainSpaceSet.bind(undefined, ctx),
   };
   return ctx;
 }

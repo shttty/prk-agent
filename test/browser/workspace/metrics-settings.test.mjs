@@ -19,6 +19,7 @@ test("the debug section switches the Gateway metrics endpoint and changes its po
 
   await f.open(await f.create());
   await f.page.locator("#open-settings").click();
+  await f.page.locator("#open-system").click();
   const enabled = f.page.locator("#setting-metrics-enabled");
   const port = f.page.locator("#setting-metrics-port");
   const url = f.page.locator("#metrics-url");
@@ -69,6 +70,7 @@ test("the debug section switches the Gateway metrics endpoint and changes its po
 
   await f.page.locator("#close-settings").click();
   await f.page.locator("#open-settings").click();
+  await f.page.locator("#open-system").click();
   await f.page.locator("#metrics-url", { hasText: String(second) }).waitFor();
   assert.equal(await f.page.locator("#setting-metrics-port").inputValue(), String(second));
 });

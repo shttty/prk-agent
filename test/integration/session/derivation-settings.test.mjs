@@ -21,7 +21,7 @@ test("/api/derivation reads, validates, saves and applies the global delegation 
   const before = await (await call("GET")).json();
   assert.equal(before.delegation, "eager");
   assert.equal(before.defaults.delegation, "eager");
-  assert.deepEqual(Object.keys(before.defaults.delegationPolicies), ["gated", "restrained", "eager", "always"]);
+  assert.deepEqual(Object.keys(before.defaults.delegationPolicies), ["gated", "restrained", "eager", "always", "triage"]);
   assert.deepEqual(before.derivation.delegationPolicies, before.defaults.delegationPolicies);
   const earlier = await f.create("Before change");
   assert.equal(await level(earlier), "eager");

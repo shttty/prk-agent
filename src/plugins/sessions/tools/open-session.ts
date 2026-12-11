@@ -12,7 +12,7 @@ export function createOpenSessionTool(gateway: SessionsGateway) {
       project: Type.Union([Type.String({ minLength: 1, maxLength: gateway.schemas.limits.labelChars }), Type.Null()], { description: "Exact existing project name, or null for unclassified. Not main." }),
       label: Type.String({ minLength: 1, maxLength: gateway.schemas.limits.labelChars }),
       message: Type.String({ minLength: 1, maxLength: gateway.sessionOptions.maxMessageChars, description: "Handoff body (at most 16 KiB UTF-8): goal, settled decisions, current state with test results, remaining work and action boundary; cite existing paths or commits and redact secret values." }),
-      subscribe: Type.Optional(Type.Boolean({ description: "Main only; follow all target state changes. Defaults to false." })),
+      subscribe: Type.Optional(Type.Boolean({ description: "Main only; follow all target state changes. Defaults to main.defaultSubscribe (false by default)." })),
     }, { additionalProperties: false }),
     outputSchema: Type.Object({ sessionId: gateway.schemas.identity, sessionName: Type.String(), subscribed: Type.Optional(Type.Literal(true)) }, { additionalProperties: false }),
     async execute(_id, input) { return response(await gateway.open(input)); },

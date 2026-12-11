@@ -3,6 +3,9 @@ import { test } from "node:test";
 import { parseDerivationConfig } from "../../../src/config/derivation/parse-config.ts";
 import { renderSessions } from "../../../src/plugins/sessions/prompt/render.ts";
 import { buildDerivationPayload } from "../../../web/settings/subsessions/build-derivation-payload.js";
+import { renderMain } from "../../../src/plugins/sessions/prompt/main/render.ts";
+import { toolEnabled } from "../../../src/sessions/runtime/capabilities/is-tool-enabled.ts";
+import { DEFAULT_DELEGATION_POLICIES } from "../../../src/config/session/delegation-levels.ts";
 
 const defaultsDraft = {
   delegation: "eager", delegationPolicies: {}, defaultToolMode: "", defaultIsolated: false, maxDepth: 3,
@@ -123,4 +126,32 @@ test("persist custom policies and only changed factory fields, preserving omitte
   });
   assert.deepEqual(parseDerivationConfig({ derivation }).delegationPolicies.custom, custom);
   assert.equal(Object.hasOwn(buildDerivationPayload({ ...defaultsDraft, delegationPolicies: builtinPolicies }, {}, builtinPolicies), "delegationPolicies"), false);
+});
+
+test("main prompt drops hardcoded 10s/no-children copy and appends optional instructions", () => {
+  const base = renderMain();
+  assert.doesNotMatch(base, /timeout=10|10 seconds|Main has no child sessions/);
+  assert.match(renderMain("Prefer small for quick checks."), /Prefer small for quick checks\.\n<\/main>$/);
+  assert.equal(renderMain("   "), base);
+});
+
+test("main enables session_spawn according to its delegation policy spawns list", () => {
+  const policies = { ...DEFAULT_DELEGATION_POLICIES, closed: { prompt: "No children.", spawns: [] } };
+  const check = (delegation) => toolEnabled({
+    delegation,
+    toolMode: "direct",
+    toolInventory: [],
+    capabilityOverrides: {},
+    sessionOptions: { delegation: "eager" },
+    python: { getSnapshot: () => ({ language: "python" }) },
+    dependencies: {
+      capabilityDefaults: () => ({ capabilities: {}, localTools: false }),
+      sessions: { isMain: () => true, isUserSession: () => true, delegationSettings: () => ({ delegation: "triage", delegationPolicies: policies }) },
+    },
+    target: { capabilities: {} },
+    sessionManager: { getSessionId: () => "main-1" },
+  }, "session_spawn");
+  assert.equal(check("triage"), true);
+  assert.equal(check("eager"), true);
+  assert.equal(check("closed"), false);
 });

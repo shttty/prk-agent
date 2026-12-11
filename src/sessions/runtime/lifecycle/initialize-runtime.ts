@@ -47,7 +47,7 @@ export async function initializeRuntime(ctx: RuntimeContext): Promise<void> {
   ctx.modelTerminals = ctx.dependencies.modelTerminals?.({ target: ctx.target.id, sessionId: ctx.sessionManager.getSessionId(), cwd: ctx.cwd });
   ctx.nativeState = readNativeSessionState(ctx.sessionManager, ctx.dependencies.limits);
   ctx.toolMode = ctx.nativeState.toolMode ?? ctx.sessionOptions.workerTools;
-  ctx.delegation = ctx.nativeState.delegation ?? ctx.sessionOptions.delegation;
+  ctx.delegation = ctx.nativeState.delegation ?? ctx.dependencies.sessions?.delegationSettings().delegation ?? ctx.sessionOptions.delegation;
   readDelegation(ctx);
   ctx.localOverride = ctx.nativeState.localTools;
   ctx.capabilityOverrides = { ...ctx.nativeState.capabilities };

@@ -29,6 +29,7 @@ export function dispatchRequest(ctx: PeerContext, respond: Respond, request: Req
     if (method === "subscribe" || method === "unsubscribe" || method === "subscribeSessions" || method === "unsubscribeSessions") return dispatchSubscriptions(ctx, respond, request);
     if (method === "workbench" || method === "modelCatalog" || method === "modelCatalogRefresh" || method === "reloadTargets"
       || method === "derivationGet" || method === "derivationSet"
+      || method === "mainSpaceGet" || method === "mainSpaceSet"
       || method === "kernelExecutionGet" || method === "kernelExecutionSet"
       || method === "toolTitleGet" || method === "toolTitleSet" || method === "soulGet" || method === "soulSave"
       || method === "metricsGet" || method === "metricsSet"

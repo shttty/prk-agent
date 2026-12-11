@@ -37,7 +37,7 @@ for (const phone of [true, false]) {
     await reveal(hint);
     const compare = page.locator("[data-delegation-compare]");
     await compare.waitFor();
-    assert.deepEqual(await compare.locator(".delegation-compare-row code").allTextContents(), ["gated", "restrained", "eager", "always"]);
+    assert.deepEqual(await compare.locator(".delegation-compare-row code").allTextContents(), ["gated", "restrained", "eager", "always", "triage"]);
     assert.equal(await compare.locator('[data-current="true"] code').innerText(), "gated");
     if (phone) await hint.tap(); else await page.mouse.move(0, 0);
     await compare.waitFor({ state: "hidden" });

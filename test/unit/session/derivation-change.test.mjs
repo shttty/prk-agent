@@ -3,14 +3,15 @@ import { test } from "node:test";
 import { parsePrkConfig } from "../../../src/config/document/parse-prk-config.ts";
 import { DEFAULT_DELEGATION_POLICIES } from "../../../src/config/session/delegation-levels.ts";
 import { parseDerivationChange } from "../../../src/config/derivation/parse-change.ts";
+import { validateRequest } from "../../../src/gateway/wire/validate-request.ts";
 
 test("a derivation settings change carries exactly the derivation table and one global delegation level", () => {
-  for (const level of ["gated", "restrained", "eager", "always"]) {
+  for (const level of ["gated", "restrained", "eager", "always", "triage"]) {
     const change = parseDerivationChange({ derivation: { maxDepth: 2 }, delegation: level });
     assert.equal(change.delegation, level);
     assert.equal(change.derivation.maxDepth, 2);
     assert.deepEqual({ ...change.derivation.delegationPolicies }, DEFAULT_DELEGATION_POLICIES);
-    assert.deepEqual(Object.keys(change.derivation.roles).sort(), ["small", "task"]);
+    assert.deepEqual(Object.keys(change.derivation.roles).sort(), ["research", "small", "task"]);
   }
   for (const delegation of [undefined, "", "auto", null, 1]) {
     assert.throws(() => parseDerivationChange({ derivation: {}, delegation }), /delegation must reference a configured delegation policy/);
@@ -49,4 +50,51 @@ test("delegation policies reject empty IDs, invalid fields and missing custom pr
     [{ eager: { spawns: "task" } }, /eager.spawns must be a list/],
     [{ eager: { spawns: [1] } }, /eager.spawns must be a list/],
   ]) assert.throws(() => parseDerivationChange({ derivation: { delegationPolicies }, delegation: "eager" }), expected);
+});
+
+test("main space config defaults to triage, validates all fields, and enforces policy references", () => {
+  const defaults = parsePrkConfig({});
+  assert.deepEqual(defaults.main, { delegation: "triage", defaultSubscribe: false });
+  assert.deepEqual(defaults.derivation.delegationPolicies.triage.spawns, ["small", "research"]);
+  assert.equal(defaults.derivation.roles.research.isolated, false);
+  assert.deepEqual(defaults.derivation.roles.research.spawns, []);
+
+  const configured = parsePrkConfig({
+    derivation: { delegationPolicies: { quiet: { prompt: "Quiet.", spawns: [] } } },
+    main: {
+      delegation: "quiet",
+      model: "demo/fast",
+      thinkingLevel: "low",
+      defaultCwd: "/srv/main",
+      capabilities: { "tool:session_list": false },
+      defaultSubscribe: true,
+      instructions: "Keep answers short.",
+    },
+  });
+  assert.deepEqual(configured.main, {
+    delegation: "quiet",
+    model: "demo/fast",
+    thinkingLevel: "low",
+    defaultCwd: "/srv/main",
+    capabilities: { "tool:session_list": false },
+    defaultSubscribe: true,
+    instructions: "Keep answers short.",
+  });
+
+  for (const [main, expected] of [
+    ["bad", /main must be an object/],
+    [{ extra: 1 }, /unsupported field/],
+    [{ delegation: "missing" }, /main.delegation must reference/],
+    [{ model: "no-slash" }, /PROVIDER\/MODEL/],
+    [{ thinkingLevel: "turbo" }, /main.thinkingLevel must be one of/],
+    [{ defaultCwd: "relative/path" }, /main.defaultCwd must be an absolute path/],
+    [{ capabilities: { "group:tools:local": true } }, /main.capabilities must map/],
+    [{ defaultSubscribe: "yes" }, /main.defaultSubscribe must be a boolean/],
+    [{ instructions: 1 }, /main.instructions must be a string/],
+  ]) assert.throws(() => parsePrkConfig({ main }), expected);
+
+  assert.equal(validateRequest({ v: 1, id: 1, method: "mainSpaceGet", params: {} }).method, "mainSpaceGet");
+  assert.equal(validateRequest({ v: 1, id: 2, method: "mainSpaceSet", params: { delegation: "triage", defaultSubscribe: true } }).method, "mainSpaceSet");
+  assert.throws(() => validateRequest({ v: 1, id: 3, method: "mainSpaceSet", params: { unknown: true } }), /Invalid/);
+  assert.throws(() => validateRequest({ v: 1, id: 4, method: "mainSpaceGet", params: { extra: 1 } }), /Invalid/);
 });

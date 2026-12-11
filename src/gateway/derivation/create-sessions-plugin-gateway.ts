@@ -36,9 +36,10 @@ export function createSessionsPluginGateway(ctx: HostContext, sessionId?: string
     entrySend: (entry, text) => ctx.methods.entrySend(requireSession(), entry, text),
     identity: () => sessionId === undefined ? undefined : readSessionIdentity(ctx, sessionId),
     delegationSettings: () => ({
-      delegation: ctx.host.config.session.delegation,
+      delegation: sessionId !== undefined && ctx.methods.isMainSession(sessionId) ? ctx.host.config.main.delegation : ctx.host.config.session.delegation,
       delegationPolicies: ctx.derivation.derivationConfig.delegationPolicies,
     }),
     spawnableRoles: () => sessionId === undefined ? [] : readSpawnableRoles(ctx, sessionId),
+    mainInstructions: () => ctx.host.config.main.instructions,
   };
 }

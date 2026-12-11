@@ -18,6 +18,8 @@
 | `POST /api/entries/:entryId/bind` | exactly `{sessionId:string|null}`; no query | `entry_bind` → `EntryRecord` |
 | `POST /api/entries/:entryId/rename` | exactly `{label}`; no query | `entry_rename` → `EntryRecord` |
 | `GET /api/ui` | none | `{extensionUiRenderIntervalMs,sessionDisplayCacheSize,gatewayRestartUnit,authEnabled}`（Web-local config；不回传任何 token） |
+| `GET /api/settings/main` | none | `mainSpaceGet` → `MainSpaceSettings` |
+| `POST /api/settings/main` | `MainSpaceConfig`（`delegation?`,`model?`,`thinkingLevel?`,`defaultCwd?`,`capabilities?`,`defaultSubscribe?`,`instructions?`）；no query | `mainSpaceSet` → `MainSpaceSettings` |
 | `GET /api/settings/kernel-execution` | none | `kernelExecutionGet` → `KernelExecutionSettings` |
 | `POST /api/settings/kernel-execution` | exactly `KernelExecutionSettings`; no query | `kernelExecutionSet` → `KernelExecutionSettings` |
 | `GET /api/settings/tool-title` | none | `toolTitleGet` → `{enabled:boolean}` |

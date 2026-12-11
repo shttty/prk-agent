@@ -3,6 +3,7 @@ import type { ProjectSnapshot, PublicExecutionTarget } from "../../../src/gatewa
 import type { SessionRow, SessionRows } from "../../workbench/store/store-types.ts";
 import type { UnreadableSession } from "../../workbench/payloads/payload-types.ts";
 import { closedLast } from "./grouping/closed-last.ts";
+import { belongsToMainGroup } from "./grouping/belongs-to-main-group.ts";
 import { instanceGroups } from "./grouping/instance-groups.ts";
 import { projectGroups } from "./grouping/project-groups.ts";
 import { targetMap } from "./grouping/target-map.ts";
@@ -38,8 +39,8 @@ export function useSidebarGroups(sessions: SessionRows, targetList: PublicExecut
   const unknownRows = useMemo(() => unreadableSessions.filter((issue) => issue.location === "unknown").map(unreadableItem), [unreadableSessions]);
   const groups = useMemo<SessionGroup[]>(() => {
     const items: SidebarItem[] = [...[...sessions.values()].reverse(), ...unreadableRows];
-    const ordinary = items.filter((row) => !row.main);
-    const main = { id: MAIN_GROUP, name: "main", sessions: items.filter((row) => row.main) };
+    const ordinary = items.filter((row) => !belongsToMainGroup(row, sessions));
+    const main = { id: MAIN_GROUP, name: "main", sessions: items.filter((row) => belongsToMainGroup(row, sessions)) };
     const placed = projectView ? projectGroups(ordinary, projects) : instanceGroups(ordinary, targetList);
     // Ungrouped rows sit above project headings in this view only; archive grouping is unchanged.
     if (projectView) placed.sort((a, b) => Number(b.id === "project:ungrouped") - Number(a.id === "project:ungrouped"));

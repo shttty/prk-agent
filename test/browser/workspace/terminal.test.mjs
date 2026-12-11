@@ -134,7 +134,7 @@ test("cursor blink survives animation toggles; a gone restored shell and the new
   const reduced = f.page.locator("html[data-no-animation]");
   const open = async () => {
     await f.page.locator("#open-settings").click();
-    await f.page.locator("#open-visual-effects").click();
+    await f.page.locator("#open-appearance").click();
   };
   const close = () => f.page.locator("#close-settings").click();
   await open();

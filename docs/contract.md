@@ -33,7 +33,7 @@
 - `WEB-25` delegation原生操作必须按已配置delegationPolicies校验{level}并存原生状态，快照必须返回同名字段；已删档位唤醒回退默认。
 - `WEB-26` 懒加载设置必须使用独立 lazy 命名空间，并按会话、实例、全局顺序解析；同层单工具值必须优先于插件分组值。
 - `WEB-27` 能力目录必须返回懒加载状态、继承默认与可用性；懒加载设置不得要求会话重载或更改工具 exposure。
-- `WEB-28` Gateway 必须持久化 main 的原生 ID；只收本机顶层 user，创建时定归属，不得移进移出；不得派生或接收子会话。
+- `WEB-28` Gateway必须持久化main原生ID；只收本机顶层user，创建时定归属，不得移进移出或接收转交子会话；派生须按委派档位spawns校验。
 - `WEB-29` 单个会话不可读不得使工作台整体失败；快照必须报告其文件、位置、原因及可用原生身份，schema 错误必须含字段路径。
 - `WEB-30` 不可读会话必须在原列表位置保留警告行，位置未知时单列；点击只能显示原因，不得为其打开聊天或发起唤醒，也不得另加重复的顶部提示。
 - `WEB-31` 原生身份缺失时不得伪造 sessionId；坏会话定向操作必须保留原因并拒绝，不得修复或兼容数据。
@@ -44,7 +44,7 @@
 - `WEB-36` tool_call 第一层透传目标必须可由原持久参数与结果重建渲染，键沿用 nestedCalls 的自身 id；不得扩展持久格式或猜测其他嵌套结果。
 - `WEB-37` 能力写入必须只接受非空且 ID 唯一的 changes 批次；整批校验后一次保存、一次刷新，任一条目无效时不得写入或部分生效。
 - `WEB-38` 批量 lazy 可用性必须按整批最终启用状态校验；插件与沉淀工具组必须共享组默认及层级解析，不得按成员名特判。
-- `WEB-39` `/api/derivation`、`/api/settings/metrics` 必须由 Gateway 读写，POST 必须同源；非法值 400，绑定失败 409，状态不变。
+- `WEB-39` `/api/derivation`、`/api/settings/{main,metrics}`必须由Gateway读写，POST须同源；非法400，绑定冲突409，状态不变。
 - `WEB-40` 派生必须拒绝未知字段及非法角色、模型、思考档、工具档、委派档、布尔与能力键值；默认与角色能力同校验，maxDepth 必须为 1..10 整数。
 - `WEB-41` 派生设置必须含delegationPolicies与全局delegation整份替换，校验引用完整，立即生效并推derivation_settings_changed。
 - `WEB-42` 派生GET必须分开返回配置、delegation与内置defaults；工作台快照必须下发delegationPolicies，space_status公开角色与深度默认。
@@ -195,7 +195,7 @@
 - `REQ-39` 精简 session_list 必须含自身，仅其有 self:true；main 归属必须由 Gateway 发布，不得由客户端推导。
 - `REQ-40` 定向session_list、session_read_tool与订阅必须只准自身/祖先/main（订阅禁自订）；entry_send限顶层4000字，离线拒不排队。
 - `REQ-41` 定向session_list必须读当前分支与流式输出并支持翻页；session_read_tool必须复用工具读取且限16000码点与8图/1MiB。
-- `REQ-42` 派生必须保留可覆写task/small及四档派活基线，可派角色取角色与档位spawns交集；订阅须持久化，直聊接纳静默退订，归档推送后清理。
+- `REQ-42` 派生必须保留可覆写task/small/research及五档派活基线，可派角色取角色与档位spawns交集；订阅须持久化，直聊接纳静默退订，归档推送后清理。
 - `REQ-43` 模型终端输入仅发布`terminal_textsend`/`terminal_keysend`，无旧别名；开关仅用`terminal_set`；运行中普通SSH登录必须追加提示。
 - `REQ-44` `memory`/`memoryChange` 必须收非空 `operations` 并整批校验，任一项非法不得写入；`soulSave` 修订不符不得写入。
 - `ORD-1` 必须仅在计数器不会重来的同一身份内比较序号与修订号。

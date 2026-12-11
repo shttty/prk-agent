@@ -32,7 +32,7 @@ export function assembleSessionsPlugin(gateway: SessionsGateway | undefined, run
         ...message, sections: {
           ...message.sections,
           sessions: content ? `<sessions>\n${content}\n</sessions>` : null,
-          ...(gateway?.isMain() ? { main: renderMain() } : {}),
+          ...(gateway?.isMain() ? { main: renderMain(gateway.mainInstructions?.()) } : {}),
         },
       }) };
     });

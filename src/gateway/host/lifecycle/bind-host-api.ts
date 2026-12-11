@@ -9,6 +9,8 @@ export function bindHostApi(ctx: HostContext): GatewaySessionHost {
     modelCatalogRefresh: ctx.methods.modelCatalogRefresh,
     derivationGet: ctx.methods.derivationGet,
     derivationSet: ctx.methods.derivationSet,
+    mainSpaceGet: ctx.methods.mainSpaceGet,
+    mainSpaceSet: ctx.methods.mainSpaceSet,
     kernelExecutionGet: ctx.methods.kernelExecutionGet,
     kernelExecutionSet: ctx.methods.kernelExecutionSet,
     toolTitleGet: ctx.methods.toolTitleGet,

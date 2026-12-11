@@ -30,6 +30,10 @@ export async function derivationSet(ctx: HostContext, request: DerivationChange)
       publishConfig(ctx.host.paths.configPath, staged, snapshot.hash);
       ctx.derivation.derivationConfig = derivation;
       ctx.host.config = { ...ctx.host.config, derivation, session: { ...ctx.host.config.session, delegation } };
+      for (const entry of ctx.host.collection.snapshot()) {
+        if (entry.state === "closed" || entry.state === "closing") continue;
+        ctx.host.collection.get(entry.sessionId)?.refreshToolDeclarations();
+      }
       publishCollectionEvent(ctx, { type: "derivation_settings_changed", timestamp: new Date().toISOString(), details: { delegationPolicies: derivation.delegationPolicies } });
       return ctx.methods.derivationGet();
     } finally {

@@ -22,6 +22,7 @@ import { validateLibraryParams } from "./method-parameters/validate-library-para
 import { optionalLabel, validateSessionParams } from "./method-parameters/validate-session-params.ts";
 import { validateEntryParams } from "./method-parameters/validate-entry-params.ts";
 import { validateDerivationParams } from "./method-parameters/validate-derivation-params.ts";
+import { validateMainParams } from "./method-parameters/validate-main-params.ts";
 import { validateProviderAuthParams } from "./method-parameters/validate-provider-auth-params.ts";
 import { validateProjectParams } from "./method-parameters/validate-project-params.ts";
 import { validProjectSelection } from "./validate-project-selection.ts";
@@ -41,6 +42,7 @@ export function validateRequest(value: unknown, limits: LimitsOptions = DEFAULT_
     && !validateCapabilityParams(request, p, limits)
     && !validateEntryParams(request, p, limits)
     && !validateDerivationParams(request, p)
+    && !validateMainParams(request, p, limits)
     && !validateProviderAuthParams(request, p, limits)
     && !validateLibraryParams(request, p, limits)
     && !validateProjectParams(request, p, limits)) {

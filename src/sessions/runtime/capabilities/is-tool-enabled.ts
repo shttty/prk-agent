@@ -2,11 +2,15 @@ import { isLibraryCallback } from "../../../codemode/kernel-protocol/is-library-
 import { ENTRY_SEND_TOOL } from "../../../plugins/sessions/plugin-identity.ts";
 import { capabilityEnabled } from "./is-capability-enabled.ts";
 import { toolSource } from "./classify-tool.ts";
+import { readDelegation } from "../delegation/read-level.ts";
 import type { RuntimeContext } from "../runtime-state.ts";
 
 export function toolEnabled(ctx: RuntimeContext, name: string): boolean {
     if (isLibraryCallback(name)) return ctx.python.getSnapshot().language === "python";
-    if (name === "session_spawn" && ctx.dependencies.sessions?.isMain()) return false;
+    if (name === "session_spawn" && ctx.dependencies.sessions?.isMain()) {
+      const spawns = ctx.dependencies.sessions.delegationSettings().delegationPolicies[readDelegation(ctx)]?.spawns;
+      if (spawns !== undefined && spawns.length === 0) return false;
+    }
     if ((name === "session_open" || name === ENTRY_SEND_TOOL) && !ctx.dependencies.sessions?.isUserSession()) return false;
     if (name === "kernel_code" && ctx.toolMode === "code") return true;
     if (name.startsWith("prk_saved_")) return ctx.python.getSnapshot().language === "python" && capabilityEnabled(ctx, `tool:${name}`, "group:tools:library");
