@@ -81,6 +81,8 @@
 
 .pi-reference-candidates-menu button strong { font-family: var(--pi-font-mono); font-variant-ligatures: none; font-size: .8rem; font-weight: 500; }
 
+.pi-reference-candidates-menu button[data-kind="session"] strong { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
 .pi-reference-candidates-menu button.is-active { background: var(--pi-accent-soft); }
 
 .pi-reference-candidates-menu button span { color: var(--pi-muted); font-size: .78rem; overflow: hidden; text-overflow: ellipsis; }

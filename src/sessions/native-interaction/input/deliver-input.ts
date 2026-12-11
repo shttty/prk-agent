@@ -18,6 +18,9 @@ export async function send(ctx: NativeContext, target: NativeTarget, request: Ex
   const mode: SendMode = request.mode ?? sessionOptions.defaultSendMode;
   const parsed = mode === "auto" ? parseSlash(request.message) : { kind: "text" as const };
   const hasStructuredInput = (request.references?.length ?? 0) > 0;
+  if (parsed.kind !== "text" && request.references?.some((ref) => ref.type === "session")) {
+    return { accepted: false, requestId: request.requestId, error: "Session references require plain text, not commands.", executed: false };
+  }
   if (mode === "auto" && parsed.kind !== "text" && parsed.name === "new" && request.source === "web") {
     return { accepted: false, requestId: request.requestId, error: "Web does not execute /new; create a session or send it as plain text.", executed: false, ...(hasStructuredInput ? {} : { plainSendAvailable: true }) };
   }

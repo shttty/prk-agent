@@ -58,7 +58,7 @@ export function SessionRow({ sessionRow, targets, rows, onSelected, onSessionAct
   const stateBelow = descendantState && statusPriority(descendantState.key) > statusPriority(shownState.key) ? descendantState : null;
   const pendingOwner = sessionRow.derivation?.pendingOwner ?? "";
   const dragging = drag?.draggedSessionId === sessionRow.sessionId;
-  const { onDragStart, onDragEnd } = sessionDragHandlers(sessionRow, drag, projectView && !sessionRow.main && !rows.projectMutating);
+  const { onDragStart, onDragEnd } = sessionDragHandlers(sessionRow, drag);
   const title = [sessionLabel, entryLabels && `入口：${entryLabels}`, cwd ? `工作目录：${cwd}` : "", remoteOwnerLabel ? `由 ${remoteOwnerLabel} 管理` : "", pendingOwner ? `待 ${sessionLabelById(sessions, pendingOwner)} 接收` : "", !cwd && !remoteOwnerLabel ? derivationSummary(sessionRow, sessions) : ""].filter(Boolean).join("\n");
   const node = <Box className={`management-tree-node${temporary ? " is-temporary" : ""}`}>
     <Flex

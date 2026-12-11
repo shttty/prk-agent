@@ -4,13 +4,13 @@ import { referenceAvailable } from "./references/reference-available.ts";
 import { isImeGuarded } from "./ime-guard.ts";
 type KeyDownContext = {
   composingRef: RefObject<boolean>; compositionEndAtRef?: RefObject<number>; composition: boolean; referenceMenuOpen: boolean; setPopupDismissed: Setter<boolean>; references: ReferenceCandidateView[]; referenceIndex: number;
-  setReferenceIndex: Setter<number>; referenceCandidates: { error: unknown; loading: boolean }; selectReference: (reference: ReferenceCandidateView | undefined) => void; popupDismissed: boolean;
+  setReferenceIndex: Setter<number>; selectReference: (reference: ReferenceCandidateView | undefined) => void; popupDismissed: boolean;
   extensionCompletion: ExtensionCompletion | null; applyExtensionCompletion: (item: ExtensionCompletionItem) => Promise<void>; extensionIndex: number; commandMenuOpen: boolean;
   setExtensionIndex: Setter<number>; setCandidateIndex: Setter<number>; candidateOptions: ComposerCommand[]; candidateIndex: number; selectCandidate: (command: ComposerCommand | undefined) => void;
   composerText: string; historyCursor: number | null; recallPrompt: (delta: number) => boolean; sendDraft: (queue: QueueMode) => void; busy: boolean; otherQueue: QueueMode; queueMode: QueueMode; expanded: boolean;
 };
 
-export function handleInputKeyDown({ composingRef, compositionEndAtRef, composition, referenceMenuOpen, setPopupDismissed, references, referenceIndex, setReferenceIndex, referenceCandidates, selectReference, popupDismissed, extensionCompletion, applyExtensionCompletion, extensionIndex, commandMenuOpen, setExtensionIndex, setCandidateIndex, candidateOptions, candidateIndex, selectCandidate, composerText, historyCursor, recallPrompt, sendDraft, busy, otherQueue, queueMode, expanded }: KeyDownContext, event: KeyboardEvent<HTMLTextAreaElement>) {
+export function handleInputKeyDown({ composingRef, compositionEndAtRef, composition, referenceMenuOpen, setPopupDismissed, references, referenceIndex, setReferenceIndex, selectReference, popupDismissed, extensionCompletion, applyExtensionCompletion, extensionIndex, commandMenuOpen, setExtensionIndex, setCandidateIndex, candidateOptions, candidateIndex, selectCandidate, composerText, historyCursor, recallPrompt, sendDraft, busy, otherQueue, queueMode, expanded }: KeyDownContext, event: KeyboardEvent<HTMLTextAreaElement>) {
     if (isImeGuarded({ composing: composingRef.current || composition, compositionEndAt: compositionEndAtRef?.current ?? 0, isComposing: event.nativeEvent.isComposing, keyCode: event.keyCode })) return;
     if (referenceMenuOpen) {
       if (event.key === "Escape") {
@@ -33,7 +33,7 @@ export function handleInputKeyDown({ composingRef, compositionEndAtRef, composit
       // While the @ menu is open Enter/Tab pick the highlighted row or do nothing; Enter never sends from here.
       if ((event.key === "Enter" && !event.shiftKey) || event.key === "Tab") {
         event.preventDefault();
-        if (!referenceCandidates.loading && !referenceCandidates.error) selectReference(references[referenceIndex]);
+        selectReference(references[referenceIndex]);
         return;
       }
     }

@@ -8,7 +8,12 @@ import type { methods } from "./method-parameters/method-constants.ts";
 export type RecoveryMode = "new" | "auto";
 export type { SessionManagementRequest } from "../../sessions/derivation/derivation-types.ts";
 export type SendMode = "auto" | "plain";
-export interface WireReference {
+export type WireReference = {
+  readonly type: "session";
+  readonly source: "user";
+  readonly sessionId: string;
+  readonly name?: string;
+} | {
   readonly type: "target-file" | "browser-upload" | "text";
   readonly source: "session-target" | "browser" | "user";
   readonly path?: string;
@@ -17,7 +22,7 @@ export interface WireReference {
   readonly target?: string;
   readonly sessionId?: string;
   readonly label?: string;
-}
+};
 export interface ExtendedSendRequest {
   readonly sessionId: string;
   readonly requestId: string;

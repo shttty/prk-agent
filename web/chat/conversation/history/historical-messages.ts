@@ -11,6 +11,7 @@ import { sdkTimestamp } from "../messages/sdk-timestamp.ts";
 import { makeTextMessage } from "../messages/make-text-message.ts";
 import { attachmentView } from "../messages/attachment-view.ts";
 import { splitAttachmentReferences } from "../../../../shared/attachment-references/split-attachment-references.ts";
+import { splitSessionReferences } from "./split-session-references.ts";
 import { extensionMessageRenderer } from "../messages/extension-message-renderer.ts";
 import { makeAssistantMessage } from "../messages/make-assistant-message.ts";
 import { toolPart } from "../tools/tool-part.ts";
@@ -72,7 +73,9 @@ export function historicalMessages(state: ConversationState, runs: Map<string, T
       const displayedText = renderer?.node ? "" : typeof renderer?.text === "string" ? renderer.text : text;
       const sdkCustom: MessageCustom = {};
       if (renderer?.node) sdkCustom.extensionNode = renderer.node;
-      const shown = splitAttachmentReferences(displayedText);
+      const sessionReferences = splitSessionReferences(text);
+      if (sessionReferences.references.length) sdkCustom.references = sessionReferences.references;
+      const shown = splitAttachmentReferences(displayedText === text ? sessionReferences.text : displayedText);
       if (shown.paths.length) sdkCustom.attachments = shown.paths.map(attachmentView);
       if (typeof entryId === "string") {
         Object.assign(sdkCustom, { entryId, entrySessionId: state.session.snapshot?.sessionId, rerunText: text, ...(lastReplyEntryId ? { forkBeforeEntryId: lastReplyEntryId } : {}) });

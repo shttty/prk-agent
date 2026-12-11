@@ -11,6 +11,6 @@ export type NativeCatalogValue = { commands?: NativeCommand[]; actions?: { name:
 export type ExtensionCompletionItem = { value: string; label?: string; description?: string };
 export type ExtensionCompletion = { prefix: string; items?: ExtensionCompletionItem[] };
 export type QueueMode = "steer" | "followUp";
-export type ReferenceCandidateView = StoredReference & { navigable?: boolean; selectable?: boolean };
+export type ReferenceCandidateView = StoredReference & { navigable?: boolean; selectable?: boolean; projectName?: string };
 export type Setter<T> = Dispatch<SetStateAction<T>>;
 export type { StoredAttachment, StoredReference };

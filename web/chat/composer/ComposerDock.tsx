@@ -4,12 +4,14 @@ import { useRef } from "react";
 import { useCallback } from "react";
 import { useLayoutEffect } from "react";
 import { useEffect } from "react";
+import { useMemo } from "react";
 import { useAui } from "@assistant-ui/react";
 import { safeText } from "../../workbench/payloads/safe-text.js";
 import { useWorkbench } from "../../workbench/subscription/use-workbench.ts";
 import { extensionUiInitializing } from "../thread/extension-ui-initializing.ts";
 import { isResumableSession } from "../conversation/is-resumable-session.ts";
 import { referenceState } from "./reference-state.ts";
+import { searchSessionReferences } from "./references/search-session-references.ts";
 import { CommandHelpModal } from "./CommandHelpModal.tsx";
 import { ShortcutsModal } from "./ShortcutsModal.tsx";
 import { resetExtensionIndex as resetExtensionIndexBody } from "./reset-extension-index.ts";
@@ -97,7 +99,11 @@ export const ComposerDock = memo(function ComposerDock({ actions, onFindInPage, 
   const completionRequest = useRef(0);
   const { setComposerText } = useComposerText({ aui, actions });
   const { normalizedComposerText, candidateOptions, activeCommand, commandElsewhere, commandMenuOpen } = useCommandMenu({ composerText, commands: catalog?.commands, popupDismissed });
-  const { referenceQuery, references, referenceMenuOpen, referenceBase } = referenceState({ composerText, candidates: referenceCandidates.value, popupDismissed });
+  const { referenceQuery, references: fileReferences, referenceMenuOpen, referenceBase } = referenceState({ composerText, candidates: referenceCandidates.value, popupDismissed });
+  const sessionRows = useWorkbench((state) => referenceMenuOpen ? state.sessions : undefined);
+  const sessionReferences = useMemo(() => sessionRows && referenceQuery !== null ? searchSessionReferences(sessionRows, selectedSessionId, referenceQuery) : [], [sessionRows, selectedSessionId, referenceQuery]);
+  const references = useMemo(() => referenceMenuOpen ? [...sessionReferences, ...(!referenceCandidates.loading && !referenceCandidates.error ? fileReferences : [])] : [], [referenceMenuOpen, sessionReferences, fileReferences, referenceCandidates.loading, referenceCandidates.error]);
+  useEffect(() => { setReferenceIndex(0); }, [referenceQuery, selectedSessionId]);
   useEffect(() => { return resetReferenceIndexBody({ setReferenceIndex, references }); }, [references]);
   useEffect(() => { return revealReferenceSelectionBody({ referenceListRef }); }, [referenceIndex, references]);
   const { unknownControl, plainSuggested, queueMode, otherQueue, hasDraft } = composerMode({ normalizedComposerText, candidateOptions, activeCommand, composerText, plainSendAvailable, queue, attachments });
@@ -115,7 +121,7 @@ export const ComposerDock = memo(function ComposerDock({ actions, onFindInPage, 
   const setComposerValue = useCallback((value: unknown) => { return setComposerValueBody({ setComposerText, setPopupDismissed }, value); }, [setComposerText]);
   /** Shell-style prompt recall: ArrowUp from an empty composer walks back through sent prompts. */
   const recallPrompt = useCallback((delta: number) => { return recallPromptBody({ promptHistory, historyCursor, setHistoryCursor, setComposerValue }, delta); }, [historyCursor, promptHistory, setComposerValue]);
-  const handleInputKeyDown = useCallback((event: KeyboardEvent<HTMLTextAreaElement>) => { return handleInputKeyDownBody({ composingRef, compositionEndAtRef, composition, referenceMenuOpen, setPopupDismissed, references, referenceIndex, setReferenceIndex, referenceCandidates: { error: referenceCandidates.error, loading: referenceCandidates.loading }, selectReference, popupDismissed, extensionCompletion, applyExtensionCompletion, extensionIndex, commandMenuOpen, setExtensionIndex, setCandidateIndex, candidateOptions, candidateIndex, selectCandidate, composerText, historyCursor, recallPrompt, sendDraft, busy, otherQueue, queueMode, expanded }, event); }, [expanded, applyExtensionCompletion, extensionCompletion, extensionIndex, busy, candidateIndex, candidateOptions, commandMenuOpen, composerText, composition, historyCursor, otherQueue, popupDismissed, queueMode, recallPrompt, referenceIndex, referenceMenuOpen, references, selectCandidate, selectReference, sendDraft, referenceCandidates.error, referenceCandidates.loading]);
+  const handleInputKeyDown = useCallback((event: KeyboardEvent<HTMLTextAreaElement>) => { return handleInputKeyDownBody({ composingRef, compositionEndAtRef, composition, referenceMenuOpen, setPopupDismissed, references, referenceIndex, setReferenceIndex, selectReference, popupDismissed, extensionCompletion, applyExtensionCompletion, extensionIndex, commandMenuOpen, setExtensionIndex, setCandidateIndex, candidateOptions, candidateIndex, selectCandidate, composerText, historyCursor, recallPrompt, sendDraft, busy, otherQueue, queueMode, expanded }, event); }, [expanded, applyExtensionCompletion, extensionCompletion, extensionIndex, busy, candidateIndex, candidateOptions, commandMenuOpen, composerText, composition, historyCursor, otherQueue, popupDismissed, queueMode, recallPrompt, referenceIndex, referenceMenuOpen, references, selectCandidate, selectReference, sendDraft]);
   const { inputChanged } = composerInputChanged({ setExtensionCursor, setComposerText, setCandidateIndex, setHistoryCursor, setPopupDismissed });
   const model: ComposerModel = { busy, cancelling, compacting, autoCompacting, referenceMenuOpen, referenceListRef, references, referenceCandidates, referenceIndex, setReferenceIndex, selectReference, submitDraft, popupDismissed, extensionCompletion, extensionListRef, extensionIndex, setExtensionIndex, applyExtensionCompletion, commandMenuOpen, candidateOptions, candidateIndex, selectCandidate, setCandidateIndex, setHelpCommand, plainSuggested, commandElsewhere, unknownControl, normalizedComposerText, plainMode, setPlainMode, replaceReference, attach, attachments, attachedReferences, status, connected, queueMode, composerText, inputChanged, setExtensionCursor, composingRef, compositionEndAtRef, setComposition, uploadFiles: attach.add, resumable, sleeping, selectedSessionId, uiLoading, handleInputKeyDown, setComposerValue, findCurrentPage: onFindInPage, setShortcutsOpen, hasDraft, submitting, otherQueue, expanded, setExpanded };
   return <>

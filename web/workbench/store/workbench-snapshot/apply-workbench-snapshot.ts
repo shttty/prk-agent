@@ -24,7 +24,9 @@ export function applyWorkbenchSnapshot(ctx: StoreContext, body: unknown, fromStr
   const sessions = new Map<string, SessionRow>();
   for (const value of body.sessions) {
     const sessionRow = normalizeSession(value);
-    if (sessionRow) sessions.set(sessionRow.sessionId, { ...sessionRow, ...(ctx.state.sessions.get(sessionRow.sessionId)?.done ? { done: true } : {}) });
+    if (!sessionRow) continue;
+    const previous = ctx.state.sessions.get(sessionRow.sessionId);
+    sessions.set(sessionRow.sessionId, { ...sessionRow, ...(previous?.done ? { done: true } : {}), ...(previous?.recentActivityAt === undefined ? {} : { recentActivityAt: previous.recentActivityAt }) });
   }
   const unreadableSessions = Array.isArray(body.unreadableSessions) ? body.unreadableSessions.map(normalizeUnreadableSession).filter((issue) => issue !== null) : [];
   // A session that became unreadable is no longer a chat: close it instead of carrying its stale sessionRow over.

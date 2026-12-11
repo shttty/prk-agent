@@ -4,9 +4,15 @@ import { validateHomePath } from "../../../workspace/target-paths/validate-home-
 import { object } from "../is-record.ts";
 import { keys } from "../fields/has-only-fields.ts";
 import { fieldText } from "../fields/is-field-text.ts";
+import { routingIdentifier } from "../fields/is-routing-identifier.ts";
 
 export function validReference(value: unknown, limits: LimitsOptions): value is WireReference {
-  if (!object(value) || !keys(value, ["type", "source", "path", "text", "name", "target", "sessionId", "label"])) return false;
+  if (!object(value)) return false;
+  if (value.type === "session") {
+    return keys(value, ["type", "source", "sessionId", "name"]) && value.source === "user"
+      && routingIdentifier(value.sessionId, limits) && (value.name === undefined || fieldText(value.name, limits.referenceFieldChars));
+  }
+  if (!keys(value, ["type", "source", "path", "text", "name", "target", "sessionId", "label"])) return false;
   if (value.type !== "target-file" && value.type !== "browser-upload" && value.type !== "text") return false;
   if (value.source !== "session-target" && value.source !== "browser" && value.source !== "user") return false;
   for (const key of ["path", "text", "name", "target", "sessionId", "label"]) {

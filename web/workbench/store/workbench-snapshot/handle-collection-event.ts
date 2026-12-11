@@ -75,9 +75,15 @@ export function handleCollectionEvent(ctx: StoreContext, current: EventSource, e
   if (type === "target_environment_changed") applyTargetEnvironment(ctx, normalizeEnvironment(details.environment));
   // The selected row lifecycle is already driven by its own host stream.
   const rowState = type === "session_awake" ? (details.state === "background" || details.state === "running" || details.state === "idle" ? details.state : undefined) : BACKGROUND_ROW_STATES.get(type);
-  if (rowState && sessionId && sessionId !== selected && ctx.state.sessions.has(sessionId)) {
+  if (rowState && sessionId && ctx.state.sessions.has(sessionId)) {
     const done = rowState === "idle" && details.completed === true;
-    updateSessionRow(ctx, sessionId, { state: rowState, ...(done ? { done: true } : {}), compacting: details.compacting === true, ...(rowState === "closed" || rowState === "sleeping" ? NO_ATTENTION : {}) });
+    const observedAt = (rowState === "running" || done) && typeof payload.timestamp === "string" ? Date.parse(payload.timestamp) : NaN;
+    const recentActivity = Number.isFinite(observedAt) ? { recentActivityAt: observedAt } : {};
+    if (sessionId !== selected) {
+      updateSessionRow(ctx, sessionId, { ...recentActivity, state: rowState, ...(done ? { done: true } : {}), compacting: details.compacting === true, ...(rowState === "closed" || rowState === "sleeping" ? NO_ATTENTION : {}) });
+    } else if (recentActivity.recentActivityAt !== undefined) {
+      updateSessionRow(ctx, sessionId, recentActivity);
+    }
   }
   if (type === "session_closed" && sessionId && sessionId === selected) {
     closeEventSource(ctx);

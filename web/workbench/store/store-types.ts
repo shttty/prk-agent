@@ -26,6 +26,8 @@ export type SessionRow = Omit<SessionSnapshot, "state" | "monitor" | "compacting
   stopped?: boolean;
   retryPending?: boolean;
   done?: boolean;
+  /** Most recent run admission or completion seen on the workbench stream. */
+  recentActivityAt?: number;
 };
 
 /** An archived session shaped to read like a `SessionRow`: the live fields a stored session lacks stay empty. */

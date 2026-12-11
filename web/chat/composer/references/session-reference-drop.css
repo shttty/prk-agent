@@ -1,0 +1,12 @@
+/* Overlay the editor while dragging: its hitbox stays still and still owns the drop. */
+.pi-session-drop-hint {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  border-radius: var(--pi-radius-md);
+  outline: 1px dashed var(--pi-accent-strong);
+  color: var(--pi-accent-strong);
+  background: var(--pi-surface);
+}

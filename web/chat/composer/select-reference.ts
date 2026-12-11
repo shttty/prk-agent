@@ -3,6 +3,7 @@ import type { ChatActions } from "../thread/chat-actions-types.ts";
 import type { StoredReference, ReferenceCandidateView, Setter } from "./composer-types.ts";
 import { replaceReferenceToken } from "./references/replace-reference-token.ts";
 import { referenceAvailable } from "./references/reference-available.ts";
+import { attachSessionReference } from "./references/attach-session-reference.ts";
 
 type SelectReference = {
   referenceBase: string; setComposerText: (text: string) => void; composerText: string; setPopupDismissed: Setter<boolean>; rowTarget: string | undefined;
@@ -10,6 +11,12 @@ type SelectReference = {
 };
 
 export function selectReference({ referenceBase, setComposerText, composerText, setPopupDismissed, rowTarget, rowSessionId, snapshotSessionId, attachedReferences, actions }: SelectReference, reference: ReferenceCandidateView | undefined) {
+    if (reference?.type === "session" && reference.sessionId) {
+      attachSessionReference(actions, attachedReferences, reference.sessionId, reference.name);
+      setComposerText(replaceReferenceToken(composerText, ""));
+      setPopupDismissed(true);
+      return;
+    }
     const path = safeText(reference?.path);
     const name = safeText(reference?.name) || path.split("/").pop();
     if (!reference || !name || !referenceAvailable(reference)) return;

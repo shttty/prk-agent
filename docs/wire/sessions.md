@@ -120,6 +120,12 @@ Gateway 进程在内存里按会话记下每个 send `requestId` 的去向：在
 
 References：`{type,source,target,sessionId,path,...}`。Target-file reference 的 Python MIME 为 `text/x-python`，JavaScript MIME 为 `application/javascript`；正文加 reference 展开受 `limits.augmentedMessageBytes`（320 KiB）限制，encoded request/framing 受 1 MiB 限制。
 
+### 会话引用
+
+`send.references[]` 接受 `{type:"session",source:"user",sessionId,name?}`。外层 `sessionId` 仍是收件会话，引用 ID 指向同一 Gateway 管理的另一未归档会话；缺失、失效、自引、重复或自动模式下的斜线命令均拒绝。`name` 只供显示，不能指定快照标题或内容。Web 的 `@` 候选和拖放复用会话列表，不另查历史；正文仍不能为空。
+
+Gateway 准备本轮输入时只读源当前分支，不唤醒源。将源 ID、当前标题、最新压缩摘要和 SDK 当前投影中的 user/assistant 纯文本（含压缩保留段，遵循上下文编辑）放在 `[session-reference …]` 块中（按选择顺序排在其他引用之后，块间两个 LF），排除工具、思考及嵌套引用。含头尾每块最多 16,384 个 UTF-16 码元，所有会话块平分 65,536 个码元的总预算，优先保留最近对话；截断时头部给出 `session_expand` 定位。快照随本轮用户消息一次落账，重放历史不重新解析引用，不改系统提示。
+
 ### 附件引用
 
 `send` 没有附件字段，正文不能为空。输入框附件先经 [上传库](workspace.md#上传库) 存到会话所在目标机，发送时正文只带路径引用：每个附件独立一行

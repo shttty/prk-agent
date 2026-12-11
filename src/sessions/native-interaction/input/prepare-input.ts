@@ -6,12 +6,24 @@ import type { ReferencesOptions } from "../../../config/references/references-op
 import type { NativeTarget } from "../native-types.ts";
 import { TEXT_TYPES } from "../native-constants.ts";
 import { pathReference } from "../references/path-reference.ts";
+import { sessionSnapshot } from "../references/session-snapshot.ts";
 
 export async function prepareInput(target: NativeTarget, request: ExtendedSendRequest, limits: LimitsOptions, referencesOptions: ReferencesOptions): Promise<{ message: string }> {
   let total = 0;
   const textParts: string[] = [];
-  for (const reference of request.references ?? []) {
-    if (reference.type === "target-file") {
+  const references = request.references ?? [];
+  const sessions = references.filter((ref) => ref.type === "session");
+  if (sessions.some((ref) => ref.sessionId === target.sessionId) || new Set(sessions.map((ref) => ref.sessionId)).size !== sessions.length) {
+    throw new WireError("INVALID_REQUEST", "Session references must be distinct and cannot include the receiving session.");
+  }
+  const budget = sessions.length <= 4 ? 16_384 : Math.floor(65_536 / sessions.length);
+  for (const reference of [...references.filter((ref) => ref.type !== "session"), ...sessions]) {
+    if (reference.type === "session") {
+      const { label, manager } = target.readSessionReference(reference.sessionId);
+      const snapshot = sessionSnapshot(reference.sessionId, label, manager, budget);
+      total += Buffer.byteLength(snapshot, "utf8");
+      textParts.push(snapshot);
+    } else if (reference.type === "target-file") {
       const path = pathReference(reference, target);
       if (!target.readReference) throw new WireError("INVALID_REQUEST", "Target-file reference content is unavailable for this exact target session.");
       const loaded = await target.readReference(path);
@@ -23,7 +35,7 @@ export async function prepareInput(target: NativeTarget, request: ExtendedSendRe
       const bytes = Buffer.byteLength(reference.text, "utf8");
       total += bytes;
       textParts.push(`[reference-text name=${JSON.stringify(reference.name ?? "reference")} bytes=${bytes}]\n${reference.text}\n[/reference-text]`);
-    } else throw new WireError("INVALID_REQUEST", "References must be user text or an exact execution-target text file.");
+    } else throw new WireError("INVALID_REQUEST", "Unsupported input reference.");
     if (total > limits.inputBytes) throw new WireError("INVALID_REQUEST", `Combined reference content exceeds the ${limits.inputBytes} byte input bound.`);
   }
   const message = [request.message, ...textParts].filter((part) => part.length > 0).join("\n\n");

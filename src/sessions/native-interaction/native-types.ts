@@ -56,6 +56,7 @@ export interface NativeTarget {
   readonly manager: SessionManager;
   readonly referenceCandidates?: (path?: string) => Promise<{ readonly candidates: readonly NativeReferenceCandidate[]; readonly truncated: boolean }>;
   readonly readReference?: (path: string) => Promise<{ readonly path: string; readonly type: string; readonly content: string }>;
+  readonly readSessionReference: (id: string) => { label: string; manager: SessionManager };
   readonly local?: boolean;
   readonly rename?: (label: string) => Promise<unknown>;
   readonly toolMode?: ToolMode;

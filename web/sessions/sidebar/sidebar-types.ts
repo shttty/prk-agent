@@ -44,7 +44,7 @@ export type RowContext = {
   projectMutating: boolean;
 };
 
-/** Moving a session between projects by dragging its row: which row is in the air, and the two ends of the gesture. */
+/** The shared session row drag and the project sidebar’s gesture handlers. */
 export type SessionDrag = { draggedSessionId: string | null; onStart: (sessionRow: SessionRow) => void; onEnd: () => void };
 
 /** Opens a management dialog (create, targets, project actions…) for an instance or project. */

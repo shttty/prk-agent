@@ -1,18 +1,27 @@
-import { Box } from "@mantine/core";
-import { Text } from "@mantine/core";
-import { Button } from "@mantine/core";
+import { Box, Button, Text } from "@mantine/core";
 import InlineAlert from "../../../design-system/inline-alert/InlineAlert.tsx";
 import type { ComposerModel } from "../composer-model-types.ts";
 import { referenceAvailable } from "./reference-available.ts";
+
 export function ReferenceMenu({ model }: { model: ComposerModel }) {
   const { referenceMenuOpen, referenceListRef, references, referenceCandidates, referenceIndex, setReferenceIndex, selectReference } = model;
-  return (
-    referenceMenuOpen ? <Box id="native-reference-list" ref={referenceListRef} className="pi-candidates pi-reference-candidates-menu" role="listbox" aria-label="目标文件引用候选" data-status={referenceCandidates.loading ? "loading" : referenceCandidates.error ? "error" : references.length ? "ready" : "empty"}>
-                {referenceCandidates.loading && !references.length ? <Text size="xs" c="dimmed">正在查找目标文件…</Text>
-                  : referenceCandidates.error ? <InlineAlert id="native-reference-error" data-reason={referenceCandidates.error.reason}>{referenceCandidates.error.text}</InlineAlert>
-                  : references.length ? references.map((reference, index) => <Button key={`${reference.path || reference.name || index}`} id={`native-reference-option-${index}`} className={index === referenceIndex ? "is-active" : undefined} variant="subtle" size="compact-sm" type="button" role="option" aria-selected={index === referenceIndex} aria-disabled={referenceCandidates.loading || !referenceAvailable(reference) || undefined} data-path={reference.path} data-kind={reference.navigable === true ? "directory" : reference.selectable === true ? "file" : "other"} onMouseDown={(event) => event.preventDefault()} onMouseMove={() => { if (referenceAvailable(reference)) setReferenceIndex(index); }} onClick={referenceCandidates.loading ? undefined : () => selectReference(reference)}><strong>@{reference.name || reference.path}{reference.navigable === true ? "/" : ""}</strong><span>{referenceAvailable(reference) ? "" : "不可引用"}</span></Button>)
-                  : <Text size="xs" c="dimmed">没有匹配的目标文件引用。</Text>}
-                {!referenceCandidates.error && referenceCandidates.truncated ? <Text id="native-reference-truncated" size="xs" c="dimmed" data-state="truncated">目录过大，只列出部分条目。</Text> : null}
-              </Box> : null
-  );
+  if (!referenceMenuOpen) return null;
+  const { loading, error, truncated } = referenceCandidates;
+  return <Box id="native-reference-list" ref={referenceListRef} className="pi-candidates pi-reference-candidates-menu" role="listbox" aria-label="会话和目标文件引用候选" data-status={references.length ? "ready" : loading ? "loading" : error ? "error" : "empty"}>
+    {references.map((reference, index) => {
+      const session = reference.type === "session";
+      const directory = reference.navigable === true;
+      const selectable = referenceAvailable(reference);
+      const kind = session ? "session" : directory ? "directory" : selectable ? "file" : "other";
+      const label = reference.name || reference.path;
+      return <Button key={session ? `session:${reference.sessionId}` : `file:${reference.path || label || index}`} id={`native-reference-option-${index}`} className={index === referenceIndex ? "is-active" : undefined} variant="subtle" size="compact-sm" type="button" role="option" aria-selected={index === referenceIndex} aria-disabled={!selectable || undefined} data-path={reference.path} data-kind={kind} data-session-id={session ? reference.sessionId : undefined} title={label} onMouseDown={(event) => event.preventDefault()} onMouseMove={() => { if (selectable) setReferenceIndex(index); }} onClick={selectable ? () => selectReference(reference) : undefined}>
+        <strong>{session ? "" : "@"}{label}{directory ? "/" : ""}</strong>
+        {session ? <span>{reference.projectName ? `会话 · ${reference.projectName}` : "会话"}</span> : !selectable ? <span>不可引用</span> : null}
+      </Button>;
+    })}
+    {loading ? <Text size="xs" c="dimmed">正在查找目标文件…</Text> : null}
+    {error ? <InlineAlert id="native-reference-error" data-reason={error.reason}>{error.text}</InlineAlert> : null}
+    {!loading && !error && !references.length ? <Text size="xs" c="dimmed">没有匹配的会话或目标文件。</Text> : null}
+    {!loading && !error && truncated ? <Text id="native-reference-truncated" size="xs" c="dimmed" data-state="truncated">目录过大，只列出部分条目。</Text> : null}
+  </Box>;
 }
