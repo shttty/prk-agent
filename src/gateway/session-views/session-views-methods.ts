@@ -13,6 +13,7 @@ import type { sessionHost } from "./get-session-host.ts";
 import type { forgetHost } from "./host-binding/forget-session-host.ts";
 import type { history } from "./history/read-history.ts";
 import type { historyPage } from "./history/read-history-page.ts";
+import type { turnOutline } from "./history/read-turn-outline.ts";
 import type { toolContent } from "./history/read-tool-content.ts";
 import type { kernelResult } from "./history/read-kernel-result.ts";
 import type { sessionPrompt } from "./prompt/read-session-prompt.ts";
@@ -37,6 +38,7 @@ export interface SessionViewsMethods {
   forgetHost: WithoutContext<typeof forgetHost>;
   history: WithoutContext<typeof history>;
   historyPage: WithoutContext<typeof historyPage>;
+  turnOutline: WithoutContext<typeof turnOutline>;
   toolContent: WithoutContext<typeof toolContent>;
   kernelResult: WithoutContext<typeof kernelResult>;
   sessionPrompt: WithoutContext<typeof sessionPrompt>;

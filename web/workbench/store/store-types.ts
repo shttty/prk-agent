@@ -1,6 +1,6 @@
 import type {
   ArchiveGroup, ArchivedSession, DelegationPolicy, EntryRecord, HostedExtensionUiSnapshot, ModelCatalog, NativeActionResult, NativeCatalog, NativeReferenceCandidate, OperationCompletion,
-  ProjectSnapshot, SessionHostSnapshot, SessionSnapshot, SessionState, ToolContent,
+  ProjectSnapshot, SessionHostSnapshot, SessionSnapshot, SessionState, ToolContent, TurnOutline,
 } from "../../../src/gateway/wire/web-types.ts";
 import type { Presentation, SavedSend, StoredAttachment, StoredReference } from "../session-storage/session-storage-types.ts";
 import type { ToolRun } from "../payloads/tool-runs/tool-run-types.ts";
@@ -98,7 +98,7 @@ export type WorkbenchPendingKey = "creating" | "projectMutating" | "archiveMutat
 export type Connection = "disconnected" | "connecting" | "connected";
 
 /** Read-only warm session display until the subscription supplies its own snapshot. */
-export type CachedSessionDisplay = { snapshot: SessionHostSnapshot; toolContents: Map<string, ToolContent>; extensionUiRender: ExtensionRender | null };
+export type CachedSessionDisplay = { snapshot: SessionHostSnapshot; toolContents: Map<string, ToolContent>; extensionUiRender: ExtensionRender | null; turnOutline: TurnOutline | null };
 
 /** Everything about the selected session that is replaced as a whole when the selection or its stream changes. */
 export type SelectedSessionState = {
@@ -108,6 +108,7 @@ export type SelectedSessionState = {
   cachedDisplay: CachedSessionDisplay | null;
   historyPage: { loading: boolean; error: string };
   historyPageRevision: number;
+  turnOutline: TurnOutline | null;
   extensionUi: HostedExtensionUiSnapshot | null;
   extensionUiRender: ExtensionRender | null;
   extensionUiClientId: string;

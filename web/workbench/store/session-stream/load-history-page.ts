@@ -23,7 +23,7 @@ export async function loadHistoryPage(ctx: StoreContext, beforePrepend?: () => v
     if (page.messageEntryIds.some((id) => ids.has(id)) || page.historyBefore === before) throw new Error("历史分页边界无效。");
     const merged = { ...latest, messages: [...page.messages, ...latest.messages], messageEntryIds: [...page.messageEntryIds, ...(latest.messageEntryIds ?? [])], historyBefore: page.historyBefore, historyForkBefore: page.historyForkBefore };
     beforePrepend?.();
-    patchSession(ctx, { snapshot: merged, toolRuns: reconcileHistoryToolRuns(merged, ctx.state.session.toolRuns, sessionId), historyPage: { loading: false, error: "" }, historyPageRevision: ctx.state.session.historyPageRevision + 1 });
+    patchSession(ctx, { snapshot: merged, toolRuns: reconcileHistoryToolRuns(merged, ctx.state.session.toolRuns, sessionId), historyPage: { loading: false, error: "" }, historyPageRevision: ctx.state.session.historyPageRevision + 1, ...(merged.historyBefore === null ? { turnOutline: null } : {}) });
     return true;
   } catch (error) {
     if (current()) patchSession(ctx, { historyPage: { loading: false, error: error instanceof Error ? error.message : "读取更早历史失败。" } });

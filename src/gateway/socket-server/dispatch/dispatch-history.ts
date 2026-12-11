@@ -26,7 +26,10 @@ export async function dispatchHistory(ctx: PeerContext, respond: Respond, reques
         return;
       }
       if (method === "historyPage") {
-        respond(id, host.historyPage(params.sessionId as string, { before: params.before as string | undefined, through: params.through as string | null | undefined })); return;
+        respond(id, host.historyPage(params.sessionId as string, { before: params.before as string | undefined, through: params.through as string | null | undefined, throughEntryId: params.throughEntryId as string | undefined })); return;
+      }
+      if (method === "turnOutline") {
+        respond(id, host.turnOutline(params.sessionId as string)); return;
       }
       if (method === "toolContent") {
         respond(id, host.toolContent(params.sessionId as string, params.toolCallId as string)); return;

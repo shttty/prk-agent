@@ -23,6 +23,7 @@ import type { TargetConnection } from "../instances/instance-types.ts";
 import type { InspectTargetResult, AbsoluteListing } from "../instances/instance-types.ts";
 import type { CreatedSession } from "../session-views/session-view-types.ts";
 import type { BranchHistoryPage, HistoryPageCursor } from "../../sessions/history/history-types.ts";
+import type { TurnOutline } from "../../../shared/turn-outline/turn-outline-types.ts";
 import type { ToolContent } from "../tool-content/content-types.ts";
 import type { CapturedBody, PromptMessagesPart, PromptPartRequest, PromptReport, PromptToolsPart } from "../../sessions/prompt-capture/capture-types.ts";
 import type { KernelResultView } from "../session-views/history/kernel-result-types.ts";
@@ -128,6 +129,7 @@ export interface GatewaySessionHost extends Pick<ReturnType<typeof assembleEntri
   createSession(request: CreateSessionRequest): Promise<CreatedSession>;
   history(sessionId: string): CreatedSession & { readonly readOnly: true };
   historyPage(sessionId: string, cursor: HistoryPageCursor): BranchHistoryPage;
+  turnOutline(sessionId: string): TurnOutline;
   toolContent(sessionId: string, toolCallId: string): ToolContent;
   /** The session runtime's last provider request (docs/wire/sessions.md#prompt). */
   sessionPrompt(sessionId: string): { readonly sessionId: string } & PromptReport;

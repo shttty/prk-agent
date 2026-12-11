@@ -14,6 +14,7 @@ import { requestExtensionUiRender } from "./extension-ui/request-extension-ui-re
 import { loadToolContent } from "./tool-content/load-tool-content.ts";
 import { loadTranscriptContent } from "./tool-content/load-transcript-content.ts";
 import { loadHistoryPage } from "./session-stream/load-history-page.ts";
+import { loadHistoryThrough } from "./session-stream/load-history-through.ts";
 import { nativeData } from "./native-actions/native-data.ts";
 import { executeNativeAction } from "./native-actions/execute-native-action.ts";
 import { forkMessage } from "./native-actions/fork-message.ts";
@@ -72,6 +73,7 @@ export function createWorkbenchActions(ctx: StoreContext) {
     loadToolContent: bind(loadToolContent),
     loadTranscriptContent: bind(loadTranscriptContent),
     loadHistoryPage: bind(loadHistoryPage),
+    loadHistoryThrough: bind(loadHistoryThrough),
     nativeData: <Data extends Record<string, unknown> = Record<string, unknown>>(action: string, args?: Record<string, unknown>) => nativeData<Data>(ctx, action, args),
     executeNativeAction: bind(executeNativeAction),
     forkMessage: bind(forkMessage),

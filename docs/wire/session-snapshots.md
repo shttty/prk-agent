@@ -139,7 +139,9 @@ type SessionLifecycleEvent = {
 `label` 是显示名称；project 字段是分组元数据。
 主动快照请求及 `subscribe` 响应的 `messages` 是当前原生分支最近的有界网页页，与模型上下文无关（[WEB-7](../contract.md)）。每轮从一条用户消息或专用同伴条目起，到下一条此类输入前结束；第一轮之前的内容随最早一页返回。最多 50 轮，同时按投影后的 JSON UTF-8 字节数从新到旧装入完整轮次；预算默认 3 MiB，由 `limits.historyPageBytes` 配置，且不超过 Unix/HTTP 两侧输出上限较小者的一半。一轮装不下时返回 `TOO_LARGE`，`details` 带 `{entryId,bytes,budgetBytes}`。大工具内容见 [tool-content](tool-content.md)。
 
-`historyPage {sessionId,before}` 返回 `messages` 和下方三个历史字段，不含 `before` 条目；游标不在当前分支或不是用户条目时返回 `NOT_FOUND`。`historyPage {sessionId,through}` 则返回截至该原生条目（含）的最新一页；锚点离开当前分支返回 `NOT_FOUND`，`through:null` 表示空分支。历史消息保留原文，不插入压缩或 `/shake` 分隔线。
+`historyPage {sessionId,before}` 返回 `messages` 和下方三个历史字段，不含 `before` 条目；游标不在当前分支或不是用户／同伴输入条目时返回 `NOT_FOUND`。`historyPage {sessionId,through}` 则返回截至该原生条目（含）的最新一页；锚点离开当前分支返回 `NOT_FOUND`，`through:null` 表示空分支。追加 `throughEntryId`（可单传，或与 `before`／非空 `through` 组合）则取消 50 轮上限，一次性回溯拉齐至该轮（含），仍遵守单页字节预算，超预算时从新到旧装入整轮并通过 `historyBefore` 续拉；目标不在当前分支、不是轮次起点或不早于 `before` 时返回 `NOT_FOUND`。历史消息保留原文，不插入压缩或 `/shake` 分隔线。
+
+`turnOutline {sessionId}` 只读返回当前原生分支的轻量轮次目录 `{historyThrough: string | null, turns: {turn: number, entryId: string, prompt: string, response: string}[]}`（`turn` 从 1 递增；`prompt` ≤ 50 字、`response` 取本轮最后一条含文本助手消息 ≤ 120 字；跳过 `toolResult`、`thinking` 与 `compaction`，按 `SessionManager` 的 `(entryCount, leafId)` 复用缓存，不唤醒休眠会话）。
 
 补充 snapshot 字段：
 

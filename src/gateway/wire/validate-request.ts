@@ -75,14 +75,20 @@ export function validateRequest(value: unknown, limits: LimitsOptions = DEFAULT_
         || (p.offset !== undefined && (!page || !Number.isSafeInteger(p.offset) || (p.offset as number) < 0))
         || (p.limit !== undefined && (!page || !Number.isSafeInteger(p.limit) || (p.limit as number) < 1 || (p.limit as number) > PROMPT_PAGE_MAX))) return invalid();
     } else if (value.method === "historyPage") {
-      if (!keys(p, ["sessionId", "before", "through"]) || !routingIdentifier(p.sessionId, limits)
-        || !(p.before !== undefined && p.through === undefined && routingIdentifier(p.before, limits)
-          || p.before === undefined && (p.through === null || routingIdentifier(p.through, limits)))) return invalid();
+      const hasBefore = p.before !== undefined;
+      const hasThrough = p.through !== undefined;
+      const hasTarget = p.throughEntryId !== undefined;
+      if (!keys(p, ["sessionId", "before", "through", "throughEntryId"]) || !routingIdentifier(p.sessionId, limits)
+        || (!hasBefore && !hasThrough && !hasTarget)
+        || (hasBefore && hasThrough)
+        || (hasBefore && !routingIdentifier(p.before, limits))
+        || (hasThrough && (p.through === null ? hasTarget : !routingIdentifier(p.through, limits)))
+        || (hasTarget && !routingIdentifier(p.throughEntryId, limits))) return invalid();
     } else if (value.method === "kernelResult") {
       if (!keys(p, ["sessionId", "cellId", "imageIndex"]) || !routingIdentifier(p.sessionId, limits)
         || typeof p.cellId !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iu.test(p.cellId)
         || (p.imageIndex !== undefined && (!Number.isInteger(p.imageIndex) || (p.imageIndex as number) < 1 || (p.imageIndex as number) > 2_147_483_647))) return invalid();
-    } else if (value.method === "nativeCapabilities" || value.method === "history") {
+    } else if (value.method === "nativeCapabilities" || value.method === "history" || value.method === "turnOutline") {
       if (!keys(p, ["sessionId"]) || !routingIdentifier(p.sessionId, limits)) return invalid();
     } else if (value.method === "nativeAction") {
       if (!keys(p, ["sessionId", "requestId", "action", "args"]) || !routingIdentifier(p.sessionId, limits)

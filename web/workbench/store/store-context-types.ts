@@ -44,6 +44,7 @@ export type StoreContext = {
   scrollSample: ScrollSampler | null;
   scrollTimer: ReturnType<typeof setTimeout> | undefined;
   historyRefresh: { through: string | null; streamId: string | null } | undefined;
+  turnOutlineRequest: { sessionId: string; through: string | null } | undefined;
   hiddenAt: number | null;
   resumeBannerTimer: ReturnType<typeof setTimeout> | undefined;
   deferredConnectionBanner: Banner | null;

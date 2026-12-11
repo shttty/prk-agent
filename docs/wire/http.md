@@ -39,7 +39,8 @@
 | `POST /api/sessions` | `{target,cwd?,label?,project?:{id,name}|{name}}`，或 `{main:true,target?,cwd?,label?}` | `createSession` |
 | `GET /api/sessions/:sessionId` | none | `state` |
 | `GET /api/sessions/:sessionId/history` | none; no query | `history` |
-| `GET /api/sessions/:sessionId/history-page` | exactly `?before=ENTRY_ID` or `?through=ENTRY_ID` (`?through=` for empty) | `historyPage`；只读，含归档 |
+| `GET /api/sessions/:sessionId/history-page` | `?before=ENTRY_ID` / `?through=ENTRY_ID` (`?through=` for empty) / `?throughEntryId=ENTRY_ID` (`before` 与 `through` 互斥，`throughEntryId` 可单传或与之一同传入) | `historyPage`；只读，含归档 |
+| `GET /api/sessions/:sessionId/turn-outline` | none; no query | `turnOutline`；只读，含归档，返回当前分支轻量轮次大纲 `{historyThrough,turns}` |
 | `GET /api/sessions/:sessionId/native` | none; no query | `nativeCapabilities` |
 | `POST /api/sessions/:sessionId/native` | `{requestId,action,args?}` | `nativeAction` |
 | `GET /api/sessions/:sessionId/tool-content` | `?toolCallId=ID` | `toolContent` |

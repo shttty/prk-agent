@@ -35,6 +35,7 @@ export function initializeStoreContext(apiRoot: string): StoreContext {
     scrollSample: null,
     scrollTimer: undefined,
     historyRefresh: undefined,
+    turnOutlineRequest: undefined,
     hiddenAt: null,
     resumeBannerTimer: undefined,
     deferredConnectionBanner: null,

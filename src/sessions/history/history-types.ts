@@ -7,7 +7,7 @@ import type { DelegationLevel } from "../../config/session/delegation-levels.ts"
 
 export type PersistedThinkingLevel = "off" | "minimal" | "low" | "medium" | "high" | "xhigh" | "max";
 
-export type HistoryPageCursor = { readonly before?: string; readonly through?: string | null };
+export type HistoryPageCursor = { readonly before?: string; readonly through?: string | null; readonly throughEntryId?: string };
 export interface BranchHistoryPage {
   readonly messages: SessionContext["messages"];
   readonly messageEntryIds: readonly string[];

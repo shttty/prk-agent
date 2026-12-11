@@ -102,3 +102,29 @@ test("http options default to UI + persistent token auth on port 8787 and reject
     assert.throws(() => parsePrkConfig({ http: bad }), /Invalid PRK configuration/);
   }
 });
+
+test("historyPage throughEntryId and turnOutline enforce wire parameter boundaries", () => {
+  for (const params of [
+    { sessionId: "s1", before: "e2" },
+    { sessionId: "s1", through: "e2" },
+    { sessionId: "s1", through: null },
+    { sessionId: "s1", throughEntryId: "e1" },
+    { sessionId: "s1", before: "e2", throughEntryId: "e1" },
+    { sessionId: "s1", through: "e2", throughEntryId: "e1" },
+  ]) {
+    const req = { v: 1, id: 1, method: "historyPage", params };
+    assert.deepEqual(validateRequest(req), req);
+  }
+  for (const params of [
+    { sessionId: "s1" },
+    { sessionId: "s1", before: "e2", through: "e1" },
+    { sessionId: "s1", through: null, throughEntryId: "e1" },
+    { sessionId: "s1", throughEntryId: "" },
+    { sessionId: "s1", throughEntryId: null },
+    { sessionId: "s1", before: "e2", extra: "x" },
+  ]) {
+    assert.throws(() => validateRequest({ v: 1, id: 1, method: "historyPage", params }), { code: "INVALID_REQUEST" });
+  }
+  assert.deepEqual(validateRequest({ v: 1, id: 1, method: "turnOutline", params: { sessionId: "s1" } }).method, "turnOutline");
+  assert.throws(() => validateRequest({ v: 1, id: 1, method: "turnOutline", params: { sessionId: "s1", extra: 1 } }), { code: "INVALID_REQUEST" });
+});

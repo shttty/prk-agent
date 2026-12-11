@@ -9,6 +9,7 @@ export function initialSession(streamId: string | null = null): SelectedSessionS
     cachedDisplay: null,
     historyPage: { loading: false, error: "" },
     historyPageRevision: 0,
+    turnOutline: null,
     extensionUi: null,
     extensionUiRender: null,
     extensionUiClientId: requestId(),

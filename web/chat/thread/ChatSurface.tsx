@@ -46,6 +46,8 @@ import { ModelCatalogAlert } from "../composer/meta/ModelCatalogAlert.tsx";
 import { SendStatus } from "../composer/SendStatus.tsx";
 import { useBusy } from "../composer/use-busy.ts";
 import { useHistoryPagination } from "../transcript/use-history-pagination.ts";
+import { TurnNavigator } from "../transcript/turn-navigator/TurnNavigator.tsx";
+import type { TurnJumpGuard } from "../transcript/turn-navigator/turn-navigator-types.ts";
 import type { UIEvent } from "react";
 import type { ChatActions } from "./chat-actions-types.ts";
 import type { TerminalTask } from "../background-tasks/background-task-types.ts";
@@ -92,6 +94,7 @@ export function ChatSurface({ actions, messageCount, onViewTerminal, onOpenSetti
   const messagesRef = useRef<HTMLDivElement>(null);
   const composerOverlaysRef = useRef<HTMLDivElement>(null);
   const restoringScrollRef = useRef(false);
+  const turnJumpRef = useRef<TurnJumpGuard>({ active: false, cancel: () => {} });
   const lastScrollTopRef = useRef(0);
   const followRef = useRef(true);
   const [followOutput, setFollowOutput] = useState(true);
@@ -120,7 +123,7 @@ export function ChatSurface({ actions, messageCount, onViewTerminal, onOpenSetti
   const history = useHistoryPagination({ actions, beforePrepend, setFollowing, scrollReady });
   const { loadMore, page: { error: historyError } } = history;
   const loadAtTop = useCallback((viewport: HTMLElement) => {
-    if (viewport && viewport.scrollTop <= 24 && !restoringScrollRef.current && !historyError) void loadMore();
+    if (viewport && viewport.scrollTop <= 24 && !restoringScrollRef.current && !turnJumpRef.current.active && !historyError) void loadMore();
   }, [historyError, loadMore]);
   const noteScrollIntent = useCallback((event: Event | UIEvent) => noteScrollIntentBody({ viewportRef, intentRef: scrollIntentRef, setFollowOutput: setFollowing, onUpAtTop: loadAtTop }, event), [setFollowing, loadAtTop]);
   // Keyboard scrolling can start with focus on the page body; a scrollbar drag can end outside the viewport.
@@ -140,6 +143,7 @@ export function ChatSurface({ actions, messageCount, onViewTerminal, onOpenSetti
   const saveScroll = useCallback((event: UIEvent<HTMLElement>) => { return saveScrollBody({ scrollReady, restoringScrollRef, disclosureRef, lastScrollTopRef, intentRef: scrollIntentRef, setFollowOutput: setFollowing, setAwayFromBottom, setNewMessages, actions }, event); }, [actions, scrollReady, setFollowing]);
   // Sending or clicking Jump-to-bottom follows the transcript to the end, including incoming SDK bubbles.
   const followLatest = useCallback(() => {
+    turnJumpRef.current.cancel();
     setFollowing(true);
     setNewMessages(false);
     const viewport = viewportRef.current;
@@ -156,7 +160,8 @@ export function ChatSurface({ actions, messageCount, onViewTerminal, onOpenSetti
           <ExtensionRegion actions={actions} placement="header" />
           <ExtensionToasts />
           <TranscriptSearch model={searchModel} />
-          <div id="transcript" ref={viewportRef} className="pi-transcript transcript" onScroll={(event) => { saveScroll(event); loadAtTop(event.currentTarget); }}
+          <div className="pi-transcript-stage">
+            <div id="transcript" ref={viewportRef} className="pi-transcript transcript" onScroll={(event) => { saveScroll(event); loadAtTop(event.currentTarget); }}
             onWheel={noteScrollIntent} onTouchStart={noteScrollIntent} onTouchMove={noteScrollIntent} onPointerDown={noteScrollIntent}>
             <Stack id="messages" ref={messagesRef} className="pi-messages messages" gap={8}>
               <SearchMatchContext.Provider value={searchMatches[searchIndex] ?? null}>
@@ -171,6 +176,8 @@ export function ChatSurface({ actions, messageCount, onViewTerminal, onOpenSetti
                   : <Text className="pi-messages-empty messages-empty" c="dimmed" ta="center">想让它做点什么？</Text>}
               </ThreadPrimitive.Empty>
             </Stack>
+            </div>
+            <TurnNavigator actions={actions} viewportRef={viewportRef} listRef={listRef} revealMessage={revealMessage} setFollowing={setFollowing} scrollReady={scrollReady} sessionId={snapshotSessionId} streamId={streamId} messageCount={messageCount} historyRevision={history.revision} turnJumpRef={turnJumpRef} />
           </div>
           <Box className="pi-composer-wrap">
             <div ref={composerOverlaysRef} className="pi-composer-overlays">

@@ -13,6 +13,7 @@ import { sessionHost } from "./get-session-host.ts";
 import { forgetHost } from "./host-binding/forget-session-host.ts";
 import { history } from "./history/read-history.ts";
 import { historyPage } from "./history/read-history-page.ts";
+import { turnOutline } from "./history/read-turn-outline.ts";
 import { toolContent } from "./history/read-tool-content.ts";
 import { kernelResult } from "./history/read-kernel-result.ts";
 import { sessionPrompt } from "./prompt/read-session-prompt.ts";
@@ -39,6 +40,7 @@ export function assembleSessionViews(ctx: HostContext): SessionViewsMethods {
     forgetHost: forgetHost.bind(undefined, ctx),
     history: history.bind(undefined, ctx),
     historyPage: historyPage.bind(undefined, ctx),
+    turnOutline: turnOutline.bind(undefined, ctx),
     toolContent: toolContent.bind(undefined, ctx),
     kernelResult: kernelResult.bind(undefined, ctx),
     sessionPrompt: sessionPrompt.bind(undefined, ctx),

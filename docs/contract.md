@@ -13,8 +13,8 @@
 - `WEB-2` 请求 id 只用于关联应答，不得兼作会话、操作、任务或结果的身份。
 - `WEB-4` HTTP/WS必须校验Host/Origin/Fetch-Metadata、结构与体上限(停滞408关闭)；启用token认证时未带有效Cookie或Bearer必须拒401。
 - `WEB-5` 每个受管路由必须使用其唯一原生 `sessionId`，不得在原路由替换会话身份。
-- `WEB-6` history、historyPage、native、toolContent、sessionPrompt* 必须仅按路径原生 `sessionId` 定位会话，不得带额外视图参数。
-- `WEB-7` 只读不得改运行时、推进 leaf 或接管未受管文件；对话页必须取原生分支而非 SDK 内存，最多50个用户或同伴输入轮，整轮须守字节预算。
+- `WEB-6` history*、turnOutline、native、toolContent、sessionPrompt* 必须仅按路径原生 `sessionId` 定位，不得带额外视图参数。
+- `WEB-7` 只读不得改运行时、推进 leaf 或接管未受管文件；分页与轮次大纲必须取原生分支而非 SDK 内存，默认最多50轮，指定目标轮可回溯拉齐且须守字节预算。
 - `WEB-8` 文件必须校验目标/会话/绝对路径。同源 POST 不限总量/总时长，原字节上传、定长附件下载、流失败中止。同源 GET 只流式返回有界且扩展匹配签名的光栅图；外链不得自动加载。
 - `WEB-9` 附件必须先流式上传到会话目标机上传库，发送正文只带独立一行的路径标记，空白正文必须拒绝；fork/clone 必须为新会话补硬链接，purge 按链接数删文件，归档不得删。
 - `WEB-10` 完整工具内容必须按 `sessionId`、`toolCallId` 返回内容与版本，缺失时不得返回空值。

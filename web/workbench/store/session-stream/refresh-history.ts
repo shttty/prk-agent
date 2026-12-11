@@ -5,6 +5,7 @@ import { setBanner } from "../notices/set-banner.ts";
 import { mergeLoadedHistory } from "./merge-loaded-history.ts";
 import { reconcileHistoryToolRuns } from "./reconcile-history-tool-runs.ts";
 import { validHistoryPage } from "./validate-history-page.ts";
+import { loadTurnOutline } from "./load-turn-outline.ts";
 
 /** Read the newest history up to `through` (the Gateway's boundary) and settle the message previews shown meanwhile. */
 export async function refreshHistory(ctx: StoreContext, through: string | null) {
@@ -34,7 +35,9 @@ export async function refreshHistory(ctx: StoreContext, through: string | null) 
       toolRuns: reconcileHistoryToolRuns(merged, ctx.state.session.toolRuns, sessionId),
       transcriptRevision: ctx.state.session.transcriptRevision + 1,
       ...(merged.historyBefore === latest.historyBefore ? {} : { historyPage: { loading: false, error: "" } }),
+      ...(merged.historyBefore === null ? { turnOutline: null } : {}),
     });
+    if (merged.historyBefore) void loadTurnOutline(ctx, sessionId, through);
   } catch (error) {
     if (current()) setBanner(ctx, error instanceof Error ? error.message : "读取最新历史失败。", "error");
   } finally {

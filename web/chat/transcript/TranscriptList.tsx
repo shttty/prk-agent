@@ -123,7 +123,7 @@ export function TranscriptList({ ref, viewportRef, history, following, mayFollow
     const offset = messageScrollOffset(viewportRef.current, id, options);
     if (offset === undefined) return false;
     if (offset === null) return true;
-    virtualizer.scrollToOffset(offset, { behavior: "instant" });
+    virtualizer.scrollToOffset(offset, { behavior: options?.behavior ?? "instant" });
     options?.onReveal?.();
     return true;
   }, [virtualizer, viewportRef]);
@@ -141,7 +141,7 @@ export function TranscriptList({ ref, viewportRef, history, following, mayFollow
       }
       return true;
     },
-    cancelReveal() { pendingReveal.current = null; },
+    cancelReveal() { pendingReveal.current = null; virtualizer.cancelScroll(); },
     beforePrepend() {
       const viewport = viewportRef.current;
       // At the pager (including its gap), TanStack sees the pager key rather

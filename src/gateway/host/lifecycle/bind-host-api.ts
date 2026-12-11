@@ -77,6 +77,7 @@ export function bindHostApi(ctx: HostContext): GatewaySessionHost {
     renameProject: ctx.methods.renameProject,
     history: ctx.methods.history,
     historyPage: ctx.methods.historyPage,
+    turnOutline: ctx.methods.turnOutline,
     toolContent: ctx.methods.toolContent,
     sessionPrompt: ctx.methods.sessionPrompt,
     sessionPromptPart: ctx.methods.sessionPromptPart,

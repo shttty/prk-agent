@@ -1,5 +1,5 @@
 import { sessionEntryToContextMessages, type SessionEntry, type SessionManager } from "@earendil-works/pi-coding-agent";
-import { PEER_MESSAGE_CUSTOM_TYPE } from "../../../shared/session-messages/peer-message-constants.ts";
+import { startsHistoryTurn } from "./starts-history-turn.ts";
 import type { BranchHistoryPage, HistoryPageCursor } from "./history-types.ts";
 
 const PAGE_TURNS = 50;
@@ -24,9 +24,11 @@ export function projectBranchPage(manager: SessionManager): BranchHistoryPage;
 export function projectBranchPage(manager: SessionManager, cursor: HistoryPageCursor, budget?: PageBudget): BranchHistoryPage | null;
 export function projectBranchPage(manager: SessionManager, cursor: HistoryPageCursor = {}, budget?: PageBudget): BranchHistoryPage | null {
   let branch = manager.getBranch();
-  const { before, through } = cursor;
-  if (through === null) branch = [];
-  else if (through !== undefined) {
+  const { before, through, throughEntryId } = cursor;
+  if (through === null) {
+    if (throughEntryId !== undefined) return null;
+    branch = [];
+  } else if (through !== undefined) {
     const anchor = branch.findIndex((entry) => entry.id === through);
     if (anchor < 0) return null;
     branch = branch.slice(0, anchor + 1);
@@ -35,12 +37,22 @@ export function projectBranchPage(manager: SessionManager, cursor: HistoryPageCu
   if (end < 0) return null;
 
   const starts: number[] = [];
-  for (let i = end - 1; i >= 0 && starts.length <= PAGE_TURNS; i--) {
-    const entry = branch[i];
-    if (entry && startsHistoryTurn(entry)) starts.push(i);
+  if (throughEntryId !== undefined) {
+    const target = branch.findIndex((entry) => entry.id === throughEntryId && startsHistoryTurn(entry));
+    if (target < 0 || target >= end) return null;
+    for (let i = end - 1; i >= target; i--) {
+      const entry = branch[i];
+      if (entry && startsHistoryTurn(entry)) starts.push(i);
+    }
+    if (!hasEarlierTurn(branch, target)) starts[starts.length - 1] = 0;
+  } else {
+    for (let i = end - 1; i >= 0 && starts.length <= PAGE_TURNS; i--) {
+      const entry = branch[i];
+      if (entry && startsHistoryTurn(entry)) starts.push(i);
+    }
+    if (starts.length <= PAGE_TURNS) starts[Math.max(0, starts.length - 1)] = 0;
+    else starts.pop();
   }
-  if (starts.length <= PAGE_TURNS) starts[Math.max(0, starts.length - 1)] = 0;
-  else starts.pop();
 
   const turns: Pick<BranchHistoryPage, "messages" | "messageEntryIds">[] = [];
   let bodyBytes = 0;
@@ -81,9 +93,12 @@ export function projectBranchPage(manager: SessionManager, cursor: HistoryPageCu
   return { ...metadata!, messages: turns.flatMap((turn) => turn.messages), messageEntryIds: turns.flatMap((turn) => turn.messageEntryIds) };
 }
 
-function startsHistoryTurn(entry: SessionEntry): boolean {
-  return entry.type === "message" && entry.message.role === "user"
-    || entry.type === "custom_message" && entry.customType === PEER_MESSAGE_CUSTOM_TYPE;
+function hasEarlierTurn(branch: readonly SessionEntry[], beforeIndex: number): boolean {
+  for (let i = beforeIndex - 1; i >= 0; i--) {
+    const entry = branch[i];
+    if (entry && startsHistoryTurn(entry)) return true;
+  }
+  return false;
 }
 
 function previousReply(branch: SessionEntry[], start: number): string | null {

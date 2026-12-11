@@ -8,6 +8,7 @@ import { streamSession } from "../observations/stream-session.ts";
 import { handleNativeRequest } from "./handle-native-request.ts";
 import { readHistory } from "./read-history.ts";
 import { readHistoryPage } from "./read-history-page.ts";
+import { readTurnOutline } from "./read-turn-outline.ts";
 import { readToolContent } from "./read-tool-content.ts";
 import { readPrompt } from "./read-prompt.ts";
 import { readPromptPart } from "./read-prompt-part.ts";
@@ -39,6 +40,8 @@ export async function handleSessionRequest(ctx: RequestContext, request: Incomin
     await readHistory(ctx, request, response, sessionId, url);
   } else if (action === "history-page") {
     await readHistoryPage(ctx, response, sessionId, url);
+  } else if (action === "turn-outline") {
+    await readTurnOutline(ctx, response, sessionId);
   } else if (action === "tool-content") {
     await readToolContent(ctx, request, response, sessionId, url);
   } else if (action === "prompt") {

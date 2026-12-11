@@ -18,6 +18,7 @@ import { flushScroll } from "../drafts/flush-scroll.ts";
 import { settleUnknownSend } from "../messages/settle-unknown-send.ts";
 import { confirmUnknownSends } from "../messages/confirm-unknown-sends.ts";
 import { rowStateOf } from "./row-state-of.ts";
+import { loadTurnOutline } from "./load-turn-outline.ts";
 
 /** Take a session snapshot as the page's base (a new stream starts the session state over). Throws on a malformed snapshot; false when it is older than the one held. */
 export function ingestSnapshot(ctx: StoreContext, value: unknown, observation = false): boolean {
@@ -79,13 +80,15 @@ export function ingestSnapshot(ctx: StoreContext, value: unknown, observation = 
     ? new Map(ctx.state.sessions).set(selected, { ...routeSessionRow, sessionId: selected, state: sessionState, compacting: sessionState === "running" && (snapshot.compacting === true || snapshot.operation?.kind === "compact") })
     : ctx.state.sessions;
   const historyPage = !changedStream && snapshot.historyBefore === previous?.historyBefore ? ctx.state.session.historyPage : { loading: false, error: "" };
-  patch(ctx, { sessions, session: { ...ctx.state.session, snapshot, cachedDisplay: null, ...(cached ? { toolContents: cached.toolContents, extensionUiRender: cached.extensionUiRender } : {}), lastSequence: snapshot.sequence, streams, operations, toolRuns, localMessages, nativeFeedback, banner, transcriptRevision, historyPage, ...extensionUiOf(ctx, snapshot.extensionUi) } });
+  const turnOutline = snapshot.historyBefore === null ? null : cached ? cached.turnOutline : ctx.state.session.turnOutline;
+  patch(ctx, { sessions, session: { ...ctx.state.session, snapshot, cachedDisplay: null, ...(cached ? { toolContents: cached.toolContents, extensionUiRender: cached.extensionUiRender } : {}), turnOutline, lastSequence: snapshot.sequence, streams, operations, toolRuns, localMessages, nativeFeedback, banner, transcriptRevision, historyPage, ...extensionUiOf(ctx, snapshot.extensionUi) } });
   for (const completion of snapshot.recentOperations) {
     restoreReturnedMessages(ctx, completion.operationId, completion.returnedMessages, ctx.state.selectedSessionId);
   }
   for (const [requestIdValue, operationId] of delivered) settleUnknownSend(ctx, requestIdValue, "accepted", operationId);
   confirmUnknownSends(ctx);
   if (changedStream && ctx.source) void loadNativeCatalog(ctx);
+  if (!observation && snapshot.historyBefore) void loadTurnOutline(ctx, snapshot.sessionId, snapshot.historyThrough ?? null);
   return true;
 }
 

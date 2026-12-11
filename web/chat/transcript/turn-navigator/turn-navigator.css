@@ -1,0 +1,195 @@
+/* Virtualized right-edge turn navigator rail and hover/focus preview card. */
+.pi-transcript-stage {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  container-type: inline-size;
+}
+
+.pi-turn-nav {
+  position: absolute;
+  top: 50%;
+  right: 12px;
+  z-index: var(--pi-z-chat-overlay);
+  width: 24px;
+  max-height: min(65%, 420px);
+  display: flex;
+  flex-direction: column;
+  transform: translateY(-50%);
+  user-select: none;
+}
+
+.pi-chatcol[data-monitor="panel"] .pi-turn-nav {
+  right: calc(var(--pi-monitor-w) + var(--pi-monitor-reach, var(--pi-monitor-inset)) + 10px);
+}
+
+.pi-turn-nav-scroller {
+  position: relative;
+  width: 100%;
+  max-height: 100%;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: none;
+  overscroll-behavior: contain;
+}
+
+.pi-turn-nav-scroller::-webkit-scrollbar {
+  display: none;
+}
+
+.pi-turn-nav-scroller.has-top-fade {
+  mask-image: linear-gradient(to bottom, transparent 0, #000 20px, #000 100%);
+}
+
+.pi-turn-nav-scroller.has-bottom-fade {
+  mask-image: linear-gradient(to bottom, #000 0, #000 calc(100% - 20px), transparent 100%);
+}
+
+.pi-turn-nav-scroller.has-top-fade.has-bottom-fade {
+  mask-image: linear-gradient(to bottom, transparent 0, #000 20px, #000 calc(100% - 20px), transparent 100%);
+}
+
+.pi-turn-nav-track {
+  position: relative;
+  width: 100%;
+}
+
+.pi-turn-nav-mark {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 12px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+.pi-turn-nav-mark::before {
+  content: "";
+  display: block;
+  width: 9px;
+  height: 2px;
+  border-radius: var(--pi-radius-pill);
+  background: var(--pi-line-strong);
+  transition: width var(--pi-motion-instant) var(--pi-motion-ease-out),
+    background-color var(--pi-motion-instant) var(--pi-motion-ease-out),
+    opacity var(--pi-motion-instant) var(--pi-motion-ease-out);
+}
+
+.pi-turn-nav-mark.is-unloaded::before {
+  width: 6px;
+  background: var(--pi-detached);
+  opacity: 0.6;
+}
+
+.pi-turn-nav-mark:hover::before,
+.pi-turn-nav-mark.is-preview::before,
+.pi-turn-nav-mark:focus-visible::before {
+  width: 15px;
+  background: var(--pi-ink-2);
+  opacity: 1;
+}
+
+.pi-turn-nav-mark.is-active::before {
+  width: 18px;
+  height: 2.5px;
+  background: var(--pi-accent);
+  opacity: 1;
+}
+
+.pi-turn-nav-mark.is-busy::before {
+  width: 18px;
+  background: var(--pi-accent);
+  opacity: 1;
+  animation: pi-turn-pulse var(--pi-motion-pulse) ease-in-out infinite;
+}
+
+.pi-turn-nav-mark:focus-visible {
+  outline: 2px solid var(--pi-accent-ring);
+  outline-offset: -1px;
+  border-radius: 3px;
+}
+
+.pi-turn-nav-preview {
+  position: absolute;
+  right: calc(100% + 10px);
+  width: 280px;
+  max-width: min(280px, 60cqi);
+  padding: 9px 11px;
+  border: 1px solid var(--pi-line-strong);
+  border-radius: var(--pi-radius);
+  background: var(--pi-surface);
+  color: var(--pi-ink);
+  box-shadow: var(--pi-shadow-overlay);
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.pi-turn-nav-preview-head {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+}
+
+.pi-turn-nav-preview-index {
+  flex: none;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  color: var(--pi-faint);
+}
+
+.pi-turn-nav-preview-prompt {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--pi-ink);
+}
+
+.pi-turn-nav-preview-badge {
+  flex: none;
+  font-size: 10.5px;
+  color: var(--pi-muted);
+  background: var(--pi-surface-2);
+  border-radius: var(--pi-radius-pill);
+  padding: 0 6px;
+  line-height: 1.5;
+}
+
+.pi-turn-nav-preview-response {
+  margin-top: 4px;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--pi-muted);
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  word-break: break-word;
+}
+
+@keyframes pi-turn-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
+
+@media (max-width: 700px) {
+  .pi-turn-nav { display: none; }
+}
+
+@container (max-width: 560px) {
+  .pi-turn-nav { display: none; }
+}

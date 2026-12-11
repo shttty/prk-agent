@@ -15,5 +15,5 @@ export type TranscriptListHandle = {
   cancelReveal: () => void;
   beforePrepend: () => void;
 };
-export type RevealOptions = { offset?: number; openDetails?: boolean; prepare?: (row: HTMLElement) => Element | null; onReveal?: () => void };
+export type RevealOptions = { offset?: number; behavior?: "auto" | "smooth" | "instant"; openDetails?: boolean; prepare?: (row: HTMLElement) => Element | null; onReveal?: () => void };
 export type { Presentation };
