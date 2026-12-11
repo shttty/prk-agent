@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import type { PublicExecutionTarget } from "../../../src/gateway/wire/web-types.ts";
+import type { ProjectSnapshot, PublicExecutionTarget } from "../../../src/gateway/wire/web-types.ts";
 import type { SessionRow, SessionRows } from "../../workbench/store/store-types.ts";
 import type { UnreadableSession } from "../../workbench/payloads/payload-types.ts";
 import { closedLast } from "./grouping/closed-last.ts";
@@ -13,7 +13,7 @@ import { MAIN_GROUP } from "./sidebar-constants.ts";
 import type { SessionGroup, SidebarItem, TreeState } from "./sidebar-types.ts";
 
 /** The sidebar's rows arranged for the current view: instance or project groups, derived sessions nested under their manager. */
-export function useSidebarGroups(sessions: SessionRows, targetList: PublicExecutionTarget[], unreadableSessions: UnreadableSession[], projectView: boolean) {
+export function useSidebarGroups(sessions: SessionRows, targetList: PublicExecutionTarget[], projects: readonly ProjectSnapshot[], unreadableSessions: UnreadableSession[], projectView: boolean) {
   const [collapsedNodes, setCollapsedNodes] = useState<ReadonlySet<string>>(() => new Set());
   // Derived sessions hang under their current manager (the relation deletion cascades along) when both sit in the same
   // group of the current view; expanded by default.
@@ -40,11 +40,11 @@ export function useSidebarGroups(sessions: SessionRows, targetList: PublicExecut
     const items: SidebarItem[] = [...[...sessions.values()].reverse(), ...unreadableRows];
     const ordinary = items.filter((row) => !row.main);
     const main = { id: MAIN_GROUP, name: "main", sessions: items.filter((row) => row.main) };
-    const placed = projectView ? projectGroups(ordinary) : instanceGroups(ordinary, targetList);
+    const placed = projectView ? projectGroups(ordinary, projects) : instanceGroups(ordinary, targetList);
     // Ungrouped rows sit above project headings in this view only; archive grouping is unchanged.
     if (projectView) placed.sort((a, b) => Number(b.id === "project:ungrouped") - Number(a.id === "project:ungrouped"));
     return [main, ...placed, ...(unknownRows.length ? [unknownLocationGroup(unknownRows)] : [])];
-  }, [targetList, sessions, unreadableRows, unknownRows, projectView]);
+  }, [targetList, projects, sessions, unreadableRows, unknownRows, projectView]);
   const sessionCount = [...sessions.values()].filter((sessionRow) => sessionRow.sessionId).length + unreadableRows.length + unknownRows.length;
   const ungroupedPresent = projectView && groups.some((group) => group.id === "project:ungrouped" && closedLast(roots(group.sessions)).length > 0);
   return { tree, targets, groups, roots, sessionCount, ungroupedPresent };

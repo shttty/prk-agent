@@ -46,7 +46,7 @@ export async function createGatewayHost(options: GatewayHostOptions, dependencie
   openEntries(ctx);
   openHostLibraries(ctx);
   ctx.host.history = await openHistory(ctx);
-  ctx.host.projectDates = new Map();
+  ctx.host.projects = new Map();
   backfillProjectRecords(ctx);
   openSessionControl(ctx);
   ctx.events.listeners = new Set<(event: GatewayCollectionEvent) => void>();

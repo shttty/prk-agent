@@ -69,6 +69,8 @@ export function bindHostApi(ctx: HostContext): GatewaySessionHost {
     manageSession: ctx.methods.manageSession,
     inspectTarget: ctx.methods.inspectTarget,
     browseTarget: ctx.methods.browseTarget,
+    createProject: ctx.methods.createProject,
+    updateProjectDefaults: ctx.methods.updateProjectDefaults,
     assignProject: ctx.methods.assignProject,
     renameProject: ctx.methods.renameProject,
     history: ctx.methods.history,

@@ -23,6 +23,7 @@ import { optionalLabel, validateSessionParams } from "./method-parameters/valida
 import { validateEntryParams } from "./method-parameters/validate-entry-params.ts";
 import { validateDerivationParams } from "./method-parameters/validate-derivation-params.ts";
 import { validateProviderAuthParams } from "./method-parameters/validate-provider-auth-params.ts";
+import { validateProjectParams } from "./method-parameters/validate-project-params.ts";
 import { validProjectSelection } from "./validate-project-selection.ts";
 import { isKernelExecutionSettings } from "../../config/kernel/is-kernel-execution-settings.ts";
 import { isBunPackagePins } from "../../config/execution-target/validation/bun-package-options.ts";
@@ -41,7 +42,8 @@ export function validateRequest(value: unknown, limits: LimitsOptions = DEFAULT_
     && !validateEntryParams(request, p, limits)
     && !validateDerivationParams(request, p)
     && !validateProviderAuthParams(request, p, limits)
-    && !validateLibraryParams(request, p, limits)) {
+    && !validateLibraryParams(request, p, limits)
+    && !validateProjectParams(request, p, limits)) {
     if ((workspaceMethods as readonly string[]).includes(value.method)) {
       if (!validateWorkspaceRequest(value.method, p, limits)) return invalid();
     } else if (value.method === "kernelExecutionGet" || value.method === "toolTitleGet" || value.method === "soulGet" || value.method === "metricsGet") {
@@ -118,16 +120,6 @@ export function validateRequest(value: unknown, limits: LimitsOptions = DEFAULT_
       if (!keys(p, ["connection"]) || !validConnection(p.connection, limits)) return invalid();
     } else if (value.method === "browseTarget") {
       if (!keys(p, ["connection", "path"]) || !validConnection(p.connection, limits) || !validAbsolutePath(p.path, limits)) return invalid();
-    } else if (value.method === "assignProject") {
-      if (!keys(p, ["sessionId", "project"]) || !routingIdentifier(p.sessionId, limits)
-        || (p.project !== null && !validProjectSelection(p.project, limits, false))) return invalid();
-    } else if (value.method === "renameProject") {
-      if (!keys(p, ["projectId", "name"]) || !routingIdentifier(p.projectId, limits)) return invalid();
-      if (!label(p.name, limits)) throw new WireError("INVALID_REQUEST", "Project name must be non-empty and valid.");
-    } else if (value.method === "archiveProjectPreview" || value.method === "archiveProject") {
-      const preview = value.method === "archiveProjectPreview";
-      if (!keys(p, preview ? ["projectId"] : ["projectId", "confirm"]) || !routingIdentifier(p.projectId, limits)
-        || (!preview && p.confirm !== true)) return invalid();
     } else if (value.method === "deleteTarget" || value.method === "archiveSession" || value.method === "purgeArchive") {
       const key = value.method === "deleteTarget" ? "target" : value.method === "archiveSession" ? "sessionId" : "group";
       if (!keys(p, [key, "confirm"]) || !routingIdentifier(p[key], limits) || p.confirm !== true) return invalid();

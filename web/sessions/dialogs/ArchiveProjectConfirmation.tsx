@@ -46,14 +46,14 @@ export function ArchiveProjectConfirmation({ actions, onClose, project }: Archiv
     }
   }
   return <Stack gap="md" className="management-archive-confirm" data-project={project?.id} data-status={outcome ? "settled" : preview ? "ready" : "loading"}>
-    {!outcome && <div className="management-archive-lead"><span className="management-archive-lead-icon" aria-hidden="true"><IconArchive size={18} stroke={1.7} /></span><Text size="sm">{sessions.length > 0 ? `下面 ${sessions.length} 个会话会一起停止并归档：` : "项目内没有可归档的会话。"}</Text></div>}
+    {!outcome && <div className="management-archive-lead"><span className="management-archive-lead-icon" aria-hidden="true"><IconArchive size={18} stroke={1.7} /></span><Text size="sm">{sessions.length > 0 ? `下面 ${sessions.length} 个会话会一起停止并归档：` : "此项目当前没有活跃会话，确认后将从侧栏归档移除（保留项目记录与项目记忆）。"}</Text></div>}
     {!preview && !error && <Text size="sm" c="dimmed">正在读取受影响的会话…</Text>}
     {preview && !outcome && <ArchivePreviewList sessions={sessions} retained={preview.retained} />}
     {outcome && <ArchiveProjectOutcome outcome={outcome} />}
     <FormError>{error}</FormError>
     <Group justify="flex-end">
       <Button data-action="cancel" variant="default" onClick={onClose}>{outcome ? "关闭" : "取消"}</Button>
-      {!outcome && <Button id="confirm-archive-project" onClick={() => void confirm()} loading={archiving} disabled={!sessions.length}>归档</Button>}
+      {!outcome && <Button id="confirm-archive-project" onClick={() => void confirm()} loading={archiving} disabled={!preview}>归档</Button>}
     </Group>
   </Stack>;
 }

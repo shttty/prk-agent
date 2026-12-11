@@ -6,6 +6,12 @@ import type { PromptPartRequest } from "../../../sessions/prompt-capture/capture
 export async function dispatchHistory(ctx: PeerContext, respond: Respond, request: Request): Promise<void> {
   const { id, method, params } = request;
   const { host } = ctx.listener;
+      if (method === "createProject") {
+        respond(id, host.createProject({ name: params.name as string, defaultTarget: params.defaultTarget as string | null | undefined, defaultCwd: params.defaultCwd as string | null | undefined })); return;
+      }
+      if (method === "updateProjectDefaults") {
+        respond(id, host.updateProjectDefaults(params.projectId as string, { defaultTarget: params.defaultTarget as string | null | undefined, defaultCwd: params.defaultCwd as string | null | undefined })); return;
+      }
       if (method === "renameProject") {
         respond(id, host.renameProject(params.projectId as string, params.name as string)); return;
       }

@@ -7,6 +7,7 @@ import type { ArtifactStore } from "../../artifacts/store/assemble-store.ts";
 import type { ToolLibrary } from "../../codemode/tool-library/assemble-tool-library.ts";
 import type { SkillLibrary } from "../../sessions/skill-library/assemble-skill-library.ts";
 import type { MemoryStore } from "../../sessions/memory/assemble-memory.ts";
+import type { StoredProjectRecord } from "../../sessions/memory/projects/project-record-types.ts";
 import type { PluginConfigStore } from "../../sessions/plugin-config/assemble-plugin-config.ts";
 import type { ThemeStore } from "../themes/assemble-theme-store.ts";
 import type { createSessionHistory } from "../../sessions/history/assemble-history.ts";
@@ -42,7 +43,7 @@ export interface HostState {
   toolLibrary: ToolLibrary;
   skillLibrary: SkillLibrary;
   memoryStore: MemoryStore;
-  projectDates: Map<string, string | undefined>;
+  projects: Map<string, StoredProjectRecord>;
   pluginConfig: PluginConfigStore;
   themes: ThemeStore;
   historyDirectory: string;

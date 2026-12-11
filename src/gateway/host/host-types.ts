@@ -53,7 +53,7 @@ import type { RemoteExtensionObservers } from "../../remote-extensions/session-l
 import type { SessionRuntimeDependencies } from "../../sessions/runtime/runtime-types.ts";
 import { createSessionCollection } from "../../sessions/collection/assemble-collection.ts";
 import type { CreateSessionRequest } from "../session-lifecycle/identity/create-session-request.ts";
-import type { ProjectAssignment } from "../projects/project-types.ts";
+import type { CreateProjectRequest, ProjectAssignment, ProjectDefaults, ProjectSnapshot } from "../projects/project-types.ts";
 import type { KernelExecutionSettings } from "../../config/kernel/kernel-options.ts";
 import type { BunPackagePins } from "../../config/execution-target/validation/bun-package-options.ts";
 import type { ToolTitleSettings } from "../../config/session/session-options.ts";
@@ -118,6 +118,8 @@ export interface GatewaySessionHost extends Pick<ReturnType<typeof assembleEntri
   deleteTarget(request: { readonly target: string; readonly confirm: true }): Promise<WorkbenchSnapshot>;
   inspectTarget(request: { readonly connection: TargetConnection }): Promise<InspectTargetResult>;
   browseTarget(request: { readonly connection: TargetConnection; readonly path: string }): Promise<AbsoluteListing>;
+  createProject(request: CreateProjectRequest): ProjectSnapshot;
+  updateProjectDefaults(projectId: string, defaults: ProjectDefaults): ProjectSnapshot;
   assignProject(sessionId: string, project: ProjectAssignment | null): SessionSnapshot;
   renameProject(projectId: string, name: string): { readonly ok: true };
   createSession(request: CreateSessionRequest): Promise<CreatedSession>;

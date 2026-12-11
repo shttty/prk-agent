@@ -179,7 +179,7 @@ export async function handleRequest(ctx: ListenerContext, request: IncomingMessa
       return;
     }
 
-    if ((path.startsWith("/api/projects/") || path.startsWith("/api/archive/"))
+    if ((path === "/api/projects" || path.startsWith("/api/projects/") || path.startsWith("/api/archive/"))
       && await dispatchArchiveRequest(ctx, request, response, path)) return;
 
     await handleSessionRequest(ctx, request, response, url);

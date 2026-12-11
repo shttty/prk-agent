@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type { HostContext } from "../host/host-state.ts";
 import { WireError } from "../wire/create-error.ts";
+import { findActiveProjectByName } from "./find-active-project.ts";
 
 export function manageProject(ctx: HostContext, actor: string, session: string, projectName: string | null): { session: string; project: { id: string; name?: string } | null } {
   if (!ctx.methods.canControlSession(actor, session)) {
@@ -10,7 +11,8 @@ export function manageProject(ctx: HostContext, actor: string, session: string, 
   if (projectName !== null) {
     const wanted = projectName.trim();
     if (!wanted) throw new WireError("INVALID_REQUEST", "Project name cannot be empty; use null for ungrouped.");
-    project = ctx.host.history.projectNamed(wanted) ?? { id: `project-${randomUUID()}`, name: wanted };
+    const active = findActiveProjectByName(ctx, wanted);
+    project = active ? { id: active.id, name: active.name } : { id: `project-${randomUUID()}`, name: wanted };
   }
   const selected = ctx.methods.storedSession(session);
   ctx.methods.assignProject(selected.sessionId, project);

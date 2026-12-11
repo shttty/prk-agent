@@ -1,9 +1,10 @@
-import { readdirSync, readFileSync } from "node:fs";
-import { basename, dirname, join } from "node:path";
+import { readdirSync } from "node:fs";
+import { basename, dirname } from "node:path";
 import type { MemoryDocument, MemoryLayerInfo, MemoryListing, MemoryStoreContext } from "../memory-types.ts";
 import type { LayerSpec } from "../layers/layer-types.ts";
 import { readStoreSettings } from "../layers/read-store-settings.ts";
 import { document } from "./document.ts";
+import { readProjectRecords } from "../projects/read-project-records.ts";
 
 /**
  * Every layer's documents for the settings page: unscoped layers once, instance layers per configured target plus
@@ -13,7 +14,7 @@ export function list(ctx: MemoryStoreContext, instances: readonly string[]): Mem
   let settings;
   try { settings = readStoreSettings(ctx); }
   catch (error) { return { enabled: false, error: error instanceof Error ? error.message : String(error), layers: [], memories: [] }; }
-  const projects = registeredProjects(settings.projectsDirectory);
+  const projects = readProjectRecords(settings.projectsDirectory);
   const memories: MemoryDocument[] = [];
   for (const layer of settings.layers) {
     const scope = scopeOf(layer);
@@ -50,19 +51,4 @@ function retainedInstances(layer: LayerSpec): string[] {
     if (error && typeof error === "object" && "code" in error && error.code === "ENOENT") return [];
     throw error;
   }
-}
-
-function registeredProjects(directory: string): { id: string; name: string }[] {
-  let names: string[];
-  try { names = readdirSync(directory, { withFileTypes: true }).filter((entry) => entry.isDirectory()).map((entry) => entry.name); }
-  catch (error) {
-    if (error && typeof error === "object" && "code" in error && error.code === "ENOENT") return [];
-    throw error;
-  }
-  return names.flatMap((id) => {
-    try {
-      const record = JSON.parse(readFileSync(join(directory, id, "project.json"), "utf8")) as { id?: unknown; name?: unknown };
-      return record.id === id && typeof record.name === "string" ? [{ id, name: record.name }] : [];
-    } catch { return []; }
-  }).sort((left, right) => left.name.localeCompare(right.name));
 }

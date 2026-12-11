@@ -30,7 +30,8 @@ export function SessionGroupList({ groups, roots, ungroupedPresent, projectView,
   return groups.map((group) => {
     const top = closedLast(roots(group.sessions));
     const main = group.id === MAIN_GROUP;
-    if ((projectView || filtering) && !main && !top.length) return null;
+    const emptyProject = projectView && !filtering && !main && group.id !== "project:ungrouped" && group.id !== "unreadable-unknown";
+    if ((projectView || filtering) && !main && !top.length && !emptyProject) return null;
     const droppable = projectView && canDropSessionToGroup(draggedSession, group);
     // Main stays permanently open; active filters auto-open matching groups without mutating the user's saved fold state.
     const open = main ? true : filtering ? filterOpenGroups?.[group.id] !== false : openGroups[group.id] !== false;

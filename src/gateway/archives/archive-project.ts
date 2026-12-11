@@ -1,6 +1,7 @@
 import type { HostContext } from "../host/host-state.ts";
 import type { ProjectArchiveResult } from "./archive-types.ts";
 import { WireError } from "../wire/create-error.ts";
+import { publishProjectEvent } from "../projects/publish-project-event.ts";
 
 export async function archiveProject(ctx: HostContext, projectId: string, request: { readonly confirm: true }): Promise<ProjectArchiveResult> {
   if (request?.confirm !== true) throw new WireError("INVALID_REQUEST", "Archiving a project requires explicit confirmation.");
@@ -16,6 +17,12 @@ export async function archiveProject(ctx: HostContext, projectId: string, reques
       failure = { code: error instanceof WireError ? error.code : "HOST_ERROR", message: error instanceof Error ? error.message : String(error) };
       break;
     }
+  }
+  const record = ctx.host.projects.get(projectId);
+  if (!failure && record && !record.archived) {
+    const updated = ctx.host.memoryStore.updateProject(projectId, { archived: true });
+    ctx.host.projects.set(projectId, updated);
+    publishProjectEvent(ctx, { type: "project_removed", projectId });
   }
   const archived = new Set(ctx.host.history.listArchived().map((entry) => entry.sessionId));
   return {

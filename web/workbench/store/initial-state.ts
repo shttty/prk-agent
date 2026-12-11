@@ -7,6 +7,7 @@ export function initialState(): WorkbenchState {
     service: "loading",
     targets: [],
     sessions: new Map(),
+    projects: [],
     archive: [],
     unreadableSessions: [],
     entries: [],

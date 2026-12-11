@@ -1,6 +1,6 @@
 import { memo, useCallback, useMemo, useState } from "react";
 import { Flex } from "@mantine/core";
-import type { PublicExecutionTarget } from "../../../src/gateway/wire/web-types.ts";
+import type { ProjectSnapshot, PublicExecutionTarget } from "../../../src/gateway/wire/web-types.ts";
 import { useWorkbench } from "../../workbench/subscription/use-workbench.js";
 import type { SessionRows, WorkbenchState } from "../../workbench/store/store-types.ts";
 import type { UnreadableSession } from "../../workbench/payloads/payload-types.ts";
@@ -41,6 +41,7 @@ export const Sidebar = memo(function Sidebar({ actions, mobile, collapsed, panel
   const viewMode: WorkbenchState["viewMode"] = useWorkbench((state: WorkbenchState) => state.viewMode);
   const sessions: SessionRows = useWorkbench((state: WorkbenchState) => state.sessions);
   const targetList: PublicExecutionTarget[] = useWorkbench((state: WorkbenchState) => state.targets);
+  const projects: ProjectSnapshot[] = useWorkbench((state: WorkbenchState) => state.projects);
   const unreadableSessions: UnreadableSession[] = useWorkbench((state: WorkbenchState) => state.unreadableSessions);
   const selectedSessionId: string | null = useWorkbench((state: WorkbenchState) => state.selectedSessionId);
   const service: WorkbenchState["service"] = useWorkbench((state: WorkbenchState) => state.service);
@@ -71,17 +72,18 @@ export const Sidebar = memo(function Sidebar({ actions, mobile, collapsed, panel
   const blockedCount = statusCounts.find((entry) => entry.key === "blocked")?.count ?? 0;
   const pip = !showList ? (stoppedCount > 0 ? "error" : blockedCount > 0 ? "warn" : null) : null;
   const create = () => onOpen("create");
+  const createProject = () => onOpen("create-project");
   const viewSwitch = <ViewSwitch value={viewMode} onChange={(value) => actions.setViewMode(value)} vertical={!mobile} pip={pip} />;
   const system = <SystemButtons vertical={!mobile} themeId={!mobile} targetIssue={targetList.some((target) => target.configurationIssue)} onTargets={() => onOpen("targets")} onSettings={onSettings} />;
   const dot = <ConnectionDot connection={connection} tooltip={mobile ? "top" : "right"} />;
-  const panel = (mobile || panelMounted) && <SidebarPanel mobile={mobile} projectView={projectView} sessions={sessions} targetList={targetList} unreadableSessions={unreadableSessions} service={service}
+  const panel = (mobile || panelMounted) && <SidebarPanel mobile={mobile} projectView={projectView} sessions={sessions} targetList={targetList} projects={projects} unreadableSessions={unreadableSessions} service={service}
     statusCounts={statusCounts} broken={connection.broken} rows={rowContext} creating={creating} actions={actions} onOpen={onOpen} onSelected={onSelected} onSessionAction={onSessionAction} onViewUnreadable={setViewingUnreadable} />;
   return (
     <Flex component="aside" direction={mobile ? "column" : "row"} className="management-sidebar" data-collapsed={showList ? undefined : "true"} aria-label="实例与会话列表">
       {mobile
-        ? <><PhoneSidebarTop creating={creating} onCreate={create} onClose={onClose} viewSwitch={viewSwitch} />{panel}<PhoneSidebarFoot connection={dot} system={system} /></>
+        ? <><PhoneSidebarTop creating={creating} onCreate={create} onCreateProject={createProject} onClose={onClose} viewSwitch={viewSwitch} />{panel}<PhoneSidebarFoot connection={dot} system={system} /></>
         : <>
-          <SidebarRail collapsed={collapsed} onToggleCollapse={onToggleCollapse} creating={creating} onCreate={create} viewSwitch={viewSwitch} system={system} connection={dot} />
+          <SidebarRail collapsed={collapsed} onToggleCollapse={onToggleCollapse} creating={creating} onCreate={create} onCreateProject={createProject} viewSwitch={viewSwitch} system={system} connection={dot} />
           <div className="management-sidebar-drawer" inert={collapsed || undefined} aria-hidden={collapsed || undefined}>{panel}</div>
         </>}
       <UnreadableReason issue={unreadableSessions.find((issue) => issue.key === viewingUnreadable)} onClose={() => setViewingUnreadable(null)} />

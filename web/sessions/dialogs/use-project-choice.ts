@@ -1,5 +1,5 @@
 import { useState } from "react";
-import type { ArchiveGroup } from "../../../src/gateway/wire/web-types.ts";
+import type { ProjectSnapshot } from "../../../src/gateway/wire/web-types.ts";
 import type { SessionRows } from "../../workbench/store/store-types.ts";
 import type { ProjectPayload } from "../sidebar/sidebar-types.ts";
 import { projectCatalog } from "../sidebar/grouping/project-catalog.ts";
@@ -13,7 +13,7 @@ export const DRAFT_PROJECT = "draft/project";
 export type ProjectResolution = { name: string; project?: undefined } | { name?: undefined; project: ProjectPayload | null };
 
 export type ProjectChoice = {
-  projects: ProjectPayload[];
+  projects: ProjectSnapshot[];
   selected: string | null;
   setSelected: (id: string | null) => void;
   draft: string;
@@ -27,14 +27,16 @@ export type ProjectChoice = {
  * (an existing `{id,name}`, or `null` = ungrouped). Names are unique; the Gateway enforces it again.
  */
 export function useProjectChoice(initialId = ""): ProjectChoice {
+  const activeProjects: ProjectSnapshot[] = useWorkbench((state: WorkbenchState) => state.projects);
   const sessions: SessionRows = useWorkbench((state: WorkbenchState) => state.sessions);
-  const archive: ArchiveGroup[] = useWorkbench((state: WorkbenchState) => state.archive);
-  const projects = projectCatalog([...sessions.values(), ...archive.flatMap((group) => group.sessions)]);
+  const projects = projectCatalog(activeProjects, [...sessions.values()]);
   const [selected, setSelected] = useState<string | null>(initialId || null);
   const [draft, setDraft] = useState("");
   const createDraft = (name: string) => { setDraft(name); setSelected(DRAFT_PROJECT); };
-  const resolve = (): ProjectResolution => selected === DRAFT_PROJECT
-    ? { name: draft }
-    : { project: projects.find((item) => item.id === selected) || null };
+  const resolve = (): ProjectResolution => {
+    if (selected === DRAFT_PROJECT) return { name: draft };
+    const found = projects.find((item) => item.id === selected);
+    return { project: found ? { id: found.id, name: found.name } : null };
+  };
   return { projects, selected, setSelected, draft, createDraft, resolve };
 }

@@ -3,6 +3,7 @@ import type { GatewaySessionHost } from "../host/host-types.ts";
 import { WireError } from "../wire/create-error.ts";
 import { readSessionDerivation } from "../session-views/readability/read-session-derivation.ts";
 import { detachDerivedSession } from "../../sessions/derivation/detach.ts";
+import { rememberProject } from "../projects/remember-project.ts";
 
 export async function unarchive(ctx: HostContext, group: Parameters<GatewaySessionHost["unarchive"]>[0]): ReturnType<GatewaySessionHost["unarchive"]> {
       if (ctx.lifecycle.closing) throw new WireError("BUSY", "Gateway is shutting down.");
@@ -23,6 +24,10 @@ export async function unarchive(ctx: HostContext, group: Parameters<GatewaySessi
         }
       });
       console.error(`[${new Date().toISOString()}] Archive group ${group} unarchived: ${members.length} session(s).`);
-      for (const entry of members) ctx.methods.publish("session_unarchived", ctx.methods.storedSession(entry.sessionId), { group });
+      for (const entry of members) {
+        const current = ctx.methods.storedSession(entry.sessionId);
+        if (current.projectId && current.projectName) rememberProject(ctx, { id: current.projectId, name: current.projectName });
+        ctx.methods.publish("session_unarchived", current, { group });
+      }
       return { ok: true };
     }

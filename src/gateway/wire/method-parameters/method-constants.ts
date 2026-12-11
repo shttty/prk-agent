@@ -18,7 +18,7 @@ export const methods = [
   "memoryList", "memoryChange", "memoryDeleteInstance", "memoryConfigGet", "memoryConfigSave",
   "themesList", "themesPreview", "themesImport", "themesDelete",
   "pluginConfigGet", "pluginConfigSet", "pluginConfigWrite",
-  "archiveProjectPreview", "archiveProject", "renameProject",
+  "createProject", "updateProjectDefaults", "archiveProjectPreview", "archiveProject", "renameProject",
   ...workspaceMethods,
   "getTargetEnvironment", "deployTargetEnvironment",
   "workbench", "createSession", "reloadTargets", "getTarget", "addTarget", "editTarget", "deleteTarget", "inspectTarget", "browseTarget", "assignProject", "history", "historyPage", "toolContent", "sessionPrompt", "sessionPromptPart", "renameSession", "archiveSession", "archivePreview", "unarchive", "purgeArchive", "recoverSession", "manageSession", "nativeCapabilities", "nativeAction", "state", "messages", "subscribe", "unsubscribe",

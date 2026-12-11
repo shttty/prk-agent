@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Box, Flex, Text } from "@mantine/core";
-import type { PublicExecutionTarget } from "../../../src/gateway/wire/web-types.ts";
+import type { ProjectSnapshot, PublicExecutionTarget } from "../../../src/gateway/wire/web-types.ts";
 import type { SessionRows, WorkbenchState } from "../../workbench/store/store-types.ts";
 import type { UnreadableSession } from "../../workbench/payloads/payload-types.ts";
 import type { WorkbenchActions } from "../workbench-actions-types.ts";
@@ -16,13 +16,13 @@ import type { OpenDialog, RowContext, SessionAction, TreeState } from "./sidebar
 import { useSidebarGroups } from "./use-sidebar-groups.ts";
 
 type SidebarPanelProps = {
-  mobile: boolean; projectView: boolean; sessions: SessionRows; targetList: PublicExecutionTarget[]; unreadableSessions: UnreadableSession[]; service: WorkbenchState["service"];
+  mobile: boolean; projectView: boolean; sessions: SessionRows; targetList: PublicExecutionTarget[]; projects: readonly ProjectSnapshot[]; unreadableSessions: UnreadableSession[]; service: WorkbenchState["service"];
   statusCounts: readonly FoldCount[]; broken: string; rows: RowContext; creating: boolean; actions: WorkbenchActions; onOpen: OpenDialog; onSelected: (sessionId: string) => void;
   onSessionAction: SessionAction; onViewUnreadable: (key: string) => void;
 };
 
 /** The sidebar's list column: the broken-link strip, search, status filter bar, then the grouped list (or, while searching, the matches). */
-export function SidebarPanel({ mobile, projectView, sessions, targetList, unreadableSessions, service, statusCounts, broken, rows, creating, actions, onOpen, onSelected, onSessionAction, onViewUnreadable }: SidebarPanelProps) {
+export function SidebarPanel({ mobile, projectView, sessions, targetList, projects, unreadableSessions, service, statusCounts, broken, rows, creating, actions, onOpen, onSelected, onSessionAction, onViewUnreadable }: SidebarPanelProps) {
   const [query, setQuery] = useState("");
   const [searchFocused, setSearchFocused] = useState(false);
   const [statusFilter, setStatusFilter] = useState<StatusBucket | null>(null);
@@ -30,7 +30,7 @@ export function SidebarPanel({ mobile, projectView, sessions, targetList, unread
   const [filterOpenGroups, setFilterOpenGroups] = useState<Record<string, boolean>>({});
   const searching = query.trim() !== "";
   const searchExpanded = searchFocused || query !== "";
-  const { tree, targets, groups, roots, sessionCount, ungroupedPresent } = useSidebarGroups(sessions, targetList, unreadableSessions, projectView);
+  const { tree, targets, groups, roots, sessionCount, ungroupedPresent } = useSidebarGroups(sessions, targetList, projects, unreadableSessions, projectView);
   const changeStatusFilter = (next: StatusBucket | null) => {
     setStatusFilter(next);
     setFilterCollapsedNodes(new Set());

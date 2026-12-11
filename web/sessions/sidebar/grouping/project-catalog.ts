@@ -1,8 +1,12 @@
-import type { ProjectPayload } from "../sidebar-types.ts";
+import type { ProjectSnapshot } from "../../../../src/gateway/wire/web-types.ts";
 
-/** The distinct projects named by `rows`, by name. */
-export function projectCatalog(rows: readonly { projectId?: string; projectName?: string }[]): ProjectPayload[] {
-  const projects = new Map<string, ProjectPayload>();
+/** Active projects merged with any project id/name seen on rows, sorted by display name. */
+export function projectCatalog(
+  activeProjects: readonly ProjectSnapshot[],
+  rows: readonly { projectId?: string; projectName?: string }[] = [],
+): ProjectSnapshot[] {
+  const projects = new Map<string, ProjectSnapshot>();
+  for (const project of activeProjects) projects.set(project.id, project);
   for (const sessionRow of rows) {
     const id = sessionRow.projectId?.trim();
     const name = sessionRow.projectName?.trim();

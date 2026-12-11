@@ -1,6 +1,6 @@
 import type {
   ArchiveGroup, ArchivedSession, DelegationPolicy, EntryRecord, HostedExtensionUiSnapshot, ModelCatalog, NativeActionResult, NativeCatalog, NativeReferenceCandidate, OperationCompletion,
-  SessionHostSnapshot, SessionSnapshot, SessionState, ToolContent,
+  ProjectSnapshot, SessionHostSnapshot, SessionSnapshot, SessionState, ToolContent,
 } from "../../../src/gateway/wire/web-types.ts";
 import type { Presentation, SavedSend, StoredAttachment, StoredReference } from "../session-storage/session-storage-types.ts";
 import type { ToolRun } from "../payloads/tool-runs/tool-run-types.ts";
@@ -141,6 +141,8 @@ export type WorkbenchState = {
   service: "loading" | "ready" | "error";
   targets: TargetRow[];
   sessions: Map<string, SessionRow>;
+  /** Active projects from the Gateway workbench (including empty 0-session projects). */
+  projects: ProjectSnapshot[];
   /** Archive groups from the Gateway workbench, newest first. */
   archive: ArchiveGroup[];
   /** Sessions whose stored data cannot be read. Diagnostics only; never in `sessions`. */

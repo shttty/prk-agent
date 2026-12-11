@@ -1,6 +1,7 @@
 import type { DelegationPolicy } from "../../config/session/delegation-levels.ts";
 import type { EntryChangedEvent } from "../../../shared/entry-bindings/entry-types.ts";
 import type { SessionLifecycleEvent } from "../../sessions/collection/collection-types.ts";
+import type { ProjectChangedEvent, ProjectRemovedEvent } from "../projects/project-types.ts";
 
 export interface TargetEnvironmentSnapshot {
   target: string;
@@ -37,4 +38,4 @@ export interface ModelCatalogChangedEvent {
   details: Record<string, never>;
   sessionId?: never;
 }
-export type GatewayCollectionEvent = SessionLifecycleEvent | TargetEnvironmentEvent | EntryChangedEvent | DerivationSettingsChangedEvent | ModelCatalogChangedEvent;
+export type GatewayCollectionEvent = SessionLifecycleEvent | TargetEnvironmentEvent | EntryChangedEvent | DerivationSettingsChangedEvent | ModelCatalogChangedEvent | ProjectChangedEvent | ProjectRemovedEvent;

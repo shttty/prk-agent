@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
+import { mkdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import test from "node:test";
 import { fauxAssistantMessage, getCurrentSystemMessage, getCurrentTools } from "@earendil-works/pi-ai";
@@ -74,4 +74,29 @@ test("main is a local, persistent space with its own prompt and cross-space hand
   assert.deepEqual(await mainIds(), [main.sessionId, otherMain.sessionId]);
   await f.request("purgeArchive", { group: otherMain.sessionId, confirm: true });
   assert.deepEqual(await mainIds(), [main.sessionId]);
+
+  const defaultDir = join(f.root, "project-default-dir");
+  await mkdir(defaultDir);
+  await assert.rejects(async () => f.request("createProject", { name: "Bad", defaultCwd: defaultDir }), { code: "INVALID_REQUEST" });
+  const created = await f.request("createProject", { name: "Empty defaults", defaultTarget: f.target, defaultCwd: defaultDir });
+  assert.equal(created.defaultTarget, f.target);
+  assert.equal(created.defaultCwd, defaultDir);
+  await assert.rejects(async () => f.request("createProject", { name: "Empty defaults" }), { code: "INVALID_REQUEST" });
+  assert.ok((await f.request("workbench", {})).projects.some((item) => item.id === created.id && item.defaultCwd === defaultDir));
+  const emptyHandoff = await open(main.sessionId, { project: created.name, label: "Defaulted handoff", message: "Use project defaults." });
+  assert.notEqual(emptyHandoff.isError, true, text(emptyHandoff));
+  const handedRow = (await f.request("workbench", {})).sessions.find((row) => row.sessionId === forNode(emptyHandoff).sessionId);
+  assert.equal(handedRow.target, f.target);
+  assert.equal(handedRow.cwd, defaultDir);
+  const cleared = await f.request("updateProjectDefaults", { projectId: created.id, defaultTarget: null, defaultCwd: null });
+  assert.equal(cleared.defaultTarget, undefined);
+  assert.equal(cleared.defaultCwd, undefined);
+  assert.equal((await f.request("workbench", {})).sessions.find((row) => row.sessionId === handedRow.sessionId).cwd, defaultDir);
+
+  const disposable = await f.request("createProject", { name: "Disposable empty" });
+  await f.request("renameProject", { projectId: disposable.id, name: "Renamed empty" });
+  assert.ok((await f.request("workbench", {})).projects.some((item) => item.id === disposable.id && item.name === "Renamed empty"));
+  const archivedEmpty = await f.request("archiveProject", { projectId: disposable.id, confirm: true });
+  assert.deepEqual(archivedEmpty.archived, []);
+  assert.equal((await f.request("workbench", {})).projects.some((item) => item.id === disposable.id), false);
 });

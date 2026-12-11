@@ -7,6 +7,7 @@ import { ArchiveConfirmation } from "./ArchiveConfirmation.tsx";
 import { ArchiveProjectConfirmation } from "./ArchiveProjectConfirmation.tsx";
 import { CreateDialog } from "./CreateDialog.tsx";
 import { DerivedSessionDialog } from "./DerivedSessionDialog.tsx";
+import { ProjectDefaultsDialog } from "./ProjectDefaultsDialog.tsx";
 import { ProjectDialog } from "./ProjectDialog.tsx";
 import { ProjectMemoryDialog } from "./ProjectMemoryDialog.tsx";
 import { RenameDialog } from "./RenameDialog.tsx";
@@ -27,9 +28,11 @@ function SessionDialogs({ actions, dialog, mobile, onClose, contentKey }: Sessio
     switch (dialog.type) {
       case "create-main":
       case "create": return <CreateDialog actions={actions} onClose={onClose} initialTarget={dialog.targetName} initialProject={dialog.project} main={dialog.type === "create-main"} />;
+      case "create-project": return <ProjectDefaultsDialog actions={actions} onClose={onClose} />;
       case "project": return <ProjectDialog {...common} />;
       case "rename": return <RenameDialog {...common} />;
       case "rename-project": return <RenameDialog {...common} project={dialog.project} />;
+      case "project-defaults": return <ProjectDefaultsDialog actions={actions} onClose={onClose} project={dialog.project} />;
       case "derivation": return <DerivedSessionDialog {...common} />;
       case "archive": return <ArchiveConfirmation {...common} />;
       case "archive-project": return <ArchiveProjectConfirmation actions={actions} onClose={onClose} project={dialog.project} />;

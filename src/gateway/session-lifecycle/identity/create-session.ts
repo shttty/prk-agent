@@ -38,7 +38,7 @@ export async function createManagedSession(ctx: HostContext, request: CreateSess
           ctx.host.history.retarget(sessionId, { target: target.id, cwd });
           manager = ctx.methods.storedSession(sessionId).manager;
         }
-        if (checkedProject) rememberProject(ctx, checkedProject, manager.getHeader()?.timestamp);
+        if (checkedProject) rememberProject(ctx, checkedProject, { created: manager.getHeader()?.timestamp });
         if (request.main) ctx.methods.saveMainSessions(new Set([...ctx.control.main, sessionId]));
       }
       catch (error) { ctx.host.history.delete(sessionId); throw error; }

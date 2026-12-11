@@ -79,9 +79,18 @@ type SessionHostSnapshot = {
   recentOperations: OperationCompletion[]; // last 64 outcomes
 };
 
+type ProjectSnapshot = {
+  id: string;
+  name: string;
+  created?: string;       // project.json created timestamp, when available
+  defaultTarget?: string; // optional configured default instance id
+  defaultCwd?: string;    // optional absolute default working directory on defaultTarget
+};
+
 type WorkbenchSnapshot = {
   targets: PublicExecutionTarget[];
   sessions: ManagedSessionSnapshot[];
+  projects: ProjectSnapshot[]; // 全部活跃项目（含 0 会话空项目）
   archive: ArchiveGroup[]; // 见 sessions.md#archive
   unreadableSessions: SessionReadIssue[]; // 总是存在；健康时为空
   entries: EntryRecord[]; // 见 entries.md

@@ -100,4 +100,46 @@ test("the session menu switches cwd on its own instance and only offers applicab
   await settings.locator('[data-requires-reload="true"]').waitFor({ state: "hidden" });
   await page.locator('#close-session-settings').click();
   await settings.waitFor({ state: "hidden" });
+
+  await page.locator('#create-session').hover();
+  const createMenu = page.locator('[data-menu="create"]');
+  await createMenu.waitFor();
+  await createMenu.locator('[data-action="create-project"]').click();
+  const createProject = page.locator('#management-dialog[data-kind="create-project"] [role="dialog"]');
+  await createProject.waitFor();
+  await createProject.locator('#project-name-input').fill("Defaulted empty");
+  await createProject.locator('#project-default-target').click();
+  await page.locator(`[role="option"][value="${f.target}"]`).click();
+  await createProject.locator('#browse-project-directory:not(:disabled)').click();
+  const projectDirectory = createProject.locator('#directory-picker');
+  await projectDirectory.locator(`[data-path="${f.cwd}"]`).waitFor();
+  await projectDirectory.locator('[data-action="directory-up"]').click();
+  await projectDirectory.locator(`[data-action="directory-open"][data-path="${cwd}"]`).click();
+  await projectDirectory.locator(`[data-path="${cwd}"]`).waitFor();
+  await projectDirectory.locator('[data-action="directory-select"]').click();
+  assert.equal(await createProject.locator('#project-default-cwd').inputValue(), cwd);
+  const projectResponse = page.waitForResponse((item) => item.url().endsWith("/api/projects") && item.request().method() === "POST");
+  await createProject.locator('#confirm-create-project').click();
+  const createdProject = await (await projectResponse).json();
+  await createProject.waitFor({ state: "hidden" });
+
+  const emptyGroup = page.locator(`.management-group[data-group="${createdProject.id}"][data-empty="true"]`);
+  await emptyGroup.waitFor();
+  await emptyGroup.locator('.management-group-header-row').hover();
+  await emptyGroup.locator('[data-action="create-session"]').click();
+  const createDialog = page.locator('#management-dialog[data-kind="create"] [role="dialog"]');
+  await createDialog.waitFor();
+  await createDialog.locator('#browse-session-directory:not(:disabled)').waitFor();
+  assert.equal(await createDialog.locator('#create-session-cwd').inputValue(), cwd);
+  await createDialog.locator('[data-action="cancel"]').click();
+  await createDialog.waitFor({ state: "hidden" });
+
+  await emptyGroup.locator('.management-group-header-row').hover();
+  await emptyGroup.locator('[data-action="project-menu"]').click();
+  await page.locator('[data-action="archive-project"]').click();
+  const archiveProject = page.locator('#management-dialog[data-kind="archive-project"] [role="dialog"]');
+  await archiveProject.waitFor();
+  await archiveProject.locator('#confirm-archive-project:not(:disabled)').click();
+  await archiveProject.waitFor({ state: "hidden" });
+  await emptyGroup.waitFor({ state: "hidden" });
 });

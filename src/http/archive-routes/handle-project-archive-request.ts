@@ -7,12 +7,14 @@ import { readJsonBody } from "../request/read-json-body.ts";
 import { nativeRequest } from "../request/validate-wire-params.ts";
 import { gatewayResponse } from "../responses/reply-with-gateway-result.ts";
 import { handleProjectRenameRequest } from "./handle-project-rename-request.ts";
+import { handleProjectDefaultsRequest } from "./handle-project-defaults-request.ts";
 
 export async function handleProjectArchiveRequest(ctx: RequestContext, request: IncomingMessage, response: ServerResponse, path: string): Promise<void> {
   const [rawId, action, extra] = path.slice("/api/projects/".length).split("/");
-  if (!rawId || extra !== undefined || !["archive", "archive-preview", "rename"].includes(action!)) throw new HttpError(404, "Endpoint not found.");
+  if (!rawId || extra !== undefined || !["archive", "archive-preview", "rename", "defaults"].includes(action!)) throw new HttpError(404, "Endpoint not found.");
   const projectId = decodeRouteIdentity(ctx.limits, rawId);
   if (action === "rename") return handleProjectRenameRequest(ctx, request, response, projectId);
+  if (action === "defaults") return handleProjectDefaultsRequest(ctx, request, response, projectId);
   const preview = action === "archive-preview";
   if (request.method !== (preview ? "GET" : "POST")) throw new HttpError(405, "Request method is not supported.");
   const method = preview ? "archiveProjectPreview" : "archiveProject";

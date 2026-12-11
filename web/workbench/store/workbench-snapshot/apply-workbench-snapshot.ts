@@ -9,6 +9,7 @@ import { normalizeUnreadableSession } from "../../payloads/normalize-unreadable-
 import { unreadableSelection } from "../selection/unreadable-selection.ts";
 import { clearSelection } from "../selection/clear-selection.ts";
 import { normalizeEntry } from "../../payloads/normalize-entry.ts";
+import { normalizeProject } from "../../payloads/normalize-project.ts";
 import { newerEnvironment } from "../targets/newer-environment.ts";
 import { parseDelegationPolicies } from "./parse-delegation-policies.ts";
 import type { ArchiveGroup } from "../../../../src/gateway/wire/web-types.ts";
@@ -45,6 +46,7 @@ export function applyWorkbenchSnapshot(ctx: StoreContext, body: unknown, fromStr
       return environment ? { ...target, environment } : target;
     }),
     sessions,
+    ...(Array.isArray(body.projects) ? { projects: body.projects.map(normalizeProject).filter((project) => project !== null) } : {}),
     archive: Array.isArray(body.archive) ? body.archive.filter((group): group is ArchiveGroup => isRecord(group) && typeof group.group === "string" && Array.isArray(group.sessions)) : [],
     unreadableSessions,
     // Entries and policies follow the collection stream, never an out-of-order HTTP mutation snapshot.

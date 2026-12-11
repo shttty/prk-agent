@@ -17,7 +17,7 @@ export function managedSessionSnapshot(ctx: HostContext, entry: StoredSession, r
     const unavailable = !entry.sleeping && liveRecovery?.status === "unavailable" && (live === undefined || live.state === "closed");
     const target = ctx.instances.targets.find((candidate) => candidate.id === entry.target);
     const issue = target && configurationIssue(target);
-    const projectCreated = entry.projectId === undefined ? undefined : ctx.host.projectDates.get(entry.projectId);
+    const projectCreated = entry.projectId === undefined ? undefined : ctx.host.projects.get(entry.projectId)?.created;
     const monitor = ctx.monitoring.monitor.get(entry.sessionId);
     return Object.freeze({
    ...(entry.sleeping ? { state: "sleeping" } : unavailable ? { ...live, state: "unavailable" } : live ?? { state: "closed" }),

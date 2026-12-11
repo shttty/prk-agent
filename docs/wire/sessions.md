@@ -38,6 +38,8 @@ Tool / skill / kernel / workspace 方法按 [HTTP topic index](http.md#topical-e
 | `kernelInterrupt` | `{sessionId,kernelId,cellId,cellOnly?}` | `{kernelId,cellId,status:"requested"\|"not_found",returnedMessages}`；`cellOnly:true` 不停止模型轮次或清除输入队列 |
 | `kernelResult` | `{sessionId,cellId,imageIndex?}` | `{sessionId,...cellDelivery,result?}`，[字段与对账](kernel.md#execution-and-callbacks) |
 | `renameSession` | `{sessionId,label}` | `ManagedSessionSnapshot` |
+| `createProject` | `{name,defaultTarget?,defaultCwd?}` | `ProjectSnapshot` |
+| `updateProjectDefaults` | `{projectId,defaultTarget?,defaultCwd?}` | `ProjectSnapshot` |
 | `assignProject` | `{sessionId,project:{id,name}|null}` | `ManagedSessionSnapshot` |
 | `renameProject` | `{projectId,name}` | `{ok:true}` |
 | `reload` | `{sessionId}` | `{reloaded:true}` |
@@ -48,12 +50,13 @@ Tool / skill / kernel / workspace 方法按 [HTTP topic index](http.md#topical-e
 `KernelExecutionSettings` 为 `{asyncExecution:boolean,defaultCellMode:"thread"|"async"|"isolated"}`。两者独立：`asyncExecution` 控制前台等待是否可 yield，`defaultCellMode` 是后续 Python cell 的默认模式，不覆盖显式模式或顶层 await（[WEB-32](../contract.md)、[执行选路](kernel.md#execution-and-callbacks)）。
 Model entries：`{value,label,provider,thinkingLevels,contextWindow}`，`value` 为 `provider/id`。
 `createSession.label` 会 trim；省略或空白使用默认名称。
-`createSession.project` 省略为未归类；`{id,name}` 选择项目，`{name}` 由 Gateway 分配项目 id。名称 trim 后复用 `assignProject` 的唯一性校验，包含仅有归档成员的项目；非法项目在创建 SDK 文件前拒绝（[WEB-57](../contract.md)）。同次请求先写项目归属，再启动运行时并返回带项目的会话行与快照。
+`createProject` 与 `updateProjectDefaults` 将项目记录持久化在 `<projectsDirectory>/<id>/project.json`（含 `archived`、`defaultTarget?`、`defaultCwd?`）。名称 trim 后必须非空且不与任何活跃项目重名；设置 `defaultCwd` 必须同时提供有效配置的 `defaultTarget` 且为绝对路径，传 `null` 或省略则留空／清除。修改默认设置只影响后续新建会话，绝不修改已有会话（[WEB-57](../contract.md)）。
+`createSession.project` 省略为未归类；`{id,name}` 选择项目，`{name}` 由 Gateway 分配项目 id。名称 trim 后复用活跃项目唯一性校验；非法项目在创建 SDK 文件前拒绝（[WEB-57](../contract.md)）。同次请求先写项目归属，再启动运行时并返回带项目的会话行与快照。
 `assignProject` 同时设置指定会话和按当前 owner 递归找到的未归档子会话；`project:null` 将同一棵树移回未归类。只返回指定会话；每个受影响的会话各发一条 `session_project_assigned`（[WEB-65](../contract.md)）。
 `renameSession.label` 是 1–200 字符、无 control characters 的非空文本，保存前 trim；请求边界见 [WEB-47](../contract.md)。忙碌／休眠／关闭但未归档的受管会话均可重命名；返回 `ManagedSessionSnapshot`，集合事件先于结果，见 [WEB-46](../contract.md)。
-`renameProject`（`POST /api/projects/:projectId/rename`，body `{name}`）保留项目 id，名称 trim 后与创建项目共用校验（含仅有归档成员的同名项目）。更新 `project.json`，为各未归档和已归档成员追加项目条目；不改写既有 JSONL 行。
-Web 的新建会话与所属项目对话框共用不可输入的项目下拉；空选择表示未归类。通过独立模态框确认的新项目先选入下拉，随会话提交保存；提交参数不变。
-Gateway 在新项目首次提交归属时保存 `project.json.created`；启动时仅补写缺失的记录，时间取项目最早会话（含归档成员）的 SDK header `timestamp`。侧栏使用会话行的 `projectCreated`，不从成员推算。
+`renameProject`（`POST /api/projects/:projectId/rename`，body `{name}`）支持含 0 会话空项目在内的全部活跃项目，保留项目 id，名称 trim 后与创建项目共用活跃唯一性校验。更新 `project.json`，为各未归档和已归档成员追加项目条目（不改写既有 JSONL 行），并对活跃项目发布 `project_changed`。
+Web 的新建会话与所属项目对话框共用不可输入的项目下拉（来源为工作台活跃 `projects` 列表）；空选择表示未归类。通过独立模态框确认的新项目先选入下拉，随会话提交保存；左侧新建菜单中的「新建项目」则直接调用 `POST /api/projects` 立即落盘空项目。
+Gateway 启动时加载 `<projectsDirectory>/*/project.json` 并仅补写缺失的记录（仅含归档成员的旧项目标记 `archived:true`，时间取最早会话 header `timestamp`）。工作台快照通过 `projects` 下发全部活跃项目（含 0 会话空项目），会话行仍带 `projectCreated`。
 
 活动会话的 `requiresReload` 也比较启动时与当前的项目 `{id,name}`。项目变更通过集合行更新该标志，不自动重载，也不插入消息。重载后项目与记忆层一起生效。
 普通 send admission：`{accepted:true,requestId,operationId,sessionId}`。
@@ -150,8 +153,8 @@ Close cleanup 无法确认的错误为 `UNAVAILABLE`，附 `details:{closed:true
 | `purgeArchive` | `{group,confirm:true}` | `{ok:true}` |
 | `manageSession` | `{sessionId,action:"transfer",owner}` / `{sessionId,action:"upgrade"}` | `{ok:true}` |
 
-项目批量归档见 [WEB-56](../contract.md)：从该项目全部未归档会话合并现有派生计划，按原生 sessionId 去重；`sessions` 条目为 `{sessionId,label,state,owner,lifecycle?,phase?}`，保留当前 owner（可指向集合外）；`retained` 同形且附 `createdBy`，排除已在 `sessions` 内的条目。未归档成员为空时返回空集合。
-执行仍调用单会话归档及其级联；首个错误后停止。`archived` / `unarchived` 按最终持久归档状态划分此次集合，即使单次级联部分完成后报错也如实返回；`error` 为 `{code,message}`。批量执行结果不返回工作台，归档变化仍走原集合事件。项目目录与项目元数据保留。
+项目批量归档见 [WEB-56](../contract.md)：从该项目全部未归档会话合并现有派生计划，按原生 sessionId 去重；`sessions` 条目为 `{sessionId,label,state,owner,lifecycle?,phase?}`，保留当前 owner（可指向集合外）；`retained` 同形且附 `createdBy`，排除已在 `sessions` 内的条目。活跃空项目的未归档成员为空时返回空集合。
+执行仍调用单会话归档及其级联；首个错误后停止。`archived` / `unarchived` 按最终持久归档状态划分此次集合，即使单次级联部分完成后报错也如实返回；`error` 为 `{code,message}`。全部成功时将 `project.json` 标记 `archived:true` 并发布 `project_removed`（支持 0 会话空项目直接归档移除），遇错则保持活跃。项目目录与项目文件保留；后续 `unarchive` 还原该项目成员时自动重新激活并发布 `project_changed`。
 
 
 `WorkbenchSnapshot.archive` newest-first entries：
@@ -168,6 +171,7 @@ Collection events：`session_archived`、`session_unarchived`、`session_purged`
 集合事件只携带变化的那一行（[WEB-51](../contract.md)），客户端按行 upsert / delete，不重取 `workbench`：
 - `session_derivation_changed`、`session_renamed`、`session_unarchived`、`session_recovered`、`session_recovery_failed`、`session_project_assigned`：`details.session` 为该会话当前的 `ManagedSessionSnapshot`（无法读取时省略）。
 - `session_project_renamed`：`details.session` 为改名后的未归档会话行；`archive_group_updated`：`details.archiveGroup` 为变化的归档组行，不移除当前会话。
+- `project_changed`：`details.project` 为最新的 `ProjectSnapshot`（新建、重命名、更新默认设置或重新激活活跃项目时发布）；`project_removed`：`details.projectId`（项目归档移除时发布）。
 - `session_archived`：`details.group` 与 `details.archiveGroup`（该归档组当前整行，形状同上）；客户端删除会话行、替换该组。
 - `session_unarchived`、`session_purged`：`details.group`；Gateway 先处理完整组再逐成员发事件，客户端收到即删除该组；unarchive 另带各成员的 `details.session`。
 - 变更请求只确认结果：`renameSession`、`assignProject` 返回单行，`archiveSession`、`unarchive`、`purgeArchive`、`manageSession` 不返回工作台；HTTP `archive` 返回 `{ok:true}`。其他页与发起页都从集合事件更新。
@@ -207,7 +211,7 @@ Create a local main session with `createSession({main:true,target?,cwd?,label?})
 
 Main membership lives in `<PRK home>/main-sessions.json`, a JSON array of native session IDs. Archiving preserves membership for unarchive; permanent purge removes the ID. Managed rows and session snapshots carry `main`; callers must not infer membership from entry bindings. Top-level main and ancestors control managed sessions; user ownership APIs still cannot attach a child to main.
 
-`session_open({project,label,message,subscribe?})` is declared only to top-level user sessions. `subscribe: true` is permitted only for main sessions and persists the subscription before delivering the handoff (rolling back if handoff admission fails), returning `subscribed: true`. Use an existing exact project name or `null` for unclassified; `main` is not a destination. The destination starts as an independent top-level session. Its working directory and instance come from the calling session for its own project or unclassified, otherwise from a session of that project with a configured instance. The gateway immediately submits the handoff in the existing peer envelope naming the source session (at most 16 KiB UTF-8), then returns `{sessionId,sessionName}`. If delivery is refused after creation, the error includes that session ID; inspect it before retrying. No ownership, entry rebind or handoff file is created.
+`session_open({project,label,message,subscribe?})` is declared only to top-level user sessions. `subscribe: true` is permitted only for main sessions and persists the subscription before delivering the handoff (rolling back if handoff admission fails), returning `subscribed: true`. Use an existing active exact project name or `null` for unclassified; `main` is not a destination. The destination starts as an independent top-level session. Its working directory and instance come from the calling session for its own project or unclassified; for another project (including from `main`), the Gateway prefers that project's configured `defaultTarget` (if still present in configured instances) and `defaultCwd` (falling back to that target's default cwd when omitted), and otherwise falls back to an existing session of that project with a configured instance. The gateway immediately submits the handoff in the existing peer envelope naming the source session (at most 16 KiB UTF-8), then returns `{sessionId,sessionName}`. If delivery is refused after creation, the error includes that session ID; inspect it before retrying. No ownership, entry rebind or handoff file is created.
 
 ## Gateway, CLI, and persistence lifecycle
 

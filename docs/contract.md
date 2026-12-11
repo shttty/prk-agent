@@ -61,8 +61,8 @@
 - `WEB-53` 透传不拉页；终端/yield活cell禁轮询，activeCells整替；桥接WS同源；CDP临时127.0.0.1，含Origin拒403，掉线/停机关；ZIP必须GET无参。
 - `WEB-54` 轻量设置必须以会话快照为客户端唯一来源，乐观写入与回滚不得同时改目录 current 或工作台行。
 - `WEB-55` 归档会话的 socket 与 HTTP 成功应答必须一致，不得返回工作台；会话与归档组变化必须经集合事件发布。
-- `WEB-56` 项目批量归档必须由 Gateway 合并去重派生计划；执行遇错必须立即停止并返回已归档、未归档清单及原因，不得重试或删除项目文件。
-- `WEB-57` 带项目创建及改名必须先校验；创建返回快照前必须保存归属；工作台行的项目创建日期必须取自项目记录。
+- `WEB-56` 项目归档必须由Gateway合并去重派生计划，全成功才标归档并推移除；遇错须立即停返清单与原因，不得重试或删项目文件。
+- `WEB-57` 项目增改及默认实例/目录必须先校验且活跃名唯一；改默认不得改已有会话；工作台与事件必须同步活跃项目及记录日期。
 - `WEB-58` 插件资源与能力目录必须公开provider ID和策略错误；拒绝不得隐藏其他能力；须发布启动warnings/error；包须给版本、来源类型与Gateway home缩写值。
 - `WEB-59` 启动识别必须记录provider所有权，客户端不得推导；认证不得回传凭据或并发登录；目录刷新不得并发；变更须推model_catalog_changed。
 - `WEB-60` 休眠会话必须允许修改模型、思考档、工具档、委派、本机工具、能力与模型范围；设置不得唤醒会话。
@@ -70,7 +70,7 @@
 - `WEB-62` 共享技能清单不得按实例／项目划分。新建、唤醒或模型回退时，技能／扩展若被加载策略排除，不得仅因未注册触发 `requiresReload`。
 - `WEB-63` 实例定义、接口、工作台和 `space_status` 必须以 `id` 路由、`label` 显示，拒绝定义 `name`；会话及其余引用仍用 `target`。
 - `WEB-64` 手动压缩必须确认 operationId，终态走操作事件，按 ID 停止，指令为文本。插件 `/shake` 必须经 auto send 空闲执行，不调模型；反馈走通知。
-- `WEB-65` 项目归属分配或清除必须覆盖指定会话及其当前拥有的未归档子树；逐会话发布集合行，成功应答仍只返回指定会话。
+- `WEB-65` 项目归属创建/分配/清除必须先落盘并覆盖指定会话及当前未归档子树；逐会话推集合行，应答仍只返指定会话。
 ## Gateway ↔ kernel
 - `KER-1` 回调必须沿用 SDK 可调用工具的声明与校验，不得暴露禁用工具；`skill_manage` 须按 action/section 校验平铺参数。
 - `KER-2` REPL 必须独占不继承的协议fd，reader不等执行；ready核对代次、语言并报实值（含现存forkserver PID）；执行stdin EOF，原始输出不入协议或结果。
@@ -182,7 +182,7 @@
 - `REQ-25` 结果须先写父原生receipt标delivered再入箱，不得重放；persistent可多次新resultId交付；空idle未交卷须单轮回报并去重。
 - `REQ-26` 转交提议必须入接收方收件箱；显式 accept 前不得换 owner，接受后不得改 createdBy。
 - `REQ-27` abort 与管理操作必须只允许 main 或 owner 链祖先；定向 pendingOwner accept 与用户操作除外。
-- `REQ-28` spawn必须只收temporary/persistent；session_open限顶层user建无owner会话，subscribe:true限main先订后投。
+- `REQ-28` spawn必须只收temporary/persistent；session_open限顶层user建无owner会话并优先项目默认，subscribe限main先订后投。
 - `REQ-29` 内置插件组必须同步开关声明、主题节及 tool_call／gateway.* 权限；组关闭须隐藏并拒绝所属命令。懒加载只隐藏声明，不重建 SDK／kernel 或改调用权限。
 - `REQ-30` session_spawn.tasks[].label 必须为非空字符串，不得接收 toolMode；工具档位必须按 role、派生全局、宿主默认选择。
 - `REQ-31` 默认和角色能力必须按键合并（角色优先），随 toolMode 写入初始原生状态；不得卸载 provider。模型和思考档按请求、角色、父会话选择。

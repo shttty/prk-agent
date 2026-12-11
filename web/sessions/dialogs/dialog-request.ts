@@ -5,7 +5,7 @@ import type { DialogRequest } from "./dialog-request-types.ts";
 type OpenDialogState = { type: string; targetName: string | null; project?: ProjectPayload | null };
 
 const PLAIN = ["project", "rename", "derivation", "archive", "retarget", "switch-cwd"] as const;
-const WITH_PROJECT = ["rename-project", "archive-project", "project-memory"] as const;
+const WITH_PROJECT = ["rename-project", "project-defaults", "archive-project", "project-memory"] as const;
 
 function oneOf<Kind extends string>(kinds: readonly Kind[], type: string): type is Kind {
   return kinds.some((kind) => kind === type);
@@ -16,7 +16,7 @@ export function dialogRequest(dialog: OpenDialogState | null): DialogRequest | n
   if (!dialog) return null;
   const { type, project } = dialog;
   const target = dialog.targetName ? { targetName: dialog.targetName } : {};
-  if (type === "create-main") return { type };
+  if (type === "create-main" || type === "create-project") return { type };
   if (type === "create") return { type, ...target, ...(project ? { project } : {}) };
   if (oneOf(PLAIN, type)) return { type, ...target };
   if (oneOf(WITH_PROJECT, type) && project) return { type, ...target, project };

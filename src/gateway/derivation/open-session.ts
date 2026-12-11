@@ -2,6 +2,7 @@ import { Buffer } from "node:buffer";
 import type { SessionsGateway } from "../../plugins/sessions/gateway-types.ts";
 import type { HostContext } from "../host/host-state.ts";
 import { isUserSession } from "./is-user-session.ts";
+import { findActiveProjectByName } from "../projects/find-active-project.ts";
 
 export async function openSession(ctx: HostContext, actor: string, { project, label, message, subscribe = false }: Parameters<SessionsGateway["open"]>[0]) {
   const source = ctx.methods.storedSession(actor);
@@ -11,12 +12,24 @@ export async function openSession(ctx: HostContext, actor: string, { project, la
   const body = message.trim();
   if (!body || Buffer.byteLength(body, "utf8") > 16 * 1024 || body.length > ctx.host.config.session.maxMessageChars) throw new Error("Invalid handoff message: provide a non-empty body within the message limit (at most 16 KiB UTF-8).");
   const name = project?.trim();
-  const membership = name === undefined || name === "main" ? undefined : ctx.host.history.projectNamed(name);
-  if (project !== null && !membership) throw new Error("Choose an existing project by name or null for unclassified; main is not a handoff destination.");
-  const existing = membership === undefined || source.projectId === membership.id ? source
-    : ctx.host.history.list().find((entry) => entry.projectId === membership.id && ctx.instances.targets.some(({ id }) => id === entry.target));
-  if (!existing) throw new Error("The project has no session with a configured execution target.");
-  const created = await ctx.methods.createManagedSession({ target: existing.target, cwd: existing.cwd, label, ...(membership ? { project: membership } : {}) });
+  const record = name === undefined || name === "main" ? undefined : findActiveProjectByName(ctx, name);
+  if (project !== null && !record) throw new Error("Choose an existing project by name or null for unclassified; main is not a handoff destination.");
+  const membership = record ? { id: record.id, name: record.name } : undefined;
+  let target: string;
+  let cwd: string | undefined;
+  if (record === undefined || source.projectId === record.id) {
+    target = source.target;
+    cwd = source.cwd;
+  } else if (record.defaultTarget && ctx.instances.targets.some(({ id }) => id === record.defaultTarget)) {
+    target = record.defaultTarget;
+    cwd = record.defaultCwd;
+  } else {
+    const existing = ctx.host.history.list().find((entry) => entry.projectId === record.id && ctx.instances.targets.some(({ id }) => id === entry.target));
+    if (!existing) throw new Error("The project has no configured default instance or session with a configured execution target.");
+    target = existing.target;
+    cwd = existing.cwd;
+  }
+  const created = await ctx.methods.createManagedSession({ target, ...(cwd ? { cwd } : {}), label, ...(membership ? { project: membership } : {}) });
   const { sessionId, label: sessionName } = created.session;
   try {
     if (subscribe) ctx.methods.manageSubscription(actor, { action: "subscribe", sessionId });

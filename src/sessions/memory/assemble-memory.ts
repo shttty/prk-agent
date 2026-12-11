@@ -8,8 +8,10 @@ import { list } from "./documents/list-documents.ts";
 import { deleteInstance } from "./documents/delete-instance.ts";
 import { readLayerConfig, type LayerConfigFile, type LayerConfigView } from "./layers/read-layer-config.ts";
 import { saveLayerConfig } from "./layers/save-layer-config.ts";
-import { renameProjectRecord } from "./projects/rename-project-record.ts";
+import type { ProjectRecordOptions, ProjectRecordPatch, StoredProjectRecord } from "./projects/project-record-types.ts";
 import { ensureProjectRecord } from "./projects/ensure-project-record.ts";
+import { readProjectRecords } from "./projects/read-project-records.ts";
+import { updateProjectRecord } from "./projects/update-project-record.ts";
 
 /** PRK's name for `<agent>-localmemory-override.toml` and the other shared overrides in the memories directory. */
 export const MEMORY_AGENT = "prk";
@@ -31,8 +33,10 @@ export class MemoryStore {
   settings(): LayerSettings { return readStoreSettings(this.ctx); }
   apply(request: unknown, context: MemoryContext): MemoryResult { return apply(this.ctx, request, context); }
   render(scope: LayerScope & { projectName?: string }): string { return render(this.ctx, scope); }
-  registerProject(id: string, name: string, created: string): string | undefined { return ensureProjectRecord(this.settings().projectsDirectory, id, name, created); }
-  renameProject(id: string, name: string): void { renameProjectRecord(this.settings().projectsDirectory, id, name); }
+  listProjects(): StoredProjectRecord[] { return readProjectRecords(this.settings().projectsDirectory); }
+  registerProject(id: string, name: string, created: string, options?: ProjectRecordOptions): StoredProjectRecord { return ensureProjectRecord(this.settings().projectsDirectory, id, name, created, options); }
+  renameProject(id: string, name: string): StoredProjectRecord { return updateProjectRecord(this.settings().projectsDirectory, id, { name }); }
+  updateProject(id: string, patch: ProjectRecordPatch): StoredProjectRecord { return updateProjectRecord(this.settings().projectsDirectory, id, patch); }
   list(instances: readonly string[]): MemoryListing { return list(this.ctx, instances); }
   deleteInstance(instance: string): void { deleteInstance(this.ctx, instance); }
   config(file: LayerConfigFile): LayerConfigView { return readLayerConfig(this.ctx, file); }

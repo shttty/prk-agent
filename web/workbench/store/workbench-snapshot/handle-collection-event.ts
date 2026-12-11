@@ -11,6 +11,8 @@ import { loadNativeCatalog } from "../native-actions/load-native-catalog.ts";
 import { applyRowEvent } from "./apply-row-event.ts";
 import { reconnect } from "../session-stream/reconnect.ts";
 import { normalizeEntry } from "../../payloads/normalize-entry.ts";
+import { normalizeProject } from "../../payloads/normalize-project.ts";
+import { upsertProject } from "./upsert-project.ts";
 import { patch } from "../updates/patch.ts";
 import { applyTargetEnvironment } from "../targets/apply-target-environment.ts";
 import { normalizeEnvironment } from "../../payloads/normalize-environment.ts";
@@ -56,6 +58,17 @@ export function handleCollectionEvent(ctx: StoreContext, current: EventSource, e
       const entries = ctx.state.entries;
       const index = entries.findIndex((item) => item.entryId === entry.entryId);
       patch(ctx, { entries: index < 0 ? [...entries, entry] : entries.with(index, entry) });
+    }
+    return;
+  }
+  if (type === "project_changed") {
+    const project = normalizeProject(details.project);
+    if (project) upsertProject(ctx, project);
+    return;
+  }
+  if (type === "project_removed") {
+    if (typeof details.projectId === "string") {
+      patch(ctx, { projects: ctx.state.projects.filter((item) => item.id !== details.projectId) });
     }
     return;
   }

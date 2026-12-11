@@ -46,7 +46,9 @@ UI 属于独立 `web/` npm package；同源 Vite proxy 的运行方式见 [desig
 | `POST /api/sessions/:sessionId/rename` | `{label}` | `renameSession` |
 | `POST /api/sessions/:sessionId/archive` | `{confirm:true}` | `archiveSession` |
 | `GET /api/sessions/:sessionId/archive-preview` | none | `archivePreview` |
-| `POST /api/projects/:projectId/archive` | `{confirm:true}` | `archiveProject`；部分失败仍为 200，结果含 `error` 与已／未归档清单 |
+| `POST /api/projects` | `{name,defaultTarget?,defaultCwd?}` | `createProject`；返回 `ProjectSnapshot`，并推 `project_changed` |
+| `POST /api/projects/:projectId/defaults` | `{defaultTarget?,defaultCwd?}` | `updateProjectDefaults`；修改或清空默认实例与目录，只影响后续新建会话 |
+| `POST /api/projects/:projectId/archive` | `{confirm:true}` | `archiveProject`；部分失败仍为 200，结果含 `error` 与已／未归档清单；全成功标记项目已归档并推 `project_removed` |
 | `GET /api/projects/:projectId/archive-preview` | none | `archiveProjectPreview` |
 | `POST /api/projects/:projectId/rename` | `{name}` | `renameProject` |
 | `POST /api/archive/:group/unarchive` | `{}` | `unarchive` |

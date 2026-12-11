@@ -39,6 +39,8 @@ import { reconnect } from "./session-stream/reconnect.ts";
 import { createSession } from "./session-management/create-session.ts";
 import { renameSession } from "./session-management/rename-session.ts";
 import { manageSession } from "./session-management/manage-session.ts";
+import { createProject } from "./session-management/create-project.ts";
+import { updateProjectDefaults } from "./session-management/update-project-defaults.ts";
 import { assignProject } from "./session-management/assign-project.ts";
 import { archiveSession } from "./session-management/archive-session.ts";
 import { archivePreview } from "./session-management/archive-preview.ts";
@@ -98,6 +100,8 @@ export function createWorkbenchActions(ctx: StoreContext) {
     createSession: bind(createSession),
     renameSession: bind(renameSession),
     manageSession: bind(manageSession),
+    createProject: bind(createProject),
+    updateProjectDefaults: bind(updateProjectDefaults),
     assignProject: bind(assignProject),
     renameProject: (projectId: string, name: string) => requestJson(`${ctx.apiRoot}/projects/${encodeURIComponent(projectId)}/rename`, { method: "POST", body: JSON.stringify({ name }) }),
     archiveSession: bind(archiveSession),
