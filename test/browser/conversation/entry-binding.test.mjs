@@ -14,6 +14,7 @@ for (const phone of [false, true]) {
     const evidence = process.env.PI_TEST_WEB_EVIDENCE;
     const capture = (name) => page.screenshot({ path: join(evidence, name), animations: "disabled", style: '[role="tooltip"] { visibility: hidden }' });
     const ordinary = await f.create("排查部署故障");
+    await request("createProject", { name: "Drop destination" });
     await request("entry_check_in", { entryId, kind: "qq", label: firstLabel });
     await request("entry_bind", { entryId, sessionId: ordinary });
     await f.open(ordinary);
@@ -100,7 +101,15 @@ for (const phone of [false, true]) {
     }
     await page.locator('#management-view-switch input[value="projects"] + label').click();
     await mainRow.waitFor();
-    assert.equal(await mainRow.getAttribute("draggable"), "false");
+    const project = page.locator('[data-group-kind="project"]').first();
+    await project.waitFor();
+    assert.equal(await mainRow.getAttribute("draggable"), "true");
+    const dataTransfer = await page.evaluateHandle(() => new DataTransfer());
+    await mainRow.dispatchEvent("dragstart", { dataTransfer });
+    await mainGroup.locator('[data-dragging="true"]').waitFor();
+    assert.equal(await project.getAttribute("data-droppable"), null, "main cannot be moved into a project");
+    await mainRow.dispatchEvent("dragend", { dataTransfer });
+    await dataTransfer.dispose();
     await row(ordinary).locator('[data-action="select-session"]').click();
     await request("entry_bind", { entryId, sessionId: ordinary });
     await labelIn(heading, savedLabel).waitFor();
@@ -108,6 +117,10 @@ for (const phone of [false, true]) {
     await labelIn(mainRow, savedLabel).waitFor({ state: "detached" });
     await labelIn(row(ordinary), savedLabel).waitFor();
     if (!phone) {
+      await mainRow.dragTo(page.locator("#composer"));
+      const chip = page.locator(`.pi-reference-list [data-kind="session"][title*="${main}"]`);
+      await chip.locator('[data-action="remove-reference"]').click();
+      await chip.waitFor({ state: "detached" });
       const args = { context: "Verify eligible owners", tasks: [{ task: "Stay available.", label: "Owned child", lifecycle: "persistent" }] };
       assert.equal((await f.complete(ordinary, await f.send(ordinary, `TOOL ${JSON.stringify({ name: "session_spawn", args })}`))).status, "completed");
       const { sessions } = await request("workbench", {});
