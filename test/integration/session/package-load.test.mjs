@@ -115,6 +115,7 @@ test("a session that switches off a Gateway or session-host package loads none o
     assert.match(text(toolResult), index === 0 ? /not found/i : /probe ran/);
     assert.deepEqual(markers, index === 0 ? [] : RAN);
   }
+  await until(() => f.host.session(loads).isIdle, "owner finished handling child idle notifications");
   assert.equal((await catalog(loads)).entries.find(({ name }) => name === host.tool).enabled, true, "default switches only seed new derived sessions");
   await f.request("capabilitiesChange", { instance: f.target, changes: [{ id: loadId(gw), enabled: false }] });
   assert.deepEqual((await f.request("capabilitiesList", { instance: f.target })).catalog.packages.map(({ load }) => load.enabled), [false, true, true]);
