@@ -9,7 +9,7 @@ export type TranscriptDisplay = { turnFoldMode: TurnFoldMode; foldInterimText: b
 /** What transcript components read from the workbench through PresentationContext. */
 export type PresentationValue = {
   actions: ChatActions;
-  preserveDisclosure: (node: Element | null) => void;
+  preserveDisclosure: (node: Element | null, top?: number) => void;
   revealKernelCell: (event: { preventDefault: () => void }, cell: KernelEvent) => void;
   sessionId: string | null;
   target?: string;

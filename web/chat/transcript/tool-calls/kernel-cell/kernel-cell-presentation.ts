@@ -33,6 +33,7 @@ export function kernelCellPresentation({ sessionId, toolCallId, delivery, active
   return { ...cell, sessionId, kernelId, cellId, toolCallId, status, delivery: saved?.delivery || (status === "running" ? "running" : "unconfirmed"),
     output: status === "running" ? live?.output ?? checkpointText.slice(checkpointText.indexOf("\n") + 1) : visible ?? finalText,
     originalOutput: visible === undefined ? undefined : finalText,
+    tailPreview: Boolean(completion?.outputPreview && completion.details.kernelFooter && completion.details.outcome === "error"),
     progress: status === "running" && live?.status === "running" ? live.progress : undefined,
     elapsedMs: elapsedMs ?? 0, activeMs: details?.activeMs, finishedAt, hasTiming: elapsedMs !== undefined,
     taskName: live?.taskName, freezing: status === "running" && live?.status === "freezing",
