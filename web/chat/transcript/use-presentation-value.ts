@@ -2,7 +2,6 @@ import { useMemo } from "react";
 import type { PresentationValue } from "./presentation-types.ts";
 import { createKernelImageLoader } from "./tool-calls/kernel-cell/create-kernel-image-loader.ts";
 import { useTranscriptEffects } from "./use-transcript-effects.ts";
-import { useTurnFoldMode } from "./turns/use-turn-fold-mode.ts";
 import { findSessionRow } from "../../workbench/payloads/find-session-row.js";
 import { useWorkbench } from "../../workbench/subscription/use-workbench.ts";
 /**
@@ -12,8 +11,8 @@ import { useWorkbench } from "../../workbench/subscription/use-workbench.ts";
 type PresentationInputs = Pick<PresentationValue, "actions" | "preserveDisclosure" | "revealKernelCell">;
 
 export function usePresentationValue({ actions, preserveDisclosure, revealKernelCell }: PresentationInputs): PresentationValue {
-  const [turnFoldMode] = useTurnFoldMode();
-  const { showThinking: [showThinking], expandTools: [autoExpandTools], expandThinking: [expandThinking], streamOutput: [streamOutput] } = useTranscriptEffects();
+  const { turnFoldMode: [turnFoldMode], foldInterimText: [foldInterimText], showThinking: [showThinking],
+    expandTools: [autoExpandTools], expandThinking: [expandThinking], streamOutput: [streamOutput] } = useTranscriptEffects();
   const sessionId = useWorkbench((state) => state.selectedSessionId);
   const target = useWorkbench((state) => findSessionRow(state, state.selectedSessionId)?.target);
   const openedTools = useWorkbench((state) => state.presentation?.openedTools);
@@ -23,8 +22,8 @@ export function usePresentationValue({ actions, preserveDisclosure, revealKernel
   const presentationRevision = useWorkbench((state) => state.session.presentationRevision);
   const extensionUiRender = useWorkbench((state) => state.session.extensionUiRender);
   const expandTools = autoExpandTools || extensionUiRender?.toolsExpanded === true;
-  const transcriptDisplay = useMemo(() => ({ turnFoldMode, showThinking, streamOutput, showImages, expandTools, expandThinking }),
-    [turnFoldMode, showThinking, streamOutput, showImages, expandTools, expandThinking]);
+  const transcriptDisplay = useMemo(() => ({ turnFoldMode, foldInterimText, showThinking, streamOutput, showImages, expandTools, expandThinking }),
+    [turnFoldMode, foldInterimText, showThinking, streamOutput, showImages, expandTools, expandThinking]);
   return useMemo(() => ({ actions, preserveDisclosure, revealKernelCell, sessionId, target, openedTools, showImages, streamId, loadKernelImage, presentationRevision, extensionUiRender, transcriptDisplay, expandTools, expandThinking }),
     [actions, preserveDisclosure, revealKernelCell, sessionId, target, openedTools, showImages, streamId, loadKernelImage, presentationRevision, extensionUiRender, transcriptDisplay, expandTools, expandThinking]);
 }

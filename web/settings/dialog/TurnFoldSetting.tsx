@@ -1,6 +1,5 @@
 import { SettingsSelect } from "../select/SettingsSelect.tsx";
 import { IconLayoutRows } from "@tabler/icons-react";
-import { useTurnFoldMode } from "../../chat/transcript/turns/use-turn-fold-mode.js";
 import type { useTranscriptEffects } from "../../chat/transcript/use-transcript-effects.js";
 import type { TurnFoldMode } from "../../chat/transcript/presentation-types.js";
 
@@ -13,7 +12,7 @@ const presets = [
 
 type TurnFoldSettingProps = { preferences: ReturnType<typeof useTranscriptEffects> };
 export function TurnFoldSetting({ preferences }: TurnFoldSettingProps) {
-  const [mode, setMode] = useTurnFoldMode();
+  const [mode, setMode] = preferences.turnFoldMode;
   const { expandTools: [tools, setTools], expandThinking: [thinking, setThinking] } = preferences;
   const selected = presets.find((item) => item.mode === mode && item.tools === tools && item.thinking === thinking);
   const custom = `${mode === "whole" ? "合并" : "分段"} · 展开${tools ? thinking ? "工具和思考" : "工具" : "思考"}`;

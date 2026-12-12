@@ -54,6 +54,8 @@ export type MessageCustom = {
   sdkTimestamp?: number;
   turnStartedAt?: number;
   answerAt?: number;
+  /** Number of trailing parts belonging to the final, successful SDK assistant message. */
+  finalAnswerParts?: number;
   toolOnly?: boolean;
   toolUse?: boolean;
   live?: boolean;

@@ -16,8 +16,10 @@ export function estimateMessageHeight(message: TranscriptMessage | undefined, wi
   const bodyWidth = user && !custom?.peerMessage ? Math.min(width * (width < 600 ? 0.88 : 0.72), 640) - 34 : width;
   const columns = Math.max(16, Math.floor(bodyWidth / 8));
   const visibility = transcriptVisibility(message, display);
-  const groups = user ? null : turnGrouping(content, message.status?.type !== "running", display?.turnFoldMode, visibility);
-  const visible = groups ? groups.flatMap((group) => group.groupKey === undefined ? group.indices.flatMap((index) => content[index] ?? []) : []) : content;
+  const groups = user ? null : turnGrouping(content, display?.turnFoldMode, visibility);
+  const processOpen = display?.expandTools || message.status?.type === "running" || !custom?.finalAnswerParts;
+  const visible = groups ? groups.flatMap(({ groupKey, indices }) => !groupKey || (groupKey === "process" && processOpen)
+    ? indices.flatMap((index) => content[index] ?? []) : []) : content;
   const text = visibility.showText ? visible.filter((part) => part.type === "text").map((part) => part.text).join("\n") : "";
   const lines = (value: string) => value.split("\n").reduce((count, line) => count + Math.max(1, Math.ceil(line.replace(/[^\x00-\x7f]/g, "ww").length / columns)), 0);
   const textHeight = text ? lines(text) * LINE_HEIGHT : 0;
@@ -29,9 +31,9 @@ export function estimateMessageHeight(message: TranscriptMessage | undefined, wi
     ? height + 32 + (display?.expandThinking ? lines(part.text) * 21 : 0) : height, 0) : 0;
   const foldHeight = (groups ?? []).reduce((height, { groupKey, indices }) => {
     if (!groupKey) return height;
+    if (groupKey.startsWith("interim:")) return height + 38;
     const tools = indices.map((index) => content[index]).filter((part) => part?.type === "tool-call");
-    const open = display?.expandTools || (groupKey === "process" ? message.status?.type === "running" || indices.length === content.length
-      : tools.some((part) => toolState(part) !== "done"));
+    const open = groupKey === "process" ? processOpen : display?.expandTools || tools.some((part) => toolState(part) !== "done");
     return height + 38 + (open ? tools.length * 33 + 8 : 0);
   }, 0);
   // Thumbnail grid: 176px wide, 112px high, 8px row/column gap, 12px bottom margin.

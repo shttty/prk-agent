@@ -144,6 +144,9 @@ test("composer and viewport stay put through send, wait, thinking, output, tool 
     for (const selector of visualControls.split(", ")) await f.page.locator(selector).waitFor();
     await pickSettingsOption(f.page, f.page.locator("#setting-turn-fold-mode"), "whole");
     assert.equal(await f.page.locator("#setting-expand-thinking").isChecked(), false);
+    const interim = f.page.locator("#setting-fold-interim-text");
+    assert.equal(await interim.isChecked(), false);
+    await interim.press("Space");
     await f.page.locator("#close-settings").click();
     await turn.locator('.pi-turn-process[data-turn-fold="whole"]:not([open])').waitFor();
     await before.waitFor({ state: "hidden" });
@@ -153,6 +156,7 @@ test("composer and viewport stay put through send, wait, thinking, output, tool 
     await f.page.locator("#open-appearance").click();
     await pickSettingsOption(f.page, f.page.locator("#setting-turn-fold-mode"), "segmented");
     await f.page.locator("#close-settings").click();
+    await turn.locator('[data-turn-fold="interim"] > summary').click();
     await before.waitFor();
     await tool.waitFor();
 

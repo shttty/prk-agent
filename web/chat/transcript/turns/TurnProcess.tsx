@@ -20,6 +20,7 @@ export function TurnProcess({ groupKey, indices, children }: { groupKey: string;
   const parts = message?.content ?? [];
   const tools = indices.map((index) => parts[index]).filter((part) => part?.type === "tool-call");
   const whole = groupKey === "process";
+  const interim = groupKey.startsWith("interim:");
   const sessionId = context?.sessionId;
   const state = useWorkbench<ReturnType<typeof toolState>>((store) => {
     const states = tools.map((part) => {
@@ -39,7 +40,6 @@ export function TurnProcess({ groupKey, indices, children }: { groupKey: string;
     return states.includes("pending") ? "pending" : "done";
   });
   const running = state === "running";
-  const hasAnswer = indices.length < parts.length;
   const custom = message?.metadata.custom ?? {};
   const workMs = Number(custom.answerAt) - Number(custom.turnStartedAt);
   const turnId = `turn:${safeText(message?.id)}`;
@@ -48,15 +48,15 @@ export function TurnProcess({ groupKey, indices, children }: { groupKey: string;
   const childOpen = tools.some(({ toolCallId }) => readDisclosure(openedTools, presentationKey(context?.sessionId, toolCallId), { fallbackId: toolCallId }));
   const open = readDisclosure(openedTools, key, {
     fallbackId: whole ? turnId : undefined,
-    defaultOpen: Boolean(context?.expandTools || childOpen || (whole ? running || !hasAnswer : state !== "done")),
+    defaultOpen: !interim && Boolean(context?.expandTools || childOpen || (whole ? running || !custom.finalAnswerParts : state !== "done")),
   });
   const setOpened = (next: boolean) => { if (next !== open) saveDisclosure(context?.actions, key, next); };
   const count = tools.length ? `${tools.length} 次工具调用` : "";
   const verb = { running: "正在处理", interrupted: "已中断", error: "有失败", unknown: "结果未知", pending: "等待结果", done: "已处理" }[state];
   const time = whole && !running && Number.isFinite(workMs) && workMs > 0 ? ` ${formatWorkTime(workMs)}` : "";
-  const label = !whole && state === "done" ? count : `${verb}${time}${count ? ` · ${count}` : ""}`;
+  const label = interim ? "中间正文" : !whole && state === "done" ? count : `${verb}${time}${count ? ` · ${count}` : ""}`;
   return (
-    <details className="pi-turn-process" open={open} onToggle={(event) => { if (event.target === event.currentTarget) setOpened(event.currentTarget.open); }} data-turn-fold={whole ? "whole" : "segmented"} data-state={state}>
+    <details className="pi-turn-process" open={open} onToggle={(event) => { if (event.target === event.currentTarget) setOpened(event.currentTarget.open); }} data-turn-fold={whole ? "whole" : interim ? "interim" : "segmented"} data-state={state}>
       <summary className="pi-turn-summary" onClick={(event) => { event.preventDefault(); context?.preserveDisclosure?.(event.currentTarget); setOpened(!open); }}>
         {running ? <StatusDot tone="run" size={7} /> : <IconChevronRight className="pi-turn-caret" size={14} stroke={1.8} aria-hidden="true" />}
         <span className="pi-turn-label">{label}</span>

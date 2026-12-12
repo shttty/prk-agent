@@ -23,6 +23,7 @@ import { isTerminalEvent } from "../messages/is-terminal-event.ts";
 import type { ConversationState, MessageCustom, MessagePart, ToolRecord, TranscriptMessage } from "../conversation-types.ts";
 import { historyEntries } from "./history-entries.ts";
 import { projectPeerBody } from "../../transcript/messages/peer/project-peer-body.ts";
+import { hasText } from "../../transcript/turns/has-text.ts";
 export function historicalMessages(state: ConversationState, runs: Map<string, ToolRecord>, sessionId: string) {
   const messages = state.session.snapshot?.messages || [];
   const output: TranscriptMessage[] = [];
@@ -49,6 +50,11 @@ export function historicalMessages(state: ConversationState, runs: Map<string, T
   for (const [index, message] of messages.entries()) {
     appendEntries(index);
     if (!isPayload(message)) continue;
+    // Even an empty assistant or an already placed tool result supersedes the preceding reply.
+    if (message.role === "assistant" || message.role === "toolResult") {
+      const previous = output.at(-1);
+      if (previous?.role === "assistant") delete previous.metadata.custom.finalAnswerParts;
+    }
     const entryId = state.session.snapshot?.messageEntryIds?.[index] ?? undefined;
     const id = messageId(message, index, entryId);
     if (message.role === "custom" && message.customType === "gateway-internal-notification" && message.display === false) continue;
@@ -149,7 +155,9 @@ export function historicalMessages(state: ConversationState, runs: Map<string, T
     if (renderer?.node) sdkCustom.extensionNode = renderer.node;
     const copyText = contentText(content.filter((part) => part.type === "text"));
     if (copyText) sdkCustom.copyText = copyText;
-    if (typeof entryId === "string" && message.stopReason !== "toolUse" && !content.some((part) => part.type === "toolCall") && copyText) {
+    const hasCall = content.some((part) => part.type === "toolCall");
+    if (message.stopReason === "stop" && !hasCall && copyText.trim() && parts.some(hasText)) sdkCustom.finalAnswerParts = parts.length;
+    if (typeof entryId === "string" && message.stopReason !== "toolUse" && !hasCall && copyText) {
       lastReplyEntryId = entryId;
       sdkCustom.forkEntryId = entryId;
       sdkCustom.forkSessionId = state.session.snapshot?.sessionId;

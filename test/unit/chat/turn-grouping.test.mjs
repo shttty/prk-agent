@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { turnGrouping } from "../../../web/chat/transcript/turns/turn-grouping.js";
+import { projectConversation } from "../../../web/chat/conversation/project-conversation.ts";
+import { transcriptVisibility } from "../../../web/chat/transcript/transcript-visibility.ts";
 
 import { estimateMessageHeight } from "../../../web/chat/transcript/estimate-message-height.js";
 import { buildTurnRailItems } from "../../../web/chat/transcript/turn-navigator/build-turn-rail-items.ts";
@@ -15,7 +17,7 @@ const group = (groupKey, ...indices) => ({ groupKey, indices });
 
 test("segment folding leaves every non-process part in place", () => {
   const parts = [text("Before"), tool("first"), thought, text("After"), { type: "image" }, thought, tool("second"), text("Finally")];
-  assert.deepEqual(turnGrouping(parts, true), [
+  assert.deepEqual(turnGrouping(parts), [
     group(undefined, 0), group("tool:first", 1), group(undefined, 2, 3, 4, 5),
     group("tool:second", 6), group(undefined, 7),
   ]);
@@ -23,28 +25,42 @@ test("segment folding leaves every non-process part in place", () => {
 
 test("unwritten text does not interrupt a segment or add an empty line", () => {
   const parts = [text("Answer before housekeeping"), tool("first"), text(" "), tool("second"), text("")];
-  assert.deepEqual(turnGrouping(parts, true), [group(undefined, 0), group("tool:first", 1, 3)]);
+  assert.deepEqual(turnGrouping(parts), [group(undefined, 0), group("tool:first", 1, 3)]);
 });
 
 test("a running thought stays outside the tool group when a call appends", () => {
-  assert.deepEqual(turnGrouping([text("Working"), thought], false), [group(undefined, 0, 1)]);
-  assert.deepEqual(turnGrouping([text("Working"), thought, tool("next"), text("")], false), [group(undefined, 0, 1), group("tool:next", 2)]);
+  assert.deepEqual(turnGrouping([text("Working"), thought]), [group(undefined, 0, 1)]);
+  assert.deepEqual(turnGrouping([text("Working"), thought, tool("next"), text("")]), [group(undefined, 0, 1), group("tool:next", 2)]);
 });
 
-test("whole process folding keeps earlier text inside and preserves the housekeeping exception", () => {
-  const parts = [text("Before"), thought, text("Answer"), tool("housekeeping"), text("")];
-  assert.deepEqual(turnGrouping(parts, true, "whole"), [group("process", 0, 1, 3), group(undefined, 2, 4)]);
-  assert.deepEqual(turnGrouping(parts, false, "whole"), [group("process", 0, 1, 2, 3), group(undefined, 4)]);
-  assert.deepEqual(turnGrouping([...parts, text("Final answer")], true, "whole"), [group("process", 0, 1, 2, 3), group(undefined, 4, 5)]);
+test("only a successful final SDK reply can fold earlier text, and all its text stays visible", () => {
+  const call = { type: "toolCall", id: "work", name: "read", arguments: {} };
+  const step = { role: "assistant", stopReason: "toolUse", content: [text("Before"), call, text("After")] };
+  const answer = { role: "assistant", stopReason: "stop", content: [text("First"), { type: "thinking", thinking: "Plan" }, text("Last")] };
+  const visible = (messages, mode) => {
+    const [turn] = projectConversation({ session: { snapshot: { messages }, nativeFeedback: [], streams: new Map(), toolRuns: new Map() } });
+    const visibility = transcriptVisibility(turn, { foldInterimText: true });
+    const groups = turnGrouping(turn.content, mode, visibility);
+    return groups.filter(({ groupKey }) => !groupKey).flatMap(({ indices }) => indices.map((index) => turn.content[index]))
+      .filter((part) => part.type === "text").map((part) => part.text);
+  };
+  for (const mode of ["whole", "segmented"]) {
+    assert.deepEqual(visible([step, answer], mode), ["First", "Last"]);
+    for (const stopReason of ["error", "aborted", "length", undefined]) {
+      assert.deepEqual(visible([step, { ...answer, stopReason }], mode), ["Before", "After", "First", "Last"]);
+    }
+    assert.deepEqual(visible([step, answer, { ...answer, content: [] }], mode), ["Before", "After", "First", "Last"]);
+    assert.deepEqual(visible([step, { ...answer, content: [text("Note"), { ...call, id: "cleanup" }] }], mode), ["Before", "After", "Note"]);
+  }
 });
 
 
 test("disabled thinking and buffered text do not leave empty folds while running", () => {
   const content = [thought, text("Buffered ".repeat(30)), tool("work")];
   const display = { showThinking: false, streamOutput: false };
-  assert.deepEqual(turnGrouping(content, false, "segmented", { showThinking: false, showText: false }), [group("tool:work", 2)]);
-  assert.deepEqual(turnGrouping(content, true, "segmented", { showThinking: false, showText: true }), [group(undefined, 1), group("tool:work", 2)]);
-  assert.deepEqual(turnGrouping([thought, tool("work")], true, "segmented", { showThinking: false, showText: true }), [group("tool:work", 1)]);
+  assert.deepEqual(turnGrouping(content, "segmented", { showThinking: false, showText: false }), [group("tool:work", 2)]);
+  assert.deepEqual(turnGrouping(content, "segmented", { showThinking: false, showText: true }), [group(undefined, 1), group("tool:work", 2)]);
+  assert.deepEqual(turnGrouping([thought, tool("work")], "segmented", { showThinking: false, showText: true }), [group("tool:work", 1)]);
   const message = { role: "assistant", content };
   const live = estimateMessageHeight({ ...message, status: { type: "running" } }, 720, display);
   const settled = estimateMessageHeight({ ...message, status: { type: "complete" } }, 720, display);

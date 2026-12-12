@@ -4,8 +4,8 @@ import { hasText } from "./has-text.ts";
 
 export type PartGroup = { groupKey: string | undefined; indices: number[] };
 
-export function turnGrouping(parts: readonly MessagePart[], finished: boolean, mode: TurnFoldMode = "segmented", { showThinking = true, showText = true } = {}): PartGroup[] {
-  const groups = mode === "whole" ? wholeProcessGrouping(parts, finished) : segmentedGrouping(parts);
+export function turnGrouping(parts: readonly MessagePart[], mode: TurnFoldMode = "segmented", { foldBefore = 0, showThinking = true, showText = true } = {}): PartGroup[] {
+  const groups = mode === "whole" ? wholeProcessGrouping(parts, foldBefore) : segmentedGrouping(parts, foldBefore);
   if (showThinking && showText) return groups;
   const visible = (index: number) => {
     const part = parts[index];
@@ -18,39 +18,33 @@ export function turnGrouping(parts: readonly MessagePart[], finished: boolean, m
   return groups.filter(({ groupKey, indices }) => groupKey ? indices.some(visible) : indices.length > 0);
 }
 
-function segmentedGrouping(parts: readonly MessagePart[]): PartGroup[] {
+function segmentedGrouping(parts: readonly MessagePart[], foldBefore: number): PartGroup[] {
   const groups: PartGroup[] = [];
+  let previousKind: "tool" | "interim" | undefined;
   for (const [index, part] of parts.entries()) {
     if (part.type === "text" && !hasText(part)) continue;
-    // ThinkingPart has its own disclosure; only adjacent calls share a process fold.
-    const groupKey = part.type === "tool-call" ? `tool:${part.toolCallId}` : undefined;
+    const kind = part.type === "tool-call" ? "tool" : part.type === "text" && index < foldBefore ? "interim" : undefined;
     const previous = groups.at(-1);
-    if (previous && Boolean(previous.groupKey) === Boolean(groupKey)) previous.indices.push(index);
-    else groups.push({ groupKey, indices: [index] });
+    if (previous && kind === previousKind) previous.indices.push(index);
+    else {
+      const groupKey = part.type === "tool-call" ? `tool:${part.toolCallId}` : kind ? `interim:${index}` : undefined;
+      groups.push({ groupKey, indices: [index] });
+    }
+    previousKind = kind;
   }
   return groups;
 }
 
-/**
- * Parts up to the last tool call or thinking row are the turn's process; the rest is the answer. A finished turn may
- * end with housekeeping calls after its answer (e.g. acknowledging a child result) and an empty text: then the last
- * non-empty text is the answer and stays outside the collapsed process.
- */
-function wholeProcessGrouping(parts: readonly MessagePart[], finished: boolean): PartGroup[] {
-  const last = parts.findLastIndex((part) => part.type === "tool-call" || part.type === "reasoning");
-  const all = parts.map((_, index) => index);
-  if (last < 0) return [{ groupKey: undefined, indices: all }];
-  const tail = all.slice(last + 1);
-  if (finished && !tail.some((index) => hasText(parts[index]))) {
-    const answer = parts.findLastIndex(hasText);
-    if (answer >= 0 && answer < last) {
-      return [
-        { groupKey: "process", indices: all.filter((index) => index !== answer && index <= last) },
-        { groupKey: undefined, indices: [answer, ...tail] },
-      ];
-    }
+function wholeProcessGrouping(parts: readonly MessagePart[], foldBefore: number): PartGroup[] {
+  const process: number[] = [];
+  const body: number[] = [];
+  for (const [index, part] of parts.entries()) {
+    if (part.type === "text" && !hasText(part)) continue;
+    if (part.type === "text" && index >= foldBefore) body.push(index);
+    else process.push(index);
   }
-  const groups: PartGroup[] = [{ groupKey: "process", indices: all.slice(0, last + 1) }];
-  if (tail.length) groups.push({ groupKey: undefined, indices: tail });
+  const groups: PartGroup[] = [];
+  if (process.length) groups.push({ groupKey: "process", indices: process });
+  if (body.length) groups.push({ groupKey: undefined, indices: body });
   return groups;
 }

@@ -52,6 +52,7 @@ export function mergeTurns(messages: TranscriptMessage[]): TranscriptMessage[] {
           copyText: [typeof previousCustom.copyText === "string" ? previousCustom.copyText : contentText(previous.content.filter((part) => part.type === "text")), typeof custom.copyText === "string" ? custom.copyText : contentText(message.content.filter((part) => part.type === "text"))].filter(Boolean).join("\n"),
           toolOnly: false,
           toolUse: Boolean(custom.toolUse),
+          finalAnswerParts: custom.finalAnswerParts,
           live: Boolean(previousCustom.live || custom.live),
           ...(previousCustom.turnStartedAt ? { turnStartedAt: previousCustom.turnStartedAt } : {}),
           ...((answerAt || previousCustom.answerAt) ? { answerAt: answerAt || previousCustom.answerAt } : {}),
