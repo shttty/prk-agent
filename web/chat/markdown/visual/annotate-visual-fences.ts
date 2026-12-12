@@ -23,15 +23,16 @@ function walk(node: Nodes, source: string): void {
 
 function annotateCode(node: Code, source: string): void {
   const lang = node.lang?.toLowerCase();
-  if (!lang || !VISUAL_LANGUAGES.has(lang)) return;
+  const previewFile = lang === "html-preview-file";
+  if (!previewFile && (!lang || !VISUAL_LANGUAGES.has(lang))) return;
   const start = node.position?.start.offset;
   const end = node.position?.end.offset;
-  const closed = source && start !== undefined && end !== undefined ? isFenceClosed(source.slice(start, end), node.value) : true;
+  const closed = source && start !== undefined && end !== undefined ? isFenceClosed(source.slice(start, end), node.value) : !previewFile;
   const autoPreview = lang === "html" && PREVIEW_META.test(node.meta ?? "");
-  if (closed && !autoPreview) return;
+  if (closed && !autoPreview && !previewFile) return;
   const data: CodeDataWithProps = node.data ? { ...node.data } : {};
   const properties: Properties = { ...data.hProperties };
-  if (!closed) properties.dataFenceOpen = "true";
+  if (!closed || previewFile) properties.dataFenceOpen = String(!closed);
   if (autoPreview) properties.dataHtmlPreview = "true";
   data.hProperties = properties;
   node.data = data;

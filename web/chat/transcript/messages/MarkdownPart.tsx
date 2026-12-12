@@ -12,7 +12,7 @@ import { MarkdownSyntaxHighlighter } from "../../markdown/MarkdownSyntaxHighligh
 import { settledBlocksPlugin } from "../../markdown/settled-blocks-plugin.ts";
 import { annotateVisualFences } from "../../markdown/visual/annotate-visual-fences.ts";
 import { MarkdownRunning } from "../../markdown/visual/markdown-running.ts";
-import { visualMarkdownLanguages } from "../../markdown/visual/visual-markdown-languages.ts";
+import { assistantMarkdownLanguages, visualMarkdownLanguages } from "../../markdown/visual/visual-markdown-languages.ts";
 import { markdownPlugins } from "./markdown-plugins.ts";
 import { CodeHeader } from "./CodeHeader.tsx";
 // The part's text comes from assistant-ui's part context; only its status and the image switch are props.
@@ -22,7 +22,9 @@ export function MarkdownPart({ status, allowImages = true }: Pick<TextMessagePar
   const message = useContext(TurnContext);
   const index = partIndex(useAui());
   const part = index === undefined ? undefined : message?.content[index];
-  const source = message?.role === "assistant" && part?.type === "text" ? part.entryId : message?.metadata.custom.entryId;
+  const assistantText = message?.role === "assistant" && part?.type === "text";
+  const source = assistantText ? part.entryId : message?.metadata.custom.entryId;
+  const previewFiles = assistantText && !part.interrupted && status.type !== "incomplete";
   const containerProps = { role: "group", "data-aui-quote-selectable": "true", "data-quote-role": message?.role,
     "data-quote-entry": source, "data-quote-session": message?.metadata.custom.entrySessionId };
   return (
@@ -34,7 +36,7 @@ export function MarkdownPart({ status, allowImages = true }: Pick<TextMessagePar
         urlTransform={transformUrl}
         remarkPlugins={plugins}
         components={{ span: FormulaSpan, a: SafeLink, img: allowImages ? SafeImage : HiddenImage, CodeHeader, SyntaxHighlighter: MarkdownSyntaxHighlighter }}
-        componentsByLanguage={visualMarkdownLanguages}
+        componentsByLanguage={previewFiles ? assistantMarkdownLanguages : visualMarkdownLanguages}
       />
     </MarkdownRunning>
   );

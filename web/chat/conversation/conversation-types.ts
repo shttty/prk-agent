@@ -1,6 +1,6 @@
 import type { HostedExtensionUiSnapshot, HostedNode, KernelCellDelivery, PeerMessage, SessionHostSnapshot, ToolContent, ToolContentPreview } from "../../../src/gateway/wire/web-types.ts";
 import type { ToolRun } from "../../workbench/payloads/tool-runs/tool-run-types.ts";
-import type { LocalMessage, NativeFeedback, StreamSegment } from "../../workbench/store/store-types.ts";
+import type { LocalMessage, NativeFeedback, OperationEntry, StreamSegment } from "../../workbench/store/store-types.ts";
 import type { ExtensionRender } from "../../workbench/store/extension-ui/extension-render-types.ts";
 import type { MemoryNoticeDetails } from "../memory-notice/MemoryNotice.tsx";
 import type { Payload } from "../payload/is-payload.ts";
@@ -8,7 +8,7 @@ import type { PeerBody } from "../transcript/messages/peer/project-peer-body.ts"
 
 // What the transcript projects out of the workbench state: the shapes assistant-ui carries to MessageView.
 
-export type TextPart = { type: "text"; text: string; entryId?: string };
+export type TextPart = { type: "text"; text: string; entryId?: string; interrupted?: boolean };
 export type ReasoningPart = { type: "reasoning"; text: string };
 export type ToolCallPart = {
   type: "tool-call";
@@ -120,7 +120,7 @@ export type ConversationState = {
     toolRuns: Map<string, ToolRun>;
     toolContents?: Map<string, ToolContent>;
     streams: Map<string, StreamSegment[]>;
-    operations: Map<string, { completion?: unknown }>;
+    operations: Map<string, OperationEntry>;
     nativeFeedback: NativeFeedback[];
     localMessages?: ReadonlyMap<string, LocalMessage>;
   };

@@ -128,6 +128,8 @@ export function historicalMessages(state: ConversationState, runs: Map<string, T
     const content = message.content.filter(isPayload);
     const renderer = extensionMessageRenderer(state, index);
     let replacedText = false;
+    // A merged turn can contain text from an aborted attempt alongside a successful reply.
+    const source = { entryId, ...(message.stopReason === "aborted" || message.stopReason === "error" ? { interrupted: true } : {}) };
     for (const [partIndex, part] of content.entries()) {
       if (part.type === "toolCall") {
         const id = toolId(part, `historical-call-${index}-${partIndex}`);
@@ -144,11 +146,11 @@ export function historicalMessages(state: ConversationState, runs: Map<string, T
           continue;
         }
         if (typeof renderer?.text === "string") {
-          if (!replacedText && renderer.text) parts.push({ type: "text", text: trimDisplay(renderer.text), entryId });
+          if (!replacedText && renderer.text) parts.push({ type: "text", text: trimDisplay(renderer.text), ...source });
           replacedText = true;
         } else {
           const text = contentText(part);
-          if (text) parts.push({ type: "text", text: trimDisplay(text), entryId });
+          if (text) parts.push({ type: "text", text: trimDisplay(text), ...source });
         }
       }
     }

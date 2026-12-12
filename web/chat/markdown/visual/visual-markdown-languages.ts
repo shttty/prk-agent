@@ -1,5 +1,6 @@
 import type { MarkdownTextPrimitiveProps } from "@assistant-ui/react-markdown";
 import { HtmlSyntaxHighlighter } from "../html-preview/HtmlSyntaxHighlighter.tsx";
+import { HtmlFileSyntaxHighlighter } from "../html-preview/HtmlFileSyntaxHighlighter.tsx";
 import { MermaidSyntaxHighlighter } from "../mermaid/MermaidSyntaxHighlighter.tsx";
 
 function HiddenCodeHeader() {
@@ -19,4 +20,11 @@ export const visualMarkdownLanguages: NonNullable<MarkdownTextPrimitiveProps["co
   html: htmlEntry,
   Html: htmlEntry,
   HTML: htmlEntry,
+};
+
+const fileEntry = { CodeHeader: HiddenCodeHeader, SyntaxHighlighter: HtmlFileSyntaxHighlighter };
+export const assistantMarkdownLanguages = {
+  ...visualMarkdownLanguages,
+  "html-preview-file": fileEntry,
+  "HTML-PREVIEW-FILE": fileEntry,
 };

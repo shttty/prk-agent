@@ -63,15 +63,17 @@ export function appendLiveOperations(output: TranscriptMessage[], state: Convers
         parts.push(toolPart(next.record.call, next.record.result, next.record.run));
       }
     };
+    const completion = state.session.operations.get(operationId)?.completion;
+    const interrupted = completion && completion.status !== "completed";
     for (const segment of displaySegments) {
       emitTools(Number(segment.afterTools) || 0);
-      const part = segment.part === "thinking" ? thinkingPart(segment.text, label) : { type: "text" as const, text: trimDisplay(segment.text) };
+      const part = segment.part === "thinking" ? thinkingPart(segment.text, label)
+        : { type: "text" as const, text: trimDisplay(segment.text), ...(interrupted ? { interrupted } : {}) };
       if (part) parts.push(part);
     }
     emitTools(Number.POSITIVE_INFINITY);
     if (!parts.length) continue;
-    const completed = Boolean(state.session.operations.get(operationId)?.completion);
-    const status: MessageStatus = !completed || running ? { type: "running" } : { type: "complete", reason: "stop" };
+    const status: MessageStatus = !completion || running ? { type: "running" } : { type: "complete", reason: "stop" };
     output.push(makeAssistantMessage(parts, `live-${operationId}`, new Date(), status, { live: true, operationId }));
   }
 }
