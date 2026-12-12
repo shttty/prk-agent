@@ -7,12 +7,7 @@ export type SessionListRow = { sessionId: string; sessionName: string; state: st
 /** Compact rows identified by native sessionId. */
 export function sessionListRows(result: Payload | undefined): SessionListRow[] | null {
   if ([result?.details, result?.structuredContent].some((value) => isPayload(value) && Array.isArray(value.recent))) return null;
-  let rows: unknown = Array.isArray(result?.details) ? result.details : Array.isArray(result?.structuredContent) ? result.structuredContent : null;
-  if (!rows) {
-    const text = Array.isArray(result?.content) ? result.content.filter(isPayload).filter((part) => part.type === "text").map((part) => asText(part.text)).join("") : "";
-    // Boundary: the tool result text came off the wire.
-    try { rows = JSON.parse(text); } catch { return null; }
-  }
+  const rows: unknown = Array.isArray(result?.details) ? result.details : result?.structuredContent;
   if (!Array.isArray(rows) || !rows.every((row) => isPayload(row) && asText(row.sessionId))) return null;
   return rows.filter(isPayload).map((row) => ({
     sessionId: asText(row.sessionId),

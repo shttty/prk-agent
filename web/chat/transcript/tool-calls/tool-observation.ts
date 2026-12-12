@@ -4,6 +4,7 @@ import { isPayload, type Payload } from "../../payload/is-payload.ts";
 import { firstLine } from "../../tool-text/first-line.ts";
 import type { KernelCellView } from "./kernel-cell/kernel-cell-presentation.ts";
 import type { toolState } from "./tool-state.ts";
+import { toolFailureReason } from "./tool-failure-reason.ts";
 
 /** Only evidence already attached to this call. A trace identifies an observation, not a current source line. */
 export function toolObservation(state: ReturnType<typeof toolState>, name: string, result: Payload | undefined,
@@ -16,12 +17,11 @@ export function toolObservation(state: ReturnType<typeof toolState>, name: strin
   }
   const details = isPayload(result?.details) ? result.details : undefined;
   if (state === "error" || state === "unknown" || state === "interrupted") {
-    const reason = firstLine(stripAnsi(cell ? cell.reason : details?.reason || result?.errorMessage || result?.error));
+    const reason = firstLine(cell ? stripAnsi(cell.reason) : toolFailureReason(result));
     if (reason) return reason;
     const text = stripAnsi(cell?.output ?? contentText(result));
-    // The output may start with stdout and end with location and memory footers.
-    const exception = name === "kernel_code" && text.split("\n").findLast((line) => /^[\w.]*(?:Error|Exception):/.test(line));
-    return firstLine(exception || text || cell?.notice);
+    const preview = firstLine(text);
+    return preview ? `输出：${preview}` : firstLine(cell?.notice);
   }
   if (name !== "kernel_code" || state !== "done") return "";
   const trace = Array.isArray(details?.traces) ? details.traces.at(-1) : undefined;

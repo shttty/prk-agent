@@ -44,7 +44,8 @@ export function ToolRow(props: ToolRowProps) {
   const loadContent = async () => { if (context) return context.actions.loadToolContent(toolCallId, metadata); throw new Error("工具内容暂不可用。"); };
   const open = readDisclosure(context?.openedTools, key, { fallbackId: toolCallId, defaultOpen: context?.expandTools });
   const partialOutput = safeText(artifact?.output);
-  const output = result === undefined ? partialOutput : metadata.outputPreview?.imageCount ? contentText(resultBody) : printable(result);
+  const output = result === undefined ? partialOutput : resultBody?.content !== undefined || metadata.outputPreview?.imageCount
+    ? contentText(resultBody) : printable(resultBody);
   const running = toolState === "running";
   const unknown = toolState === "unknown";
   const toolReturned = result !== undefined || artifact?.running === false;
@@ -111,7 +112,8 @@ export function ToolRow(props: ToolRowProps) {
         <Flex component="span" direction="column" miw={0} flex={1} gap={2}>
           <span className="pi-tool-title">{headerCall
             ? <><VisuallyHidden className="tool-name">{toolTitle(toolName)}</VisuallyHidden><span className="pi-tool-call"><ExtensionNode node={headerCall} /></span></>
-            : <><strong className="tool-name">{toolTitle(toolName)}</strong>
+            : <>{toolName === "kernel_code" && title ? <VisuallyHidden className="tool-name">{toolTitle(toolName)}</VisuallyHidden>
+              : <strong className="tool-name">{toolTitle(toolName)}</strong>}
               {title ? <span className="pi-tool-call-title" title={title}>{title}</span> : null}
               {summaryLine ? <code className="pi-tool-args">{summaryLine}</code> : null}
               {parsedDiff ? <span className="pi-tool-diffstat" data-add={parsedDiff.add} data-del={parsedDiff.del}>(<span className="is-add">+{parsedDiff.add}</span> <span className="is-del">-{parsedDiff.del}</span>)</span> : null}</>}</span>
@@ -127,7 +129,7 @@ export function ToolRow(props: ToolRowProps) {
       </summary>
       <Stack gap="xs" className="pi-tool-body">
         <ToolBody
-          kernelCell={kernelCell ? { ...kernelCell, elapsedMs: elapsedMs ?? kernelCell.elapsedMs } : null}
+          kernelCell={kernelCell ?? null}
           kind={kind}
           toolCallId={toolCallId}
           showResultImages={toolName !== "kernel_code"}

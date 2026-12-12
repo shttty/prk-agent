@@ -117,6 +117,8 @@
 }
 
 .pi-tool[data-state="running"] .tool-status { color: var(--pi-accent-strong); }
+.pi-tool[data-state="done"] .tool-status { color: var(--pi-ok); }
+.pi-tool[data-tool-name="kernel_code"] .pi-tool-call-title { font-weight: 550; font-size: .875rem; }
 .pi-tool-observation { color: var(--pi-muted); }
 
 .pi-tool .tool-duration,
