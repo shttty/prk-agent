@@ -73,6 +73,7 @@ export function bindCellEvents(pi: ExtensionAPI, session: AgentSession, client: 
       const details: KernelFinishedEventDetails = { eventId: `${cellId}:finished`, kind: "finished", status: "finished", sessionId: session.sessionId,
         cellId, kernelId, toolCallId, startedAt, finishedAt, elapsedMs, activeMs, imageCount, truncated: result.details.truncated,
         ...(result.details.kernelFooter && { kernelFooter: result.details.kernelFooter }),
+        ...(result.details.printHint && { printHint: result.details.printHint }),
         outcome, reason, lateCallbacks, callbacksTruncated, ...(cause === undefined ? {} : { cause, affectedCells, initiatorCellId }),
         ...(suggestedMode === undefined ? {} : { suggestedMode }) };
       const imagesNote = imageCount && !session.model?.input.includes("image")

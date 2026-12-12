@@ -53,7 +53,11 @@ export function ToolBody({ kind, toolCallId, showResultImages, args, code, outpu
   const nestedNode = nested.length ? <NestedCalls calls={nested} /> : null;
   const genericInput = <CodeBlock code={code || NO_INPUT} query={args ? { name: "json" } : undefined} {...inputOptions} />;
   const cleaned = Boolean(output && output !== outputText);
+  const details = isPayload(result?.details) ? result.details : undefined;
+  const kernel = kind === "kernel_code";
+  const kernelFailure = kernel && details?.outcome === "error";
   const plainOutput = <CodeBlock output code={outputText} tail={toolState === "error"}
+    kernelBody={kernelFailure && outputDeferred ? "preview" : kernelFailure && cleaned ? "full" : undefined}
     limit={toolState === "error" && cleaned ? KERNEL_FAILURE_LINES : undefined} {...outputOptions} />;
 
   if (!inputDeferred && !outputDeferred && (extensionTool?.call || extensionTool?.result)) {
@@ -65,8 +69,6 @@ export function ToolBody({ kind, toolCallId, showResultImages, args, code, outpu
   }
 
   const done = toolState === "done";
-  const kernel = kind === "kernel_code";
-  const details = isPayload(result?.details) ? result.details : undefined;
   // Historical cells may have run in a different language from the session's current one.
   const language = kernelCell?.language ?? (kernel ? asText(details?.language) : "");
   const syntax = language === "bun" ? "typescript" : language === "python" ? "python" : undefined;

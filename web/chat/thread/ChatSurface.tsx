@@ -101,7 +101,7 @@ export function ChatSurface({ actions, messageCount, onViewTerminal, onOpenSetti
   const [disclosureRevision, setDisclosureRevision] = useState(0);
   const [newMessages, setNewMessages] = useState(false);
   const [awayFromBottom, setAwayFromBottom] = useState(false);
-  const preserveDisclosure = useCallback((node: Element | null) => { return preserveDisclosureBody({ viewportRef, disclosureRef, setDisclosureRevision, setFollowOutput: setFollowing }, node); }, [setFollowing]);
+  const preserveDisclosure = useCallback((node: Element | null, top?: number) => { return preserveDisclosureBody({ viewportRef, disclosureRef, setDisclosureRevision, setFollowOutput: setFollowing }, node, top); }, [setFollowing]);
   const revealMessage = useCallback((id: string, options?: RevealOptions) => {
     const viewport = viewportRef.current;
     setFollowing(false);

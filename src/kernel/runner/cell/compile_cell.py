@@ -80,7 +80,11 @@ def compile_cell(source, filename, explicit_mode, default_mode):
             flush(first_chunk)
             first_chunk = False
             expr = ast.Expression(stmt.value)
-            steps.append(("eval", compile(expr, filename, "eval", flags=_ALLOW_AWAIT | future_flags, dont_inherit=True)))
+            call = stmt.value
+            plain_print = (isinstance(call, ast.Call) and isinstance(call.func, ast.Name) and call.func.id == "print"
+                           and len(call.args) == 1 and not isinstance(call.args[0], ast.Starred) and not call.keywords)
+            code = compile(expr, filename, "eval", flags=_ALLOW_AWAIT | future_flags, dont_inherit=True)
+            steps.append(("print" if plain_print else "eval", code))
         else:
             pending.append(stmt)
     flush(first_chunk)

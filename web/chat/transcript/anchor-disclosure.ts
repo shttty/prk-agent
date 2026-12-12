@@ -9,7 +9,9 @@ export function anchorDisclosure({ listRef, disclosureRef, viewportRef, lastScro
     if (!pending || !viewport) return;
     disclosureRef.current = null;
     const delta = pending.node.getBoundingClientRect().top - pending.top;
-    listRef.current?.scrollTo(pending.scrollTop + delta, delta > 0 ? pending.node : undefined);
+    // Even a stationary toggle can grow a pinned row. Measure before setting the offset so
+    // the virtualizer's end adjustment cannot run later and move the toggle out of view.
+    listRef.current?.scrollTo(pending.scrollTop + delta, pending.node);
     lastScrollTopRef.current = viewport.scrollTop;
     setAwayFromBottom(!isAtTranscriptEnd(viewport));
   }

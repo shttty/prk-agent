@@ -29,6 +29,7 @@ export function KernelCellBody({ cell }: KernelCellBodyProps) {
     detail={cell.imageCount ? <span data-kind="kernel-images" data-count={cell.imageCount}>{cell.imageCount} 张图片</span> : null}>
     {reason ? <div className="pi-io-reason" data-kind="kernel-reason">{reason}</div> : null}
     {output || placeholder ? <CodeBlock output code={output || placeholder} tail={cell.status === "error"}
+      kernelBody={cell.tailPreview && !result ? "preview" : result && output !== original ? "full" : undefined}
       limit={result ? Infinity : cell.status === "error" && cell.originalOutput !== undefined ? KERNEL_FAILURE_LINES : undefined} /> : null}
     {terminal && !result && cell.delivery !== "unknown" ? <FoldMore action="load-kernel-result" label="加载最终结果" rest={() => context ? loadKernelResult(context.actions.api, cell) : Promise.reject(new Error("执行结果暂不可用。"))} onExpand={(value) => setResult(isPayload(value) ? value : null)} /> : null}
     {cell.truncated ? <div className="pi-io-note" data-kind="kernel-truncation" data-truncated="true">输出已截断</div> : null}

@@ -14,6 +14,7 @@ export interface KernelFinishedEventDetails extends KernelActiveCell, Partial<Om
   readonly reason?: string;
   readonly suggestedMode?: PythonToolDetails["suggestedMode"];
   readonly kernelFooter?: PythonToolDetails["kernelFooter"];
+  readonly printHint?: PythonToolDetails["printHint"];
   readonly lateCallbacks: readonly { name: string; status: string }[];
   readonly callbacksTruncated: boolean;
 }
