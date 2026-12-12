@@ -15,6 +15,7 @@ export function projectResult(value: unknown, options: Options): unknown {
       const status: Record<string, unknown> = {};
       if (typeof details.outcome === "string" && ["ok", "error", "unknown", "aborted", "answers", "chat", "cancelled"].includes(details.outcome)) status.outcome = details.outcome;
       if (typeof details.interrupted === "boolean") status.interrupted = details.interrupted;
+      if (details.language === "python" || details.language === "bun") status.language = details.language;
       if (Object.keys(status).length) result.details = status;
     }
   }

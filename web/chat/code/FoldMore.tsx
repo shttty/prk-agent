@@ -22,7 +22,7 @@ export function FoldMore({ lines, bytes, totalLines, rest, onExpand, action = "e
   };
   return <>
     <button type="button" className="pi-fold-more" data-action={action} data-image-index={imageIndex} data-hidden-lines={lines} data-total-bytes={bytes} data-status={loading ? "loading" : error ? "error" : "ready"} disabled={loading} onClick={() => void expand()}>
-      {loading ? "正在加载…" : label ?? (bytes !== undefined ? `展开全文 · ${totalLines} 行 · ${size}` : `展开剩余 ${lines} 行`)}
+      {loading ? "正在加载…" : label ?? (bytes !== undefined ? `加载全文 · ${totalLines} 行 · ${size}` : `显示剩余 ${lines} 行`)}
     </button>
     {error ? <InlineAlert data-kind="tool-content-error" m="xs">{error}</InlineAlert> : null}
   </>;

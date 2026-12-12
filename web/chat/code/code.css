@@ -1,4 +1,4 @@
-/* Input and output share one thin-framed card; the `Output` rule sits on its seam like a fieldset legend.
+/* Input and output share one thin-framed card.
    Blocks never scroll: long lines wrap, long blocks fold behind `.pi-fold-more`. */
 
 .pi-code-block,
@@ -17,8 +17,8 @@
 }
 
 .pi-output-block { color: var(--pi-muted); }
-.pi-io > .pi-code-block,
-.pi-io > .pi-output-block {
+.pi-io-section > .pi-code-block,
+.pi-io-section > .pi-output-block {
   border: 0;
   border-radius: 0;
   background: transparent;
@@ -59,8 +59,8 @@
     var(--pi-code-bg);
 }
 
-.pi-io > .pi-cl-numbers,
-.pi-io > .pi-cl-diff { background: linear-gradient(to right, color-mix(in srgb, var(--pi-code-ink) 6%, transparent) calc(var(--pi-gutter) - 1px), var(--pi-code-line) 0 var(--pi-gutter), transparent 0); }
+.pi-io-section > .pi-cl-numbers,
+.pi-io-section > .pi-cl-diff { background: linear-gradient(to right, color-mix(in srgb, var(--pi-code-ink) 6%, transparent) calc(var(--pi-gutter) - 1px), var(--pi-code-line) 0 var(--pi-gutter), transparent 0); }
 
 .pi-cl-numbers { counter-reset: pi-ln; }
 

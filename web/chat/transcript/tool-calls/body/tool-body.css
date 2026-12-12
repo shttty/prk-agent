@@ -14,26 +14,24 @@
 }
 
 
-.pi-io-rule {
-  display: flex;
-  align-items: center;
-  gap: .5rem;
-  padding: 0 .8rem;
+.pi-io-section + .pi-io-section { border-top: 1px solid var(--pi-line); }
+
+.pi-io-section > summary {
   color: var(--pi-code-dim);
-  font: .72rem/1 var(--pi-font-mono);
-  font-variant-ligatures: none;
+  cursor: pointer;
+  list-style: none;
+  font-variant-numeric: tabular-nums;
 }
 
-.pi-io-rule::before,
-.pi-io-rule::after {
-  height: 1px;
-  content: "";
-  background: var(--pi-code-line);
-}
+.pi-io-section > summary::-webkit-details-marker { display: none; }
+.pi-io-section > summary:hover { background: var(--pi-hover); }
+.pi-io-section > summary:focus-visible { outline-offset: -2px; }
+.pi-io-section > summary svg { transition: transform var(--pi-motion-fast) ease; }
+.pi-io-section[open] > summary svg { transform: rotate(90deg); }
+.pi-io-section[data-error] > summary { color: var(--pi-danger); background: color-mix(in srgb, var(--pi-danger) 7%, transparent); }
+.pi-io-section[data-error] > .pi-output-block { color: var(--pi-code-ink); }
 
-.pi-io-rule::before { flex: 0 0 .6rem; }
-
-.pi-io-rule::after { flex: 1; }
+@media (pointer: coarse) { .pi-io-section > summary { min-height: 40px; } }
 
 /* Faint lines under the code: read continuation notice, write result, bash timeout. */
 
@@ -45,8 +43,8 @@
   overflow-wrap: anywhere;
 }
 
-.pi-io > .pi-code-block + .pi-io-note,
-.pi-io > .pi-output-block + .pi-io-note { padding-top: .4rem; }
+.pi-io-section > .pi-code-block + .pi-io-note,
+.pi-io-section > .pi-output-block + .pi-io-note { padding-top: .4rem; }
 
 .pi-nested-calls {
   padding: .35rem .8rem .5rem;

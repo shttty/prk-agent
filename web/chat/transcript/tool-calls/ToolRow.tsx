@@ -31,7 +31,7 @@ import { peerSendSummary } from "./peer-send-summary.ts";
 import { useWorkbench } from "../../../workbench/subscription/use-workbench.ts";
 import type { ToolRowProps } from "./tool-row-types.ts";
 import { isPayload } from "../../payload/is-payload.ts";
-import { KernelCellBody } from "./kernel-cell/KernelCellBody.tsx";
+import { contentText } from "../../../workbench/payloads/content-text.ts";
 export function ToolRow(props: ToolRowProps) {
   const { toolCallId, toolName, argsText, result, artifact, metadata, timing, kernelCell } = props;
   const title = props.title || kernelCell?.taskName;
@@ -44,7 +44,7 @@ export function ToolRow(props: ToolRowProps) {
   const loadContent = async () => { if (context) return context.actions.loadToolContent(toolCallId, metadata); throw new Error("工具内容暂不可用。"); };
   const open = readDisclosure(context?.openedTools, key, { fallbackId: toolCallId, defaultOpen: context?.expandTools });
   const partialOutput = safeText(artifact?.output);
-  const output = result === undefined ? partialOutput : printable(result);
+  const output = result === undefined ? partialOutput : metadata.outputPreview?.imageCount ? contentText(resultBody) : printable(result);
   const running = toolState === "running";
   const unknown = toolState === "unknown";
   const toolReturned = result !== undefined || artifact?.running === false;
@@ -58,8 +58,9 @@ export function ToolRow(props: ToolRowProps) {
   const durationMs = kernelCell ? kernelCell.hasTiming ? kernelCell.elapsedMs : null : toolState === "pending" ? null : toolDurationMs(timing);
   const elapsedMs = kernelCell ? running && Number.isFinite(startedAt) ? Math.max(kernelCell.elapsedMs, now - startedAt) : durationMs : null;
   const code = safeText(argsText);
-  const toolArgs = useMemo(() => parseToolArgs(code), [code]);
-  const kind = metadata?.inputPreview && !metadata.inputLoaded ? "generic" : toolKind(toolName, toolArgs, code);
+  const previewingInput = metadata.inputPreview && !metadata.inputLoaded;
+  const toolArgs = useMemo(() => toolName === "kernel_code" || previewingInput ? null : parseToolArgs(code), [toolName, previewingInput, code]);
+  const kind = toolKind(toolName, toolArgs, code);
   // Built-in tools with a structured body ignore the host's renderer nodes: Pi's own renderers draw them as terminal text (ANSI, empty success results).
   const builtin = kind !== "generic";
   // Plugin renderings are keyed by the executing call's own id: the nested call's for a row reached through tool_call.
@@ -125,7 +126,8 @@ export function ToolRow(props: ToolRowProps) {
         <IconChevronRight className="pi-tool-caret" size={14} stroke={1.8} aria-hidden="true" />
       </summary>
       <Stack gap="xs" className="pi-tool-body">
-        {kernelCell ? <KernelCellBody key={`${context?.streamId}:${kernelCell.kernelId}:${kernelCell.cellId}:${kernelCell.toolCallId}`} cell={{ ...kernelCell, elapsedMs: elapsedMs ?? kernelCell.elapsedMs }} code={code} active={open} inputDeferred={metadata?.inputLoaded ? undefined : metadata?.inputPreview} loadInput={loadContent} /> : <ToolBody
+        <ToolBody
+          kernelCell={kernelCell ? { ...kernelCell, elapsedMs: elapsedMs ?? kernelCell.elapsedMs } : null}
           kind={kind}
           toolCallId={toolCallId}
           showResultImages={toolName !== "kernel_code"}
@@ -141,7 +143,7 @@ export function ToolRow(props: ToolRowProps) {
           active={open}
           contentMetadata={metadata}
           loadContent={loadContent}
-        />}
+        />
       </Stack>
     </details>
   );

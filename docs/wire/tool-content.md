@@ -23,7 +23,7 @@ Preview bounds 见 [configuration](../configuration.md#toolcontent)。
 
 小值保留原有形状。
 Deferred input 的 `arguments:{}` 配套 `inputPreview`；deferred result 的文本配套 `outputPreview`。
-保留的 result metadata 是 routing、error、timestamp、duration，以及 bounded `details.outcome` / `interrupted`。
+结果预览保留 routing、error、timestamp、duration、限定的 `details.outcome` / `interrupted` 及已有的 `details.language`（`python` 或 `bun`）。缺少语言时不按当前会话设置推断。
 Live `tool_execution_*` 在 placeholder `args`、projected `result` / `partialResult` 旁给出 descriptors。
 `message_start` / `message_end` 使用同一投影。
 
