@@ -3,6 +3,7 @@ import type { Options } from "../content-types.ts";
 import { toolInputPreview } from "../preview-input.ts";
 import { projectResult } from "./format-result.ts";
 import { toolOutputPreview } from "../tool-output-preview.ts";
+import { previewCellOutput } from "../previews/preview-cell-output.ts";
 
 export function projectMessage<T>(value: T, options: Options): T {
   if (!object(value)) return value;
@@ -13,7 +14,9 @@ export function projectMessage<T>(value: T, options: Options): T {
     const message = { ...value, details, ...(Array.isArray(value.content)
       ? { content: value.content.filter((part) => !object(part) || part.type !== "image") } : {}) };
     const descriptor = toolOutputPreview(message, options);
-    return (descriptor ? { ...message, content: [{ type: "text", text: descriptor.preview }], outputPreview: descriptor } : message) as T;
+    if (!descriptor) return message as T;
+    const text = previewCellOutput(message, descriptor, options);
+    return { ...message, content: [{ type: "text", text }], outputPreview: descriptor } as T;
   }
   if (value.role === "system") {
     if (!Object.hasOwn(value, "sections")) return value;

@@ -1,4 +1,5 @@
 import "./tool-calls.css";
+import { kernelDisplayText } from "../../../../shared/kernel-output.ts";
 import { useContext } from "react";
 import { useMemo } from "react";
 import { Flex, Stack, Text, VisuallyHidden } from "@mantine/core";
@@ -46,13 +47,15 @@ export function ToolRow(props: ToolRowProps) {
   const partialOutput = safeText(artifact?.output);
   const output = result === undefined ? partialOutput : resultBody?.content !== undefined || metadata.outputPreview?.imageCount
     ? contentText(resultBody) : printable(resultBody);
+  const display = toolName === "kernel_code" && metadata.outputPreview && !metadata.outputLoaded
+    ? output : kernelDisplayText(output, details?.kernelFooter, "rawBody");
   const running = toolState === "running";
   const unknown = toolState === "unknown";
   const toolReturned = result !== undefined || artifact?.running === false;
   const runningLabel = kernelCell?.stopping ? "停止中" : kernelCell?.freezing ? "收尾中" : kernelCell?.waitingForAsk ? "等待回答"
     : kernelCell && toolReturned ? "后台运行" : "运行中";
   const label = { interrupted: "已中断", unknown: "结果未知", error: "失败", running: runningLabel, pending: "等待结果", done: "已完成" }[toolState];
-  const observation = toolObservation(toolState, toolName, resultBody, partialOutput, kernelCell);
+  const observation = toolObservation(toolState, toolName, resultBody, partialOutput, kernelCell, display);
   const StateIcon = TOOL_STATE_ICONS[toolState];
   const startedAt = Number(kernelCell?.startedAt ?? timing?.startedAt);
   const now = useTicker(running && Number.isFinite(startedAt));
@@ -82,7 +85,7 @@ export function ToolRow(props: ToolRowProps) {
 
   const setOpened = (next: boolean) => saveDisclosure(context?.actions, key, next);
 
-  const outputText = output || (running ? "正在等待执行结果…" : unknown ? "执行结果未知，请检查当前状态。" : "（暂无输出）");
+  const outputText = display ?? (output || (running ? "正在等待执行结果…" : unknown ? "执行结果未知，请检查当前状态。" : "（暂无输出）"));
   if (extensionTool?.shell === "self") return <div data-tool-key={key} data-tool-name={toolName} data-via={metadata?.via} data-extension-shell="self" data-state={toolState}>
     {rendererError ? <InlineAlert data-extension-renderer-error={renderId}>{rendererError}</InlineAlert> : null}
     {extensionTool.call ? <ExtensionNode node={extensionTool.call} /> : <CodeBlock code={code || "（无输入）"} />}

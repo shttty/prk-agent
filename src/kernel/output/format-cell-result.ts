@@ -43,8 +43,10 @@ export function result(ctx: { target: string; hooks: PythonToolHooks; cellDetail
       suffix += `\n\nKernel variables (${full ? "full list after compaction" : "cell changes"}):\n${JSON.stringify(summary)}`;
     }
   }
+  const variables = suffix.length;
   if (retirement) suffix += `\n${retirement.reason}`;
   if (extras?.suggestedMode) suffix += '\n这类可能卡在 DNS、C 运算或同步调用的任务，下次请用 `mode:"isolated"`。';
+  const notices = suffix.length - variables;
   if (extras?.reset) suffix += `\nRetired generation: ${JSON.stringify(extras.reset)}`;
   if (outcome !== "ok") suffix += `\n${location}`;
   if (ctx.hooks.codeMode && memory) {
@@ -53,9 +55,11 @@ export function result(ctx: { target: string; hooks: PythonToolHooks; cellDetail
     const unit = gibibytes ? 1024 ** 3 : 1024 ** 2;
     suffix += `\n[kernel memory ${(memory.workingSet / unit).toFixed(1)}/${(limit / unit).toFixed(1)} ${gibibytes ? "GiB" : "MiB"}]${memory.oomKill > 0 ? ` · OOM ${memory.oomKill}` : ""}`;
   }
+  const kernelFooter = { rawBody: rawOutput.length, compactBody: text.length, variables, notices, metadata: suffix.length - variables - notices };
   return {
     content: [{ type: "text", text: text + suffix }, ...images],
     details: { target: ctx.target, outcome, truncated, ...(kernelId ? { kernelId } : {}), ...ctx.cellDetails, ...retirement,
+      ...(suffix && { kernelFooter }),
       ...(extras?.suggestedMode && { suggestedMode: extras.suggestedMode }), ...(extras?.reset && { reset: extras.reset }),
       ...(changed ? { rawOutput: rawOutput + suffix } : {}), ...(signal?.aborted ? { interrupted: true } : {}) },
     ...(outcome === "ok" ? {} : { isError: true }),

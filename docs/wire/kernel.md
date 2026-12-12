@@ -140,6 +140,8 @@ isolated 正文在子进程内以一次性 async 函数运行，显式 `return` 
 `maxOutputChars`（默认 32768 UTF-16 units）限制每个 cell 的原始文本 capture，也独立限制每代诊断的每个流；模型文本的 compact head/tail / long-line budgets 来自 `terminal` 配置。旧全局选项的最终重命名归 S6。
 `details.truncated` 标记 capture / compact omissions。
 不同于 compact text 时，`details.rawOutput` 给出 bounded ANSI-bearing text 与同一 metadata suffix，供 Web 展示。
+有附注时，formatter 在 `details.kernelFooter` 按 UTF-16 码元记各段长度：`rawBody`（原文正文）、`compactBody`（精简正文），后接两者共有的 `variables`、`notices`（退休原因和执行建议）、`metadata`（重启回执、环境和内存）。`kernel-event` 的 finished 消息沿用同一字段，长度不计首个通知块。
+Web 仅在对应长度之和匹配完整文本时展示正文和 `notices`；缺少边界或长度不符时按原样展示，不从输出内容猜分界。延迟预览在 Gateway 裁剪前分段，加载后按原文分段。查看原文和复制全文保留所有附注。
 typed `image` 支持 `image/{png,jpeg,gif,webp,bmp}`（[KER-23](../contract.md)）。每代只有一个 `maxImageBytes` 原始字节预算（默认 20971520，即 20 MiB），由所有活跃及冻结中的 cell 共享，未完成图片的原始块也计入。超限仍排水，不保留超限图片并计为省略；冻结完成释放该 cell 占用的原始字节。`maxImages` 仍按 cell 限制（默认 8）。Gateway 将 BMP 转 PNG 并经 `resizeImage` 缩放后追加 ImageContent。PRK read 通过 runner 公开显示接缝发布图片，不依赖 IPython。
 
 Target Python `bash(command, timeout=None)` → `{exit_code,stdout,stderr,duration_ms,timed_out,truncated}`。

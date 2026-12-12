@@ -1,3 +1,4 @@
+import { kernelDisplayText } from "../../../../../shared/kernel-output.ts";
 import { contentText } from "../../../conversation/content-text.ts";
 import type { KernelCellDelivery, KernelSnapshot } from "../../../../../src/gateway/wire/web-types.ts";
 import { sameCell } from "./same-cell.ts";
@@ -24,11 +25,14 @@ export function kernelCellPresentation({ sessionId, toolCallId, delivery, active
     outcome === "ok" || outcome === "error" || outcome === "aborted" || outcome === "unknown" ? outcome : "running";
   const details: { elapsedMs?: number; activeMs?: number; truncated?: boolean; imageCount?: number } | null | undefined = status === "running" ? live || reminder?.details || saved : completion?.details || saved;
   const finalText = completion?.outputPreview?.preview ?? contentText(Array.isArray(completion?.content) ? completion.content.slice(1) : completion?.content);
+  const visible = completion?.outputPreview ? contentText(completion.content)
+    : kernelDisplayText(finalText, completion?.details.kernelFooter, "compactBody");
   const checkpointText = contentText(reminder?.content);
   const finishedAt = completion?.details.finishedAt ?? saved?.finishedAt;
   const elapsedMs = details?.elapsedMs ?? (finishedAt !== undefined && cell.startedAt !== undefined ? finishedAt - cell.startedAt : undefined);
   return { ...cell, sessionId, kernelId, cellId, toolCallId, status, delivery: saved?.delivery || (status === "running" ? "running" : "unconfirmed"),
-    output: status === "running" ? live?.output ?? checkpointText.slice(checkpointText.indexOf("\n") + 1) : finalText,
+    output: status === "running" ? live?.output ?? checkpointText.slice(checkpointText.indexOf("\n") + 1) : visible ?? finalText,
+    originalOutput: visible === undefined ? undefined : finalText,
     progress: status === "running" && live?.status === "running" ? live.progress : undefined,
     elapsedMs: elapsedMs ?? 0, activeMs: details?.activeMs, finishedAt, hasTiming: elapsedMs !== undefined,
     taskName: live?.taskName, freezing: status === "running" && live?.status === "freezing",

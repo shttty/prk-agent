@@ -1,11 +1,13 @@
 import { object } from "../../wire/is-record.ts";
 import type { Options } from "../content-types.ts";
 import { toolOutputPreview } from "../tool-output-preview.ts";
+import { previewCellOutput } from "../previews/preview-cell-output.ts";
 
 export function projectResult(value: unknown, options: Options): unknown {
   const descriptor = toolOutputPreview(value, options);
   if (!descriptor) return value;
-  const result: Record<string, unknown> = { content: [{ type: "text", text: descriptor.preview }], outputPreview: descriptor };
+  const text = previewCellOutput(value, descriptor, options);
+  const result: Record<string, unknown> = { content: [{ type: "text", text }], outputPreview: descriptor };
   if (object(value)) {
     for (const key of ["role", "toolCallId", "toolName", "isError", "timestamp", "durationMs"]) {
       if (typeof value[key] === "string" || typeof value[key] === "number" || typeof value[key] === "boolean") result[key] = value[key];

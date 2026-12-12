@@ -9,7 +9,7 @@ type ToolContentPreview = {
   version: string; // SHA-256 of the full corresponding value's compact JSON
 };
 // Assistant content toolCall: large arguments become arguments:{}, with inputPreview.
-// Large toolResult: content:[{type:"text",text:outputPreview.preview}], with outputPreview.
+// Large toolResult: content:[{type:"text",text:displayPreview}], with outputPreview.
 type ToolContent = {
   sessionId: string; toolCallId: string;
   args?: unknown; argumentsError?: string; result?: unknown;
@@ -24,6 +24,7 @@ Preview bounds 见 [configuration](../configuration.md#toolcontent)。
 小值保留原有形状。
 Deferred input 的 `arguments:{}` 配套 `inputPreview`；deferred result 的文本配套 `outputPreview`。
 结果预览保留 routing、error、timestamp、duration、限定的 `details.outcome` / `interrupted` 及已有的 `details.language`（`python` 或 `bun`）。缺少语言时不按当前会话设置推断。
+`outputPreview.preview` 保留原文开头，供复制预览；`content` 默认与它相同。有可靠[内核附注边界](kernel.md)时，Gateway 先分出正文再按相同预算取展示预览，失败取末尾。原文字节数、行数、版本和全文读取不变。
 Live `tool_execution_*` 在 placeholder `args`、projected `result` / `partialResult` 旁给出 descriptors。
 `message_start` / `message_end` 使用同一投影。
 

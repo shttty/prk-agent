@@ -30,7 +30,7 @@ export function CodeBlock({ code, query, mode = "plain", start = 1, output = fal
   const lines = useHighlightedLines(source, ansi ? null : query, active);
   const { rows, trailing } = useMemo(() => splitRows(source), [source]);
   const fold = useFold(rows.length, limit);
-  // A traceback ends with the cause. Gateway previews only contain the beginning.
+  // For deferred results the Gateway already chose the preview window.
   const from = tail && !deferred ? fold.hidden : 0;
   const width = String(start + rows.length - 1).length;
   return (

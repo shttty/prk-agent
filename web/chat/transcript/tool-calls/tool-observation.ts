@@ -8,7 +8,7 @@ import { toolFailureReason } from "./tool-failure-reason.ts";
 
 /** Only evidence already attached to this call. A trace identifies an observation, not a current source line. */
 export function toolObservation(state: ReturnType<typeof toolState>, name: string, result: Payload | undefined,
-  partial: string, cell: KernelCellView | null | undefined) {
+  partial: string, cell: KernelCellView | null | undefined, display?: string) {
   if (state === "running") {
     const step = cell?.checkpoint?.step;
     const output = stripAnsi((cell?.progress ?? cell?.output ?? partial).slice(-512)).trimEnd();
@@ -19,8 +19,9 @@ export function toolObservation(state: ReturnType<typeof toolState>, name: strin
   if (state === "error" || state === "unknown" || state === "interrupted") {
     const reason = firstLine(cell ? stripAnsi(cell.reason) : toolFailureReason(result));
     if (reason) return reason;
-    const text = stripAnsi(cell?.output ?? contentText(result));
-    const preview = firstLine(text);
+    const text = stripAnsi(cell?.output ?? display ?? contentText(result));
+    const tail = state === "error" && (display !== undefined || cell?.originalOutput !== undefined);
+    const preview = firstLine(tail ? text.trimEnd().split(/[\r\n]/).at(-1) : text);
     return preview ? `输出：${preview}` : firstLine(cell?.notice);
   }
   if (name !== "kernel_code" || state !== "done") return "";

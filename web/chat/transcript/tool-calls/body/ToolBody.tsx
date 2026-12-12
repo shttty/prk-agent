@@ -1,4 +1,5 @@
 import "./tool-body.css";
+import { KERNEL_FAILURE_LINES } from "../../../../../shared/kernel-output.ts";
 import { useContext } from "react";
 import { ToolSectionContent } from "./ToolSectionContent.tsx";
 import { StructuredResult } from "./StructuredResult.tsx";
@@ -37,8 +38,8 @@ type ToolBodyProps = {
 
 
 /**
- * `args` is the parsed JSON arguments (null while unreadable), `code` their text; `output` the result text and
- * `outputText` the same with the waiting/unknown placeholder; `result` the result message (carries `nestedCalls`).
+ * `args` is the parsed JSON arguments (null while unreadable), `code` their text, `output` the result text.
+ * `outputText` is what the ordinary view shows; copy and raw view use `output` (or the original deferred preview).
  * `active` is the row's open state: syntax highlighting waits for it.
  */
 export function ToolBody({ kind, toolCallId, showResultImages, args, code, output, outputText, result, toolState, parsedDiff, extensionTool, headerOnlyCall, active, contentMetadata, loadContent, kernelCell }: ToolBodyProps) {
@@ -51,7 +52,9 @@ export function ToolBody({ kind, toolCallId, showResultImages, args, code, outpu
   const record = kind === "ask" ? askRecord(args, result) : null;
   const nestedNode = nested.length ? <NestedCalls calls={nested} /> : null;
   const genericInput = <CodeBlock code={code || NO_INPUT} query={args ? { name: "json" } : undefined} {...inputOptions} />;
-  const plainOutput = <CodeBlock output code={outputText} tail={toolState === "error"} {...outputOptions} />;
+  const cleaned = Boolean(output && output !== outputText);
+  const plainOutput = <CodeBlock output code={outputText} tail={toolState === "error"}
+    limit={toolState === "error" && cleaned ? KERNEL_FAILURE_LINES : undefined} {...outputOptions} />;
 
   if (!inputDeferred && !outputDeferred && (extensionTool?.call || extensionTool?.result)) {
     return <>
@@ -82,7 +85,7 @@ export function ToolBody({ kind, toolCallId, showResultImages, args, code, outpu
   const error = toolState === "error";
   const reason = error && !kernelCell ? toolFailureReason(result) : "";
   let outputNode: ReactNode = plainOutput;
-  let formatted = false;
+  let formatted = cleaned;
   let count: number | undefined;
   if (kernelCell) {
     outputNode = <KernelCellBody key={`${context?.streamId}:${kernelCell.kernelId}:${kernelCell.cellId}:${toolCallId}`} cell={kernelCell} />;
@@ -136,7 +139,7 @@ export function ToolBody({ kind, toolCallId, showResultImages, args, code, outpu
         </ToolSectionContent>
       </details> : null}
       {outputNode || imageCount ? <details className="pi-io-section" data-section="output" data-error={error || undefined} open>
-        {kernelCell ? outputNode : <ToolSectionContent label={label} text={output} preview={Boolean(outputDeferred) || running} formatted={formatted}
+        {kernelCell ? outputNode : <ToolSectionContent label={label} text={outputDeferred?.preview ?? output} preview={Boolean(outputDeferred) || running} formatted={formatted}
           detail={imageCount ? <span data-kind={kernel ? "kernel-images" : "tool-images"} data-count={imageCount}>{imageCount} 张图片</span>
             : count !== undefined ? `${count} 项` : null}>
           {reason ? <div className="pi-io-reason">{reason}</div> : null}
