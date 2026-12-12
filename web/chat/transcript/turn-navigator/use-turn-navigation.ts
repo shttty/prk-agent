@@ -60,7 +60,8 @@ export function useTurnNavigation({
     return () => { guard.cancel = () => {}; guard.active = false; };
   }, [cancelJump, turnJumpRef]);
 
-  useEffect(() => { cancelJump(false); }, [sessionId, streamId, cancelJump]);
+  // A warm stream can arrive during transcript restoration, which shares the list reveal.
+  useEffect(() => { if (jumpRef.current) cancelJump(false); }, [sessionId, streamId, cancelJump]);
 
   const scheduleSettle = useCallback((token: number) => {
     const current = jumpRef.current;
