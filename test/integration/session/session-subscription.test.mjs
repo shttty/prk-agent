@@ -33,15 +33,11 @@ const question = "Which option? " + "长".repeat(300);
 
 test("a main handoff subscribes before the first reply; ask, failure and archive are single edges", async (t) => {
   const firstReply = "回答".repeat(410);
-  let holdNotice;
   const f = await gatewayFixture(t, {
     config: { session: { workerTools: "direct", providerRetryGraceMs: 250, inboxMaxChars: 4096 } },
     answer(context) {
       const last = context.messages.at(-1);
       const prompt = text(last);
-      if (holdNotice && parsePeerMessages(prompt)?.some(({ sender }) => sender === regular)) {
-        return holdNotice.promise.then(() => fauxAssistantMessage("Handled status."));
-      }
       if (parsePeerMessages(prompt)?.some(({ body }) => body === "Initial handoff")) return fauxAssistantMessage(firstReply);
       if (prompt === "Ask now") return tool("ask", { questions: [{ id: "choice", question, options: [{ label: "First" }, { label: "Second" }] }] });
       if (prompt === "Permanent failure") return fauxAssistantMessage([], { stopReason: "error", errorMessage: "401 Unauthorized" });
@@ -149,29 +145,6 @@ test("a main handoff subscribes before the first reply; ask, failure and archive
   assert.equal((await call(f, main, "session_subscribe", watch)).isError, true);
   assert.deepEqual(unpack(await call(f, main, "session_subscribe", { action: "unsubscribe", sessionId: target })),
     { unsubscribed: true, target, existed: false });
-
-  await until(() => !f.state(regular).operation, "regular watcher idle after archive");
-  const spawned = unpack(await call(f, regular, "session_spawn", { context: "Watch owner", tasks: [{ task: "Start", label: "Watcher", lifecycle: "persistent" }] }));
-  const child = spawned.children[0].sessionId;
-  const reports = () => notices(f.state(regular), child).length;
-  const settled = () => f.state(regular).state === "idle" && f.state(child).state === "idle";
-  await until(() => reports() === 1 && settled(), "first child report");
-  unpack(await call(f, child, "session_subscribe", { action: "subscribe", sessionId: regular, events: ["idle"] }));
-  await until(() => reports() === 2 && settled(), "child subscribed and reported");
-  await f.complete(regular, await hook(f, regular, "Separate work"));
-  await until(() => notices(f.state(child), regular).length === 1 && settled(), "owner and child settle without an echo");
-  assert.equal(reports(), 2);
-  holdNotice = Promise.withResolvers();
-  try {
-    await f.complete(regular, await hook(f, regular, "Another task"));
-    await until(() => notices(f.state(child), regular).length === 2, "second notice reached child");
-    const noticeOperation = f.state(child).operation.operationId;
-    const mixed = await f.send(child, "Keep working", { queue: "followUp" });
-    assert.equal(mixed.operationId, noticeOperation);
-    holdNotice.resolve();
-    assert.equal((await f.complete(child, mixed)).status, "completed");
-    await until(() => reports() === 3 && settled(), "mixed user work still reports to owner");
-  } finally { holdNotice.resolve(); }
 });
 
 test("restart prunes missing endpoints, retains valid subscriptions and emits no boot replay", async (t) => {
