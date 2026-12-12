@@ -12,8 +12,7 @@ type SelectReference = {
 
 export function selectReference({ referenceBase, setComposerText, composerText, setPopupDismissed, rowTarget, rowSessionId, snapshotSessionId, attachedReferences, actions }: SelectReference, reference: ReferenceCandidateView | undefined) {
     if (reference?.type === "session" && reference.sessionId) {
-      attachSessionReference(actions, attachedReferences, reference.sessionId, reference.name);
-      setComposerText(replaceReferenceToken(composerText, ""));
+      attachSessionReference(actions, attachedReferences, reference.sessionId, reference.name, replaceReferenceToken(composerText, ""));
       setPopupDismissed(true);
       return;
     }
@@ -32,7 +31,6 @@ export function selectReference({ referenceBase, setComposerText, composerText, 
     if (!path || !target || !sessionId) return;
     const value: StoredReference = { type: "target-file", source: "session-target", target, sessionId, path, name: shown };
     const existing = attachedReferences.findIndex((entry) => entry.path === path && entry.target === target && entry.sessionId === sessionId);
-    actions.setReferences(existing >= 0 ? attachedReferences : [...attachedReferences, value]);
-    setComposerText(replaceReferenceToken(composerText, ""));
+    actions.setReferences(existing >= 0 ? attachedReferences : [...attachedReferences, value], replaceReferenceToken(composerText, ""));
     setPopupDismissed(false);
   }

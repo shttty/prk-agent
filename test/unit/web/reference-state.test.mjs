@@ -13,7 +13,7 @@ test("referenceState and selectReference handle @~, @~/, and @~/sub/foo naturall
   let text = "check @~";
   let dismissed = true;
   let stored = [];
-  const actions = { setReferences: (next) => { stored = next; } };
+  const actions = { setReferences: (next, draft) => { stored = next; text = draft; } };
   const state1 = referenceState({ composerText: text, candidates: [], popupDismissed: false });
   selectReference({
     referenceBase: state1.referenceBase,
