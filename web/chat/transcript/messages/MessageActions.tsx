@@ -3,10 +3,9 @@ import { Tooltip } from "@mantine/core";
 import { Group, Text } from "@mantine/core";
 import { ActionIcon } from "@mantine/core";
 import { IconCopy, IconPencil, IconRefresh } from "@tabler/icons-react";
-import { useAuiState } from "@assistant-ui/react";
 import { contentText } from "../../conversation/content-text.ts";
 import { copyLiteral } from "../../clipboard/copy-literal.ts";
-import { safeText } from "../../../workbench/payloads/safe-text.js";
+import { useWorkbenchStore } from "../../../workbench/subscription/use-workbench-store.ts";
 import type { MessageCustom, MessagePart } from "../../conversation/conversation-types.ts";
 import type { ChatActions } from "../../thread/chat-actions-types.ts";
 import { ForkMessageButton } from "./ForkMessageButton.tsx";
@@ -29,11 +28,11 @@ export const MessageActions = memo(function MessageActions({ role, custom, conte
   // Attachment lines are part of rerunText; references are not.
   const rerunnable = role === "user" && !custom.peerMessage && typeof custom.entryId === "string" && typeof custom.rerunText === "string"
     && !(Array.isArray(custom.references) && custom.references.length);
-  const composerText = useAuiState((value) => value.composer.text);
+  const store = useWorkbenchStore();
   const text = typeof custom.copyText === "string" ? custom.copyText : contentText(content.filter((part) => part.type === "text"));
   const quote = () => {
     if (!text) return;
-    actions.setDraft(quoteDraft(safeText(composerText), text));
+    actions.setDraft(quoteDraft(store.getSnapshot().draft, text));
     setFeedback("已加入引用");
   };
   const copy = async () => setFeedback(await copyLiteral(text) ? "已复制" : "复制失败，请手动复制");

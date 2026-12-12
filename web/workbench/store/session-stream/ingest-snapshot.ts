@@ -82,6 +82,8 @@ export function ingestSnapshot(ctx: StoreContext, value: unknown, observation = 
   const historyPage = !changedStream && snapshot.historyBefore === previous?.historyBefore ? ctx.state.session.historyPage : { loading: false, error: "" };
   const turnOutline = snapshot.historyBefore === null ? null : cached ? cached.turnOutline : ctx.state.session.turnOutline;
   patch(ctx, { sessions, session: { ...ctx.state.session, snapshot, cachedDisplay: null, ...(cached ? { toolContents: cached.toolContents, extensionUiRender: cached.extensionUiRender } : {}), turnOutline, lastSequence: snapshot.sequence, streams, operations, toolRuns, localMessages, nativeFeedback, banner, transcriptRevision, historyPage, ...extensionUiOf(ctx, snapshot.extensionUi) } });
+  // A wake or reconnect snapshot can settle an in-flight send before its HTTP reply.
+  if (localMessages !== heldMessages) persistCurrentSession(ctx);
   for (const completion of snapshot.recentOperations) {
     restoreReturnedMessages(ctx, completion.operationId, completion.returnedMessages, ctx.state.selectedSessionId);
   }

@@ -1,6 +1,6 @@
 import { LanguageDescription } from "@codemirror/language";
 import { languages } from "@codemirror/language-data";
-import { highlightTree } from "@lezer/highlight";
+import { highlightCode } from "@lezer/highlight";
 import { codeHighlighters } from "./code-highlighters.ts";
 import type { HighlightedLines, HighlightQuery, Segment } from "./code-types.ts";
 // Above this the synchronous parse could stall the page; the caller falls back to plain text.
@@ -19,20 +19,11 @@ export async function highlightLines(code: string, query: HighlightQuery): Promi
   if (!description) return null;
   const support = await description.load();
   const tree = support.language.parser.parse(code);
-  const lines: Segment[][] = [[]];
-  let position = 0;
-  const push = (text: string, cls: string) => {
-    const parts = text.split("\n");
-    parts.forEach((part, index) => {
-      if (index > 0) lines.push([]);
-      if (part) lines[lines.length - 1]?.push([part, cls]);
-    });
-  };
-  highlightTree(tree, codeHighlighters, (from, to, cls) => {
-    if (from > position) push(code.slice(position, from), "");
-    push(code.slice(from, to), cls);
-    position = to;
-  });
-  if (position < code.length) push(code.slice(position), "");
+  let line: Segment[] = [];
+  const lines = [line];
+  highlightCode(code, tree, codeHighlighters,
+    (text, cls) => line.push([text, cls]),
+    () => { line = []; lines.push(line); },
+  );
   return lines;
 }

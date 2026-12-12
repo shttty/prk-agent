@@ -8,7 +8,7 @@ export type StoredAttachment = { id: string; name: string; type: string; size: n
 export type StoredReference = { type: string; source: string; target?: string; targetIdentity?: string; sessionId?: string; path?: string; name?: string; text?: string };
 
 /** Where the transcript was scrolled to: the row at the viewport top and the offset into it. */
-export type PresentationAnchor = { index: number; key: string; role: string; text: string; offset: number };
+export type PresentationAnchor = { key: string; offset: number };
 
 export type Presentation = { scrollTop: number; anchor: PresentationAnchor | null; atEnd?: boolean; openedTools: string[] };
 

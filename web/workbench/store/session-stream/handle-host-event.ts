@@ -89,5 +89,4 @@ export function handleHostEvent(ctx: StoreContext, value: unknown) {
     // Only the collection's final route-close event ends this observation.
     patchSession(ctx, { connection: "disconnected" });
   }
-  persistCurrentSession(ctx);
 }

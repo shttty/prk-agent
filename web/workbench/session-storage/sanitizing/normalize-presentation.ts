@@ -16,12 +16,9 @@ export function normalizePresentation(value: unknown, fallbackTop = 0): Presenta
 }
 
 function normalizeAnchor(value: unknown): PresentationAnchor | null {
-  if (!isRecord(value) || typeof value.index !== "number" || !Number.isInteger(value.index) || value.index < 0) return null;
+  if (!isRecord(value) || typeof value.key !== "string") return null;
   return {
-    index: value.index,
-    key: typeof value.key === "string" ? value.key.slice(0, 512) : "",
-    role: typeof value.role === "string" ? value.role : "",
-    text: typeof value.text === "string" ? value.text.slice(0, 160) : "",
+    key: value.key.slice(0, 512),
     offset: typeof value.offset === "number" && Number.isFinite(value.offset) ? value.offset : 0,
   };
 }
