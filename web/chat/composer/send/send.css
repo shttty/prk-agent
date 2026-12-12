@@ -7,6 +7,10 @@
 
 .pi-operation-bar #operation-state { min-width: 0; overflow: hidden; font-size: .78rem; text-overflow: ellipsis; }
 
+.pi-operation-bar #operation-state[data-stage="retry"] { color: var(--pi-warn); }
+.pi-operation-bar #operation-state[data-stage="disconnected"] { color: var(--pi-danger); }
+.pi-stage-elapsed { flex-shrink: 0; font-variant-numeric: tabular-nums; }
+
 .pi-operation-bar button { color: var(--pi-muted); font-weight: 500; }
 
 .pi-operation-bar button:hover { color: var(--pi-ink); }

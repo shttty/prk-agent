@@ -175,6 +175,20 @@
   overflow-wrap: anywhere;
 }
 
+/* A running process fold already carries a live indicator, even when collapsed. */
+.pi-message-body:has(.pi-turn-process[data-state="running"]) > .pi-waiting-dots { display: none; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .pi-waiting-dots > span { animation: pi-waiting-rise 1.2s ease-in-out infinite; }
+  .pi-waiting-dots > span:nth-child(2) { animation-delay: .15s; }
+  .pi-waiting-dots > span:nth-child(3) { animation-delay: .3s; }
+}
+
+@keyframes pi-waiting-rise {
+  0%, 50%, 100% { transform: translateY(0); opacity: .55; }
+  25% { transform: translateY(-3px); opacity: 1; }
+}
+
 /* Code block header joins the block below it. */
 
 .pi-message-attachments, .pi-message-references { margin: .35rem 0; flex-wrap: wrap; }

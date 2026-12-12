@@ -10,7 +10,7 @@ type ThreadRow = {
 /**
  * assistant-ui appends an empty optimistic running assistant whenever the thread is busy and its last
  * row is not an assistant. Suppress it when a real assistant turn is already running, or when the tail
- * row is an unaccepted local send (sending/failed/unknown) so "正在生成…" never attaches to a failed bubble.
+ * row is an unaccepted local send (sending/failed/unknown) so a waiting indicator never attaches to a failed bubble.
  */
 export function hideOptimisticAssistant(message: ThreadRow | undefined, rows: readonly ThreadRow[]): boolean {
   if (!message?.metadata?.isOptimistic) return false;

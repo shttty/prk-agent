@@ -1,14 +1,11 @@
 import "./messages/messages.css";
 import { useCallback, useContext } from "react";
-import { Code } from "@mantine/core";
-import { Text } from "@mantine/core";
-import { Box } from "@mantine/core";
-import { Group } from "@mantine/core";
-import { Badge } from "@mantine/core";
+import { Badge, Box, Code, Group, Loader, Text } from "@mantine/core";
+import { useWorkbench } from "../../workbench/subscription/use-workbench.ts";
+import { currentRunStage } from "../composer/run-stage/current-run-stage.ts";
 import NoteAccordion from "../../design-system/note-accordion/NoteAccordion.tsx";
 import { useAuiState } from "@assistant-ui/react";
 import { MessagePrimitive } from "@assistant-ui/react";
-import { safeText } from "../../workbench/payloads/safe-text.js";
 import { ExtensionNode } from "../extension-ui/ExtensionNode.tsx";
 import { AnsiText } from "../ansi/AnsiText.tsx";
 import { MemoryNotice } from "../memory-notice/MemoryNotice.tsx";
@@ -37,10 +34,7 @@ export function MessageView({ message }: { message: TranscriptMessage }) {
   const matchClass = useContext(SearchMatchContext) === message.id ? " pi-search-match" : "";
   const custom = message.metadata.custom;
   const peer = message?.role === "user" ? custom.peerMessage : null;
-  const completionFailed = ["failed", "unknown"].includes(safeText(custom.completionStatus));
-  const status = message?.role === "assistant" && message.status?.type === "incomplete"
-    ? "生成未完成，请检查当前状态。"
-    : message?.role === "assistant" && message.status?.type === "running" ? "正在生成…" : "";
+  const incomplete = message.role === "assistant" && message.status?.type === "incomplete";
   const display = presentationContext?.transcriptDisplay;
   const { showText, showThinking, foldBefore } = transcriptVisibility(message, display);
   const report = peer?.report;
@@ -92,9 +86,17 @@ export function MessageView({ message }: { message: TranscriptMessage }) {
         <MessageAttachments attachments={custom.attachments} messageId={message.id} showImages={presentationContext?.showImages !== false} />
         {custom.references?.length ? <Group className="pi-message-references" gap={4}>{custom.references.map((reference, index) => <Badge key={`${reference.type || "reference"}-${index}`} variant="outline" title={`${reference.target || ""} · ${reference.sessionId || ""}`}>{reference.source || "引用"}: {reference.name || reference.path || reference.text?.slice(0, 32) || reference.type}</Badge>)}</Group> : null}
         </> : null}
-        {status ? <Text className={`message-status pi-message-status${status.includes("未知") || completionFailed ? " is-error" : ""}`} size="xs">{status}</Text> : null}
+        {incomplete ? <Text className="message-status pi-message-status is-error" size="xs">生成未完成，请检查当前状态。</Text> : null}
+        {streaming && !custom.extensionNode && !custom.nativeFeedback ? <WaitingDots /> : null}
       </Box>
       {actions && !custom.peerMessage && (custom.sendState || (!custom.pending && (message.role === "user" || (message.role === "assistant" && showText && !custom.nativeFeedback)))) ? <MessageActions role={message.role} custom={custom} content={message.content} actions={actions} /> : null}
     </MessagePrimitive.Root>
   );
+}
+
+function WaitingDots() {
+  const waiting = useWorkbench((state) => currentRunStage(state)?.stage === "waiting");
+  const latest = useAuiState(({ thread, message }) => message.metadata.isOptimistic || thread.messages.findLast((row) =>
+    row.role === "assistant" && !row.metadata.isOptimistic && row.status?.type === "running")?.id === message.id);
+  return waiting && latest ? <Loader className="pi-waiting-dots" type="dots" size={20} color="var(--pi-muted)" aria-hidden="true" /> : null;
 }

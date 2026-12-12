@@ -41,6 +41,9 @@ export function ingestSnapshot(ctx: StoreContext, value: unknown, observation = 
   const heldMessages = ctx.state.session.localMessages;
   let localMessages = heldMessages;
   const streams = observation && !changedStream && operation ? ctx.state.session.streams : new Map();
+  // A snapshot can skip stage events. Never carry an old label or clock across that gap.
+  const runStage = operation && operation.operationId === previous?.operation?.operationId && snapshot.sequence === ctx.state.session.lastSequence
+    ? ctx.state.session.runStage : null;
   const completedRequests = new Set<string>();
   // An unknown send this snapshot lists was taken by the Gateway; settle it after the snapshot lands.
   const delivered = new Map<string, string | undefined>();
@@ -81,7 +84,7 @@ export function ingestSnapshot(ctx: StoreContext, value: unknown, observation = 
     : ctx.state.sessions;
   const historyPage = !changedStream && snapshot.historyBefore === previous?.historyBefore ? ctx.state.session.historyPage : { loading: false, error: "" };
   const turnOutline = snapshot.historyBefore === null ? null : cached ? cached.turnOutline : ctx.state.session.turnOutline;
-  patch(ctx, { sessions, session: { ...ctx.state.session, snapshot, cachedDisplay: null, ...(cached ? { toolContents: cached.toolContents, extensionUiRender: cached.extensionUiRender } : {}), turnOutline, lastSequence: snapshot.sequence, streams, operations, toolRuns, localMessages, nativeFeedback, banner, transcriptRevision, historyPage, ...extensionUiOf(ctx, snapshot.extensionUi) } });
+  patch(ctx, { sessions, session: { ...ctx.state.session, snapshot, cachedDisplay: null, ...(cached ? { toolContents: cached.toolContents, extensionUiRender: cached.extensionUiRender } : {}), turnOutline, lastSequence: snapshot.sequence, streams, runStage, operations, toolRuns, localMessages, nativeFeedback, banner, transcriptRevision, historyPage, ...extensionUiOf(ctx, snapshot.extensionUi) } });
   // A wake or reconnect snapshot can settle an in-flight send before its HTTP reply.
   if (localMessages !== heldMessages) persistCurrentSession(ctx);
   for (const completion of snapshot.recentOperations) {

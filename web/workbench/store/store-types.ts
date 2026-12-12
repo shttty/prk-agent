@@ -74,10 +74,11 @@ export type OperationEntry = {
 /** Live text of one operation before its message is in the snapshot: a new segment starts when tools ran in between. */
 export type StreamSegment = { afterTools: number; part?: "thinking"; contentIndex?: number; text: string };
 
-export type RunStage =
-  | { stage: "waiting" | "thinking" | "output" | "compacting" }
-  | { stage: "retry"; attempt: number }
-  | { stage: "tool"; tools: { id: string; name: string }[] };
+export type RunStage = { startedAt: string } & (
+  | { stage: "preparing" | "waiting" | "thinking" | "output" | "compacting" }
+  | { stage: "retry"; attempt?: number }
+  | { stage: "tool"; tools: { id: string; name: string; title?: string }[] }
+);
 
 export type ActivityTone = "" | "notice" | "error";
 export type Activity = { id: string; title: string; time: string | undefined; meta: string; tone: ActivityTone };

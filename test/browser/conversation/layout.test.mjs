@@ -92,6 +92,8 @@ test("composer and viewport stay put through send, wait, thinking, output, tool 
     await unchanged("admission");
     gate.resolve();
     await f.page.locator(stage("waiting")).waitFor();
+    const dots = f.page.locator("#messages .pi-waiting-dots");
+    await dots.waitFor();
     await unchanged("waiting");
     const waitingRing = await captureRing("waiting");
     assert.deepEqual({ idleRing, waitingRing }, { idleRing: true, waitingRing: true }, "focus must paint the ring above the composer while idle and waiting");
@@ -102,7 +104,8 @@ test("composer and viewport stay put through send, wait, thinking, output, tool 
     assert.equal(await f.page.locator(".pi-thinking").count(), 0);
     await f.page.locator(stage("output")).waitFor();
     await unchanged("output");
-    await buffered.locator(".pi-message-status").waitFor();
+    await dots.waitFor({ state: "hidden" });
+    await f.page.locator(`${stage("output")} + [data-elapsed-ms]`).waitFor();
     assert.equal(await buffered.locator(".pi-markdown").count(), 0);
     await f.page.locator(stage("tool")).waitFor();
     await unchanged("tool");
