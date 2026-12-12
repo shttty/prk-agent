@@ -5,6 +5,7 @@ import { useWorkbench } from "../../workbench/subscription/use-workbench.ts";
 import { PresentationContext } from "./presentation-context.ts";
 import { MessageView } from "./MessageView.tsx";
 import { HistoryPagination } from "./HistoryPagination.tsx";
+import { AnswerAnchor } from "./AnswerAnchor.tsx";
 import { estimateMessageHeight } from "./estimate-message-height.ts";
 import { visiblePresentationAnchor } from "./presentation/visible-presentation-anchor.ts";
 import { messageScrollOffset } from "./message-scroll-offset.ts";
@@ -44,6 +45,7 @@ export function TranscriptList({ ref, viewportRef, history, following, mayFollow
   const count = ids.length + pageRows;
   const tail = count - 1;
   const tailId = ids.at(-1);
+  const running = useAuiState(({ thread }) => thread.messages.at(-1)?.status?.type === "running");
   const container = useRef<HTMLDivElement | null>(null);
   const pendingReveal = useRef<{ id: string; options?: RevealOptions } | null>(null);
   const aligningPrepend = useRef<PresentationAnchor | null>(null);
@@ -110,12 +112,15 @@ export function TranscriptList({ ref, viewportRef, history, following, mayFollow
     observer.observe(node);
     return () => observer.disconnect();
   }, []);
+  const measureMounted = useCallback(() => {
+    for (const row of container.current?.children ?? []) measureRow(virtualizer, row);
+  }, [virtualizer]);
   useLayoutEffect(() => {
     virtualizer.measure();
     // virtualizer.measureElement skips rows while the list scrolls, and a row whose box kept its size reports no
     // resize afterwards: measure the mounted rows here unconditionally.
-    for (const row of container.current?.children ?? []) measureRow(virtualizer, row);
-  }, [geometry.width, display, virtualizer]);
+    measureMounted();
+  }, [geometry.width, display, virtualizer, measureMounted]);
 
   const revealMounted = useCallback((id: string, options?: RevealOptions) => {
     const offset = messageScrollOffset(viewportRef.current, id, options);
@@ -181,6 +186,7 @@ export function TranscriptList({ ref, viewportRef, history, following, mayFollow
     {items.map(({ index, key }) => <div key={key === PAGE_KEY ? "history-pagination" : `message:${key}`} className="pi-transcript-item" data-index={index} ref={virtualizer.measureElement}>
       {key === PAGE_KEY ? <HistoryPagination page={history.page} loadMore={history.loadMore} ready={history.ready} /> : <ThreadPrimitive.Unstable_MessageById messageId={String(key)} components={COMPONENTS} />}
     </div>)}
+    <AnswerAnchor viewportRef={viewportRef} following={following} tailId={tailId} tail={tail} running={running} measureMounted={measureMounted} />
   </div>;
 }
 

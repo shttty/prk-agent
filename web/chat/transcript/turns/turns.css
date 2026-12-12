@@ -66,3 +66,5 @@
 
 /* Native find scrolls immediately after opening the ancestor chain. Don't animate through a zero-height target. */
 details[data-process-open="false"][open]::details-content { transition: none; }
+
+[data-anchoring-answer] .pi-turn-process:not([open])::details-content { transition: none; }
