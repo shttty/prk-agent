@@ -22,7 +22,7 @@ export function PeerMessageHeader({ peer, raw }: PeerMessageHeaderProps) {
   const kind = peer.label ? "会话" : "Agent";
   const open = known && context ? () => { void context.actions.selectSession(peer.sender); } : null;
   return <>
-    <Group className="pi-peer-header" gap={6} wrap="nowrap" data-peer-report={report.kind === "status" ? "status" : undefined}
+    <Group className="pi-peer-header" pr={32} gap={6} wrap="nowrap" data-peer-report={report.kind === "status" ? "status" : undefined}
       data-peer-event={report.kind === "status" ? report.event : undefined}>
       <IconMessageForward className="pi-peer-icon" size={14} aria-hidden="true" />
       {outcome ? null : <span className="pi-peer-prefix">来自{kind}</span>}
