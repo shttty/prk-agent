@@ -109,7 +109,6 @@ export function useTouchScrub({
   }, [navRef, items.length]);
 
   const onPointerDown = useCallback((event: ReactPointerEvent<HTMLElement>) => {
-    if (event.pointerType === "mouse" || !event.isPrimary) return;
     suppressClickUntilRef.current = performance.now() + TOUCH_CLICK_SUPPRESS_MS;
     clearHoldTimer();
     const pointerId = event.pointerId;
@@ -133,7 +132,9 @@ export function useTouchScrub({
       });
       stateRef.current = held.state;
       if (held.capture) {
-        try { navRef.current?.setPointerCapture(pointerId); } catch { /* synthetic or ended pointer */ }
+        const nav = navRef.current;
+        try { nav?.setPointerCapture(pointerId); } catch { return reset(); }
+        if (!nav?.hasPointerCapture(pointerId)) return reset();
       }
       if (held.state.phase === "scrubbing" && held.state.targetIndex !== null) {
         const turn = itemsRef.current[held.state.targetIndex]?.turn ?? held.state.targetIndex + 1;
@@ -141,7 +142,7 @@ export function useTouchScrub({
       }
       syncView(held.state, bounds);
     }, TOUCH_HOLD_MS);
-  }, [clearHoldTimer, insetPx, navRef, readBounds, syncView]);
+  }, [clearHoldTimer, insetPx, navRef, readBounds, reset, syncView]);
 
   const onPointerMove = useCallback((event: ReactPointerEvent<HTMLElement>) => {
     if (event.pointerType === "mouse" || stateRef.current.pointerId !== event.pointerId) return;

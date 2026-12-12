@@ -134,6 +134,7 @@ export interface NativeInteractionOptions {
   readonly lifecycle?: (target: NativeTarget, action: "new" | "clone" | "fork", args?: Record<string, unknown>) => Promise<unknown>;
   readonly dispatchAction?: (request: NativeActionRequest) => Promise<NativeActionResult>;
   readonly saveModelDefault?: (choice: Parameters<typeof saveModelDefault>[1]) => Promise<void>;
+  readonly saveSpeedDefault?: (level: SessionOptions["defaultSpeed"]) => Promise<void>;
   readonly limits?: LimitsOptions;
   readonly sessionOptions?: SessionOptions;
   readonly referencesOptions?: ReferencesOptions;

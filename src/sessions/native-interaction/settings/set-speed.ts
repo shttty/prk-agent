@@ -8,7 +8,7 @@ import { result } from "../dispatch/format-action-result.ts";
 import type { NativeContext, NativeTarget } from "../native-types.ts";
 import { availableModel } from "./select-available-model.ts";
 
-export function setSpeed(ctx: NativeContext, target: NativeTarget, request: NativeActionRequest): NativeActionResult {
+export async function setSpeed(ctx: NativeContext, target: NativeTarget, request: NativeActionRequest): Promise<NativeActionResult> {
   try {
     const { level, model } = request.args ?? {};
     if (Object.keys(request.args ?? {}).length !== 2 || !speedLevel(level) || typeof model !== "string") {
@@ -19,6 +19,7 @@ export function setSpeed(ctx: NativeContext, target: NativeTarget, request: Nati
     if (model !== spec || !supportsSpeed(availableModel(target, model))) {
       throw new WireError("INVALID_REQUEST", "Speed requires the current GPT Responses model.");
     }
+    await ctx.options.saveSpeedDefault?.(level);
     const manager = target.session?.sessionManager ?? target.manager;
     manager.appendCustomEntry("gateway-native-session-state", {
       version: 1, speed: { sessionId: target.sessionId, model, level },

@@ -64,6 +64,7 @@ export interface SessionRuntimeDependencies {
   readonly kernelRuntimeOptions?: Partial<KernelRuntimeOptions>;
   readonly kernelExecutionPolicy?: () => KernelExecutionPolicy;
   readonly toolTitle?: () => boolean;
+  readonly defaultSpeed?: () => SessionOptions["defaultSpeed"];
   readonly targetEnvironments?: TargetEnvironments;
   readonly pythonEnvironment?: PythonEnvironmentPolicy;
   readonly processWindow?: ProcessWindowLimits;
