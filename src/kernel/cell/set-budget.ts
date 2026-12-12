@@ -4,7 +4,7 @@ import { addOutput } from "../output/capture-output.ts";
 import { publish } from "../telemetry/publish.ts";
 
 export function setBudget(ctx: KernelContext, cell: KernelCell, paused: boolean, now = ctx.clock.now()): void {
-  if (cell.mode === undefined && cell !== ctx.maintenance) return;
+  if (!cell.admitted && cell !== ctx.maintenance) return;
   cell.cancelBudget?.();
   cell.cancelBudget = undefined;
   if (paused) {
