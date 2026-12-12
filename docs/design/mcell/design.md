@@ -1,5 +1,7 @@
 # MCELL｜一个会话、一代一个解释器、默认四个执行位
 
+> 历史设计。现行 [Kernel 协议](../../wire/kernel.md) 只支持 Python；下文的 Bun 执行与语言切换方案已撤销。
+
 基线 `99845685`。Python 的 `thread` 与 `async` 共享主 kernel 的同一个 globals；`isolated` 只交换显式指定的值。Bun 在自己的事件循环共享 `globalThis`。同一会话只开一代，所有 cell 共用一张执行位表；取消请求不等于退出并排空。
 依据：[Python 初测](research-py.md)、[停止阶梯与 forkserver 实测](probes/results.md)、[Bun 1.4.4 实测](research-bun.md)、[KASYNC 决定](kasync-final-decisions.md)、仓库 `docs/wire/kernel.md`。目标 CPython ≥3.9；系统调用解码只支持 Linux x86_64。
 

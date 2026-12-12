@@ -128,7 +128,7 @@
 
   <rect class="box" x="314" y="532" width="167" height="110" rx="4"/>
   <text class="h" x="397" y="564">Kernel</text>
-  <text class="t" x="397" y="588">Python or Bun</text>
+  <text class="t" x="397" y="588">Python</text>
   <text class="t" x="397" y="606">variables survive calls</text>
   <text class="t" x="397" y="624">can call Gateway tools</text>
 

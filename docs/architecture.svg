@@ -127,7 +127,7 @@
 
   <rect class="box" x="314" y="532" width="167" height="110" rx="4"/>
   <text class="h" x="397" y="564">kernel</text>
-  <text class="t" x="397" y="588">Python 或 Bun</text>
+  <text class="t" x="397" y="588">Python</text>
   <text class="t" x="397" y="606">变量在调用之间保留</text>
   <text class="t" x="397" y="624">可以回调 Gateway 的工具</text>
 

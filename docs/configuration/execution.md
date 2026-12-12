@@ -135,8 +135,6 @@ Per-instance kernel inheritance and saved overrides: [模块约定](../configura
 
 An instance without an explicit `python` uses its persistent managed Python 3.12 venv, which the instance environment deployment creates (on save, on the first session start that finds it missing, or from the manual deploy action); the Python REPL and model terminal share its Python and PATH. Set an absolute Python 3.9+ executable in the instance editor to keep an existing interpreter instead; PRK does not create or overwrite a managed environment for that instance. No kernel service is required. The Gateway starts the owned REPL through the instance's shared pi-env connection.
 
-Kernel language is [a session setting](../wire/native.md#kernel-language), not an instance override. Bun requires the target's deployed Bun artifact and still uses the configured Python for its short-lived launcher and process cleanup. `bunPackages` controls explicit package preparation; it is not required to run Bun cells.
-
 On Linux, the runner attempts a dedicated systemd user scope with the configured memory/swap limits. This requires cgroup v2 delegation and a functioning user manager/bus. When scope creation is unavailable, execution uses an independent process group, reports `scoped:false`, and does not fabricate cgroup telemetry. PRK does not change system service configuration.
 
 Memory snapshot fields: `memory.current`, `workingSet = max(0,current-memory.stat.inactive_file)`, `baseline`, `extra = current-baseline`, scope path, configured limits and `oomKill`.

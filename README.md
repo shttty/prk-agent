@@ -10,7 +10,7 @@ So PRK splits the work three ways. The Gateway is the only process that manages 
 
 ## What it's like to use
 
-Each session gets a long-lived kernel on its target, Python by default, or Bun if you want JavaScript or TypeScript. Data loaded and variables computed in one call are still there in the next, so nothing has to be reloaded. That matters a lot when you're analyzing data or poking at a live system.
+Each session gets a long-lived Python kernel on its target. Data loaded and variables computed in one call are still there in the next, so nothing has to be reloaded. That matters a lot when you're analyzing data or poking at a live system.
 
 Reading, editing and grepping files all happen on the target. Slow commands can go into a terminal; when the command finishes or goes quiet for a while, the model is woken up to deal with it. The browser shows the same terminal, so you can take over whenever you need to.
 
@@ -32,7 +32,7 @@ Linux only for now. The project changes often, and configuration formats and int
 
 ## Install
 
-You'll need Node.js 22.19+, Python 3.9+, and the `bun`, `rg` and `fd` executables, which PRK hands out to targets.
+You'll need Node.js 22.19+ and Python 3.9+. By default, PRK sends three executables to each target: `bun` for the remote extension host, and `rg` and `fd` for file searches.
 
 ```sh
 git clone https://github.com/shttty/prk-agent.git

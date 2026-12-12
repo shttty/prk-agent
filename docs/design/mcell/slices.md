@@ -1,5 +1,7 @@
 # MCELL 实施切片｜基线 99845685
 
+> 历史实施记录。Bun 执行和语言切换切片已撤销，现行接口见 [Kernel 协议](../../wire/kernel.md)。
+
 规格以 [design.md](design.md) 为准；[open.md](open.md) 的推荐已计入规格。每行独立派给一个 agent，以一至两小时内完成一个可观察行为为界；编号是拓扑序，依赖列给直接前置。中间片进同一候选分支，不部署半套 wire/仅一端的行为。`sol` = `clp/gpt-6.2-sol`；`Opus` = `clp/claude-opus-5-5`。现有目录下未存在的对象/测试标为“新增”，不是要求另建框架。
 
 ## 一、共享执行路径（先用受控 runner 验证 Gateway）

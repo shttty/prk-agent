@@ -1,6 +1,6 @@
 # Bun 多 cell：能中断哪些等待，能否保住同伴？
 
-**建议加 Bun，但不承诺「同一 JS 堆内任意 cell 都可确定中断」。** 黑洞 TCP、无响应 HTTP、私有 DNS Resolver 和登记的 timer 可以收回；放弃普通 Promise 只结束等待者。连 `finally` 对 `globalThis` 的写入都可能晚于取消回执。任意 JS + 共享对象身份 + 强制单 cell 抢占，这三个要求不能据此同时交付。
+历史调研，PRK 已决定移除 Bun Kernel。黑洞 TCP、无响应 HTTP、私有 DNS Resolver 和登记的 timer 可以收回；放弃普通 Promise 只结束等待者。连 `finally` 对 `globalThis` 的写入都可能晚于取消回执。任意 JS + 共享对象身份 + 强制单 cell 抢占，这三个要求不能据此同时交付。
 
 本文保留研究结论；原始数据与夹具未随仓库发布。
 
