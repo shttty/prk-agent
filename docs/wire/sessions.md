@@ -18,6 +18,8 @@ Tool / skill / kernel / workspace 方法按 [HTTP topic index](http.md#topical-e
 | --- | --- | --- |
 | `workbench` | `{}` | `WorkbenchSnapshot` |
 | `modelCatalog` | `{}` | `{models,defaultModel?,defaultThinkingLevel?}` |
+| `modelDefaultsGet` | `{}` | [ModelDefaultsSettings](#model-defaults) |
+| `modelDefaultsSet` | `ModelDefaultsChange` | [ModelDefaultsSettings](#model-defaults) |
 | `kernelExecutionGet` | `{}` | `KernelExecutionSettings` |
 | `kernelExecutionSet` | exactly `KernelExecutionSettings` | `KernelExecutionSettings` |
 | `toolTitleGet` | `{}` | `{enabled:boolean}` |
@@ -210,6 +212,12 @@ Ordinary messages, results and transfer offers merge chronologically in one `ses
 Spawn accepts only `lifecycle:"temporary"|"persistent"`; omission uses `session.defaultDerivedLifecycle`. Temporary is for one-off work: after delivering its result it stops and archives, so no later steer or follow-up work can reach it. Persistent remains until its parent destroys it and can receive later additions or questions. Only the user can upgrade a derived session to independent long-lived `lifecycle:"user"`; models may suggest that upgrade but cannot perform it. Persisted `gateway-derived-session` metadata and published `DerivedSessionInfo.lifecycle` accept exactly `"temporary"|"persistent"|"user"`, with no legacy values.
 
 Archive dialogs label only temporary sessions as 「临时」; persistent and user sessions have no lifecycle tag. The sidebar keeps the plain 「子会话」 badge for every derived lifecycle, including temporary.
+
+## Model defaults
+
+`ModelDefaultsSettings` 返回两组保存值 `{manual,automatic}`，每组为 `{model?,thinkingLevel?}`，不把回退结果写进空字段。`ModelDefaultsChange` 每次只写一组：`{manual:{model}}` 或 `{manual:{thinkingLevel}}` 单项更新 Pi 设置，`{automatic:{model?,thinkingLevel?}}` 整组替换自动默认，`{automatic:{}}` 清除两项。显式模型必须来自可用目录。保存不改已有会话。
+
+`session_open` 才用自动默认；模型和思考档各自留空跟随手动，未配置时交给 Pi 选择。`session_spawn` 仍逐项按请求、角色、父会话选择。见[会话配置](../configuration/session.md#session)。
 
 ## Main space
 

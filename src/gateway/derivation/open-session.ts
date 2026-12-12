@@ -3,6 +3,7 @@ import type { SessionsGateway } from "../../plugins/sessions/gateway-types.ts";
 import type { HostContext } from "../host/host-state.ts";
 import { isUserSession } from "./is-user-session.ts";
 import { findActiveProjectByName } from "../projects/find-active-project.ts";
+import { requireDefaultModel } from "../models/require-default-model.ts";
 
 export async function openSession(ctx: HostContext, actor: string, { project, label, message, subscribe }: Parameters<SessionsGateway["open"]>[0]) {
   const source = ctx.methods.storedSession(actor);
@@ -31,7 +32,17 @@ export async function openSession(ctx: HostContext, actor: string, { project, la
     target = existing.target;
     cwd = existing.cwd;
   }
-  const created = await ctx.methods.createManagedSession({ target, ...(cwd ? { cwd } : {}), label, ...(membership ? { project: membership } : {}) });
+  const created = await ctx.methods.createManagedSession({ target, ...(cwd ? { cwd } : {}), label, ...(membership ? { project: membership } : {}) }, async (manager) => {
+    const automatic = ctx.host.config.session.automaticDefaults;
+    let level = automatic.thinkingLevel;
+    if (automatic.model !== undefined) {
+      const model = await requireDefaultModel(ctx, automatic.model);
+      manager.appendModelChange(model.provider, model.id);
+      // With no model override Pi already resolves both manual defaults itself.
+      level ??= ctx.methods.modelDefaultsGet().manual.thinkingLevel;
+    }
+    if (level !== undefined) manager.appendThinkingLevelChange(level);
+  });
   const { sessionId, label: sessionName } = created.session;
   try {
     if (shouldSubscribe) ctx.methods.manageSubscription(actor, { action: "subscribe", sessionId });

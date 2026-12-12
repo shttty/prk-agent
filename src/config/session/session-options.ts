@@ -1,3 +1,4 @@
+import type { ThinkingLevel } from "@earendil-works/pi-agent-core";
 import type { SpeedLevel } from "../../sessions/session-settings/speed-level.ts";
 import type { SendMode } from "../../gateway/wire/wire-types.ts";
 import type { CapabilitySwitches } from "../capabilities/capability-types.ts";
@@ -5,6 +6,7 @@ import { DEFAULT_DELEGATION_LEVEL } from "./delegation-levels.ts";
 
 export const TOOL_MODES = ["code", "direct"] as const;
 export type ToolMode = (typeof TOOL_MODES)[number];
+export type ModelDefaults = { readonly model?: string; readonly thinkingLevel?: ThinkingLevel };
 
 /** Gateway-owned defaults; each runtime receives its own explicit options. */
 export const DEFAULT_SESSION_OPTIONS = Object.freeze({
@@ -17,6 +19,7 @@ export const DEFAULT_SESSION_OPTIONS = Object.freeze({
   localTools: false,
   toolTitle: true,
   defaultSpeed: "standard" as SpeedLevel,
+  automaticDefaults: Object.freeze<ModelDefaults>({}),
   capabilities: Object.freeze({}) as CapabilitySwitches,
   idleTimeoutMs: 30 * 60 * 1000,
   /** `ask` tool: after this many ms an unanswered dialog auto-selects each question's recommended option; 0 = wait indefinitely. */

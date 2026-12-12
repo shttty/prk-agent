@@ -9,6 +9,6 @@ export async function saveModelDefault(agentDir: string, choice: Pick<NonNullabl
   const [failure] = settings.drainErrors();
   if (failure) {
     console.error(`[${new Date().toISOString()}] Could not save the PRK model default:`, failure.error);
-    throw new Error("Applied to this session, but could not save the default for new sessions.");
+    throw new Error("Could not save the default for new sessions.");
   }
 }

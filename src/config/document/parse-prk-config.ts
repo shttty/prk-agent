@@ -57,6 +57,9 @@ export function parsePrkConfig(value: unknown, instanceDocument: unknown = { ins
   const derivation = parseDerivationConfig(document);
   const main = parseMainConfig(document.main, derivation.delegationPolicies, limits);
   const session = groupOptions("session", document.session, DEFAULT_SESSION_OPTIONS, derivation.delegationPolicies);
+  if (session.automaticDefaults.model && session.automaticDefaults.model.length > limits.modelChars) {
+    throw new Error("Invalid PRK configuration: session.automaticDefaults.model exceeds limits.modelChars.");
+  }
   if (session.historyDir.trim().length === 0 || /\p{Cc}/u.test(session.historyDir)) {
     throw new Error("Invalid PRK configuration: session.historyDir must be a non-empty path (relative paths resolve against the PRK home).");
   }

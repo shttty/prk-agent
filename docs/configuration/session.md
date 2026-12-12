@@ -63,6 +63,7 @@ Pi session settings (`steeringMode`, `followUpMode`, `compaction.*`, `cacheWarmi
 | `delegation` | `"eager"` | New-session saved policy ID from `derivation.delegationPolicies` (built-ins: `gated`, `restrained`, `eager`, `always`, `triage`, plus custom policies). Rendered only for ownerless top-level sessions (and derived roles with explicit `role.delegation`). Deleted custom IDs on existing sessions fall back to global `session.delegation` (or `main.delegation` for main sessions) on wake/render. |
 | `localTools` | `false` | Native-tools master; permissions apply immediately and declarations on the next request. New explicit `local:true` sessions inherit this default; remote sessions start off and can enable it explicitly. Seven Pi tools are always registered: Gateway execution for local, target-host execution for remote. PRK kernel files stays loaded but cannot execute while native tools are on. Switching never restarts a kernel or clears variables; a native-only remote host starts on its first real call. |
 | `toolTitle` | `true` | Boolean; every declared tool requires a short call title (kernel_code's own `title` becomes required). Changes apply on the next model request without reloading or waking sessions. Recorded titles remain visible. |
+| `automaticDefaults` | `{}` | Optional `model` (`PROVIDER/MODEL`) and `thinkingLevel` (same values as `main.thinkingLevel`) for independent sessions created by `session_open`. |
 | `capabilities` | `{}` | Sparse boolean defaults keyed by `tool:<SDK name>`, `kernel:<helper name>`, `skill:<absolute path>`, source `group:*` IDs, or [declaration-lazy IDs](../configuration.md#tool-declaration-lazy-loading). Missing enable keys mean enabled; lazy keys have their own tool/source defaults. The local-tools master is stored only in `localTools`. |
 | `idleTimeoutMs` | 1800000 | **timer**; continuously idle runtime reclamation. |
 | `providerRetryGraceMs` | 2500 | **positive timer**; how long a retryable failed turn still appears running before the sidebar marks it stopped. Does not schedule retries. |
@@ -90,7 +91,9 @@ Pi session settings (`steeringMode`, `followUpMode`, `compaction.*`, `cacheWarmi
 | `errorStackLines` | 40 | **positive**; diagnostic stack line cap. |
 | `errorLookbackMessages` | 3 | **positive**; recent SDK messages examined for failure detail. |
 
-A new top-level session uses Pi’s model and thinking selection. If no usable default is saved, Pi picks an available model and supplies its own thinking defaults.
+Settings → 通用 → 顶层会话 · 模型与思考等级 controls new sessions only. 手动新建 uses Pi’s model and thinking selection, subject to explicit `[main]` overrides for Main. If no usable default is saved, Pi picks an available model and supplies its own thinking defaults.
+
+自动派出 writes `[session.automaticDefaults]` in `config.toml`. Each omitted field follows the manual default at creation time. For example, setting only `thinkingLevel = "high"` keeps the manual model. An unavailable explicit automatic model blocks the handoff. `session_spawn` uses [derivation](#derivation) instead; neither group changes speed.
 
 Manual selections in the Web UI or with `/model` and `/thinking` update the corresponding defaults in `<PRK home>/agent/settings.json`: `defaultProvider` and `defaultModel` for a model, `defaultThinkingLevel` for a thinking level. The `session_settings` tool saves either change only in the selected session’s history, even while the session sleeps. Creating a derived session and SDK changes without `persist: true` also leave global defaults unchanged.
 

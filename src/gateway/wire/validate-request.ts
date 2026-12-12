@@ -29,6 +29,7 @@ import { validProjectSelection } from "./validate-project-selection.ts";
 import { isKernelExecutionSettings } from "../../config/kernel/is-kernel-execution-settings.ts";
 import { isBunPackagePins } from "../../config/execution-target/validation/bun-package-options.ts";
 import { isToolTitleSettings } from "../../config/session/is-tool-title-settings.ts";
+import { parseModelDefaults } from "../../config/session/parse-model-defaults.ts";
 import { isMetricsSettings } from "../../config/metrics/is-metrics-settings.ts";
 import { PROMPT_PAGE_MAX } from "../../sessions/prompt-capture/prompt-part-constants.ts";
 
@@ -50,6 +51,13 @@ export function validateRequest(value: unknown, limits: LimitsOptions = DEFAULT_
       if (!validateWorkspaceRequest(value.method, p, limits)) return invalid();
     } else if (value.method === "kernelExecutionGet" || value.method === "toolTitleGet" || value.method === "soulGet" || value.method === "metricsGet") {
       if (!keys(p, [])) return invalid();
+    } else if (value.method === "modelDefaultsSet") {
+      if (!keys(p, ["manual", "automatic"]) || Object.keys(p).length !== 1) return invalid();
+      let defaults;
+      try { defaults = parseModelDefaults(p.manual ?? p.automatic); }
+      catch { return invalid(); }
+      if (p.manual !== undefined && Object.keys(defaults).length !== 1) return invalid();
+      if (defaults.model && defaults.model.length > limits.modelChars) return invalid();
     } else if (value.method === "kernelExecutionSet") {
       if (!isKernelExecutionSettings(p)) return invalid();
     } else if (value.method === "metricsSet") {

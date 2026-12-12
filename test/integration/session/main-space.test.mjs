@@ -19,6 +19,8 @@ test("main is a local, persistent space with its own prompt and cross-space hand
   await f.stageArtifacts();
   const { session: main } = await f.request("createSession", { main: true, label: "Main chat" });
   const { session: otherMain } = await f.request("createSession", { main: true, target: f.target, label: "Second main" });
+  await f.request("modelDefaultsSet", { manual: { model: "verification/faux-alt" } });
+  await f.request("modelDefaultsSet", { manual: { thinkingLevel: "low" } });
   const member = await f.create("Existing project session");
   const assign = (sessionId, value) => f.request("assignProject", { sessionId, project: value });
   await assign(member, project);
@@ -48,6 +50,7 @@ test("main is a local, persistent space with its own prompt and cross-space hand
   assert.equal(forNode(await call(main.sessionId, "session_list", { sessionId: member })).sessionId, member);
   assert.equal((await open(main.sessionId, { project: "missing", label: "Must not exist", message: "Ignored." })).isError, true);
   assert.equal((await open(main.sessionId, { project: "main", label: "Must not exist", message: "Ignored." })).isError, true);
+  await f.request("modelDefaultsSet", { automatic: { thinkingLevel: "high" } });
   const result = await open(main.sessionId, { project: project.name, label: "New handoff", message: "Check the adopted workspace." });
   assert.notEqual(result.isError, true, text(result));
   const { sessionId } = forNode(result);
@@ -63,6 +66,7 @@ test("main is a local, persistent space with its own prompt and cross-space hand
   const spawned = forNode(await call(member, "session_spawn", { context: "Verification", tasks: [{ task: "Observe child.", label: "Project child", lifecycle: "persistent" }] }));
   const child = spawned.children[0].sessionId;
   const childPrompt = await until(() => seen.find(({ body }) => body.includes("Observe child.")), "child reached its initial turn");
+  assert.deepEqual([f.state(sessionId).model, f.state(sessionId).thinkingLevel, f.state(child).thinkingLevel], ["verification/faux-alt", "high", "low"]);
   assert.equal(childPrompt.sections.main, undefined);
   assert.ok(!childPrompt.tools.includes("session_open"));
   await assert.rejects(async () => f.request("manageSession", { sessionId: child, action: "transfer", owner: main.sessionId }), /main session cannot own children/);
@@ -84,11 +88,13 @@ test("main is a local, persistent space with its own prompt and cross-space hand
   assert.equal(created.defaultCwd, defaultDir);
   await assert.rejects(async () => f.request("createProject", { name: "Empty defaults" }), { code: "INVALID_REQUEST" });
   assert.ok((await f.request("workbench", {})).projects.some((item) => item.id === created.id && item.defaultCwd === defaultDir));
+  await f.request("modelDefaultsSet", { automatic: { model: "verification/faux" } });
   const emptyHandoff = await open(main.sessionId, { project: created.name, label: "Defaulted handoff", message: "Use project defaults." });
   assert.notEqual(emptyHandoff.isError, true, text(emptyHandoff));
   const handedRow = (await f.request("workbench", {})).sessions.find((row) => row.sessionId === forNode(emptyHandoff).sessionId);
   assert.equal(handedRow.target, f.target);
   assert.equal(handedRow.cwd, defaultDir);
+  assert.deepEqual([f.state(handedRow.sessionId).model, f.state(handedRow.sessionId).thinkingLevel], ["verification/faux", "low"]);
   const cleared = await f.request("updateProjectDefaults", { projectId: created.id, defaultTarget: null, defaultCwd: null });
   assert.equal(cleared.defaultTarget, undefined);
   assert.equal(cleared.defaultCwd, undefined);

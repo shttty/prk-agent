@@ -2,6 +2,7 @@ import { workspaceMethods } from "../../../workspace/requests/requests-constants
 
 export const methods = [
  "modelCatalog", "modelCatalogRefresh",
+  "modelDefaultsGet", "modelDefaultsSet",
   "capabilitiesList", "capabilitiesRefresh", "capabilitiesChange",
   "derivationGet", "derivationSet",
   "mainSpaceGet", "mainSpaceSet",

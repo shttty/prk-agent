@@ -1,4 +1,4 @@
-
+import type { ModelDefaults } from "../../config/session/session-options.ts";
 
 export interface ModelCatalog {
  readonly models: readonly {
@@ -15,3 +15,8 @@ export interface ModelCatalog {
 
 /** A catalog listed after an explicit refresh; `refreshWarnings` lists providers that kept their stored catalogs. */
 export type ModelCatalogRefresh = ModelCatalog & { readonly refreshWarnings?: readonly string[] };
+
+export type ModelDefaultsSettings = { readonly manual: ModelDefaults; readonly automatic: ModelDefaults };
+export type ModelDefaultsChange =
+  | { manual: { model: string } | { thinkingLevel: NonNullable<ModelDefaults["thinkingLevel"]> } }
+  | { automatic: ModelDefaults };

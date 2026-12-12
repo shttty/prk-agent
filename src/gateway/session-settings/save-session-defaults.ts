@@ -9,7 +9,7 @@ import { publishConfig } from "../instances/publish-config.ts";
 import { WireError } from "../wire/create-error.ts";
 
 // Callers already hold config or session mutation admission.
-export async function saveSessionDefaults(ctx: HostContext, change: Pick<SessionOptions, "toolTitle"> | Pick<SessionOptions, "defaultSpeed">): Promise<void> {
+export async function saveSessionDefaults(ctx: HostContext, change: Pick<SessionOptions, "toolTitle"> | Pick<SessionOptions, "defaultSpeed"> | Pick<SessionOptions, "automaticDefaults">): Promise<void> {
   const snapshot = await readPrkConfigSnapshot(ctx.host.paths.configPath);
   const instances = await readPrkInstanceSnapshot(ctx.instances.targetConfigPath);
   const document = snapshot.document ?? {};

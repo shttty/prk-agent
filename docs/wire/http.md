@@ -20,6 +20,8 @@
 | `GET /api/ui` | none | `{extensionUiRenderIntervalMs,sessionDisplayCacheSize,gatewayRestartUnit,authEnabled}`（Web-local config；不回传任何 token） |
 | `GET /api/settings/main` | none | `mainSpaceGet` → `MainSpaceSettings` |
 | `POST /api/settings/main` | `MainSpaceConfig`（`delegation?`,`model?`,`thinkingLevel?`,`defaultCwd?`,`capabilities?`,`defaultSubscribe?`,`instructions?`）；no query | `mainSpaceSet` → `MainSpaceSettings` |
+| `GET /api/settings/model-defaults` | none; no query | `modelDefaultsGet` → `ModelDefaultsSettings` |
+| `POST /api/settings/model-defaults` | `ModelDefaultsChange`; no query | `modelDefaultsSet` → [最新两组设置](sessions.md#model-defaults) |
 | `GET /api/settings/kernel-execution` | none | `kernelExecutionGet` → `KernelExecutionSettings` |
 | `POST /api/settings/kernel-execution` | exactly `KernelExecutionSettings`; no query | `kernelExecutionSet` → `KernelExecutionSettings` |
 | `GET /api/settings/tool-title` | none | `toolTitleGet` → `{enabled:boolean}` |

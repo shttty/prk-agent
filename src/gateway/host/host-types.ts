@@ -1,6 +1,6 @@
 import type { assembleEntries } from "../entries/assemble-entries.ts";
 import type { WorkbenchSnapshot } from "../session-views/session-view-types.ts";
-import type { ModelCatalog, ModelCatalogRefresh } from "../models/model-types.ts";
+import type { ModelCatalog, ModelCatalogRefresh, ModelDefaultsChange, ModelDefaultsSettings } from "../models/model-types.ts";
 import type { CapabilitySettings } from "../../config/capabilities/capability-types.ts";
 import type { CapabilitySettingsChange } from "../../config/capabilities/capability-types.ts";
 import type { PluginList, PluginChange, PluginInstall, PluginUninstall } from "../../plugins/packages/package-types.ts";
@@ -68,6 +68,8 @@ export interface GatewaySessionHost extends Pick<ReturnType<typeof assembleEntri
   workbench(): WorkbenchSnapshot;
  modelCatalog(): Promise<ModelCatalog>;
  modelCatalogRefresh(): Promise<ModelCatalogRefresh>;
+  modelDefaultsGet(): ModelDefaultsSettings;
+  modelDefaultsSet(change: ModelDefaultsChange): Promise<ModelDefaultsSettings>;
   reloadTargets(): Promise<WorkbenchSnapshot>;
   getTargetEnvironment(request: { target: string }): TargetEnvironmentSnapshot;
   deployTargetEnvironment(request: { target: string; bunPackages?: BunPackagePins }): TargetEnvironmentSnapshot;

@@ -1,5 +1,6 @@
 import { SERVICE_TIERS } from "../../../sessions/session-settings/speed-level.ts";
 import { parseCapabilitySwitches } from "../../capabilities/parse-switches.ts";
+import { parseModelDefaults } from "../../session/parse-model-defaults.ts";
 import { MIN_GENERATED_ID_CHARS } from "./document-constants.ts";
 import type { DelegationPolicy } from "../../session/delegation-levels.ts";
 import { FILE_CHUNK_BYTES_MAX } from "../../workspace/workspace-options.ts";
@@ -12,6 +13,10 @@ export function groupOptions<T extends object>(name: string, value: unknown, def
     if (!Object.hasOwn(defaults, key)) throw new Error(`Invalid PRK configuration: unsupported ${name}.${key}.`);
     const field = `${name}.${key}`;
     const original = defaults[key as keyof T];
+    if (field === "session.automaticDefaults") {
+      Object.assign(merged, { automaticDefaults: parseModelDefaults(option) });
+      continue;
+    }
     if (field === "session.capabilities") {
       Object.assign(merged, { capabilities: parseCapabilitySwitches(option) });
       continue;

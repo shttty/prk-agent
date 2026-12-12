@@ -44,7 +44,7 @@
 - `WEB-36` tool_call 第一层透传目标必须可由原持久参数与结果重建渲染，键沿用 nestedCalls 的自身 id；不得扩展持久格式或猜测其他嵌套结果。
 - `WEB-37` 能力写入必须只接受非空且 ID 唯一的 changes 批次；整批校验后一次保存、一次刷新，任一条目无效时不得写入或部分生效。
 - `WEB-38` 批量 lazy 可用性必须按整批最终启用状态校验；插件与沉淀工具组必须共享组默认及层级解析，不得按成员名特判。
-- `WEB-39` `/api/derivation`、`/api/settings/{main,metrics}`必须由Gateway读写，POST须同源；非法400，绑定冲突409，状态不变。
+- `WEB-39` `/api/{derivation,settings/{main,metrics,model-defaults}}`必须由网关读写；同源POST；非法400、冲突409不变更。
 - `WEB-40` 派生必须拒绝未知字段及非法角色、模型、思考档、工具档、委派档、布尔与能力键值；默认与角色能力同校验，maxDepth 必须为 1..10 整数。
 - `WEB-41` 派生设置必须含delegationPolicies与全局delegation整份替换，校验引用完整，立即生效并推derivation_settings_changed。
 - `WEB-42` 派生GET必须分开返回配置、delegation与内置defaults；工作台快照必须下发delegationPolicies，space_status公开角色与深度默认。
@@ -182,7 +182,7 @@
 - `REQ-25` 结果须先写父原生receipt标delivered再入箱，不得重放；persistent可多次新resultId交付；空idle未交卷须单轮回报并去重。
 - `REQ-26` 转交提议必须入接收方收件箱；显式 accept 前不得换 owner，接受后不得改 createdBy。
 - `REQ-27` abort 与管理操作必须只允许 main 或 owner 链祖先；定向 pendingOwner accept 与用户操作除外。
-- `REQ-28` spawn必须只收temporary/persistent；session_open限顶层user建无owner会话并优先项目默认，subscribe限main先订后投。
+- `REQ-28` spawn限temporary/persistent；session_open限顶层user建无主会话，优先项目默认；模型/思考必须逐项自动→手动；仅main可先订后投。
 - `REQ-29` 内置插件组必须同步开关声明、主题节及 tool_call／gateway.* 权限；组关闭须隐藏并拒绝所属命令。懒加载只隐藏声明，不重建 SDK／kernel 或改调用权限。
 - `REQ-30` session_spawn.tasks[].label 必须为非空字符串，不得接收 toolMode；工具档位必须按 role、派生全局、宿主默认选择。
 - `REQ-31` 默认和角色能力必须按键合并（角色优先），随 toolMode 写入初始原生状态；不得卸载 provider。模型和思考档按请求、角色、父会话选择。

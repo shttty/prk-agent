@@ -1,5 +1,6 @@
 import type { PeerContext, Respond } from "../connection/peer-state.ts";
 import type { Request } from "../../wire/wire-types.ts";
+import type { ModelDefaultsChange } from "../../models/model-types.ts";
 import type { CapabilitySettingsChange } from "../../../config/capabilities/capability-types.ts";
 import type { DerivationChange } from "../../../config/derivation/derivation-types.ts";
 import type { MainSpaceConfig } from "../../../config/main/main-types.ts";
@@ -13,6 +14,8 @@ export async function dispatchCatalogs(ctx: PeerContext, respond: Respond, reque
       if (method === "workbench") { respond(id, host.workbench()); return; }
    if (method === "modelCatalog") { respond(id, await host.modelCatalog()); return; }
    if (method === "modelCatalogRefresh") { respond(id, await host.modelCatalogRefresh()); return; }
+      if (method === "modelDefaultsGet") { respond(id, host.modelDefaultsGet()); return; }
+      if (method === "modelDefaultsSet") { respond(id, await host.modelDefaultsSet(params as ModelDefaultsChange)); return; }
       if (method === "reloadTargets") { respond(id, await host.reloadTargets()); return; }
       if (method === "derivationGet") { respond(id, host.derivationGet()); return; }
       if (method === "derivationSet") { respond(id, await host.derivationSet(params as unknown as DerivationChange)); return; }

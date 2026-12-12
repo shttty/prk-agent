@@ -10,6 +10,7 @@ import { notificationsAvailable } from "../../chat/ask-alert/notifications-avail
 import { PrkSwitch } from "../../design-system/switch/PrkSwitch.tsx";
 import { encodeLayoutCode } from "../../shell/layout/encode-layout-code.ts";
 import { Row } from "./SettingsRow.tsx";
+import { ModelDefaultsSetting } from "./ModelDefaultsSetting.tsx";
 import { ToolTitleSetting } from "./ToolTitleSetting.tsx";
 
 type LayoutStatus = { kind: "reset" } | { kind: "copied" } | { kind: "manual"; code: string } | null;
@@ -44,6 +45,7 @@ export function GeneralSettings({ onReset, layoutContext, api }: GeneralSettings
   };
 
   return <div className="pi-settings-body">
+    <ModelDefaultsSetting api={api} />
     <section className="settings-section" data-section="layout">
       <h3 className="pi-settings-heading">布局</h3>
       <div className="pi-settings-group">
