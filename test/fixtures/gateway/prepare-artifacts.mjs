@@ -1,11 +1,14 @@
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
 import { createHash } from "node:crypto";
-import { constants, createReadStream } from "node:fs";
-import { access, readFile, realpath } from "node:fs/promises";
+import { constants, createReadStream, existsSync } from "node:fs";
+import { access, cp, readFile, realpath, rename } from "node:fs/promises";
 import { delimiter, isAbsolute, join } from "node:path";
 import { promisify } from "node:util";
 import { ArtifactStore } from "../../../src/artifacts/store/assemble-store.ts";
+import { nativePlatform } from "../../../src/remote-extensions/bundle/artifacts/detect-artifact-platform.ts";
+import { buildNativeToolHost } from "../../../src/remote-extensions/bundle/build-native-tool-host.ts";
+import { prepareTransfer } from "../../../src/remote-extensions/deployment/prepare-transfer.ts";
 
 const run = promisify(execFile);
 
@@ -22,10 +25,28 @@ export async function findFixtureExecutable(name) {
 
 export async function prepareArtifacts(home) {
   assert(isAbsolute(home));
-  const platform = { x64: "x86_64", arm64: "aarch64" }[process.arch];
-  assert.equal(process.platform, "linux", "Native remote acceptance requires Linux namespaces");
-  assert(platform, `Unsupported fixture architecture: ${process.arch}`);
+  const platform = nativePlatform();
   const store = new ArtifactStore(join(home, "assets"));
+  const scratch = process.env.PRK_TEST_SCRATCH;
+  // A failed cold deployment may already have published the host. Only add the missing tools there.
+  if (!scratch || existsSync(store.directory)) return uploadTools(store, platform);
+
+  const template = join(scratch, "gateway-assets");
+  if (!existsSync(template)) {
+    await uploadTools(store, platform, true);
+    await buildNativeToolHost({ store, platform });
+    // Concurrent first workers build privately. Only a complete, nonempty store can win the rename.
+    try { await rename(store.directory, template); }
+    catch (error) {
+      if (error.code === "ENOTEMPTY" || error.code === "EEXIST") return;
+      throw error;
+    }
+    console.log(`[${new Date().toISOString()}] Prepared Gateway test artifacts in ${template}`);
+  }
+  await cp(template, store.directory, { recursive: true, mode: constants.COPYFILE_FICLONE });
+}
+
+async function uploadTools(store, platform, precompress = false) {
   for (const name of ["rg", "fd", "bun"]) {
     const file = await findFixtureExecutable(name);
     const bytes = await readFile(file);
@@ -34,6 +55,7 @@ export async function prepareArtifacts(home) {
     const version = (name === "bun" ? /^(\d+\.\d+\.\d+[^\s]*)/m : /^(?:ripgrep|fd)\s+(\d+\.\d+\.\d+[^\s]*)/m).exec(versionOutput)?.[1];
     assert(version, `Cannot identify real ${name}: ${versionOutput}`);
     const sha256 = createHash("sha256").update(bytes).digest("hex");
-    await store.upload(name, version, platform, createReadStream(file), sha256);
+    const manifest = await store.upload(name, version, platform, createReadStream(file), sha256);
+    if (precompress) await prepareTransfer(store.directory, manifest.tools[name].versions[version].platforms[platform]);
   }
 }
