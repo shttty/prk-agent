@@ -86,6 +86,8 @@ export interface KernelCell {
   progressAt: number;
   progressCount: number;
   progressText: string;
+  progressPhase?: string;
+  progress?: string;
   progressTimer?: NodeJS.Timeout;
   onUpdate?: Parameters<ToolDefinition["execute"]>[3];
 }

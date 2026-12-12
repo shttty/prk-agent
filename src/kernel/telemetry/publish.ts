@@ -9,7 +9,9 @@ export function publish(ctx: KernelContext, patch: Partial<Omit<KernelSnapshot, 
   for (const cell of ctx.cells.values()) {
     if (!cell.yielded || !cell.kernelId || !cell.toolCallId || cell.kernelId !== next.kernelId) continue;
     const preview = previewCell(ctx, cell.id, true, now ??= ctx.clock.now());
-    if (preview) activeCells.push(preview);
+    if (!preview) continue;
+    const progress = preview.status === "running" && !cell.callbacks.signal.aborted && cell.progress;
+    activeCells.push(progress ? { ...preview, progress } : preview);
   }
   const snapshot = ctx.snapshot = { ...next, activeCells };
   for (const listener of [...ctx.listeners]) {

@@ -24,7 +24,9 @@ Python `isolated` 定向停止不因主解释器未回应或排空未证实而�
 
 唤醒通过 `pi.sendMessage` 提交 `steer`。若 Pi 已报 idle 但上轮实际未结算，未提交的 checkpoint 和 finished 共用本轮已捕获的 `waitForIdle` fence，结算后按产生顺序逐项复核。checkpoint 要求当前 SDK 分支仍含原生 open，且本项仍在运行、未被用户停止。finished 要求当前分支仍含原生结果回执，不要求 cell 仍在活表；正常追加条目、推进 leaf 不妨碍派发。若用户在派发前停止该项，即使结果已落账，也只追加原生终态消息，不触发模型新轮。见 [REQ-4](../contract.md)、[ORD-6](../contract.md)。
 
-`snapshot.kernel.language` 表示内核语言。`snapshot.kernel.activeCells` 只投影已 yield 且未完成冻结结算的 cell；空时为 `[]`，无图块。每项 `{kernelId,cellId,toolCallId,startedAt,language,status,output,truncated,imageCount,elapsedMs,activeMs,waitingForAsk,taskName?,mode?,deadlineRemainingMs?,blockedAt?,observedAt?}`。`status` 为 `running`、`stopping` 或 `freezing`。`taskName` 为 `title` 或代码首个非空行的有界文本。`waitingForAsk` 只标记本项 ask，该 ask 的 `extensionUi.prompts` 项携带 `kernelId`、`cellId`。`deadlineRemainingMs` 为发布时本项执行硬限的剩余活动毫秒，ask 期间保持余量，无硬限或已进入停止/冻结时省略；不是停止宽限或目标机的绝对时戳。`blockedAt`、`observedAt` 来自本项最近收到的 `cell_state`。`mode` 仅在 runner 报告实际模式后存在，终态工具结果也携带该值；未报告时不猜测。增量沿所属会话流判序并整体替换数组，不清除仍在运行的同伴。
+`snapshot.kernel.language` 表示内核语言。`snapshot.kernel.activeCells` 只投影已 yield 且未完成冻结结算的 cell；空时为 `[]`，无图块。每项 `{kernelId,cellId,toolCallId,startedAt,language,status,output,progress?,truncated,imageCount,elapsedMs,activeMs,waitingForAsk,taskName?,mode?,deadlineRemainingMs?,blockedAt?,observedAt?}`。`status` 为 `running`、`stopping` 或 `freezing`。`taskName` 为 `title` 或代码首个非空行的有界文本。`waitingForAsk` 只标记本项 ask，该 ask 的 `extensionUi.prompts` 项携带 `kernelId`、`cellId`。`deadlineRemainingMs` 为发布时本项执行硬限的剩余活动毫秒，ask 期间保持余量，无硬限或已进入停止/冻结时省略；不是停止宽限或目标机的绝对时戳。`blockedAt`、`observedAt` 来自本项最近收到的 `cell_state`。`mode` 仅在 runner 报告实际模式后存在，终态工具结果也携带该值；未报告时不猜测。增量沿所属会话流判序并整体替换数组，不清除仍在运行的同伴。
+
+`kernel_code` 前台用 SDK `onUpdate` 的文本，yield 后用 `activeCells[].progress`（可选字符串）替换工具行进度。只取本项 stdout、stderr、表达式 `result` 和进度 MIME（含 bash）后缀；有阶段时并列显示阶段与最近一行。前后台共用 `progressIntervalMs`、`maxProgressUpdates` 和 `progressSuffixChars`，见 [KER-6](../contract.md)。进度不拼到 `output`、检查点或最终结果；终态取代进度。
 
 后台化前向所属 SDK 分支追加 `kernel-cell-open`；写失败不返回 `running`。终态在同分支按 `cellId` 追加一次 `kernel-cell-result`，包含有界工具结果及保留图块；落账后才尝试一次通知。原生 `custom_message` 已出现在该分支、且 `eventId` 匹配，才算送达；不以 API 返回、回调或界面显示来判断。断链与换代不自动补发或重跑。
 
@@ -126,7 +128,7 @@ Linux x86_64 的 Python 同步 worker 或被取消的 async 根 Task 当前同�
 Private MIME：
 
 - `application/x-prk-trace+json`
-- `application/x-prk-phase+json`
+- `application/x-prk-phase+json`，`title` 为字符串或 `null`；`null` 清除界面阶段，不追加 `details.phases`。
 - `application/x-prk-progress+json`，payload `{stream,text}`
 - `application/x-prk-memory+json`
 - `application/x-prk-namespace+json`

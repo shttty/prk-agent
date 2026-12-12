@@ -101,7 +101,7 @@ export interface KernelSnapshot {
   readonly namespace?: NamespaceSummary;
   readonly diagnostics?: KernelDiagnostics;
   readonly language: KernelLanguage;
-  readonly activeCells: readonly KernelCellPreview[];
+  readonly activeCells: readonly (KernelCellPreview & { readonly progress?: string })[];
 }
 export interface PythonToolDetails extends Partial<KernelCodeDetails>, Partial<KernelRetirementDetails> {
   target: string;

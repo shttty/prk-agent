@@ -110,7 +110,10 @@ function dispatchEvent(ctx: KernelContext, process: KernelProcess, message: Runn
       break;
     }
     case "callback_chunk": receiveCallbackChunk(ctx, process, cell, message); break;
-    case "stream": addOutput(cell.output, message.text, ctx.options); break;
+    case "stream":
+      addOutput(cell.output, message.text, ctx.options);
+      publishProgress(ctx, cell, "stream");
+      break;
     case "error": addOutput(cell.output, `${message.name}: ${message.message}\n${message.traceback.join("")}\n`, ctx.options); break;
     case "image_omitted": cell.omittedImages++; break;
     case "image": captureImage(ctx, process, cell, message); break;
@@ -120,7 +123,11 @@ function dispatchEvent(ctx: KernelContext, process: KernelProcess, message: Runn
         if (event.kind === "namespace") { cell.details.namespace = event.value; publish(ctx, { namespace: event.value }); }
         if (event.kind === "memory") { publish(ctx, { memory: event.value }); if (event.cellEnd) cell.memory = event.value; }
         if (event.kind === "trace") cell.details.traces.push(event.value);
-        if (event.kind === "phase") cell.details.phases.push(event.value);
+        if (event.kind === "phase") {
+          const { title } = event.value;
+          if (title !== null) cell.details.phases.push({ ...event.value, title });
+          publishProgress(ctx, cell, { title });
+        }
       }
       const catalog = message.data[KERNEL_TOOL_CATALOG_MIME];
       if (catalog !== undefined) {
@@ -129,10 +136,8 @@ function dispatchEvent(ctx: KernelContext, process: KernelProcess, message: Runn
         ctx.hooks.onToolCatalog?.(helpers);
       }
       const progress = message.data[CODE_MIMES.progress];
-      if (progress && typeof progress === "object" && "text" in progress && typeof progress.text === "string"
-        && cell.progressCount < ctx.options.maxProgressUpdates) {
-        cell.progressText = (cell.progressText + progress.text).slice(-ctx.options.progressSuffixChars);
-        publishProgress(ctx, cell);
+      if (progress && typeof progress === "object" && "text" in progress && typeof progress.text === "string") {
+        publishProgress(ctx, cell, { text: progress.text });
       }
       break;
     }

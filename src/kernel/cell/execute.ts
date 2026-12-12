@@ -107,8 +107,8 @@ export async function execute(ctx: KernelContext, foregroundOnly: boolean, owner
     }
     cell.yielded = true;
     cell.detachSignal?.();
+    // Keep a pending progress tick: it now updates activeCells, never the SDK call.
     cell.onUpdate = undefined;
-    clearTimeout(cell.progressTimer);
     if (cell.pendingCallback) recordCallback(cell, cell.pendingCallback);
     publish(ctx, {});
     void settled.catch((error) => console.error("[kernel] Cell settlement failed:", error));

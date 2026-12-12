@@ -7,7 +7,7 @@ export type KernelMemory = Static<typeof kernelMemory>;
 export type NamespaceSummary = Static<typeof namespaceSummary>;
 export interface KernelCodeDetails {
   traces: OperationTrace[];
-  phases: CellPhase[];
+  phases: (CellPhase & { title: string })[];
   namespace?: NamespaceSummary;
   callbacks: { name: string; status: "ok" | "error" | "discarded" }[];
 }

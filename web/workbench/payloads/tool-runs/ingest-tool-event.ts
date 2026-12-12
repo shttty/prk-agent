@@ -36,6 +36,10 @@ export function ingestToolEvent(toolRuns: Map<string, ToolRun>, details: unknown
     if (details.partialResult !== undefined) next.output = exactPrintable(details.partialResult);
   }
   if (type === "tool_execution_end") {
+    if (next.toolName === "kernel_code") {
+      next.output = "";
+      delete next.partialResult;
+    }
     next.code = next.code || toolCode(details);
     next.result = exactPrintable(details.result);
     next.resultValue = details.result;

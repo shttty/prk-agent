@@ -15,7 +15,7 @@ export const operationTrace = Type.Object({
   event: Type.String(), operation: Type.Optional(Type.String()), args: Type.Array(Type.String()),
   phase: Type.Optional(Type.String()), time: Type.Optional(Type.String()),
 });
-export const cellPhase = Type.Object({ title: Type.String(), time: Type.Optional(Type.String()) });
+export const cellPhase = Type.Object({ title: Type.Union([Type.String(), Type.Null()]), time: Type.Optional(Type.String()) });
 export const kernelMemory = Type.Object({
   current: Type.Number(), workingSet: Type.Number(), baseline: Type.Number(), extra: Type.Number(), scope: Type.String(),
   memoryMax: Type.String(), memorySwapMax: Type.String(), oomKill: Type.Number(),

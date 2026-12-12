@@ -29,6 +29,7 @@ export function kernelCellPresentation({ sessionId, toolCallId, delivery, active
   const elapsedMs = details?.elapsedMs ?? (finishedAt !== undefined && cell.startedAt !== undefined ? finishedAt - cell.startedAt : undefined);
   return { ...cell, sessionId, kernelId, cellId, toolCallId, status, delivery: saved?.delivery || (status === "running" ? "running" : "unconfirmed"),
     output: status === "running" ? live?.output ?? checkpointText.slice(checkpointText.indexOf("\n") + 1) : finalText,
+    progress: status === "running" && live?.status === "running" ? live.progress : undefined,
     elapsedMs: elapsedMs ?? 0, activeMs: details?.activeMs, finishedAt, hasTiming: elapsedMs !== undefined,
     taskName: live?.taskName, freezing: status === "running" && live?.status === "freezing",
     lastCallback: completion?.details.lateCallbacks?.at(-1)?.name,

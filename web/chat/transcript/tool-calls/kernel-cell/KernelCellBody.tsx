@@ -16,7 +16,7 @@ export function KernelCellBody({ cell }: KernelCellBodyProps) {
   const [result, setResult] = useState<Payload | null>(null);
   const terminal = cell.status !== "running";
   const rawOutput = isPayload(result?.details) ? result.details.rawOutput : undefined;
-  const output = result ? typeof rawOutput === "string" ? rawOutput : contentText(result.content) : cell.output;
+  const output = result ? typeof rawOutput === "string" ? rawOutput : contentText(result.content) : cell.output || cell.progress;
   const placeholder = !terminal ? "正在等待执行结果…" : cell.status === "unknown" ? "执行结果未知。" : result && !cell.imageCount ? "（暂无输出）" : "";
   return <>
     {output || placeholder ? <CodeBlock output code={output || placeholder} tail={cell.status === "error"} limit={result ? Infinity : undefined} /> : null}

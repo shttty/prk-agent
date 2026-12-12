@@ -10,7 +10,7 @@ export function toolObservation(state: ReturnType<typeof toolState>, name: strin
   partial: string, cell: KernelCellView | null | undefined) {
   if (state === "running") {
     const step = cell?.checkpoint?.step;
-    const output = stripAnsi((cell?.output || partial).slice(-512)).trimEnd();
+    const output = stripAnsi((cell?.progress ?? cell?.output ?? partial).slice(-512)).trimEnd();
     const latest = output.split(/[\r\n]/).at(-1);
     return [step ? `提醒 ${step}` : "", firstLine(latest)].filter(Boolean).join(" · ");
   }
