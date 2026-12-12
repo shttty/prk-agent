@@ -147,7 +147,7 @@ Web 仅在对应长度之和匹配完整文本时展示正文和 `notices`；缺
 
 `details.kernelResults?: {start,end,shape}[]` 按接收次序标注原文，最多 64 段、合计 8 KiB。`[start,end)` 是含 ANSI 的 raw 正文 UTF-16 区间，从行首到末行换行符之前；未覆盖处仍为原文。capture 出现缺口则不带标注。后台 finished 仅在 compact 与 raw 相同时附带，`kernelResult` 取全和前台结果走 raw。进度、checkpoint、模型正文和原文复制不拼入标注。
 
-- `shape.kind=value`：Python 内置容器或 Bun 普通对象、数组的有界 JSON 纯值 `value`，最多 128 个节点、4096 字符；元组作为位置数组。遇自定义对象、访问器、非有限数或超出既有展示深度则用原文。
+- `shape.kind=value`：Python 内置容器或 Bun 普通对象、数组的有界 JSON 纯值 `value`，最多 128 个节点、4096 字符。Python 非空标量元组带 `tuple:"root"`，等宽元组列表带 `tuple:"rows"`；列表和 Bun 数组不带此标记。Python 浮点数、其他嵌套元组、自定义对象、访问器、非有限数或超出既有展示深度的值按原文显示。
 - `read/grep/edit/sub/find`：`rows` 依次描述最多 256 行。`["file",path]` 开始文件，单文件改动可直接带 `shape.path`。`[标记,前缀宽,行号]` 的标记为 `line`、`>` 命中或 `+/-/空格` 差异，前缀含锚及分隔符；`count` 后接计数宽，`find` 后接类型、大小、时间三列的宽度。`path` 为路径行，`text` 和未标注行按原文显示。宽度按 UTF-16 码元计。
 - `bash`：`code`、`timedOut` 和可选 `stderr`、`exit`（相对起始行，从 0 起，含各自标签），此前为 stdout。
 

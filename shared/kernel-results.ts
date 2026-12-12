@@ -1,7 +1,7 @@
 export type KernelRow = ["file", string] | ["text" | "path"] | ["find", number, number, number]
   | ["line" | ">" | "+" | "-" | " ", number, number] | ["count", number];
 export type KernelShape =
-  | { kind: "value"; value: unknown[] | Record<string, unknown> }
+  | { kind: "value"; value: unknown[] | Record<string, unknown>; tuple?: "root" | "rows" }
   | { kind: "bash"; code: number; timedOut: boolean; stderr?: number; exit?: number }
   | { kind: "read" | "grep" | "find" | "edit" | "sub"; path?: string; rows: KernelRow[] };
 export type KernelResult = { start: number; end: number; shape: KernelShape };
@@ -46,7 +46,14 @@ function record(value: unknown): value is Record<string, unknown> {
 function validShape(shape: unknown, lines: string[]): shape is KernelShape {
   if (!record(shape)) return false;
   const { kind, value, code, timedOut, stderr, exit, path, rows } = shape;
-  if (kind === "value") return Object.keys(shape).length === 2 && (Array.isArray(value) || record(value)) && plain(value, 0);
+  if (kind === "value") {
+    if (shape.tuple === undefined) return Object.keys(shape).length === 2 && (Array.isArray(value) || record(value)) && plain(value, 0);
+    if (Object.keys(shape).length !== 3 || !Array.isArray(value) || (shape.tuple !== "root" && shape.tuple !== "rows")) return false;
+    const tuples = shape.tuple === "root" ? [value] : value;
+    const width = Array.isArray(tuples[0]) ? tuples[0].length : 0;
+    return width > 0 && tuples.every(row => Array.isArray(row) && row.length === width && row.every(cell =>
+      cell === null || typeof cell === "string" || typeof cell === "boolean" || Number.isSafeInteger(cell)));
+  }
   if (kind === "bash") return Number.isSafeInteger(code) && typeof timedOut === "boolean"
     && (stderr === undefined || (index(stderr) && stderr < lines.length))
     && (exit === undefined || (exit === lines.length - 1 && (stderr === undefined || Number(stderr) < lines.length - 1)))

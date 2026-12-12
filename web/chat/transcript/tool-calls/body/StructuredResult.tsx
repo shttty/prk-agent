@@ -3,15 +3,16 @@ import { Table, Tree, type TreeNodeData } from "@mantine/core";
 import { IconChevronRight } from "@tabler/icons-react";
 import { isPayload, type Payload } from "../../../payload/is-payload.ts";
 
-type StructuredResultProps = { value: Payload | unknown[]; positional?: boolean };
+type StructuredResultProps = { value: Payload | unknown[]; positional?: "tuple" | "array" };
 
-export function StructuredResult({ value, positional = false }: StructuredResultProps) {
+export function StructuredResult({ value, positional }: StructuredResultProps) {
   const view = useMemo(() => {
     if (positional && Array.isArray(value) && value.every((row): row is unknown[] => Array.isArray(row))) {
       const width = value[0]?.length;
       if (width && value.every(row => row.length === width && row.every(cell => cell === null || typeof cell !== "object"))) {
-        return { keys: Object.keys(value[0] ?? []), rows: value, tuples: true,
-          pairs: width === 2 && value.every(row => typeof row[0] === "number") };
+        const tuples = positional === "tuple";
+        return { keys: Object.keys(value[0] ?? []).map(key => `[${key}]`), rows: value, tuples,
+          pairs: tuples && width === 2 && value.every(row => typeof row[0] === "number") };
       }
     }
     if (Array.isArray(value) && value.every(isPayload) && value[0]) {

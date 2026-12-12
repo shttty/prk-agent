@@ -1,5 +1,4 @@
 import base64
-import math
 import pprint
 import sys
 
@@ -67,11 +66,13 @@ def _plain_text(value, shape):
     if type(value) in (dict, list, tuple):
         # Format the exact small snapshot we send. Arbitrary objects only go through pprint.
         try:
-            value = _plain_snapshot(value)
+            value, tuples = _plain_snapshot(value)
         except (ValueError, RuntimeError):
             pass
         else:
             shape.update(kind="value", value=value)
+            if tuples:
+                shape["tuple"] = tuples
         return pprint.pformat(value, width=120, sort_dicts=False)
     if type(type(value)) is type and issubclass(type(value), dict):
         methods = vars(type(value))
@@ -87,23 +88,33 @@ def _plain_text(value, shape):
 def _plain_snapshot(value):
     left, chars = 128, 4096
 
-    def visit(item, depth):
+    def visit(item, depth, scalar=False):
         nonlocal left, chars
         left -= 1
         if left < 0 or depth > 6:
             raise ValueError
         kind = type(item)
-        if item is None or kind is bool or (kind is int and item.bit_length() <= 53) or (kind is float and math.isfinite(item)):
+        # JSON numbers cannot preserve 1.0 versus 1 or the sign of -0.0 in the Web view.
+        if item is None or kind is bool or (kind is int and item.bit_length() <= 53):
             return item
         if kind is str:
             chars -= len(item)
             if chars < 0:
                 raise ValueError
             return item
-        if kind is list or kind is tuple:
-            return kind(visit(child, depth + 1) for child in item)
+        if scalar:
+            raise ValueError
+        if kind is tuple and item and (depth == 0 or (depth == 1 and type(value) is list)):
+            return tuple(visit(child, depth + 1, scalar=True) for child in item)
+        if kind is list:
+            return [visit(child, depth + 1) for child in item]
         if kind is dict and len(item) <= left and all(type(key) is str for key in item):
             return {visit(key, depth + 1): visit(child, depth + 1) for key, child in item.items()}
         raise ValueError
 
-    return visit(value, 0)
+    snapshot = visit(value, 0)
+    if type(snapshot) is list and any(type(row) is tuple for row in snapshot):
+        if not all(type(row) is tuple and len(row) == len(snapshot[0]) for row in snapshot):
+            raise ValueError
+        return snapshot, "rows"
+    return snapshot, "root" if type(snapshot) is tuple else None

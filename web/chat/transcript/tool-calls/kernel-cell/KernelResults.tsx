@@ -29,7 +29,8 @@ export function KernelResults({ text, shapes, plain }: KernelResultsProps) {
     next = first + lines.length;
     const source = plain.slice(first, next);
     nodes.push(<div key={first} data-result={shape.kind}>
-      {shape.kind === "value" ? <StructuredResult value={shape.value} positional />
+      {shape.kind === "value" ? <StructuredResult value={shape.tuple === "root" ? [shape.value] : shape.value}
+        positional={shape.tuple ? "tuple" : "array"} />
         : shape.kind === "bash" ? <ShellOutput shape={shape} source={source} />
         : <FileOutput shape={shape} source={source} lines={lines} />}
     </div>);
