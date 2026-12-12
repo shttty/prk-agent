@@ -6,12 +6,14 @@
 .subsession-card { border: 1px solid var(--pi-line); border-radius: var(--pi-radius); background: color-mix(in srgb, var(--pi-ink) 3%, transparent); overflow: hidden; }
 .subsession-field { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 16px; min-height: 48px; padding: 9px 14px; }
 .subsession-field + .subsession-field { border-top: 1px solid var(--pi-line); }
-.subsession-field.is-column { flex-direction: column; align-items: stretch; gap: 8px; padding: 10px 14px 14px; }
+.subsession-field.is-column { flex-direction: column; align-items: stretch; gap: 6px; padding: 10px 14px 12px; }
 .subsession-field-label { flex: 1 1 220px; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; font-size: 13.5px; color: var(--pi-ink); }
-.subsession-field-hint { color: var(--pi-muted); font-size: 12px; line-height: 1.45; }
+.subsession-field.is-column > .subsession-field-label { flex: 0 0 auto; width: 100%; }
+.subsession-field-head .subsession-field-label { flex: 1 1 auto; }
+.subsession-field-hint { color: var(--pi-muted); font-size: 12px; line-height: 1.45; overflow-wrap: anywhere; }
 .subsession-field-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 22px; }
 .subsession-field-control { flex: 0 0 auto; display: flex; align-items: center; gap: 8px; max-width: 100%; }
-.subsession-select { width: 176px; }
+.subsession-select { width: 280px; }
 .subsession-empty { padding: 16px 14px; border: 1px dashed var(--pi-line-strong); border-radius: var(--pi-radius); text-align: center; }
 .subsession-role-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 10px 10px 14px; transition: background-color var(--pi-motion-fast) ease; }
 .subsession-role-row + .subsession-role-row { border-top: 1px solid var(--pi-line); }
@@ -44,9 +46,14 @@
 .subsession-capabilities-body .capability-group-name { font-size: 14px; }
 .subsession-capabilities-body .capability-row { min-height: 48px; padding: 6px 0; }
 @media (max-width: 48em) {
-  .subsession-settings { gap: 22px; }
+  .subsession-settings { gap: 20px; }
+  .subsession-field { padding: 10px 12px; gap: 6px 12px; }
+  .subsession-field.is-column { gap: 6px; padding: 10px 12px 12px; }
   .subsession-field-label { flex-basis: 140px; }
-  .subsession-select { width: 150px; }
+  .subsession-field:has(.subsession-select) { flex-direction: column; align-items: stretch; gap: 6px; }
+  .subsession-field:has(.subsession-select) > .subsession-field-label { flex: 0 0 auto; width: 100%; }
+  .subsession-field:has(.subsession-select) > .subsession-field-control { width: 100%; }
+  .subsession-select { width: 100%; }
   .subsession-role-row { align-items: flex-start; padding: 10px 6px 10px 12px; }
   .subsession-role-actions { flex-direction: column; align-items: flex-end; }
   .settings-sheet.subsession-cap-sheet { width: calc(100% - 20px); }

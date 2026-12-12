@@ -5,10 +5,10 @@ import type { CapabilityCatalog } from "../capabilities/capability-types.ts";
 import type { ModelOption } from "../subsessions/subsession-types.ts";
 import type { MainSpaceDraft } from "./main-space-types.ts";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Button, Group, Loader, NativeSelect, Textarea, TextInput } from "@mantine/core";
+import { Button, Group, Loader, Textarea, TextInput } from "@mantine/core";
 import InlineAlert from "../../design-system/inline-alert/InlineAlert.tsx";
 import { PrkSwitch } from "../../design-system/switch/PrkSwitch.tsx";
-import { DELEGATION_LABEL, delegationOptions } from "../../sessions/delegation/delegation-constants.ts";
+import { DELEGATION_LABEL } from "../../sessions/delegation/delegation-constants.ts";
 import { DelegationHint } from "../../sessions/delegation/DelegationHint.tsx";
 import { toFailure } from "../../shell/page/to-failure.ts";
 import { useWorkbench } from "../../workbench/subscription/use-workbench.js";
@@ -17,6 +17,9 @@ import { pageErrorMessage } from "../../workbench/store/requests/page-error-mess
 import { LinkWait } from "../list-page/LinkWait.tsx";
 import { useRelink } from "../list-page/use-relink.ts";
 import { CapabilityOverrides } from "../subsessions/CapabilityOverrides.tsx";
+import { delegationSelectOptions } from "../select/delegation-select-options.ts";
+import { modelSelectOptions } from "../select/model-select-options.ts";
+import { SettingsSelect } from "../select/SettingsSelect.tsx";
 import { buildMainSpacePayload } from "./build-main-space-payload.ts";
 import "../subsessions/subsessions.css";
 
@@ -90,9 +93,7 @@ export default function MainSpaceSettings({ actions }: { actions: PageActions })
   const busy = loading || saving;
   const update = (patch: Partial<MainSpaceDraft>) => { setSaved(false); setError(""); setDraft((current) => (current ? { ...current, ...patch } : current)); };
 
-  const modelOptions: { value: string; label: string }[] = [{ value: "", label: "跟随全局默认" }];
-  if (draft.model && !models.some((item) => item.value === draft.model)) modelOptions.push({ value: draft.model, label: draft.model });
-  for (const model of models) modelOptions.push({ value: model.value, label: model.provider ? `${model.label || model.value} · ${model.provider}` : (model.label || model.value) });
+  const modelOptions = modelSelectOptions(models, draft.model, "跟随全局默认");
   const selectedModel = models.find((item) => item.value === draft.model);
   const supportedLevels = draft.model ? (selectedModel?.thinkingLevels || (draft.thinkingLevel ? [draft.thinkingLevel] : ALL_THINKING)) : ALL_THINKING;
   const thinkingOptions = [{ value: "", label: "跟随全局默认" }, ...supportedLevels.map((level) => ({ value: level, label: level }))];
@@ -134,19 +135,19 @@ export default function MainSpaceSettings({ actions }: { actions: PageActions })
       {error ? <InlineAlert id="main-space-error" data-status="error">{error}</InlineAlert> : null}
       <div className="subsession-card">
         <Field label={`默认${DELEGATION_LABEL}`} hint={<DelegationHint id="main-delegation-hint" level={draft.delegation} policies={policies} />}>
-          <NativeSelect id="main-default-delegation" className="subsession-select" size="xs" aria-label={`默认${DELEGATION_LABEL}`}
-            value={draft.delegation} disabled={busy} data={delegationOptions(policies)}
-            onChange={(event) => update({ delegation: event.currentTarget.value })} />
+          <SettingsSelect id="main-default-delegation" className="subsession-select" size="xs" aria-label={`默认${DELEGATION_LABEL}`}
+            value={draft.delegation} disabled={busy} options={delegationSelectOptions({ policies, current: draft.delegation })}
+            onChange={(delegation) => update({ delegation })} />
         </Field>
         <Field label="默认模型" hint={<span className="subsession-field-hint">新建 Main 会话时生效，留空继承全局默认</span>}>
-          <NativeSelect id="main-default-model" className="subsession-select" size="xs" aria-label="默认模型"
-            value={draft.model} disabled={busy} data={modelOptions}
-            onChange={(event) => handleModelChange(event.currentTarget.value)} />
+          <SettingsSelect id="main-default-model" className="subsession-select" size="xs" aria-label="默认模型" searchable nothingFoundMessage="没有匹配的模型"
+            value={draft.model} disabled={busy} options={modelOptions}
+            onChange={handleModelChange} />
         </Field>
         <Field label="默认思考等级">
-          <NativeSelect id="main-default-thinking" className="subsession-select" size="xs" aria-label="默认思考等级"
-            value={draft.thinkingLevel} disabled={busy} data={thinkingOptions}
-            onChange={(event) => update({ thinkingLevel: event.currentTarget.value })} />
+          <SettingsSelect id="main-default-thinking" className="subsession-select" size="xs" aria-label="默认思考等级"
+            value={draft.thinkingLevel} disabled={busy || (Boolean(draft.model) && supportedLevels.length === 0)} options={thinkingOptions}
+            onChange={(thinkingLevel) => update({ thinkingLevel })} />
         </Field>
         <div className="subsession-field is-column">
           <span className="subsession-field-label">默认工作目录</span>
@@ -161,7 +162,7 @@ export default function MainSpaceSettings({ actions }: { actions: PageActions })
         </Field>
         <div className="subsession-field is-column">
           <span className="subsession-field-label">补充调度指令</span>
-          <Textarea id="main-instructions" aria-label="补充调度指令" placeholder="可选，追加到 <main> 系统提示词末尾"
+          <Textarea id="main-instructions" size="xs" aria-label="补充调度指令" placeholder="可选，追加到 <main> 系统提示词末尾"
             autosize minRows={2} maxRows={6} value={draft.instructions} disabled={busy}
             onChange={(event) => update({ instructions: event.currentTarget.value })} />
         </div>

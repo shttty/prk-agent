@@ -3,11 +3,12 @@ import type { CapabilityCatalog } from "../capabilities/capability-types.ts";
 import type { ReactNode } from "react";
 import { Button } from "@mantine/core";
 import { Group } from "@mantine/core";
-import { NativeSelect } from "@mantine/core";
+import { SettingsSelect } from "../select/SettingsSelect.tsx";
 import { Textarea } from "@mantine/core";
 import InlineAlert from "../../design-system/inline-alert/InlineAlert.tsx";
 import { PrkSwitch } from "../../design-system/switch/PrkSwitch.tsx";
-import { DELEGATION_LABEL, delegationOptions } from "../../sessions/delegation/delegation-constants.ts";
+import { DELEGATION_LABEL } from "../../sessions/delegation/delegation-constants.ts";
+import { delegationSelectOptions } from "../select/delegation-select-options.ts";
 import { DelegationHint } from "../../sessions/delegation/DelegationHint.tsx";
 import { CapabilityOverrides } from "./CapabilityOverrides.tsx";
 
@@ -39,20 +40,20 @@ export function DerivationDefaultsSection({ draft, defaults, catalog, busy, savi
     {error ? <InlineAlert id="derivation-defaults-error" data-status="error">{error}</InlineAlert> : null}
     <div className="subsession-card">
       <Field label={`默认${DELEGATION_LABEL}`} hint={<DelegationHint id="derivation-delegation-hint" level={draft.delegation} policies={draft.delegationPolicies} />}>
-        <NativeSelect id="derivation-default-delegation" className="subsession-select" size="xs" aria-label={`默认${DELEGATION_LABEL}`} value={draft.delegation} disabled={busy}
-          data={delegationOptions(draft.delegationPolicies)} onChange={(event) => onChange({ delegation: event.currentTarget.value })} />
+        <SettingsSelect id="derivation-default-delegation" className="subsession-select" size="xs" aria-label={`默认${DELEGATION_LABEL}`} value={draft.delegation} disabled={busy}
+          options={delegationSelectOptions({ policies: draft.delegationPolicies, current: draft.delegation })} onChange={(delegation) => onChange({ delegation })} />
       </Field>
       <Field label="默认工具档位">
-        <NativeSelect id="derivation-default-tool-mode" className="subsession-select" size="xs" aria-label="默认工具档位" value={draft.defaultToolMode} disabled={busy}
-          data={TOOL_MODE_OPTIONS} onChange={(event) => onChange({ defaultToolMode: toolModeChoice(event.currentTarget.value) })} />
+        <SettingsSelect id="derivation-default-tool-mode" className="subsession-select" size="xs" aria-label="默认工具档位" value={draft.defaultToolMode} disabled={busy}
+          options={TOOL_MODE_OPTIONS} onChange={(next) => onChange({ defaultToolMode: toolModeChoice(next) })} />
       </Field>
       <Field label="默认 worktree 隔离">
         <PrkSwitch id="derivation-default-isolated" aria-label="默认 worktree 隔离" checked={draft.defaultIsolated} disabled={busy}
           onChange={(event) => onChange({ defaultIsolated: event.currentTarget.checked })} />
       </Field>
       <Field label="最大嵌套深度">
-        <NativeSelect id="derivation-max-depth" className="subsession-select" size="xs" aria-label="最大嵌套深度" value={String(draft.maxDepth)} disabled={busy}
-          data={DEPTH_OPTIONS} onChange={(event) => onChange({ maxDepth: Number(event.currentTarget.value) })} />
+        <SettingsSelect id="derivation-max-depth" className="subsession-select" size="xs" aria-label="最大嵌套深度" value={String(draft.maxDepth)} disabled={busy}
+          options={DEPTH_OPTIONS} onChange={(next) => onChange({ maxDepth: Number(next) })} />
       </Field>
       <CapabilityOverrides id="derivation-default-capabilities" scope="全局默认" fallback="未覆写，跟随工具与 Skills 设置" catalog={catalog}
         capabilities={draft.defaultCapabilities} disabled={busy} onChange={(defaultCapabilities) => onChange({ defaultCapabilities })} />
@@ -62,7 +63,7 @@ export function DerivationDefaultsSection({ draft, defaults, catalog, busy, savi
           {draft.defaultInstructions !== defaults.defaultInstructions ? <Button id="reset-derivation-instructions" size="compact-xs" variant="subtle" color="gray" disabled={busy}
             onClick={() => onChange({ defaultInstructions: defaults.defaultInstructions })}>恢复默认</Button> : null}
         </div>
-        <Textarea id="derivation-default-instructions" aria-label="默认子会话提示词" autosize minRows={2} maxRows={4} value={draft.defaultInstructions} disabled={busy}
+        <Textarea id="derivation-default-instructions" size="xs" aria-label="默认子会话提示词" autosize minRows={2} maxRows={4} value={draft.defaultInstructions} disabled={busy}
           onChange={(event) => onChange({ defaultInstructions: event.currentTarget.value })} />
       </div>
     </div>

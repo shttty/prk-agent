@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { fauxAssistantMessage, fauxText, fauxThinking, fauxToolCall } from "@earendil-works/pi-ai";
 import { browserFixture } from "../../fixtures/browser/open-workbench.mjs";
+import { pickSettingsOption } from "../../fixtures/browser/pick-settings-option.mjs";
 import { text } from "../../fixtures/gateway/assemble-gateway.mjs";
 import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
@@ -137,10 +138,11 @@ test("composer and viewport stay put through send, wait, thinking, output, tool 
     await tool.waitFor();
 
     await f.page.locator("#open-settings").click();
+    await f.page.locator("#open-appearance").click();
     await f.page.locator('#settings-content[data-section="appearance"]').waitFor();
     const visualControls = "#setting-turn-fold-mode, #setting-no-animation, #setting-terminal-cursor-blink, #setting-show-message-images";
     for (const selector of visualControls.split(", ")) await f.page.locator(selector).waitFor();
-    await f.page.locator("#setting-turn-fold-mode").selectOption("whole");
+    await pickSettingsOption(f.page, f.page.locator("#setting-turn-fold-mode"), "whole");
     await f.page.locator("#close-settings").click();
     await turn.locator('.pi-turn-process[data-turn-fold="whole"]:not([open])').waitFor();
     await before.waitFor({ state: "hidden" });
@@ -148,7 +150,7 @@ test("composer and viewport stay put through send, wait, thinking, output, tool 
 
     await f.page.locator("#open-settings").click();
     await f.page.locator("#open-appearance").click();
-    await f.page.locator("#setting-turn-fold-mode").selectOption("segmented");
+    await pickSettingsOption(f.page, f.page.locator("#setting-turn-fold-mode"), "segmented");
     await f.page.locator("#close-settings").click();
     await before.waitFor();
     await tool.waitFor();

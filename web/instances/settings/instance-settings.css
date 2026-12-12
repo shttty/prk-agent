@@ -7,3 +7,9 @@
 .pi-settings-page > .instance-settings { flex: 1; }
 .pi-settings-page > .instance-settings > .instance-settings-head { padding: 8px 12px 0; }
 .pi-settings-page > .instance-settings > .instance-settings-pane { padding: 16px 24px 24px; }
+
+@media (max-width: 48em) {
+  .pi-settings-page > .instance-settings > .instance-settings-head { flex-wrap: wrap; row-gap: 4px; }
+  .instance-settings-name { max-width: calc(100% - 40px); }
+  .pi-settings-page > .instance-settings > .instance-settings-pane { padding: 12px 14px 24px; }
+}

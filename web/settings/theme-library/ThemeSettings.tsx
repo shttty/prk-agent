@@ -2,7 +2,8 @@ import type { ThemeDocument, ThemeEntry, ThemeImport, ThemeMode, ThemePreview } 
 import type { PageApi } from "../../shell/page/page-types.ts";
 import { toFailure } from "../../shell/page/to-failure.ts";
 import { useThemeLibrary } from "../../design-system/theme/use-theme-library.ts";
-import { Alert, Button, FileButton, Group, NativeSelect, Stack, Text, Textarea, useComputedColorScheme, useMantineColorScheme, type MantineColorScheme } from "@mantine/core";
+import { Alert, Button, FileButton, Group, Stack, Text, Textarea, useComputedColorScheme, useMantineColorScheme, type MantineColorScheme } from "@mantine/core";
+import { SettingsSelect } from "../select/SettingsSelect.tsx";
 import { useEffect, useState } from "react";
 import { defaultThemes, resolvedTokens } from "../../../shared/themes.ts";
 import "./themes.css";
@@ -60,10 +61,11 @@ export default function ThemeSettings({ api }: { api: PageApi }) {
   return <section className="settings-section" id="theme-settings" data-section="theme" aria-busy={busy}>
     <h3 className="pi-settings-heading">主题</h3>
     <Stack gap="sm">
-      <NativeSelect id="settings-color-scheme" label="外观模式" value={colorScheme} disabled={busy} onChange={(event) => { const { value } = event.currentTarget; setColorScheme(SCHEMES.find((item) => item.value === value)?.value ?? "auto"); }} data={SCHEMES} />
-      {MODES.map(({ mode: item, label }) => <NativeSelect key={item} id={`settings-${item}-theme`} label={label} value={chosen[item].id} disabled={busy}
-        onChange={(event) => { setConfirm(false); choose(item, event.currentTarget.value); }}
-        data={themes.filter((entry) => entry.mode === item).map((entry) => ({ value: entry.id, label: `${entry.name}${entry.builtin ? " · 内置" : ""}` }))} />)}
+      <SettingsSelect id="settings-color-scheme" label="外观模式" value={colorScheme} disabled={busy}
+        onChange={(next) => { setColorScheme(SCHEMES.find((item) => item.value === next)?.value ?? "auto"); }} options={SCHEMES} />
+      {MODES.map(({ mode: item, label }) => <SettingsSelect key={item} id={`settings-${item}-theme`} label={label} value={chosen[item].id} disabled={busy}
+        onChange={(next) => { setConfirm(false); choose(item, next); }}
+        options={themes.filter((entry) => entry.mode === item).map((entry) => ({ value: entry.id, label: `${entry.name}${entry.builtin ? " · 内置" : ""}` }))} />)}
       <Group gap="xs" data-theme-target={current.id}>
         <Button id="theme-export" variant="default" size="compact-sm" onClick={download}>导出「{current.name}」</Button>
         {!current.builtin && <Button id="theme-delete" variant="subtle" color="gray" size="compact-sm" disabled={busy} onClick={() => setConfirm(true)}>删除「{current.name}」</Button>}

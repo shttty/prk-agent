@@ -1,5 +1,4 @@
 #theme-settings { min-width: 0; }
-#theme-settings select { text-overflow: ellipsis; }
 #theme-settings textarea { font-family: var(--pi-font-mono); font-variant-ligatures: none; font-size: .75rem; }
 .pi-theme-preview { padding: .8rem; border: 1px solid var(--pi-line-strong); border-radius: var(--pi-radius-sm); background: var(--pi-bg); color: var(--pi-ink); overflow-wrap: anywhere; }
 .pi-theme-preview p { margin: .4rem 0; }

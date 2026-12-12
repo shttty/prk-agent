@@ -1,6 +1,6 @@
 import type { ConfigField } from "../capability-types.ts";
 import { PrkSwitch } from "../../../design-system/switch/PrkSwitch.tsx";
-import { Select } from "@mantine/core";
+import { SettingsSelect } from "../../select/SettingsSelect.tsx";
 import { NumberInput } from "@mantine/core";
 import { TextInput } from "@mantine/core";
 import { ActionIcon } from "@mantine/core";
@@ -17,7 +17,7 @@ export function Control({ field, value, onChange }: ControlProps) {
   const scale = field.scale || 1;
   const text = typeof value === "string" ? value : "";
   if (field.type === "boolean") return <PrkSwitch checked={value === true} aria-label={field.label} onChange={(event) => onChange(event.currentTarget.checked)} />;
-  if (field.type === "select") return <Select className="config-input" data={field.options} value={typeof value === "string" ? value : null} aria-label={field.label} allowDeselect={false} onChange={(next) => onChange(next)} />;
+  if (field.type === "select") return <SettingsSelect className="config-input" options={(field.options ?? []).map((option) => ({ value: option, label: option }))} value={text} aria-label={field.label} onChange={(next) => onChange(next)} />;
   if (field.type === "number") return <span className="config-number">
     <NumberInput className="config-input" value={typeof value === "number" ? value / scale : ""} min={field.min} decimalScale={scale === 1 ? undefined : 3} aria-label={field.label} hideControls
       onChange={(next) => { if (finite(next)) onChange(scale === 1 ? Number(next) : Math.round(Number(next) * scale)); }} />

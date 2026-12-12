@@ -5,13 +5,15 @@ import { useState } from "react";
 import { ActionIcon } from "@mantine/core";
 import { Button } from "@mantine/core";
 import { Group } from "@mantine/core";
-import { NativeSelect } from "@mantine/core";
+import { SettingsSelect } from "../select/SettingsSelect.tsx";
 import { SimpleGrid } from "@mantine/core";
 import { Textarea } from "@mantine/core";
 import { TextInput } from "@mantine/core";
 import { IconChevronLeft } from "@tabler/icons-react";
 import InlineAlert from "../../design-system/inline-alert/InlineAlert.tsx";
-import { DELEGATION_LABEL, DELEGATION_UNSET, delegationOptions } from "../../sessions/delegation/delegation-constants.ts";
+import { DELEGATION_LABEL } from "../../sessions/delegation/delegation-constants.ts";
+import { delegationSelectOptions } from "../select/delegation-select-options.ts";
+import { modelSelectOptions } from "../select/model-select-options.ts";
 import { DelegationHint } from "../../sessions/delegation/DelegationHint.tsx";
 import { CapabilityOverrides } from "./CapabilityOverrides.tsx";
 
@@ -50,13 +52,7 @@ export function DerivationRoleEditor({ editor, existingNames, models, policies, 
   const [localError, setLocalError] = useState("");
   const update = (patch: Partial<RoleDraft>) => { setLocalError(""); setDraft((current) => ({ ...current, ...patch })); };
 
-  const modelOptions: { value: string; label: string }[] = [{ value: "", label: "跟随父会话" }];
-  if (draft.model && !models.some((item) => item.value === draft.model)) {
-    modelOptions.push({ value: draft.model, label: draft.model });
-  }
-  for (const model of models) {
-    modelOptions.push({ value: model.value, label: model.provider ? `${model.label || model.value} · ${model.provider}` : (model.label || model.value) });
-  }
+  const modelOptions = modelSelectOptions(models, draft.model, "跟随父会话");
   const selectedModel = models.find((item) => item.value === draft.model);
   const supportedLevels = draft.model
     ? (selectedModel?.thinkingLevels || (draft.thinkingLevel ? [draft.thinkingLevel] : ALL_THINKING))
@@ -116,30 +112,30 @@ export function DerivationRoleEditor({ editor, existingNames, models, policies, 
       </EditorGroup>
       <EditorGroup title="执行">
         <SimpleGrid cols={GRID} spacing="md" verticalSpacing="sm" p="md">
-          <NativeSelect id="role-model" label="模型" value={draft.model} disabled={busy}
-            data={modelOptions} onChange={(event) => handleModelChange(event.currentTarget.value)} />
-          <NativeSelect id="role-thinking" label="思考档" value={draft.thinkingLevel}
+          <SettingsSelect id="role-model" label="模型" value={draft.model} disabled={busy} searchable nothingFoundMessage="没有匹配的模型"
+            options={modelOptions} onChange={handleModelChange} />
+          <SettingsSelect id="role-thinking" label="思考档" value={draft.thinkingLevel}
             disabled={busy || (Boolean(draft.model) && supportedLevels.length === 0)}
-            data={thinkingOptions} onChange={(event) => update({ thinkingLevel: event.currentTarget.value })} />
-          <NativeSelect id="role-tool-mode" label="工具档位" value={draft.toolMode} disabled={busy}
-            data={[{ value: "", label: "跟随默认" }, { value: "code", label: "code" }, { value: "direct", label: "direct" }]}
-            onChange={(event) => update({ toolMode: event.currentTarget.value })} />
-          <NativeSelect id="role-isolated" label="Worktree 隔离" value={draft.isolated} disabled={busy}
-            data={[{ value: "", label: "跟随默认" }, { value: "true", label: "开启" }, { value: "false", label: "关闭" }]}
-            onChange={(event) => update({ isolated: event.currentTarget.value })} />
+            options={thinkingOptions} onChange={(thinkingLevel) => update({ thinkingLevel })} />
+          <SettingsSelect id="role-tool-mode" label="工具档位" value={draft.toolMode} disabled={busy}
+            options={[{ value: "", label: "跟随默认" }, { value: "code", label: "code" }, { value: "direct", label: "direct" }]}
+            onChange={(toolMode) => update({ toolMode })} />
+          <SettingsSelect id="role-isolated" label="Worktree 隔离" value={draft.isolated} disabled={busy}
+            options={[{ value: "", label: "跟随默认" }, { value: "true", label: "开启" }, { value: "false", label: "关闭" }]}
+            onChange={(isolated) => update({ isolated })} />
         </SimpleGrid>
       </EditorGroup>
       <EditorGroup title="委派与派生">
         <SimpleGrid cols={GRID} spacing="md" verticalSpacing="sm" p="md">
-          <NativeSelect id="role-spawns-limited" label="可派生的 Role" value={draft.spawnsLimited} disabled={busy}
-            data={[{ value: "", label: editor.builtin ? "使用内置默认" : "不限制" }, { value: "limited", label: "仅限指定" }]}
-            onChange={(event) => update({ spawnsLimited: event.currentTarget.value })} />
+          <SettingsSelect id="role-spawns-limited" label="可派生的 Role" value={draft.spawnsLimited} disabled={busy}
+            options={[{ value: "", label: editor.builtin ? "使用内置默认" : "不限制" }, { value: "limited", label: "仅限指定" }]}
+            onChange={(spawnsLimited) => update({ spawnsLimited })} />
           {draft.spawnsLimited === "limited" ? <TextInput id="role-spawns" label="允许的 Role 名" placeholder="逗号分隔；留空表示不能派生" value={draft.spawns} disabled={busy}
             onChange={(event) => update({ spawns: event.currentTarget.value })} /> : null}
-          {canSpawn ? <NativeSelect id="role-delegation" className="subsession-grid-start" label={DELEGATION_LABEL} value={draft.delegation} disabled={busy}
-            data={[{ value: "", label: DELEGATION_UNSET.name }, ...delegationOptions(policies)]} inputWrapperOrder={["label", "input", "description", "error"]}
+          {canSpawn ? <SettingsSelect id="role-delegation" className="subsession-grid-start" label={DELEGATION_LABEL} value={draft.delegation} disabled={busy}
+            options={delegationSelectOptions({ policies, current: draft.delegation, allowUnset: true })} inputWrapperOrder={["label", "input", "description", "error"]}
             description={<DelegationHint id="role-delegation-hint" level={draft.delegation} policies={policies} />}
-            onChange={(event) => update({ delegation: event.currentTarget.value })} /> : null}
+            onChange={(delegation) => update({ delegation })} /> : null}
         </SimpleGrid>
       </EditorGroup>
       <EditorGroup title="能力">

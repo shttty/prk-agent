@@ -3,7 +3,8 @@ import { ActionIcon } from "@mantine/core";
 import { Button } from "@mantine/core";
 import { Group } from "@mantine/core";
 import { MultiSelect } from "@mantine/core";
-import { NativeSelect } from "@mantine/core";
+import { SettingsSelect } from "../select/SettingsSelect.tsx";
+import { useSettingsEscapeHold } from "../select/use-settings-escape-hold.ts";
 import { Stack } from "@mantine/core";
 import { Text } from "@mantine/core";
 import { Textarea } from "@mantine/core";
@@ -30,6 +31,8 @@ export function DerivationPolicyEditor({ editor, policies, roles, onApply, onCan
   const [limited, setLimited] = useState(original?.spawns !== undefined);
   const [spawns, setSpawns] = useState([...(original?.spawns ?? [])]);
   const [error, setError] = useState("");
+  const [spawnsOpen, setSpawnsOpen] = useState(false);
+  useSettingsEscapeHold(spawnsOpen);
 
   const apply = () => {
     const name = editor.id ?? id.trim();
@@ -60,11 +63,14 @@ export function DerivationPolicyEditor({ editor, policies, roles, onApply, onCan
         onChange={(event) => setDescription(event.currentTarget.value)} />
       <Textarea id="delegation-policy-prompt" label="委派提示词" required autosize minRows={3} maxRows={10} value={prompt}
         onChange={(event) => { setError(""); setPrompt(event.currentTarget.value); }} />
-      <NativeSelect id="delegation-policy-spawns-mode" label="可派生的 Role" value={limited ? "limited" : ""}
-        data={[{ value: "", label: "不限制" }, { value: "limited", label: "仅限指定" }]}
-        onChange={(event) => setLimited(event.currentTarget.value === "limited")} />
+      <SettingsSelect id="delegation-policy-spawns-mode" label="可派生的 Role" value={limited ? "limited" : ""}
+        options={[{ value: "", label: "不限制" }, { value: "limited", label: "仅限指定" }]}
+        onChange={(next) => setLimited(next === "limited")} />
       {limited ? <MultiSelect id="delegation-policy-spawns" label="允许的 Role" description="不选表示不能派生。" searchable
-        data={roles} value={spawns} onChange={setSpawns} comboboxProps={{ withinPortal: true }}
+        data={roles} value={spawns} onChange={setSpawns}
+        classNames={{ input: "pi-settings-select-input", dropdown: "pi-settings-select-dropdown", option: "pi-settings-select-option" }}
+        comboboxProps={{ withinPortal: true, zIndex: 400, shadow: "md", middlewares: { flip: true, shift: true } }}
+        onDropdownOpen={() => setSpawnsOpen(true)} onDropdownClose={() => setSpawnsOpen(false)}
         renderOption={({ option }) => <span data-policy-role={option.value}>{option.label}</span>}
         onKeyDown={(event) => { if (event.key === "Escape" && event.currentTarget.getAttribute("aria-expanded") === "true") event.stopPropagation(); }} /> : null}
     </Stack>

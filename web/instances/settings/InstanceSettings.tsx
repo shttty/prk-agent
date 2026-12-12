@@ -27,7 +27,7 @@ export function InstanceSettings({ actions, id, mobile, onClose, onBack }: Insta
   return <Flex id="instance-settings" className="instance-settings" direction="column" miw={0} mih={0} data-instance={id} data-embedded={onBack ? "true" : undefined}>
     <Flex component="header" align="center" gap={8} className="instance-settings-head">
       {onBack && <ActionIcon data-action="close-instance-settings" variant="subtle" color="gray" aria-label="返回" onClick={onBack}><IconChevronLeft size={18} /></ActionIcon>}
-      {onBack && <Text component="strong" fw={700}>{labelForTarget(target)}</Text>}
+      {onBack && <Text component="strong" fw={700} truncate miw={0} className="instance-settings-name">{labelForTarget(target)}</Text>}
       <Tabs value={tab} onChange={(value) => setTab(value === "tools" || value === "skills" ? value : "connection")} flex={1} miw={0}>
         <Tabs.List>
           <Tabs.Tab value="connection" data-instance-tab="connection">连接</Tabs.Tab>

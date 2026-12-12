@@ -1,7 +1,7 @@
 import type { KernelExecutionSettings } from "../../../src/gateway/wire/web-types.ts";
 import type { PageApi } from "../../shell/page/page-types.ts";
 import { useEffect, useState } from "react";
-import { NativeSelect } from "@mantine/core";
+import { SettingsSelect } from "../select/SettingsSelect.tsx";
 import { IconBrandPython, IconStack2 } from "@tabler/icons-react";
 import InlineAlert from "../../design-system/inline-alert/InlineAlert.tsx";
 import { PrkSwitch } from "../../design-system/switch/PrkSwitch.tsx";
@@ -51,12 +51,12 @@ export function KernelExecutionSetting({ api }: KernelExecutionSettingProps) {
         <PrkSwitch id="setting-kernel-async-execution" aria-label={label} checked={value?.asyncExecution === true} data-status={status}
           disabled={disabled} onChange={(event) => { if (value) void save({ ...value, asyncExecution: event.currentTarget.checked }); }} />
       </div>
-      <div className="pi-settings-row is-static">
+      <div className="pi-settings-row is-static is-select">
         <span className="pi-settings-icon" aria-hidden="true"><IconStack2 size={16} stroke={1.7} /></span>
         <label className="pi-settings-title" htmlFor="setting-kernel-default-cell-mode">cell 隔离粒度</label>
-        <NativeSelect id="setting-kernel-default-cell-mode" size="xs" value={value?.defaultCellMode ?? ""} data={value ? modes : []}
-          data-status={status} disabled={disabled} onChange={(event) => {
-            const mode = modes.find(({ value }) => value === event.currentTarget.value);
+        <SettingsSelect id="setting-kernel-default-cell-mode" size="xs" w={120} value={value?.defaultCellMode ?? ""} options={value ? modes : []}
+          data-status={status} disabled={disabled} onChange={(next) => {
+            const mode = modes.find(({ value: item }) => item === next);
             if (value && mode) void save({ ...value, defaultCellMode: mode.value });
           }} />
       </div>

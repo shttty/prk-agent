@@ -3,6 +3,7 @@ import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import test from "node:test";
 import { browserFixture } from "../../fixtures/browser/open-workbench.mjs";
+import { pickSettingsOption } from "../../fixtures/browser/pick-settings-option.mjs";
 import { text } from "../../fixtures/gateway/assemble-gateway.mjs";
 import { findFixtureExecutable } from "../../fixtures/gateway/prepare-artifacts.mjs";
 import { until } from "../../fixtures/until.mjs";
@@ -27,6 +28,7 @@ test("the browser opens a native fish fallback, retains exec errors, and reconne
   const evidence = process.env.PI_TEST_WEB_EVIDENCE;
   if (evidence) {
     await f.page.locator("#open-settings").click();
+    await f.page.locator("#open-appearance").click();
     await settings.screenshot({ path: join(evidence, "after.png"), animations: "disabled" });
     await f.page.locator("#close-settings").click();
   }
@@ -34,6 +36,7 @@ test("the browser opens a native fish fallback, retains exec errors, and reconne
   await f.page.locator('.pi-term[data-shell="shell"] [data-status="connected"]').waitFor();
   const setShells = async (path, fallback) => {
     await f.page.locator("#open-settings").click();
+    await f.page.locator("#open-appearance").click();
     await f.page.locator("#setting-terminal-shell").fill(path);
     await f.page.locator("#setting-terminal-fallback-shell").fill(fallback);
     await f.page.locator("#close-settings").click();
@@ -93,7 +96,8 @@ test("the browser opens a native fish fallback, retains exec errors, and reconne
   if (evidence) {
     await setShells("", "");
     await f.page.locator("#open-settings").click();
-    await f.page.locator("#settings-color-scheme").selectOption("dark");
+    await f.page.locator("#open-appearance").click();
+    await pickSettingsOption(f.page, f.page.locator("#settings-color-scheme"), "dark");
     await f.page.locator('html[data-mantine-color-scheme="dark"]').waitFor();
     await f.page.locator("#close-settings").click();
     await f.page.locator('#toggle-workspace[aria-expanded="true"]').click();

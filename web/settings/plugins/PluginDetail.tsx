@@ -3,7 +3,7 @@ import type { PluginPackage, PluginRejection, PluginTools } from "./plugin-types
 import { Group } from "@mantine/core";
 import { Badge } from "@mantine/core";
 import { Anchor } from "@mantine/core";
-import { NativeSelect } from "@mantine/core";
+import { SettingsSelect } from "../select/SettingsSelect.tsx";
 import { PrkSwitch } from "../../design-system/switch/PrkSwitch.tsx";
 import InlineAlert from "../../design-system/inline-alert/InlineAlert.tsx";
 import { ProviderPolicyAlert } from "../provider-policy/ProviderPolicyAlert.tsx";
@@ -35,7 +35,7 @@ export function PluginDetail({ pkg, load, busy, failure, tools, onBack, onChange
     <div className="settings-detail-body">
       <Group gap="sm" align="center" className="plugin-field">
         <span className="plugin-field-label">位置</span>
-        <NativeSelect data-action="plugin-location" size="xs" w={160} aria-label={`${pkg.name} 位置`} data={PLUGIN_LOCATIONS} value={pkg.location} disabled={busy} onChange={(event) => onChange({ location: event.currentTarget.value })} />
+        <SettingsSelect className="plugin-location-select" data-action="plugin-location" size="xs" aria-label={`${pkg.name} 位置`} options={PLUGIN_LOCATIONS} value={pkg.location} disabled={busy} onChange={(location) => onChange({ location })} />
       </Group>
       {load ? <Group gap="sm" align="center" className="plugin-field" data-load={String(load.load.enabled !== false)}>
         <span className="plugin-field-label">加载</span>

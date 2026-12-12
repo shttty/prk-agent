@@ -12,7 +12,7 @@ import { Group } from "@mantine/core";
 import { Button } from "@mantine/core";
 import InlineAlert from "../../design-system/inline-alert/InlineAlert.tsx";
 import { TextInput } from "@mantine/core";
-import { NativeSelect } from "@mantine/core";
+import { SettingsSelect } from "../select/SettingsSelect.tsx";
 import { FileInput } from "@mantine/core";
 import { Text } from "@mantine/core";
 import { Badge } from "@mantine/core";
@@ -72,7 +72,7 @@ export default function ArtifactsPanel({ actions }: { actions: PageActions }) {
 
   return <Stack id="artifacts-manager" gap="lg" aria-busy={busy}>
     <Group justify="space-between" gap="xs" className="artifacts-toolbar">
-      <h3 className="artifacts-heading">远程工具</h3>
+      <h3 className="artifacts-heading">远程制品</h3>
       <Button id="artifacts-open-upload" size="xs" variant="default" disabled={busy} onClick={() => setUploading(!uploading)}>上传新版本</Button>
     </Group>
     {waiting && !data ? <LinkWait /> : null}
@@ -82,7 +82,7 @@ export default function ArtifactsPanel({ actions }: { actions: PageActions }) {
         <div className="artifacts-form-grid">
           <TextInput id="artifact-name" label="工具名" required {...field("name")} />
           <TextInput id="artifact-version" label="版本号" required {...field("version")} />
-          <NativeSelect id="artifact-platform" label="平台" data={[{ value: "x86_64", label: "Linux · x86_64" }, { value: "aarch64", label: "Linux · aarch64" }]} {...field("platform")} />
+          <SettingsSelect id="artifact-platform" label="平台" options={[{ value: "x86_64", label: "Linux · x86_64" }, { value: "aarch64", label: "Linux · aarch64" }]} value={form.platform} onChange={(platform) => setForm({ ...form, platform })} />
           <FileInput id="artifact-file" label="文件" required value={file} onChange={setFile} clearable />
         </div>
         <TextInput id="artifact-sha256" label="期望 SHA256" placeholder="可选" {...field("sha256")} />
@@ -92,12 +92,12 @@ export default function ArtifactsPanel({ actions }: { actions: PageActions }) {
         </Group>
       </Stack>
     </form> : null}
-    {data && Object.keys(data.tools).length === 0 ? <Text id="artifacts-empty" c="dimmed" size="sm">暂无远程工具。</Text> : null}
+    {data && Object.keys(data.tools).length === 0 ? <Text id="artifacts-empty" c="dimmed" size="sm">暂无远程制品。</Text> : null}
     <div className="artifacts-tools">
       {Object.entries(data?.tools || {}).sort(([a], [b]) => a.localeCompare(b)).map(([name, tool]) => <section key={name} className="artifact-tool" data-artifact-tool={name} data-current={tool.current}>
         <header className="artifact-tool-header">
           <h4>{name}</h4>
-          <NativeSelect data-action="artifact-current" aria-label={`${name} 当前版本`} value={tool.current} disabled={busy} data={Object.keys(tool.versions)} onChange={(event) => { const version = event.currentTarget.value; void mutate(() => actions.api.post("/artifacts/current", { name, version })); }} />
+          <SettingsSelect data-action="artifact-current" aria-label={`${name} 当前版本`} size="xs" value={tool.current} disabled={busy} options={Object.keys(tool.versions).map((version) => ({ value: version, label: version }))} onChange={(version) => { void mutate(() => actions.api.post("/artifacts/current", { name, version })); }} />
         </header>
         {Object.entries(tool.versions).map(([version, entry]) => <div key={version} className="artifact-version" data-artifact-version={version} data-current={String(version === tool.current)}>
           <div className="artifact-version-header">

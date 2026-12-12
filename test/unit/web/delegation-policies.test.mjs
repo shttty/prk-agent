@@ -6,7 +6,10 @@ import { initialState } from "../../../web/workbench/store/initial-state.ts";
 import { applyWorkbenchSnapshot } from "../../../web/workbench/store/workbench-snapshot/apply-workbench-snapshot.ts";
 import { handleCollectionEvent } from "../../../web/workbench/store/workbench-snapshot/handle-collection-event.ts";
 import { buildMainSpacePayload } from "../../../web/settings/main-space/build-main-space-payload.ts";
-import { resolveSettingsSection } from "../../../web/settings/dialog/resolve-settings-section.ts";
+import { resolveSettingsSection, SETTINGS_SECTION_ORDER } from "../../../web/settings/dialog/resolve-settings-section.ts";
+import { delegationSelectOptions } from "../../../web/settings/select/delegation-select-options.ts";
+import { filterSelectOptions } from "../../../web/settings/select/filter-select-options.ts";
+import { modelSelectOptions } from "../../../web/settings/select/model-select-options.ts";
 import { belongsToMainGroup } from "../../../web/sessions/sidebar/grouping/belongs-to-main-group.ts";
 import { treeParent } from "../../../web/sessions/sidebar/grouping/tree-parent.ts";
 import { viewGroupKey } from "../../../web/sessions/sidebar/grouping/view-group-key.ts";
@@ -96,12 +99,37 @@ test("children spawned by main stay under MAIN_GROUP instead of leaking to ungro
   }
 });
 
-test("settings section resolver maps reorganized groups and legacy aliases", () => {
-  assert.deepEqual(resolveSettingsSection(null, false), { section: "appearance", addTarget: false });
+test("settings section resolver keeps the flat navigation order and legacy visual-effects alias", () => {
+  assert.deepEqual(SETTINGS_SECTION_ORDER, [
+    "general", "appearance", "targets", "artifacts", "provider-auth", "entries",
+    "main-space", "subsessions", "tools", "plugins", "skills", "memory", "soul", "system", "archive",
+  ]);
+  assert.deepEqual(resolveSettingsSection(null, false), { section: "general", addTarget: false });
   assert.deepEqual(resolveSettingsSection(null, true), { section: null, addTarget: false });
-  assert.deepEqual(resolveSettingsSection("general", false), { section: "appearance", addTarget: false });
+  assert.deepEqual(resolveSettingsSection("general", false), { section: "general", addTarget: false });
   assert.deepEqual(resolveSettingsSection("visual-effects", false), { section: "appearance", addTarget: false });
-  assert.deepEqual(resolveSettingsSection("artifacts", false), { section: "system", addTarget: false });
+  assert.deepEqual(resolveSettingsSection("artifacts", false), { section: "artifacts", addTarget: false });
   assert.deepEqual(resolveSettingsSection("main-space", false), { section: "main-space", addTarget: false });
   assert.deepEqual(resolveSettingsSection("targets:add", false), { section: "targets", addTarget: true });
+});
+
+test("settings select builders keep layered descriptions, empty inheritance, custom values and search filtering", () => {
+  const longDesc = "Main 分诊：杂活与调研派给轻量临时子会话，项目开发转给顶层项目会话。";
+  const policies = { triage: { description: longDesc, prompt: "p" }, custom };
+  const layered = delegationSelectOptions({ policies, current: "retired-custom", allowUnset: true });
+  assert.equal(layered[0].value, "");
+  assert.equal(layered[0].label, "不注入");
+  assert.deepEqual(layered[1], { value: "triage", label: "triage", description: longDesc, mono: true });
+  assert.equal(layered.at(-1).value, "retired-custom");
+
+  const models = modelSelectOptions(
+    [{ value: "clp/claude-opus-4-6", label: "Claude Opus 4.6", provider: "clp" }, { value: "cpa/gemini-4", label: "Gemini 4", provider: "cpa" }],
+    "legacy/custom-model",
+    "跟随全局默认",
+  );
+  assert.deepEqual(models.map((item) => item.value), ["", "legacy/custom-model", "clp/claude-opus-4-6", "cpa/gemini-4"]);
+  const meta = new Map(models.map((item) => [item.value || "__prk_empty__", item]));
+  const items = models.map((item) => ({ value: item.value || "__prk_empty__", label: item.label }));
+  assert.deepEqual(filterSelectOptions(items, "cpa gem", meta).map((item) => item.value), ["cpa/gemini-4"]);
+  assert.deepEqual(filterSelectOptions(items, "opus", meta).map((item) => item.value), ["clp/claude-opus-4-6"]);
 });

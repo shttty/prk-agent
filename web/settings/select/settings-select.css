@@ -1,0 +1,83 @@
+/* Shared themed dropdown and layered option presentation for settings selectors. */
+.pi-settings-select-input {
+  background: var(--pi-surface);
+  border-color: var(--pi-line-strong);
+  color: var(--pi-ink);
+  text-overflow: ellipsis;
+}
+
+.pi-settings-select-dropdown {
+  background: var(--pi-surface);
+  border: 1px solid var(--pi-line-strong);
+  color: var(--pi-ink);
+  box-shadow: var(--pi-shadow-overlay);
+  max-width: calc(100vw - 24px);
+}
+
+@media (min-width: 48.01em) {
+  .pi-settings-select-dropdown.is-layered {
+    min-width: min(280px, calc(100vw - 24px));
+  }
+}
+
+.pi-settings-select-option {
+  padding: 7px 10px;
+  border-radius: var(--pi-radius-sm);
+  color: var(--pi-ink);
+  white-space: normal;
+}
+
+.pi-settings-select-option:hover,
+.pi-settings-select-option[data-combobox-selected] {
+  background: var(--pi-hover);
+  color: var(--pi-ink);
+}
+
+.pi-settings-select-option[data-checked="true"],
+.pi-settings-select-option[data-checked="true"][data-combobox-selected] {
+  background: color-mix(in srgb, var(--pi-accent) 15%, transparent);
+  color: var(--pi-ink);
+}
+
+.pi-settings-select-row {
+  width: 100%;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.pi-settings-select-check {
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: var(--pi-accent);
+}
+
+.pi-settings-select-item {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.pi-settings-select-label {
+  color: var(--pi-ink);
+  font-size: 13px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.pi-settings-select-label.is-mono {
+  font-family: var(--pi-font-mono);
+  font-variant-ligatures: none;
+  font-weight: 600;
+}
+
+.pi-settings-select-desc {
+  color: var(--pi-muted);
+  font-size: 12px;
+  line-height: 1.45;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}

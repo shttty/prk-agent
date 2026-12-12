@@ -3,7 +3,7 @@ import { setField as withField } from "./set-field.ts";
 import { Button } from "@mantine/core";
 import { Group } from "@mantine/core";
 import { NumberInput } from "@mantine/core";
-import { Select } from "@mantine/core";
+import { SettingsSelect } from "../select/SettingsSelect.tsx";
 import { Stack } from "@mantine/core";
 import { Text } from "@mantine/core";
 import { PrkSwitch } from "../../design-system/switch/PrkSwitch.tsx";
@@ -50,8 +50,8 @@ export default function OverrideForm({ document, shared, onChange }: OverrideFor
         <Group gap="md" wrap="wrap">
           <NumberInput size="xs" w={140} label="容量（字符）" min={1} max={32000} allowDecimal={false} placeholder={String(layer.capacityCharacters ?? "")} data-field="capacityCharacters"
             value={patch.capacityCharacters ?? ""} onChange={(value) => setField(layer.name, "capacityCharacters", typeof value === "number" ? value : undefined)} />
-          <Select size="xs" w={140} label="复盘" data={reviewChoice} allowDeselect={false} data-field="review"
-            value={patch.review === undefined ? FOLLOW : patch.review ? "on" : "off"} onChange={(value) => setField(layer.name, "review", value === FOLLOW ? undefined : value === "on")} />
+          <SettingsSelect size="xs" w={140} label="复盘" options={reviewChoice} data-field="review"
+            value={patch.review === undefined ? FOLLOW : patch.review ? "on" : "off"} onChange={(next) => setField(layer.name, "review", next === FOLLOW ? undefined : next === "on")} />
         </Group>
       </section>;
     })}

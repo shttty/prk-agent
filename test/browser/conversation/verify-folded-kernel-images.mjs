@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { pickSettingsOption } from "../../fixtures/browser/pick-settings-option.mjs";
 
 export async function verifyFoldedKernelImages(f, id) {
   const { page } = f;
@@ -57,7 +58,7 @@ export async function verifyFoldedKernelImages(f, id) {
 
   await page.locator("#open-settings").click();
   await page.locator("#open-appearance").click();
-  await page.locator("#setting-turn-fold-mode").selectOption("whole");
+  await pickSettingsOption(page, page.locator("#setting-turn-fold-mode"), "whole");
   await page.locator("#close-settings").click();
   const whole = await assertFolded("whole");
   assert.equal(requests.length, 2, "changing fold mode reuses the session image data");

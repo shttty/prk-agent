@@ -2,10 +2,11 @@
 .plugin-failure-message { overflow-wrap: anywhere; }
 .plugin-failure-code code { font-family: var(--pi-font-mono); overflow-wrap: anywhere; }
 .plugin-install { display: flex; flex-direction: column; gap: 6px; }
-.plugin-install .mantine-NativeSelect-root { flex: 1; min-width: 0; }
+.plugin-install .pi-settings-select-root { flex: 1; min-width: 0; }
 .plugin-list-notice { padding: 4px 12px; }
 .plugin-source-line, .plugin-uninstall-name code { font-family: var(--pi-font-mono); font-size: 12px; color: var(--pi-muted); overflow-wrap: anywhere; }
 .plugin-field { font-size: 13px; color: var(--pi-ink); }
+.plugin-location-select { width: 176px; }
 .plugin-field-label { min-width: 64px; color: var(--pi-muted); font-size: 12px; }
 .plugin-field-note { color: var(--pi-muted); font-size: 12px; }
 .plugin-commands { display: flex; flex-direction: column; gap: 6px; }
@@ -13,7 +14,7 @@
 .plugin-commands li { display: flex; gap: 10px; min-width: 0; }
 .plugin-commands code { flex: none; font-family: var(--pi-font-mono); color: var(--pi-ink-2); }
 .plugin-commands li span { min-width: 0; overflow-wrap: anywhere; }
-@media (max-width: 600px) { .plugin-commands li { flex-direction: column; gap: 0; } }
+@media (max-width: 600px) { .plugin-commands li { flex-direction: column; gap: 0; } .plugin-location-select { flex: 1 1 100%; width: 100%; } }
 .plugin-list .settings-list-top > .mantine-Button-root { flex: none; }
 .plugin-danger { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--pi-line); }
 .plugin-danger > div { min-width: 0; display: flex; flex-direction: column; gap: 2px; font-size: 13px; }
