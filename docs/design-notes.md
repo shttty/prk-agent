@@ -31,7 +31,7 @@ PRK 不再拼接一个 `<prk_capabilities>` 大节，而是每请求按当前权
 
 `src/sessions/tool-declarations/` 投影当前工具模式、启用与懒加载状态，统一给出声明、隐藏清单和提示词。通过 Pi 公开 `prepareLoadout.hiddenDeclarations` 隐藏声明，工具保留原 exposure 和 active 状态；`tool_search` 只返回启用隐藏项的 schema，`tool_call` 经原生 `ctx.executeTool` 执行，搜索或调用均不激活工具、不改变声明。启用开关与懒加载设置一样在下一请求更新声明；权限由统一 `tool_call` 钩子即时拒绝，不再通过 `excludeTools` 重建注册集合。
 
-`tool_search` 的查询按空白分词，任一词命中名称或描述即入选；按命中词数降序，同数量时名称命中数更多者优先，完全同分保持原清单顺序。
+`tool_search` 只搜启用的隐藏工具，`gateway.search` 搜全部可调用工具。两者都用 Pi 的 `searchCatalog` 排序，默认最多返回 8 项。排名考虑工具名、描述和输入参数，不计命名空间文本；完全同分保持候选顺序。
 
 不用 `deferred`：它会改变插件原 exposure 与可调用语义。也不用 Pi CLI 内置 `tool_search`：它通过激活工具扩充声明；CLP 模型没有 compat，Claude 同样走 Responses，工具集变化会使整段请求重发并打掉 prompt cache，各厂商支持不一致。固定声明的方案与 provider 无关，不依赖厂商增量工具协议。
 
