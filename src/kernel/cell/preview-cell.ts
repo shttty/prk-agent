@@ -13,7 +13,7 @@ export function previewCell(ctx: KernelContext, id: string, includeStopped = fal
   const status = cell.outcome !== undefined ? "freezing" : stopping || cell.runnerState?.state === "stopping" ? "stopping" : "running";
   const { blockedAt, observedAt } = cell.runnerState ?? {};
   const { output, truncated } = compactCellOutput(cell, ctx.hooks.outputOptions ?? DEFAULT_TERMINAL_OPTIONS);
-  return { cellId: id, kernelId: cell.kernelId, toolCallId: cell.toolCallId, startedAt: cell.startedAt, language: ctx.snapshot.language, output, truncated,
+  return { cellId: id, kernelId: cell.kernelId, toolCallId: cell.toolCallId, startedAt: cell.startedAt, language: "python", output, truncated,
     imageCount: cell.images.length + cell.omittedImages, elapsedMs, activeMs, status,
     ...(status === "running" && cell.timeoutMs ? { deadlineRemainingMs: Math.max(0, cell.timeoutMs - activeMs) } : {}),
     ...(cell.mode === undefined ? {} : { mode: cell.mode }),

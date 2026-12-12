@@ -24,21 +24,11 @@ test("kernel_code in thread still rejects either nonempty binding", async () => 
   }
 });
 
-test("kernel_code in Bun drops only empty Python bindings", () => {
-  const tool = createKernelToolDefinition("target", true, undefined, "bun");
-  const fields = { code: "return 42" };
-  assert.deepEqual(prepare(tool, { ...fields, ...emptyBindings }), fields);
-  for (const nonempty of [{ inputs: ["x"] }, { outputs: "x" }, { mode: "thread" }]) {
-    assert.throws(() => prepare(tool, { ...fields, ...emptyBindings, ...nonempty }), { code: "INVALID_REQUEST" });
-  }
-});
-
 test("kernel code and snapshot tools reject a model-supplied yield_s", () => {
   const tools = new Map();
   registerCellTools({ registerTool: (tool) => tools.set(tool.name, tool) }, undefined, () => undefined);
   const cases = [
     [createKernelToolDefinition("target", true), { code: "print(42)" }],
-    [createKernelToolDefinition("target", true, undefined, "bun"), { code: "return 42" }],
     [tools.get("kernel_read"), { cell_id: "cell" }],
   ];
   for (const [tool, args] of cases) {

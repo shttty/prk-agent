@@ -1,27 +1,23 @@
 import { defineTool } from "@earendil-works/pi-coding-agent";
 import type { Static } from "typebox";
 import { pythonToolMetadata } from "../../kernel/describe-python-tool.ts";
-import { bunParameters, pythonParameters } from "../../kernel/declaration/kernel-tool-schema.ts";
+import { pythonParameters } from "../../kernel/declaration/kernel-tool-schema.ts";
 import { isCellMode } from "../../kernel/kernel-options.ts";
-import type { KernelLanguage, PythonToolClient } from "../../kernel/kernel-types.ts";
+import type { PythonToolClient } from "../../kernel/kernel-types.ts";
 
 /** Optional-title guidance; dropped from the declaration while tool titles make the title required. */
 export const CELL_TITLE_HINT = "Give each cell a short title.";
 
-export function createKernelToolDefinition(target: string, codeMode: boolean, execute?: PythonToolClient["tool"]["execute"], language: KernelLanguage = "python"): PythonToolClient["tool"] {
-  const bun = language === "bun";
-  const label = bun ? "Bun (JS/TS)" : "Python";
+export function createKernelToolDefinition(target: string, codeMode: boolean, execute?: PythonToolClient["tool"]["execute"]): PythonToolClient["tool"] {
   const metadata = pythonToolMetadata(target, codeMode);
-  const description = bun
-    ? `Run JavaScript/TypeScript in the retained ${target} Bun kernel.`
-    : `${metadata.description} Modes: thread (default, shared variables), async (top-level await, shared loop), isolated (separate process, copies inputs and outputs, same trust boundary). Use isolated for native calls or DNS that may hang. In thread and async cells, every top-level non-None expression displays automatically (not just the last line); omit print(...) for helpers, gateway calls, and bare labels.`;
+  const description = `${metadata.description} Modes: thread (default, shared variables), async (top-level await, shared loop), isolated (separate process, copies inputs and outputs, same trust boundary). Use isolated for native calls or DNS that may hang. In thread and async cells, every top-level non-None expression displays automatically (not just the last line); omit print(...) for helpers, gateway calls, and bare labels.`;
   return defineTool({
     ...metadata,
     description: `${description} ${CELL_TITLE_HINT}`,
-    label: `${label} (${target})`,
-    promptSnippet: `Execute ${label} code in the retained ${target} kernel`,
-    ...(bun ? {} : { promptGuidelines: [`Use a model terminal for interactive input; kernel input() is unsupported.`] }),
-    parameters: bun ? bunParameters : pythonParameters,
+    label: `Python (${target})`,
+    promptSnippet: `Execute Python code in the retained ${target} kernel`,
+    promptGuidelines: ["Use a model terminal for interactive input; kernel input() is unsupported."],
+    parameters: pythonParameters,
     prepareArguments(args) {
       if (args && typeof args === "object" && !Array.isArray(args)) {
         let fields = args as Record<string, unknown>;
@@ -31,9 +27,6 @@ export function createKernelToolDefinition(target: string, codeMode: boolean, ex
           fields = { ...fields };
           if (emptyInputs) delete fields.inputs;
           if (emptyOutputs) delete fields.outputs;
-        }
-        if (bun && ["mode", "inputs", "outputs"].some((key) => Object.hasOwn(fields, key))) {
-          throw Object.assign(new Error("Bun cells do not accept Python execution modes or isolated inputs/outputs."), { code: "INVALID_REQUEST", submitted: false });
         }
         // Pi drops optional nulls and coerces array and string values before validation.
         if (Object.hasOwn(fields, "mode") && !isCellMode(fields.mode)) {

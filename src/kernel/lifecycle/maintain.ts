@@ -4,7 +4,7 @@ import { WireError } from "../../gateway/wire/create-error.ts";
 
 export async function maintain(ctx: KernelContext, command: Record<string, unknown>) {
   const process = ctx.process;
-  if (ctx.closed || ctx.handoff || ctx.changingLanguage || !process || process.retired || ctx.cells.size || ctx.maintenance || ctx.replacing || ctx.starting) {
+  if (ctx.closed || ctx.handoff || !process || process.retired || ctx.cells.size || ctx.maintenance || ctx.replacing || ctx.starting) {
     throw Object.assign(new WireError("BUSY", "Kernel maintenance requires an idle connected kernel."), { transient: true });
   }
   const { outcome, output } = await runMaintenance(ctx, process, command);

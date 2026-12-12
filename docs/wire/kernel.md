@@ -5,11 +5,10 @@
 规则：[KER-1](../contract.md)、[KER-2](../contract.md)、[模块约定](kernel.md#约定)、[REQ-12](../contract.md)、[模块约定](kernel.md#约定)、[模块约定](native.md#约定)、[KER-4](../contract.md)、[KER-5](../contract.md)。
 ### Execution and callbacks
 
-Python 执行工具 `kernel_code {code,title?,reset?,mode?,inputs?,outputs?}` 在 `code` / `direct` 两个工具档共用实现。`mode` 如提供，只接受 `thread`、`async`、`isolated` 字符串；`null`、布尔值和旧布尔字段均拒绝。`inputs` 是主 namespace 中要复制的变量名列表，`outputs` 是成功后可选的单个绑定名，工具入口将 `inputs:[]`、`outputs:""` 视为未提供（Bun 同样接受这两个空值）；非空值仅在实际选中 `isolated` 时接受，不改变选路。全局 `kernel.asyncExecution` 关闭时，`kernel_code` 等待结果，不转入后台。
-Bun 的 `kernel_code` 只接受 `{code,title?,reset?}`。切换语言用独立的 model-only 工具 `kernel_language {language:"python"|"bun"}`，不能经 `gateway.*` 调用；它与 [native action](native.md#kernel-language) 共用内核准入和持久化。下一次模型请求使用所选语言的 schema、说明和提示词。
+Python 执行工具 `kernel_code {code,title?,reset?,mode?,inputs?,outputs?}` 在 `code` / `direct` 两个工具档共用实现。`mode` 如提供，只接受 `thread`、`async`、`isolated` 字符串；`null`、布尔值和旧布尔字段均拒绝。`inputs` 是主 namespace 中要复制的变量名列表，`outputs` 是成功后可选的单个绑定名，工具入口将 `inputs:[]`、`outputs:""` 视为未提供；非空值仅在实际选中 `isolated` 时接受，不改变选路。全局 `kernel.asyncExecution` 关闭时，`kernel_code` 等待结果，不转入后台。
 异步前台等待由部署配置 `terminal.yieldMs` 决定（默认 10000 ms），让短命令直接返回结果，省掉后台完成通知；模型不能调整等待时间，以免阻塞自己的回合。
-异步前台等待先到期时，模型正文为 JSON `{status:"running",cell_id,output,truncated,image_count,note}`，`details` 为 `{toolCallId,kernelId,startedAt,language}`（时间为 epoch ms）。预览只含有界普通输出；不占用变量摘要，不附图块。`cell_end` 先到则仍等图片规范化并返回原终态形状。yield、read、ask 和停止中均不释放执行位；该项结果冻结后才可补位，无需等待通知送达。
-`reset:true` 可在满位时请求：先退休旧代并等待清理确认与结果冻结、落账，再重载当前语言的 prelude / library；`code:""` 只重启，否则只在新代执行一次。成功工具结果的 `details.reset`（若有旧代）给出旧 `kernelId`、`reason`、`cause` 及 `affectedCells`；若新代码 yield，首个 running 结果也携带该回执。清理未确认时不执行代码。
+异步前台等待先到期时，模型正文为 JSON `{status:"running",cell_id,output,truncated,image_count,note}`，`details` 为 `{toolCallId,kernelId,startedAt,language:"python"}`（时间为 epoch ms）。预览只含有界普通输出；不占用变量摘要，不附图块。`cell_end` 先到则仍等图片规范化并返回原终态形状。yield、read、ask 和停止中均不释放执行位；该项结果冻结后才可补位，无需等待通知送达。
+`reset:true` 可在满位时请求：先退休旧代并等待清理确认与结果冻结、落账，再重载 Python prelude / library；`code:""` 只重启，否则只在新代执行一次。成功工具结果的 `details.reset`（若有旧代）给出旧 `kernelId`、`reason`、`cause` 及 `affectedCells`；若新代码 yield，首个 running 结果也携带该回执。清理未确认时不执行代码。
 Mode 与独立 `localTools` switch 的 action / catalog 字段见 [native](native.md#tool-mode-and-local-tools)。
 
 `kernel_read {cell_id,image_index?}` 与 `kernel_interrupt {cell_id,restart?:"auto"|"never"|"now"}` 为异步模式的 model-only 工具，不能由 `gateway.*` 调用。`kernel_read` 只读当前有界快照，不等 cell 结束。`image_index` 从 1 开始，仅取一张已保留的图。终态读取所属 SDK 分支的冻结结果。中断只接受本会话当前代已 yield 的活项；旧 ID 不能停止新代。
@@ -24,13 +23,13 @@ Python `isolated` 定向停止不因主解释器未回应或排空未证实而�
 
 唤醒通过 `pi.sendMessage` 提交 `steer`。若 Pi 已报 idle 但上轮实际未结算，未提交的 checkpoint 和 finished 共用本轮已捕获的 `waitForIdle` fence，结算后按产生顺序逐项复核。checkpoint 要求当前 SDK 分支仍含原生 open，且本项仍在运行、未被用户停止。finished 要求当前分支仍含原生结果回执，不要求 cell 仍在活表；正常追加条目、推进 leaf 不妨碍派发。若用户在派发前停止该项，即使结果已落账，也只追加原生终态消息，不触发模型新轮。见 [REQ-4](../contract.md)、[ORD-6](../contract.md)。
 
-`snapshot.kernel.language` 表示内核语言。`snapshot.kernel.activeCells` 只投影已 yield 且未完成冻结结算的 cell；空时为 `[]`，无图块。每项 `{kernelId,cellId,toolCallId,startedAt,language,status,output,progress?,truncated,imageCount,elapsedMs,activeMs,waitingForAsk,taskName?,mode?,deadlineRemainingMs?,blockedAt?,observedAt?}`。`status` 为 `running`、`stopping` 或 `freezing`。`taskName` 为 `title` 或代码首个非空行的有界文本。`waitingForAsk` 只标记本项 ask，该 ask 的 `extensionUi.prompts` 项携带 `kernelId`、`cellId`。`deadlineRemainingMs` 为发布时本项执行硬限的剩余活动毫秒，ask 期间保持余量，无硬限或已进入停止/冻结时省略；不是停止宽限或目标机的绝对时戳。`blockedAt`、`observedAt` 来自本项最近收到的 `cell_state`。`mode` 仅在 runner 报告实际模式后存在，终态工具结果也携带该值；未报告时不猜测。增量沿所属会话流判序并整体替换数组，不清除仍在运行的同伴。
+`snapshot.kernel.activeCells` 只投影已 yield 且未完成冻结结算的 cell；空时为 `[]`，无图块。每项 `{kernelId,cellId,toolCallId,startedAt,language:"python",status,output,progress?,truncated,imageCount,elapsedMs,activeMs,waitingForAsk,taskName?,mode?,deadlineRemainingMs?,blockedAt?,observedAt?}`。`status` 为 `running`、`stopping` 或 `freezing`。`taskName` 为 `title` 或代码首个非空行的有界文本。`waitingForAsk` 只标记本项 ask，该 ask 的 `extensionUi.prompts` 项携带 `kernelId`、`cellId`。`deadlineRemainingMs` 为发布时本项执行硬限的剩余活动毫秒，ask 期间保持余量，无硬限或已进入停止/冻结时省略；不是停止宽限或目标机的绝对时戳。`blockedAt`、`observedAt` 来自本项最近收到的 `cell_state`。`mode` 仅在 runner 报告实际模式后存在，终态工具结果也携带该值；未报告时不猜测。增量沿所属会话流判序并整体替换数组，不清除仍在运行的同伴。
 
 `kernel_code` 前台用 SDK `onUpdate` 的文本，yield 后用 `activeCells[].progress`（可选字符串）替换工具行进度。只取本项 stdout、stderr、表达式 `result` 和进度 MIME（含 bash）后缀；有阶段时并列显示阶段与最近一行。前后台共用 `progressIntervalMs`、`maxProgressUpdates` 和 `progressSuffixChars`，见 [KER-6](../contract.md)。进度不拼到 `output`、检查点或最终结果；终态取代进度。
 
 后台化前向所属 SDK 分支追加 `kernel-cell-open`；写失败不返回 `running`。终态在同分支按 `cellId` 追加一次 `kernel-cell-result`，包含有界工具结果及保留图块；落账后才尝试一次通知。原生 `custom_message` 已出现在该分支、且 `eventId` 匹配，才算送达；不以 API 返回、回调或界面显示来判断。断链与换代不自动补发或重跑。
 
-会话快照的 `kernelCells` 为无图的 `{kernelId,cellId,toolCallId,startedAt,language?,delivery,imageCount,outcome?,finishedAt?,truncated?,reason?,cause?,initiatorCellId?,affectedCells?,notice?}[]`。`language` 取该 cell 准入时的语言，不用会话当前语言填补缺值。每项独立对账：`delivery` 可为 `running`、`unknown`（本项仅有 open，且已无本代执行）、`unconfirmed`（已保存，通知未确认）、`delivered` 或 `unsaved`（落账失败，活 Gateway 仍可读）。`kernel_read` 可读当前分支的已落账结果及图块，包括换语言或重启后。
+会话快照的 `kernelCells` 为无图的 `{kernelId,cellId,toolCallId,startedAt,language?,delivery,imageCount,outcome?,finishedAt?,truncated?,reason?,cause?,initiatorCellId?,affectedCells?,notice?}[]`。新执行的 `language` 为 `python`；历史 cell 与工具结果保留各自记录的 `language`，缺值不补。每项独立对账：`delivery` 可为 `running`、`unknown`（本项仅有 open，且已无本代执行）、`unconfirmed`（已保存，通知未确认）、`delivered` 或 `unsaved`（落账失败，活 Gateway 仍可读）。重启后 `kernel_read` 仍能读取当前分支已落账的结果及图块。
 `kernelCells[].lastCheckpoint`（若有）从同分支原生提醒取 `{sessionId,kernelId,cellId,toolCallId,startedAt,eventId,step,elapsedMs,activeMs,nextInMs}`，不重复携带输出。终态元数据也可随同流的 kernel 状态或 SDK 结算事件推送；送达仍以 SDK 分支为准。
 
 Web 按 `(sessionId,kernelId,cellId,toolCallId)` 将运行快照、提醒及终态归入原 `kernel_code` 行；原生 `kernel-event` 不生成第二条工具结果。整轮停止携 `operationId` 和可选的所选 cell；无宿主操作时可用 `kernelInterrupt {kernelId,cellId}` 停所选 cell 及原生 SDK 轮。只有一个活项时可沿用该项身份；多项且未选时不代选，有 `operationId` 则只停该轮。浮条与 ask 停止用 `kernelInterrupt {kernelId,cellId,cellOnly:true}`，不停轮、不清队列。普通定向停止只撤所选项的 ask 与未发提醒；用户引发整代退休时，清单中每项的未派发提醒都作废，终态只写历史及投影，不触发模型新轮。
@@ -59,20 +58,6 @@ runner 只支持普通 Python、顶层表达式自动显示、顶层 await 与�
 
 ### Typed process frames
 
-#### Bun startup
-
-启动只读取既有制品清单和该目标的已部署缓存；未发布、未下发或不可执行时明确拒绝，不下载、不回退到其他运行时或 PATH 上的 Bun，不启动插件宿主。部署仍走原有实例环境入口。
-
-Bun 经同一目标 `openProcess`、cwd、启动预算和 scope 限额启动。固定 runner 随有界启动帧经 process stdin 送达，在目标内存运行，不随 `openProcess` 的 argv 运送。短命 Python 3.9+ 启动器只读取这一帧，不预读后续控制输入，在选定的 scope 或既有无 scope 回退路径中 `exec` Bun 并将控制输入交给唯一 reader。不读取目标项目的启动配置，不安装包，不接收额外代码载荷。Bun 在 `ready` 前将控制 fd 标为不跨 exec 继承；fd0 为 `/dev/null`，fd1/2 各自成为诊断管道。关闭沿用 [代次退休](#generation-retirement) 的 scope／进程组退出验证。
-
-Bun 的 JS/TS cell 在各自的 async 函数内执行，顶层 `await`、`return` 可用；`display(value)` 输出文本，`display({mimeType,data:Uint8Array})` 输出图片。跨 cell 用 `globalThis` 显式共享，局部声明不持久。词法 `console`、`gateway.call/describe`（或 `gateway.<tool>(args)`）归创建 cell；全局 console 与 raw fd 归诊断。`clear/delete` 仅操作用户新增的全局属性；Bun 不加载 Python library 或 prelude。
-
-`cell.sleep(ms)`、`cell.connect({host,port})`、`cell.fetch(url,init?)` 和 `cell.resolve(name,rrtype="A")` 持有调用项的资源。取消并等待 timer reject、TCP close、fetch body 结束、私有 Resolver 查询 settle；退出时也关闭本项仍持有的资源。fetch 禁用 keepalive，调用方 signal 仍有效。只有原 cell 函数（含 finally）及受管资源结束后才发 `cell_end`。未受管的 `dns.lookup`、`Bun.sleep` 和 `Bun.$` 不修改；仍卡住时由 Gateway 宽限决定是否退休。
-
-`cell.spawn(argv,{cwd?,env?,stdin?})` 返回 `{pid,exited,stdin,stdout,stderr}`。stdout/stderr 固定为本项私有 pipes；排水同时进入本项输出，返回流缓冲超限会报错但不停止排水。取消回收直属子进程并等待其退出、两个 pipes EOF 和原函数结束。scope 中可在仍确认专属组长身份时清理其组；无 scope 时子进程保留在本代 PGID，定向停止不猜测后代归属。后代继续持管时，本项继续占位，按 Gateway 宽限或整代清理处理。原生 `Bun.spawnSync` 不走定向子进程入口，冻结的事件循环由 Gateway 外部宽限处理。
-
-`await cell.import("package[/subpath]")` 从本代固定的已发布包集解析；无包集或缺工件明确报错，不回退项目 `node_modules` 或公共 registry。内置模块仍用 `await import("node:…")`。cell 内不支持静态 import 声明。
-
 #### Python forkserver startup
 
 按 [KER-19](../contract.md)，有界 Python 启动帧携内存源码 `launcher`、`forkserverSource` 与 `configuration.forkserverPreload`。bootstrap 只读一帧；经 `systemd-run --scope` 时用匿名内存 fd 交接此帧，进入 scope 后在启动 launcher 前关闭该 fd，不占用或预读后续控制输入。预载列表在建代时固定，只在独立解释器内按配置顺序加载；BLAS/OpenMP 单线程环境仅适用于该解释器。预载出错记入本代诊断，不使 runner 的 `ready` 或共享执行失败。
@@ -87,22 +72,21 @@ Bun 的 JS/TS cell 在各自的 async 函数内执行，顶层 `await`、`return
 
 #### Runner frames
 
-Python 的唯一控制 reader 接受 `initialize/execute/clear/delete/library/cancel/callback_reply_chunk`；Bun 不接 `initialize`，以 `UNSUPPORTED` 拒绝 Python library。每帧带 `generation/cellId/id`，回调另外带 `requestId`；两者共用 runner 事件 schema。协议使用不继承的独立 fd，原始 fd 字节不作为协议帧解析。
+Python 的唯一控制 reader 接受 `initialize/execute/clear/delete/library/cancel/callback_reply_chunk`。每帧带 `generation/cellId/id`，回调另外带 `requestId`。协议使用不继承的独立 fd，原始 fd 字节不作为协议帧解析。
 
 [KER-2](../contract.md)、[KER-3](../contract.md) 的 runner 输出帧：
 
-- `ready: {kind:"ready",generation,cellId:null,language:"python"|"bun",version,pid,pgid,scoped}`。严格校验形状，并绑定本代和所选语言；`version` 是运行时的实际版本字符串，`pid/pgid/scoped` 报实值，不接受旧形状或兼容字段。
-- `cell_admitted: {kind:"cell_admitted",generation,cellId,re,mode?}`。Python 必须报告实际 `thread|async|isolated`，Bun 不带 mode。首个匹配 execute 的帧启动前台等待和执行计时，不释放窗口额度。准入前只占位，不 yield、不写 open；先收到拒绝或终帧则直接结算。
+- `ready: {kind:"ready",generation,cellId:null,language:"python",version,pid,pgid,scoped,forkserverPid?}`。严格校验形状和代次；`version` 是 Python 的实际版本字符串，`pid/pgid/scoped` 报实值，已启动 forkserver 时报告其 PID。
+- `cell_admitted: {kind:"cell_admitted",generation,cellId,re,mode}`。`mode` 必须是实际执行模式 `thread|async|isolated`。首个匹配 execute 的帧启动前台等待和执行计时，不释放窗口额度。准入前只占位，不 yield、不写 open；先收到拒绝或终帧则直接结算。
 - `cell_end` 可带 `printHint:true`。Python 共享 REPL 顶层表达式直接调用内置 `print`，且仅有一个普通位置实参时，每个 cell 最多提醒一次；按终帧顺序跳过同代接下来 15 个共享 REPL cell。标记随结果保留，只有模型请求中的原始工具结果或后台 finished 通知附加提醒，读回、Web 输出和标准流不变。
 - `cell_state: {kind:"cell_state",generation,cellId,state:"running"|"stopping",blockedAt?,observedAt?}`。状态与有主输出只按 `generation/cellId` 路由到所属 cell，不猜测归属；仅下述确证的纯定时等待可改变停止截止，不改变执行时钟。
-- `stream: {kind:"stream",generation,cellId,stream:"stdout"|"stderr"|"result",text,shape?}`。仅完整单帧的 `result` 可附 `shape`。每 cell 最多 8 KiB 标注，超限或分帧只送原文。`print`、console 和普通字符串无标注；不从文本、命令或 trace 反推来源。
+- `stream: {kind:"stream",generation,cellId,stream:"stdout"|"stderr"|"result",text,shape?}`。仅完整单帧的 `result` 可附 `shape`。每 cell 最多 8 KiB 标注，超限或分帧只送原文。`print` 和普通字符串无标注；不从文本、命令或 trace 反推来源。
 - `diagnostic: {kind:"diagnostic",generation,stream:"stdout"|"stderr",text}`，无 `cellId`。无主诊断不归给任何 cell，只进入内核详情的代级 `diagnostics:{stdout,stderr,truncated}`。每个流独立受 `maxOutputChars` 限额，任一流发生省略即 `truncated:true`。进程物理 stderr 也进入同代同一诊断缓冲，退休代的迟到字节被丢弃。诊断正文不混入错误、cell 输出、预览或结果。
 Python cell 自带的 `print`、显式 display 和回调由当前执行上下文持有。库直接写标准流、裸 fd 1/2、直接继承它们的子进程，以及无执行上下文的线程写入仅进诊断，不按最近活项猜测。
 
-Gateway 在建代时固定 `kernel.maxActiveCells`（默认 4）与所选 runner 容量两者中的较小值，并在启动配置中把实际值 `maxActiveCells` 传给 runner。满位、维护中或消费窗口不足返回 transient `BUSY`，不排队、不退休。`rejected` 回显被拒请求的 `cellId` 与 `re`；`cell_end` 与 `rejected` 都按 `generation/cellId/re` 结算单条命令，维护命令的结果不作为 execute 结果返回。
+Gateway 在建代时固定 `kernel.maxActiveCells`（默认 4）与runner 容量两者中的较小值，并在启动配置中把实际值 `maxActiveCells` 传给 runner。满位、维护中或消费窗口不足返回 transient `BUSY`，不排队、不退休。`rejected` 回显被拒请求的 `cellId` 与 `re`；`cell_end` 与 `rejected` 都按 `generation/cellId/re` 结算单条命令，维护命令的结果不作为 execute 结果返回。
 匹配到 execute 的 `rejected` 若为 `BUSY`，只确认该请求的消费并拒绝所属 cell，不影响同代其他 cell 或使本代退休。
 `execute` 携 `code`、`title`、必填 `defaultCellMode` 和可选 `mode/inputs/outputs`；数据字段只传名字，不传值。Gateway 在预占位时、任何 await 前快照全局默认模式；运行配置更新只影响后续准入。未传 `mode` 则保持缺省，Gateway 不分析源码。目标 Python 按显式值、整段模块编译所得 `CO_COROUTINE`（选 `async`）、默认值的顺序选路；末表达式拆分不参与选路。默认 `isolated` 的模块级 `return` 允许参与选路探测；该探测不执行代码。`inputs`、`outputs` 须为有效用户标识符；模式不符、非法或缺失输入名、输入序列化失败均在准入前拒绝（`submitted:false`，可带 `rejected.reason`），不 yield 或写 open；主 kernel 的输入检查与序列化失败不 fork。共享模式的编译错误直接返回错误终态，不先准入。
-Bun execute 只带 `code`、`title`，不使用 Python 模式字段或返回虚构的实际模式。
 控制输入由 runner 的唯一 reader 持有；执行环境 fd0 固定 `/dev/null`，默认继承 stdin 的子进程也得到 EOF，不得竞争控制帧。Python 导入模块的普通 `input()` 得到 EOF；Python cell 自带 `input()` 仍明确拒绝并提示 Gateway ask。
 单帧`callback`与`callback_reply`不是协议成员，也不存在按大小选择的旧入口；所有请求和回复统一经过chunk路径。
 回调请求与回复按 `generation/cellId/requestId` 路由；每个 cell 至多有一个活跃请求，不使用代级全局回调槽。丢弃过期或已撤销请求的回复，不得交给其它 cell 或请求。
@@ -147,7 +131,7 @@ Web 仅在对应长度之和匹配完整文本时展示正文和 `notices`；缺
 
 `details.kernelResults?: {start,end,shape}[]` 按接收次序标注原文，最多 64 段、合计 8 KiB。`[start,end)` 是含 ANSI 的 raw 正文 UTF-16 区间，从行首到末行换行符之前；未覆盖处仍为原文。capture 出现缺口则不带标注。后台 finished 仅在 compact 与 raw 相同时附带，`kernelResult` 取全和前台结果走 raw。进度、checkpoint、模型正文和原文复制不拼入标注。
 
-- `shape.kind=value`：Python 内置容器或 Bun 普通对象、数组的有界 JSON 纯值 `value`，最多 128 个节点、4096 字符。Python 非空标量元组带 `tuple:"root"`，等宽元组列表带 `tuple:"rows"`；列表和 Bun 数组不带此标记。Python 浮点数、其他嵌套元组、自定义对象、访问器、非有限数或超出既有展示深度的值按原文显示。
+- `shape.kind=value`：Python 内置容器的有界 JSON 纯值 `value`，最多 128 个节点、4096 字符。非空标量元组带 `tuple:"root"`，等宽元组列表带 `tuple:"rows"`；普通列表不带此标记。浮点数、其他嵌套元组、自定义对象、非有限数或超出既有展示深度的值按原文显示。
 - `read/grep/edit/sub/find`：`rows` 依次描述最多 256 行。`["file",path]` 开始文件，单文件改动可直接带 `shape.path`。`[标记,前缀宽,行号]` 的标记为 `line`、`>` 命中或 `+/-/空格` 差异，前缀含锚及分隔符；`count` 后接计数宽，`find` 后接类型、大小、时间三列的宽度。`path` 为路径行，`text` 和未标注行按原文显示。宽度按 UTF-16 码元计。
 - `bash`：`code`、`timedOut` 和可选 `stderr`、`exit`（相对起始行，从 0 起，含各自标签），此前为 stdout。
 

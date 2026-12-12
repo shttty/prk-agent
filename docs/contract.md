@@ -73,12 +73,12 @@
 - `WEB-65` 项目归属创建/分配/清除必须先落盘并覆盖指定会话及当前未归档子树；逐会话推集合行，应答仍只返指定会话。
 ## Gateway ↔ kernel
 - `KER-1` 回调必须沿用 SDK 可调用工具的声明与校验，不得暴露禁用工具；`skill_manage` 须按 action/section 校验平铺参数。
-- `KER-2` REPL 必须独占不继承的协议fd，reader不等执行；ready核对代次、语言并报实值（含现存forkserver PID）；执行stdin EOF，原始输出不入协议或结果。
+- `KER-2` REPL必须独占不继承的协议fd，读帧不等执行；ready核对代次、语言python并报实值含现存forkserver PID；执行stdin EOF，裸输出不入协议或结果。
 - `KER-3` 状态/输出按cell路由；无主诊断限本代有界保留，回调限本cell活期；ask仅暂停本项硬限与提醒。准入非消费确认；匹配帧前不得yield或写open。模型不得调等待，读只取快照。
 - `KER-4` 回调随cell取消且匹配代/cell/request，撤权/ask、丢迟答。取消/回复块同流各留一位等消费；取消不得重投；取消/停用非退出。仅原宽限内确证纯定时等待可限额延时一次。
-- `KER-5` 执行先占位，建代固定位数；仅Python传默认及显式模式，不得传空绑定；满位、维护或窗不足报transient BUSY，不排队或退休；终帧只结算匹配请求。
+- `KER-5` 执行先占位，建代固定位数；传默认及显式模式，不得传空绑定；准入须携实际模式；满位、维护或窗不足报transient BUSY，不排队或退休；终帧只结算匹配请求。
 - `KER-6` 进度限尾节流仅送onUpdate或yield后activeCells，不得入模或终态后发；限额留raw_io与理由trace；printHint仅入模；结构限额随原文，区分元组。
-- `KER-7` clear/restart/删变量须连接且空闲，库更新互斥，重载换主后更新；reset可退休忙代。切语言必须空闲，先验运行时、确认旧代退出再保存；新代须等清理确认与结果冻结。
+- `KER-7` clear/restart/删变量须连接且空闲，库更新互斥，重载换主后更新；reset可退休忙代。新代必须等清理确认与结果冻结。
 - `KER-8` 主动退休必须先封准入与旧帧，再截取已提交未终态项；确认所属 scope/进程组已清才报 `aborted`，否则报 `unknown`；保留已收终帧。
 - `KER-9` REPL 意外退出或断链必须作废旧 namespace；未收终帧报 `unknown`，保留已收终帧；不得把断链当退出证明。
 - `KER-11` 失效执行不得重放或静默替换；连接或 REPL 失效后不得后台重建，仅下次明确新请求可准入新空 REPL。
@@ -89,7 +89,7 @@
 - `KER-17` Python files模块必须常驻；原生工具开关只切声明与权限，不得重启kernel、移除模块或清空变量；原生开启时须在文件IO前拒绝PRK文件函数。
 - `KER-18` 结果、未交付子会话的操作异常与kernel异常退出必须通知当前owner；同一操作或代最多一次，主动退休不发。不重放，不提供gateway.wait或轮询。
 - `KER-19` Python不得落盘；forkserver同scope独立exec、逐fork验单线程；pickle各限maxBytes、不出代。按代/cell停已握手组；子进程回收排空才结算。
-- `KER-20` code 回调必须优先传 structuredContent，否则传文本，不得猜测 JSON；PRK 结构结果必须声明 outputSchema，失败在所属语言抛异常。
+- `KER-20` code 回调必须优先传 structuredContent，否则传文本，不得猜测 JSON；PRK 结构结果必须声明 outputSchema，失败抛 Python 异常。
 - `KER-21` kernel 函数每次调用必须经所属 SDK cell 的 typed permission 回调校验权限；严格字段及名称、限4KiB，取消后不回复。
 - `KER-22` result:file 的 PRK 出口必须绑定所属 kernel 的瞬态调用上下文，不得让普通 gateway、元工具或插件调用借同名原生工具绕过关闭权限。
 - `KER-23` PRK read 与 cell 图片必须限张数，同代共用原始字节额度（含未完成块），超限排水并省略，冻结后释放；保留图经 Gateway 压缩为 ImageContent。

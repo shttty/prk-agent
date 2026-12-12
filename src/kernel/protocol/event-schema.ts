@@ -25,12 +25,12 @@ const cellState = {
 };
 export const runnerEvent = Type.Union([
   Type.Object({ generation, cellId: Type.Null(), kind: Type.Literal("ready"), pid: id, pgid: id, forkserverPid: Type.Optional(id), scoped: Type.Boolean(),
-    language: Type.Union([Type.Literal("python"), Type.Literal("bun")]), version: Type.String(),
+    language: Type.Literal("python"), version: Type.String(),
   }, { additionalProperties: false }),
   Type.Object({ generation, kind: Type.Literal("diagnostic"), stream: diagnosticStream, text: Type.String() }, { additionalProperties: false }),
   Type.Object({ generation, cellId, kind: Type.Literal("cell_state"), ...cellState }, { additionalProperties: false }),
   Type.Object({ generation, cellId, kind: Type.Literal("cell_admitted"), re: id,
-    mode: Type.Optional(Type.Union(CELL_MODES.map((mode) => Type.Literal(mode)))),
+    mode: Type.Union(CELL_MODES.map((mode) => Type.Literal(mode))),
   }, { additionalProperties: false }),
   Type.Object({ ...identity, kind: Type.Literal("ack"), re: id }, { additionalProperties: false }),
   Type.Object({ ...identity, kind: Type.Literal("rejected"), re: id, code: Type.String(), reason: Type.Optional(Type.String()) }, { additionalProperties: false }),

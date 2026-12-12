@@ -21,7 +21,7 @@ const layers = [{ name: "control", explicitOnly: true }, { name: "user" }, { nam
 
 function kernelInput(callable) {
   return {
-    helpers, toolLibrary: true, autoTools: true, asyncExecution: true, cellTools: callable.includes("kernel_read"), language: "python",
+    helpers, toolLibrary: true, autoTools: true, asyncExecution: true, cellTools: callable.includes("kernel_read"),
     kernelCapabilities: () => true, binaryPrompt: () => undefined,
   };
 }
@@ -30,12 +30,12 @@ function codeMode(callable) {
   const declared = ["kernel_code", ...callable.filter((name) => name.startsWith("kernel_"))];
   const texts = [
     ["kernel", renderKernel(kernelInput(callable))],
-    ["gateway_calls", renderGatewayCalls("python")],
+    ["gateway_calls", renderGatewayCalls()],
     ["ask", renderAsk(callable)],
     ["sessions", renderSessions(callable.includes("session_result") ? { depth: 1, parentLabel: "p", isolated: false } : undefined, "restrained", callable)],
     ["skill_tools", renderSkillTools({ autoSkills: true }, callable)],
     ["memory", renderMemory(callable, layers)],
-    ["skills", renderSkills(skills, callable.includes("skill_read") ? { mode: "code", declared, language: "python" } : undefined)],
+    ["skills", renderSkills(skills, callable.includes("skill_read") ? { mode: "code", declared } : undefined)],
   ];
   return findDanglingReferences(texts, { known, available: new Set([...declared, ...callable, ...helpers.map(({ name }) => name)]) });
 }
@@ -51,7 +51,6 @@ test("automatic display instructions live in the Python tool description, not th
   const tool = createKernelToolDefinition("target", true);
   assert.match(tool.description, /thread and async cells, every top-level non-None expression displays automatically \(not just the last line\)/);
   assert.match(tool.description, /omit print\(\.\.\.\) for helpers, gateway calls, and bare labels/);
-  assert.doesNotMatch(createKernelToolDefinition("target", true, undefined, "bun").description, /non-None expression|print\(/);
 });
 
 test("every function the kernel stubs define is a helper the kernel really has", () => {

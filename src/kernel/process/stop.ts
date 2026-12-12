@@ -81,7 +81,7 @@ async function confirmStop(ctx: KernelContext, process: KernelProcess) {
       if (status !== "reaped") throw new Error("Owned isolated groups did not empty.");
     } catch (error) { forkserverFailure = error; }
   }
-  if (process.language === "python" && process.deploymentSent) {
+  if (process.deploymentSent) {
     // Give the bootstrap a chance to close its private channel and reap the forkserver.
     // Leave time for the existing group/scope cleanup if the runner cannot read EOF.
     process.process!.closeStdin();

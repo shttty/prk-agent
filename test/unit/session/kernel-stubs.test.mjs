@@ -7,7 +7,7 @@ import { renderStubs } from "../../../src/plugins/kernel/prompt/kernel/render-st
 
 const point = "class Point(TypedDict):\n    x: int";
 const fn = (name, types = {}) => ({ name, signature: "()", description: "", available: true, stub: `def ${name}() -> None: ...`, types });
-const input = (over = {}) => ({ helpers: STATIC_KERNEL_HELPERS, toolLibrary: true, autoTools: true, asyncExecution: true, cellTools: true, language: "python",
+const input = (over = {}) => ({ helpers: STATIC_KERNEL_HELPERS, toolLibrary: true, autoTools: true, asyncExecution: true, cellTools: true,
   kernelCapabilities: () => true, binaryPrompt: () => undefined, ...over });
 
 test("stubs list TypedDicts then defs, each sorted by name, whatever order the kernel reported them in", () => {
@@ -44,7 +44,6 @@ test("the global constraints sit before the stubs and name the reserved package"
   assert.match(native, /^def bash\(/m);
   assert.match(native, /^def find\(/m);
   assert.doesNotMatch(native, /NEVER bypass|offered helpers:|If a Gateway tool is missing/);
-  assert.doesNotMatch(renderKernel(input({ language: "bun" })), /NEVER bypass|If a Gateway tool is missing|def bash/);
 });
 
 test("the tool-library hint and the CLI line follow the functions they are about", () => {

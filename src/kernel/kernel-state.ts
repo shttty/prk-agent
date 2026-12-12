@@ -8,7 +8,7 @@ import type { RunnerCellState } from "./protocol/event-schema.ts";
 import type { CallbackChunk } from "./callback/receive-callback-chunk.ts";
 import type { TargetEnvironmentLease } from "../target-environment/connection/connection-types.ts";
 import type { KernelCodeDetails, KernelMemory } from "../codemode/kernel-protocol/kernel-protocol-types.ts";
-import type { KernelConfiguration, KernelLanguage, PythonToolHooks, KernelSnapshot, PythonOutcome } from "./kernel-types.ts";
+import type { KernelConfiguration, PythonToolHooks, KernelSnapshot, PythonOutcome } from "./kernel-types.ts";
 import type { CapturedImage, CapturedOutput } from "./output/captured-types.ts";
 import type { CellMode, KernelRuntimeOptions } from "./kernel-options.ts";
 import type { KernelCallbackScope, KernelClock, KernelFinishedCell, KernelReminder, KernelRetirementDetails } from "./kernel-types.ts";
@@ -44,6 +44,7 @@ export interface KernelCell {
   finishedAt?: number;
   outcome?: PythonOutcome;
   runnerState?: RunnerCellState;
+  /** Set only by the matching cell_admitted frame, never by the requested or default mode. */
   mode?: CellMode;
   isolatedCandidate?: true;
   isolatedStop?: { status: "pending" | "reaped" | "finished" | "unconfirmed"; observedAt: number };
@@ -75,7 +76,6 @@ export interface KernelCell {
   readonly reminderLadderMs: readonly number[];
   reminderStep: number;
   startForegroundWait?(admittedAt: number): void;
-  admitted?: boolean;
   foregroundDue?: number;
   reminderDue?: number;
   activeMs: number;
@@ -94,7 +94,6 @@ export interface KernelCell {
 export interface KernelProcess {
   generation: string;
   lease: TargetEnvironmentLease;
-  readonly language: KernelLanguage;
   readonly maxActiveCells: number;
   window: ProcessWindow<KernelControl>;
   readonly callbackChunkBytes: number;
@@ -121,7 +120,7 @@ export interface KernelProcess {
   detach(): void;
 }
 export interface KernelContext {
-  configuration: KernelConfiguration;
+  readonly configuration: KernelConfiguration;
   hooks: PythonToolHooks;
   options: KernelRuntimeOptions;
   clock: KernelClock;
@@ -129,7 +128,6 @@ export interface KernelContext {
   finishedListeners: Set<(finished: KernelFinishedCell) => void>;
   pendingFinished: Map<string, KernelCell>;
   handoff?: boolean;
-  changingLanguage?: boolean;
   preparingHandoff?: Promise<void>;
   cells: Map<string, KernelCell>;
   readonly runnerMaxActiveCells: number;

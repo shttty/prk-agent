@@ -14,7 +14,7 @@ export function runningCellResult(ctx: KernelContext, cell: KernelCell, kernelId
       truncated: compact.truncated, image_count: cell.images.length + cell.omittedImages,
       note: stopping ? 'Continue waiting or use restart:"now" to retire this generation. Do not poll.'
         : "You can end this turn. Completion or a running reminder will wake you; do not poll." }) }],
-    details: { toolCallId, kernelId, startedAt: cell.startedAt, language: ctx.snapshot.language, ...(stopping && { stopping }), ...reset },
+    details: { toolCallId, kernelId, startedAt: cell.startedAt, language: "python", ...(stopping && { stopping }), ...reset },
   };
 }
 

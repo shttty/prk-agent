@@ -28,9 +28,6 @@ export async function execute(ctx: KernelContext, foregroundOnly: boolean, owner
     throw Object.assign(new Error("Invalid kernel_code arguments."), { code: "INVALID_REQUEST", submitted: false });
   }
   const { mode, inputs, outputs } = args;
-  if (ctx.configuration.bun && (mode !== undefined || inputs !== undefined || outputs !== undefined)) {
-    throw Object.assign(new Error("Bun cells do not accept Python execution modes or isolated inputs/outputs."), { code: "INVALID_REQUEST", submitted: false });
-  }
   if (inputs !== undefined || outputs !== undefined) {
     if (args.reset && args.code === "") {
       throw Object.assign(new Error("kernel_code inputs and outputs are not allowed on a restart-only request."), { code: "INVALID_REQUEST", submitted: false });
@@ -46,16 +43,15 @@ export async function execute(ctx: KernelContext, foregroundOnly: boolean, owner
   const timing = { timeoutMs: ctx.options.executionTimeoutMs || (asynchronous ? 0 : DEFAULT_SYNC_EXECUTION_TIMEOUT_MS),
     reminderLadderMs: asynchronous ? policy.reminderLadderMs : [] };
   const { defaultCellMode } = policy;
-  if (ctx.handoff || ctx.preparingHandoff || ctx.changingLanguage || ctx.replacing || (ctx.maintenance && !ctx.starting)
+  if (ctx.handoff || ctx.preparingHandoff || ctx.replacing || (ctx.maintenance && !ctx.starting)
     || (!args.reset && ctx.cells.size >= readExecutionCapacity(ctx, policy.maxActiveCells))) {
     throw Object.assign(new Error("Kernel is busy."), { code: "BUSY", transient: true, submitted: false });
   }
   if (ctx.closed) throw Object.assign(new Error("Kernel is closed."), { submitted: false });
-  const command = { kind: "execute", code: args.code, title: args.title ?? (ctx.configuration.bun ? "Bun cell" : "Python cell"),
-    ...(ctx.configuration.bun ? {} : { defaultCellMode,
-      ...(mode === undefined ? {} : { mode }),
-      ...(inputs === undefined ? {} : { inputs }),
-      ...(outputs === undefined ? {} : { outputs }) }) };
+  const command = { kind: "execute", code: args.code, title: args.title ?? "Python cell", defaultCellMode,
+    ...(mode === undefined ? {} : { mode }),
+    ...(inputs === undefined ? {} : { inputs }),
+    ...(outputs === undefined ? {} : { outputs }) };
   const cell = createCell(ctx, timing);
   cell.toolCallId = toolCallId;
   cell.taskName = taskName({ kind: "kernel", title: args.title, code: args.code });
@@ -77,10 +73,8 @@ export async function execute(ctx: KernelContext, foregroundOnly: boolean, owner
     const generation = process.generation;
     if (args.reset && args.code === "") {
       if (ctx.closed || process.retired) throw new Error("Kernel closed before reset completed.");
-      const value = await result({ target: ctx.configuration.target, hooks: ctx.hooks, namespaceAfterCompaction: false },
+      return result({ target: ctx.configuration.target, hooks: ctx.hooks, namespaceAfterCompaction: false },
         signal, "Kernel restarted.", "ok", false, generation, undefined, undefined, [], false, undefined, { reset: cell.reset });
-      value.details.language = process.language;
-      return value;
     }
     const yielded = yieldMs === undefined ? undefined : Promise.withResolvers<void>();
     if (yielded && yieldMs !== undefined) {
@@ -97,7 +91,7 @@ export async function execute(ctx: KernelContext, foregroundOnly: boolean, owner
     cancelYield?.();
     cell.foregroundDue = undefined;
     if (winner === "done" || cell.outcome !== undefined || process.retired || ctx.handoff || ctx.closed) return await settled;
-    const identity = { cellId: cell.id, kernelId: generation, toolCallId, startedAt: cell.startedAt, language: process.language };
+    const identity = { cellId: cell.id, kernelId: generation, toolCallId, startedAt: cell.startedAt, language: "python" };
     try { owner?.beforeYield(identity); }
     catch (error) {
       const failure = new Error("Could not save the running kernel cell to the session; interruption requested.", { cause: error });
@@ -133,7 +127,6 @@ export async function execute(ctx: KernelContext, foregroundOnly: boolean, owner
         cell.output.truncated ? { at: cell.output.text.length, chars: cell.output.omittedChars } : undefined,
         normalized.images, cell.yielded, cell.retirement,
         { reset: cell.reset, suggestedMode: cell.suggestedMode, kernelResults: cell.output.results });
-      value.details.language = process.language;
       if (cell.mode !== undefined) value.details.mode = cell.mode;
       ctx.namespaceAfterCompaction = view.namespaceAfterCompaction;
       return value;

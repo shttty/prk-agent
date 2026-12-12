@@ -24,7 +24,6 @@ import { readCell } from "./cell/read-cell.ts";
 import { previewCell } from "./cell/preview-cell.ts";
 import { interruptCell } from "./process/interrupt-cell.ts";
 import { requestCellInterrupt } from "./process/request-cell-interrupt.ts";
-import { setLanguage } from "./lifecycle/set-language.ts";
 import { prepareHandoff } from "./lifecycle/prepare-handoff.ts";
 
 const clock = {
@@ -50,30 +49,24 @@ export function createPythonTool(configuration: KernelConfiguration, hooks: Pyth
     clock: hooks.clock ?? clock, reminderListeners: new Set(),
     finishedListeners: new Set(), pendingFinished: new Map(),
     cells: new Map(), runnerMaxActiveCells,
-    snapshot: { state: "not_started", language: configuration.bun ? "bun" : "python", activeCells: [] }, listeners: new Set(), closed: false,
+    snapshot: { state: "not_started", activeCells: [] }, listeners: new Set(), closed: false,
     namespaceAfterCompaction: false, helperNames: [],
   };
-  const toolForLanguage = () => defineTool({
-    ...createKernelToolDefinition(configuration.target, hooks.codeMode === true, execute.bind(null, ctx, false, undefined), ctx.snapshot.language),
+  const tool = defineTool({
+    ...createKernelToolDefinition(configuration.target, hooks.codeMode === true, execute.bind(null, ctx, false, undefined)),
     ...(hooks.codeMode ? { prepareLoadout: (loadout) => ({ hiddenDeclarations: loadout.declared.filter((tool) =>
       isLibraryCallback(tool.name) || hooks.allowGatewayTool?.(tool.name) === false || (hooks.hideToolDeclaration?.(tool.name) ?? tool.name !== "kernel_code")).map(({ name }) => name) }) } : {}),
   });
-  let tool = toolForLanguage();
-  let toolLanguage = ctx.snapshot.language;
   return {
-    get tool() {
-      if (toolLanguage !== ctx.snapshot.language) { tool = toolForLanguage(); toolLanguage = ctx.snapshot.language; }
-      return tool;
-    },
+    tool,
     async ensure() { await (ctx.closed ? ensure(ctx) : ctx.replacing ?? ensure(ctx)); }, close: close.bind(null, ctx), restart: restart.bind(null, ctx),
     raiseMemoryLimit: raiseMemoryLimit.bind(undefined, ctx),
     executeForeground: execute.bind(null, ctx, true, undefined),
     executeOwned: execute.bind(null, ctx, false),
     prepareHandoff: prepareHandoff.bind(null, ctx),
     resumeAfterHandoff() { ctx.handoff = false; },
-    setLanguage: setLanguage.bind(undefined, ctx),
     handoffInProgress: () => ctx.handoff === true,
-    hasInFlightCell: () => ctx.cells.size > 0 || ctx.pendingFinished.size > 0 || !!(ctx.starting || ctx.maintenance || ctx.replacing || ctx.changingLanguage),
+    hasInFlightCell: () => ctx.cells.size > 0 || ctx.pendingFinished.size > 0 || !!(ctx.starting || ctx.maintenance || ctx.replacing),
     asyncExecution: () => (hooks.executionPolicy?.() ?? DEFAULT_KERNEL_EXECUTION_POLICY).asyncExecution,
     readCell: readCell.bind(null, ctx),
     previewCell: previewCell.bind(null, ctx),

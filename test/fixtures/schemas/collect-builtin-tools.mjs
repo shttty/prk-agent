@@ -6,9 +6,7 @@ import { createPluginConfigTool } from "../../../src/sessions/plugin-config/crea
 import { createTargetFileTools } from "../../../src/sessions/target-files/create-tools.ts";
 import { createSkillReviewTools } from "../../../src/sessions/learning-review/create-skill-review-tools.ts";
 import { createToolReviewTool } from "../../../src/sessions/learning-review/create-tool-review-tool.ts";
-import { createKernelToolDefinition } from "../../../src/plugins/kernel/create-kernel-tool-definition.ts";
 import { registerCellTools } from "../../../src/plugins/kernel/register-cell-tools.ts";
-import { registerLanguageTool } from "../../../src/plugins/kernel/register-language-tool.ts";
 
 /** Collect the published definitions without executing any tool, running hooks, or loading third-party plugins. */
 export function collectBuiltinTools() {
@@ -24,8 +22,6 @@ export function collectBuiltinTools() {
   const pi = { registerTool: (definition) => tools.push(definition), on: () => () => {}, registerCommand: () => {} };
   for (const { factory } of assembleCatalogPlugins({ input }, { getSessionId: () => "fixture" })) factory(pi);
   registerCellTools(pi, {}, () => undefined);
-  registerLanguageTool(pi);
-  tools.push(createKernelToolDefinition("target", true, undefined, "bun"));
   tools.push(...createTargetFileTools(() => undefined, directory));
   tools.push(...createSkillReviewTools(skillLibrary, true, () => {}), createToolReviewTool(toolLibrary, () => [], () => {}));
   return tools.map(({ name, description, parameters, outputSchema }) => JSON.parse(JSON.stringify({ name, description, parameters, outputSchema })));

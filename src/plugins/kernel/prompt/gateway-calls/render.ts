@@ -1,6 +1,3 @@
-import type { KernelLanguage } from "../../../../kernel/kernel-types.ts";
-
-export function renderGatewayCalls(language: KernelLanguage): string {
-  if (language === "bun") return "Call tools with await gateway.<tool>(args) or await gateway.call(name, args). Discovery: gateway.describe() returns a list of {name, description} for every callable tool, gateway.describe(name) returns that tool's full Python stub as text, and gateway.search(query, limit) returns matching [{name, description, stub}]. Await discovery calls too. Results are structured values or literal text; failures throw.";
+export function renderGatewayCalls(): string {
   return "Call tools with gateway.<tool>(**args) or gateway.call(name, args); for tools named call, describe or search use gateway.call. Discovery: gateway.describe() returns a list of {name, description} for every callable tool, gateway.describe(name) returns that tool's full Python stub as text, and gateway.search(query, limit=8) returns matching [{name, description, stub}], including unlisted tools. Inspect an unfamiliar tool before calling it. Use gateway and host.call results as returned: structured content arrives as native Python values, otherwise literal text. An Any stub declares no output schema. Failures raise exceptions.";
 }

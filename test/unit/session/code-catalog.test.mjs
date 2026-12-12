@@ -75,7 +75,7 @@ test("a deferred tool and a tool the lazy switch is on for are not listed; every
   assert.deepEqual(names(switched.text), ["alpha", "delta", "gamma"]);
   assert.equal(switched.text.replace(/def gamma[\s\S]*?"""\n/u, ""), text);
   assert.match(text, /Unlisted tools are callable; see <gateway_calls> for discovery\.$/);
-  assert.match(renderGatewayCalls("python"), /gateway\.describe\(name\).*gateway\.search\(query, limit=8\)/);
+  assert.match(renderGatewayCalls(), /gateway\.describe\(name\).*gateway\.search\(query, limit=8\)/);
 });
 
 test("the catalog depends only on the tool set: input order does not matter and the same input renders the same bytes", () => {

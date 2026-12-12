@@ -36,7 +36,6 @@ export function receive(ctx: KernelContext, process: KernelProcess, bytes: Uint8
 
 function dispatchEvent(ctx: KernelContext, process: KernelProcess, message: RunnerEvent): void {
   if (message.kind === "ready") {
-    if (message.language !== process.language) throw new Error(`Expected a ${process.language} kernel ready event.`);
     if (process.pid !== undefined) return;
     process.pid = message.pid;
     process.forkserverPid = message.forkserverPid;
@@ -62,12 +61,10 @@ function dispatchEvent(ctx: KernelContext, process: KernelProcess, message: Runn
   const cell = message.cellId === null ? undefined
     : ctx.maintenance?.id === message.cellId ? ctx.maintenance : ctx.cells.get(message.cellId);
   if (message.kind === "cell_admitted") {
-    if ((message.mode === undefined) !== (process.language === "bun")) throw new Error("Invalid admission mode for kernel language.");
-    if (!cell || cell === ctx.maintenance || !ownsFrames(ctx, process, cell) || cell.admitted) return;
+    if (!cell || cell === ctx.maintenance || !ownsFrames(ctx, process, cell) || cell.mode !== undefined) return;
     const pending = process.pendingRequests.get(message.re);
     if (cell.requestId !== message.re || !pending || pending.control || pending.cellId !== cell.id) return;
     // Admission reports the runner's actual selection; only a terminal frame returns execute credit.
-    cell.admitted = true;
     cell.mode = message.mode;
     cell.interruption?.reconsiderEscalation?.();
     if (process.retired) return;
@@ -104,7 +101,7 @@ function dispatchEvent(ctx: KernelContext, process: KernelProcess, message: Runn
     case "cell_state": {
       const { state, blockedAt, observedAt } = message;
       cell.runnerState = { state, blockedAt, observedAt };
-      if (state === "stopping" && process.language === "python" && (cell.mode === "thread" || cell.mode === "async") && cell.interruption) {
+      if (state === "stopping" && (cell.mode === "thread" || cell.mode === "async") && cell.interruption) {
         const timer = blockedAt?.find(({ step, status }) => step === "timer" && status === "bounded");
         if (timer?.remainingMs !== undefined) cell.interruption.observeTimerWait(timer.remainingMs);
       }

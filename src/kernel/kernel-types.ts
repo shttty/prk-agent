@@ -6,11 +6,9 @@ import type { KernelHelper } from "../codemode/module-catalog/catalog-types.ts";
 import type { TerminalOptions } from "../config/terminal/terminal-options.ts";
 import type { TargetEnvironmentLease } from "../target-environment/connection/connection-types.ts";
 import type { ProcessWindowLimits } from "../target-environment/process-window/window-state.ts";
-import type { bunParameters, pythonParameters } from "./declaration/kernel-tool-schema.ts";
+import type { pythonParameters } from "./declaration/kernel-tool-schema.ts";
 import type { CellMode, KernelExecutionPolicy } from "./kernel-options.ts";
 import type { RunnerCellState } from "./protocol/event-schema.ts";
-import type { TargetLease } from "../target-channel/lease/lease-types.ts";
-import type { BunPackages } from "./process/bun-package-root.ts";
 
 export type PythonOutcome = "ok" | "error" | "aborted" | "unknown";
 export interface KernelCellIdentity { readonly kernelId: string; readonly cellId: string }
@@ -45,7 +43,7 @@ export interface KernelCellPeer {
 export type KernelInterruptReceipt = KernelStoppingSnapshot
   | { readonly status: "requested"; readonly cell_id: string; readonly restart: "auto"; readonly grace_ms: number; readonly peers: readonly KernelCellPeer[] }
   | ({ readonly status: "retired"; readonly cell_id: string; readonly restart: "now" } & KernelRetirementReceipt);
-export interface KernelActiveCell extends KernelCellIdentity { readonly toolCallId: string; readonly startedAt: number; readonly language?: KernelLanguage }
+export interface KernelActiveCell extends KernelCellIdentity { readonly toolCallId: string; readonly startedAt: number; readonly language?: string }
 export interface KernelCellPreview extends KernelActiveCell {
   readonly output: string;
   readonly truncated: boolean;
@@ -86,12 +84,6 @@ export interface KernelDiagnostics {
   readonly stderr: string;
   readonly truncated: boolean;
 }
-export type KernelLanguage = "python" | "bun";
-export interface KernelLanguageChange {
-  readonly status: "changed" | "unchanged";
-  readonly language: KernelLanguage;
-  readonly variablesLost: boolean;
-}
 
 export interface KernelSnapshot {
   readonly state: "not_started" | "starting" | "idle" | "busy" | "unavailable" | "closing" | "closed" | "failed";
@@ -101,7 +93,6 @@ export interface KernelSnapshot {
   readonly memory?: KernelMemory;
   readonly namespace?: NamespaceSummary;
   readonly diagnostics?: KernelDiagnostics;
-  readonly language: KernelLanguage;
   readonly activeCells: readonly (KernelCellPreview & { readonly progress?: string })[];
 }
 export interface PythonToolDetails extends KernelOutputDetails, Partial<KernelCodeDetails>, Partial<KernelRetirementDetails> {
@@ -110,7 +101,7 @@ export interface PythonToolDetails extends KernelOutputDetails, Partial<KernelCo
   interrupted?: true;
   truncated: boolean;
   kernelId?: string;
-  language?: KernelLanguage;
+  readonly language?: string; // Stored results retain their original language tag.
   mode?: CellMode;
   suggestedMode?: "isolated";
   reset?: KernelRetirementReceipt;
@@ -119,7 +110,7 @@ export interface PythonRunningDetails {
   readonly toolCallId: string;
   readonly kernelId: string;
   readonly startedAt: number;
-  readonly language: KernelLanguage;
+  readonly language: "python";
   readonly outcome?: never;
   readonly stopping?: KernelStoppingSnapshot;
   readonly reset?: KernelRetirementReceipt;
@@ -139,7 +130,7 @@ export interface KernelClock {
 export type KernelMemoryApproval = (request: { requestId: string; current: string; max: string; reason: string }, signal: AbortSignal) => Promise<boolean>;
 export interface PythonToolClient {
   raiseMemoryLimit(max: string, reason: string, approve: KernelMemoryApproval, signal?: AbortSignal): Promise<string>;
-  readonly tool: ToolDefinition<typeof pythonParameters | typeof bunParameters, PythonToolDetails | PythonRunningDetails>;
+  readonly tool: ToolDefinition<typeof pythonParameters, PythonToolDetails | PythonRunningDetails>;
   readonly executeForeground: PythonToolClient["tool"]["execute"];
   executeOwned(owner: KernelExecutionOwner, ...args: Parameters<PythonToolClient["tool"]["execute"]>): Promise<KernelToolResult>;
   asyncExecution(): boolean;
@@ -153,7 +144,6 @@ export interface PythonToolClient {
   handoffInProgress(): boolean;
   hasInFlightCell(): boolean;
   close(): Promise<void>;
-  setLanguage(language: KernelLanguage, prepare: () => Promise<KernelConfiguration["bun"]>, persist: () => void): Promise<KernelLanguageChange>;
   ensure(): Promise<void>;
   clear(): Promise<KernelSnapshot>;
   refreshCapabilities(): Promise<void>;
@@ -193,7 +183,6 @@ export interface PythonToolHooks {
 export interface KernelConfiguration {
   readonly target: string;
   readonly python: string;
-  readonly bun?: { readonly storeDir: string; readonly acquire: () => TargetLease; readonly packages?: BunPackages };
   readonly cwd: string;
   readonly acquire: () => Promise<TargetEnvironmentLease>;
   readonly processWindow: ProcessWindowLimits;

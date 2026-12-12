@@ -3,10 +3,6 @@ import { renderStubs } from "./render-stubs.ts";
 
 export function renderKernel(input: KernelPromptInput): string {
   const yielded = "Yielded cell: end the turn; completion and running checkpoints wake you. Keep processes attached to the cell for completion tracking.";
-  if (input.language === "bun") return [
-    "Bun cells: use top-level await, return or display, and globalThis.name for shared state. For cancellable waits use cell.sleep/connect/fetch/resolve/spawn; for prepared packages use cell.import. Unmanaged waits or synchronous blocking can require a kernel restart.",
-    input.asyncExecution ? yielded : "Foreground mode: kernel_code waits for completion.",
-  ].join("\n");
   const helpers = input.helpers.filter(({ name, available, moduleOnly }) => available !== false && !moduleOnly && input.kernelCapabilities(name));
   const offered = (name: string) => helpers.some((helper) => helper.name === name);
   const hasFileModule = helpers.some(({ module }) => module === "files");

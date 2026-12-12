@@ -101,7 +101,7 @@ export function interrupt(ctx: KernelContext, cell: KernelCell, reason: string, 
       await sendControl(owned, { kind: "cancel", cellId: cell.id }, waiting, async () => {
         // Only the bundled single-slot runner needs the pre-multicell SIGINT path.
         // A typed runner must never receive a generation-wide signal for a targeted request.
-        if (owned.language !== "python" || ctx.runnerMaxActiveCells !== 1 || cell.mode !== undefined || !ownsFrames(ctx, owned, cell)) return;
+        if (ctx.runnerMaxActiveCells !== 1 || cell.mode !== undefined || !ownsFrames(ctx, owned, cell)) return;
         const timedOut = new AbortController();
         void elapsed.promise.then(() => timedOut.abort());
         const signal = AbortSignal.any([owned.retirement.signal, timedOut.signal, AbortSignal.timeout(ctx.options.closeTimeoutMs)]);

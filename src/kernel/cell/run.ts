@@ -18,8 +18,7 @@ export function run(ctx: KernelContext, process: KernelProcess, cell: KernelCell
     cell.kernelId = process.generation;
     cell.submittedAt = ctx.clock.now();
     if (cell === ctx.maintenance) cell.activeSince = cell.submittedAt;
-    if (process.language === "python" && command.kind === "execute"
-      && (command.mode ?? command.defaultCellMode) === "isolated") cell.isolatedCandidate = true;
+    if (command.kind === "execute" && (command.mode ?? command.defaultCellMode) === "isolated") cell.isolatedCandidate = true;
     send(process, { ...command, cellId: cell.id }, cell);
     if (cell.isolatedCandidate) process.isolatedSubmitted = true;
   } catch (error) {

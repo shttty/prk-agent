@@ -58,7 +58,7 @@ export function result(ctx: { target: string; hooks: PythonToolHooks; cellDetail
   const kernelFooter = { rawBody: rawOutput.length, compactBody: text.length, variables, notices, metadata: suffix.length - variables - notices };
   return {
     content: [{ type: "text", text: text + suffix }, ...images],
-    details: { target: ctx.target, outcome, truncated, ...(kernelId ? { kernelId } : {}), ...ctx.cellDetails, ...retirement,
+    details: { target: ctx.target, language: "python", outcome, truncated, ...(kernelId ? { kernelId } : {}), ...ctx.cellDetails, ...retirement,
       ...(suffix && { kernelFooter }),
       ...(!gap && extras?.kernelResults && { kernelResults: extras.kernelResults }),
       ...(extras?.suggestedMode && { suggestedMode: extras.suggestedMode }), ...(extras?.reset && { reset: extras.reset }),

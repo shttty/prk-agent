@@ -14,15 +14,12 @@ import { captureDiagnostic } from "../telemetry/capture-diagnostic.ts";
 import { publish } from "../telemetry/publish.ts";
 import { stop } from "./stop.ts";
 import { waitBeforeAbort } from "./wait-before-abort.ts";
-import { resolveBun } from "./resolve-bun.ts";
 import { readExecutionCapacity } from "./read-execution-capacity.ts";
-import { bunPackageRoot } from "./bun-package-root.ts";
 
 const unscopedMarker = "PRK kernel unscoped:";
 
 export async function start(ctx: KernelContext, cancellation?: AbortSignal, maxActiveCells = readExecutionCapacity(ctx)): Promise<void> {
-  const bun = ctx.configuration.bun;
-  const forkserverPreload = bun ? [] : [...(ctx.hooks.executionPolicy?.() ?? DEFAULT_KERNEL_EXECUTION_POLICY).forkserverPreload];
+  const forkserverPreload = [...(ctx.hooks.executionPolicy?.() ?? DEFAULT_KERNEL_EXECUTION_POLICY).forkserverPreload];
   const limits = ctx.configuration.processWindow;
   const callbackChunkBytes = sizeCallbackChunk(ctx.options.chunkBytes, limits.maxFrameBytes);
   const acquiring = ctx.configuration.acquire();
@@ -48,7 +45,6 @@ export async function start(ctx: KernelContext, cancellation?: AbortSignal, maxA
   }
   const process: KernelProcess = {
     generation, lease, window, callbackChunkBytes, maxActiveCells,
-    language: bun ? "bun" : "python",
     scope: `prk-kernel-${randomUUID()}.scope`, scoped: ctx.configuration.scoped,
     decoder: new StringDecoder("utf8"), buffer: "", imageBytes: 0, requestId: 0,
     pendingRequests: new Map(),
@@ -67,13 +63,8 @@ export async function start(ctx: KernelContext, cancellation?: AbortSignal, maxA
     publish(ctx, { state: "starting", kernelId: generation, connectionStatus: "connecting", memory: undefined, namespace: undefined, diagnostics: undefined });
     if (ctx.closed || process.retired) throw new Error("Kernel closed during startup.");
     const bootstrap = readFileSync(new URL("./bootstrap.py", import.meta.url), "utf8");
-    const executable = bun ? await resolveBun(bun, process.retirement.signal) : undefined;
-    // Only the fixed Python bootstrap is part of the open request, not the Bun runner.
-    const entry = executable ? `bun_launcher = ${JSON.stringify(readFileSync(new URL("./launch-bun.py", import.meta.url), "utf8"))}\n${bootstrap}` : bootstrap;
-    const argv = [ctx.configuration.python, "-u", "-c", entry, String(limits.maxFrameBytes)];
-    if (executable) argv.push("bun");
-    const env = bun ? ctx.hooks.environment : { ...ctx.hooks.environment, MPLBACKEND: "Agg" };
-    if (process.retired) throw new Error("Kernel startup retired.");
+    const argv = [ctx.configuration.python, "-u", "-c", bootstrap, String(limits.maxFrameBytes)];
+    const env = { ...ctx.hooks.environment, MPLBACKEND: "Agg" };
     const confirm = reserveStart(lease.connection, ctx.configuration.cwd, argv, limits);
     const opening = process.opening = openProcess(lease.connection, {
       cwd: ctx.configuration.cwd, argv, env,
@@ -104,15 +95,12 @@ export async function start(ctx: KernelContext, cancellation?: AbortSignal, maxA
         throw new Error("Kernel startup retired.");
       }
       const scope = { enabled: ctx.configuration.scoped, unit: process.scope, memoryMax: ctx.configuration.memoryMax, memorySwapMax: ctx.configuration.memorySwapMax };
-      const deployment = executable ? { executable, source: ["read-control", "callback", "output", "owned-waits", "owned-fetch", "owned-spawn", "import-packages", "execute", "run-startup"]
-        .map((name) => readFileSync(new URL(`../bun-runner/${name}.mjs`, import.meta.url), "utf8")).join("\n"),
-        generation, scope, chunkBytes: ctx.options.chunkBytes, startTimeoutMs: ctx.options.startTimeoutMs,
-        runtime: { maxMessageBytes: limits.maxBytes, maxImages: ctx.options.maxImages, maxImageBytes: ctx.options.maxImageBytes, maxActiveCells,
-          packageRoot: bun?.packages ? bunPackageRoot(ctx.configuration.target, executable, bun.packages) : "" } }
-        : { source: readPythonSource(new URL("../runner/", import.meta.url)),
-          launcher: readFileSync(new URL("./launch-python.py", import.meta.url), "utf8"),
-          forkserverSource: buildForkserver(),
-          configuration: { generation, maxActiveCells, processWindow: limits, options: ctx.options, scope, forkserverPreload } };
+      const deployment = {
+        source: readPythonSource(new URL("../runner/", import.meta.url)),
+        launcher: readFileSync(new URL("./launch-python.py", import.meta.url), "utf8"),
+        forkserverSource: buildForkserver(),
+        configuration: { generation, maxActiveCells, processWindow: limits, options: ctx.options, scope, forkserverPreload },
+      };
       const payload = JSON.stringify(deployment) + "\n";
       if (Buffer.byteLength(payload) > limits.maxFrameBytes) throw new Error("Kernel deployment exceeds frame budget.");
       process.deploymentSent = true;

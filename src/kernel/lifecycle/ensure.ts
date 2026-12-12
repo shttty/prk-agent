@@ -9,7 +9,7 @@ import { readExecutionCapacity } from "../process/read-execution-capacity.ts";
 
 export async function ensure(ctx: KernelContext, configuredMaxActiveCells?: number): Promise<KernelProcess> {
   if (ctx.closed) throw new Error("Kernel is closed.");
-  if (ctx.handoff || ctx.preparingHandoff || ctx.changingLanguage) throw new Error("Kernel owner or language is changing.");
+  if (ctx.handoff || ctx.preparingHandoff) throw new Error("Kernel owner is changing.");
   if (ctx.starting) return ctx.starting;
   if (ctx.process && !ctx.process.retired) return ctx.process;
   const previous = ctx.process;
@@ -34,15 +34,13 @@ export async function ensure(ctx: KernelContext, configuredMaxActiveCells?: numb
     await start(ctx, cancellation.signal, maxActiveCells);
     const process = ctx.process!;
     try {
-      if (process.language === "python") {
-        const scoped = process.scoped;
-        const source = await waitBeforeAbort(ctx.hooks.prelude ? ctx.hooks.prelude(scoped) : kernelPrelude({
-          kernel: { memoryMax: ctx.configuration.memoryMax, memorySwapMax: ctx.configuration.memorySwapMax, telemetryIntervalMs: ctx.options.telemetryIntervalMs, scoped },
-          library: ctx.hooks.libraryEntries?.() ?? [],
-        }), AbortSignal.any([process.retirement.signal, AbortSignal.timeout(ctx.options.startTimeoutMs)]));
-        const { outcome, output } = await runMaintenance(ctx, process, { kind: "initialize", source });
-        if (outcome !== "ok") throw new Error(`Kernel initialization failed: ${output}`);
-      }
+      const scoped = process.scoped;
+      const source = await waitBeforeAbort(ctx.hooks.prelude ? ctx.hooks.prelude(scoped) : kernelPrelude({
+        kernel: { memoryMax: ctx.configuration.memoryMax, memorySwapMax: ctx.configuration.memorySwapMax, telemetryIntervalMs: ctx.options.telemetryIntervalMs, scoped },
+        library: ctx.hooks.libraryEntries?.() ?? [],
+      }), AbortSignal.any([process.retirement.signal, AbortSignal.timeout(ctx.options.startTimeoutMs)]));
+      const { outcome, output } = await runMaintenance(ctx, process, { kind: "initialize", source });
+      if (outcome !== "ok") throw new Error(`Kernel initialization failed: ${output}`);
       if (ctx.closed || process.retired) throw new Error("Kernel closed during initialization.");
       publish(ctx, { state: "idle" });
       return process;
