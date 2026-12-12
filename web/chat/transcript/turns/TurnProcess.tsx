@@ -16,7 +16,6 @@ import { TurnContext } from "./turn-context.ts";
 import { formatWorkTime } from "./format-work-time.ts";
 import { isSingleTool } from "./is-single-tool.ts";
 import { turnGrouping } from "./turn-grouping.ts";
-import { ProcessViewport } from "./ProcessViewport.tsx";
 export function TurnProcess({ groupKey, indices, children }: { groupKey: string; indices: number[]; children?: ReactNode }) {
   const message = useContext(TurnContext);
   const context = useContext(PresentationContext);
@@ -63,18 +62,18 @@ export function TurnProcess({ groupKey, indices, children }: { groupKey: string;
     defaultOpen: !interim && Boolean(context?.expandTools || childOpen || autoOpen),
   });
   const { details, toggle } = useProcessDisclosure(key, bare || requested, live && (steps || whole));
+  const region = live && (steps || whole || expanded) ? { role: "region", "aria-label": "执行过程" } : undefined;
   if (expanded) {
     // In the expanded presets only adjacent calls share a fold. Thoughts remain their own rows.
     const rows = Children.toArray(children);
     const groups = turnGrouping(indices.flatMap((i) => parts[i] ?? []), "segmented", { groupThinking: false });
-    return <ProcessViewport live={live}>{groups.map(({ groupKey: key, indices: offsets }) => {
+    return <div {...region}>{groups.map(({ groupKey: key, indices: offsets }) => {
       const content = offsets.map((i) => rows[i]);
       if (!key) return content;
       return <TurnProcess key={key} groupKey={key} indices={offsets.flatMap((i) => indices[i] ?? [])}>{content}</TurnProcess>;
-    })}</ProcessViewport>;
+    })}</div>;
   }
-  const body = steps || whole ? <ProcessViewport live={live} open={details.open} grouped={!bare}>{children}</ProcessViewport>
-    : <div className={bare ? undefined : "pi-turn-steps"}>{children}</div>;
+  const body = <div {...region} className={bare ? undefined : "pi-turn-steps"}>{children}</div>;
   // Keep the same parents when a second call streams in: remounting loses focus and the input/output folds.
   if (bare) return <details {...details}><summary hidden />{body}</details>;
   const count = tools.length ? `${tools.length} 次工具调用` : "";

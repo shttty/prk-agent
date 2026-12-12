@@ -42,7 +42,7 @@ export function MessageView({ message }: { message: TranscriptMessage }) {
   const streaming = message?.role === "assistant" && message.status?.type === "running";
   const foldMode = display?.turnFoldMode;
   const groupParts = useCallback((parts: readonly MessagePart[]) => {
-    // The viewport follows contiguous work, not the fold preset. Keep its identity when the first tool follows a thought.
+    // Keep the group mounted when the first tool follows a thought, so focus and selection survive.
     const groups = turnGrouping(parts, foldMode, { foldBefore, showThinking, showText });
     for (const group of groups) {
       const first = group.indices[0];

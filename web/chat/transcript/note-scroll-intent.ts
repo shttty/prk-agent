@@ -17,12 +17,7 @@ export function noteScrollIntent({ viewportRef, intentRef, setFollowOutput, onUp
   if (!viewport) return;
   const intent = intentRef.current;
   const native = "nativeEvent" in event ? event.nativeEvent : event;
-  const process = native.target instanceof Element ? native.target.closest("[data-process-scroll]") : null;
   const stopFollowing = () => {
-    if (process) {
-      process.setAttribute("data-process-reading", "");
-      return;
-    }
     if (viewport.scrollTop > 0) setFollowOutput(false);
     onUpAtTop?.(viewport);
   };

@@ -41,7 +41,6 @@ export function useProcessDisclosure(key: string, requested: boolean, protectRea
   const toggle = (event: MouseEvent<HTMLElement>) => {
     event.preventDefault();
     context?.preserveDisclosure(event.currentTarget);
-    event.currentTarget.closest("[data-process-scroll]")?.setAttribute("data-process-reading", "");
     setReading(false);
     setRevealed(false);
     saveDisclosure(context?.actions, key, !open);

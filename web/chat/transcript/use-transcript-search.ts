@@ -31,8 +31,6 @@ export function useTranscriptSearch({ actions, revealMessage, setFollowing, view
       // Native details use toggle, not necessarily beforematch. A React-driven toggle already agrees with the marker.
       const target = event.target;
       if (!(target instanceof Element) || (event.type !== "beforematch" && !target.matches('details[open][data-process-open="false"]'))) return;
-      const process = target.closest("[data-process-live]") ?? target.querySelector(":scope > [data-process-live]");
-      process?.setAttribute("data-process-reading", "");
       setFollowing(false);
     };
     viewport?.addEventListener("beforematch", reveal, true);
