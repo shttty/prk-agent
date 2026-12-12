@@ -9,6 +9,7 @@ export interface KernelCodeDetails {
   traces: OperationTrace[];
   phases: (CellPhase & { title: string })[];
   namespace?: NamespaceSummary;
+  printHint?: true;
   callbacks: { name: string; status: "ok" | "error" | "discarded" }[];
 }
 export type KernelTelemetry =

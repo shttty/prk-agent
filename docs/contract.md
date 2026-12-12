@@ -77,7 +77,7 @@
 - `KER-3` 状态/输出按cell路由；无主诊断限本代有界保留，回调限本cell活期；ask仅暂停本项硬限与提醒。准入非消费确认；匹配帧前不得yield或写open。模型不得调等待，读只取快照。
 - `KER-4` 回调随cell取消且匹配代/cell/request，撤权/ask、丢迟答。取消/回复块同流各留一位等消费；取消不得重投；取消/停用非退出。仅原宽限内确证纯定时等待可限额延时一次。
 - `KER-5` 执行先占位，建代固定位数；仅Python传默认及显式模式，不得传空绑定；满位、维护或窗不足报transient BUSY，不排队或退休；终帧只结算匹配请求。
-- `KER-6` cell进度限额取后缀、节流合并，仅送onUpdate或yield后activeCells，不得入模或终止后迟发。预算内raw_io与带理由写入trace随结果保留。
+- `KER-6` 进度限尾节流，仅送onUpdate或yield后activeCells，不入模或终态后发。预算内raw_io与理由写trace随结果留；终帧printHint仅供模型。
 - `KER-7` clear/restart/删变量须连接且空闲，库更新互斥，重载换主后更新；reset可退休忙代。切语言必须空闲，先验运行时、确认旧代退出再保存；新代须等清理确认与结果冻结。
 - `KER-8` 主动退休必须先封准入与旧帧，再截取已提交未终态项；确认所属 scope/进程组已清才报 `aborted`，否则报 `unknown`；保留已收终帧。
 - `KER-9` REPL 意外退出或断链必须作废旧 namespace；未收终帧报 `unknown`，保留已收终帧；不得把断链当退出证明。

@@ -1,4 +1,4 @@
-import type { ExtensionFactory } from "@earendil-works/pi-coding-agent";
+import type { ContextWithSystemEvent, ExtensionFactory } from "@earendil-works/pi-coding-agent";
 import type { KernelLanguage, KernelLanguageChange, PythonToolClient } from "../../kernel/kernel-types.ts";
 import type { AgentSession } from "@earendil-works/pi-coding-agent";
 import type { KernelCallbackScope } from "../../kernel/kernel-types.ts";
@@ -56,7 +56,7 @@ export function assembleKernelPlugin(tool: PythonToolClient["tool"], runtime?: {
       const kernel = enabled ? renderKernel(runtime.prompt()) : "";
       const gatewayCalls = enabled ? renderGatewayCalls(language) : "";
       const titled = runtime.titleRequired?.() === true;
-      return { messages: event.messages.map((message) => message.role !== "system" ? message : {
+      return { messages: event.messages.map((message) => message.role !== "system" ? withPrintHint(message, tool.name) : {
         ...message,
         ...(titled && message.toolsAdded ? { toolsAdded: message.toolsAdded.map((added) => added.name === tool.name ? requireCellTitle(added) : added) } : {}),
         sections: { ...message.sections,
@@ -66,4 +66,13 @@ export function assembleKernelPlugin(tool: PythonToolClient["tool"], runtime?: {
       }) };
     });
   };
+}
+
+function withPrintHint(message: ContextWithSystemEvent["messages"][number], toolName: string): ContextWithSystemEvent["messages"][number] {
+  // kernel_read can return the same result again; only the original delivery carries the hint.
+  if (!(message.role === "toolResult" && message.toolName === toolName || message.role === "custom" && message.customType === "kernel-event")) return message;
+  const { details, content } = message;
+  if (!details || typeof details !== "object" || !("printHint" in details) || details.printHint !== true || !Array.isArray(content)) return message;
+  const text = "[PRK] Top-level expressions display automatically. Omit redundant print() wrappers.";
+  return { ...message, content: [...content, { type: "text", text }] };
 }

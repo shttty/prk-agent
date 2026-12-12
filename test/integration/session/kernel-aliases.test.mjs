@@ -5,7 +5,10 @@ import { gatewayFixture, text } from "../../fixtures/gateway/assemble-gateway.mj
 const NOTICE = /^\[PRK\] /m;
 
 test("preinstalled functions live in __prk__; a shadowed global is announced once and never silently restored", async (t) => {
-  const f = await gatewayFixture(t);
+  let modelResults;
+  const f = await gatewayFixture(t, { answer({ messages }) {
+    modelResults = messages.filter((message) => message.role === "toolResult").map(text);
+  } });
   await f.stageArtifacts();
   const id = await f.create();
   const cell = async (code, extra = {}) => {
@@ -22,6 +25,10 @@ print("IMPORT", again is read)`);
   assert.match(intact, /^MODULE True True$/m, intact);
   assert.match(intact, /^IMPORT True$/m, intact);
   assert.doesNotMatch(intact, NOTICE, "an untouched namespace gets no notice");
+
+  const raw = await cell("values = iter([1, 2])\nprint(next(values))\nprint(next(values))");
+  assert.doesNotMatch(raw, NOTICE);
+  assert.deepEqual(modelResults.map((output) => output.match(/^\[PRK\] /gm)?.length ?? 0), [0, 1]);
 
   const shadowed = await cell("import pathlib as grep\nprint('MODULE_GREP', hasattr(grep, 'Path'))");
   assert.match(shadowed, /^MODULE_GREP True$/m, shadowed);
