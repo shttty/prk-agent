@@ -42,7 +42,7 @@ scripts/prk.sh install
 scripts/prk.sh start
 ```
 
-启动后打开 <http://127.0.0.1:8787/>。导入工具、接模型、确认模型真的能调用 kernel 的完整步骤在[安装指南](INSTALL.md)里。
+打开 `scripts/prk.sh start` 打印的地址（通常是 <http://127.0.0.1:8787/>）。导入工具、接模型、确认模型真的能调用 kernel 的完整步骤在[安装指南](INSTALL.md)里。
 
 ## 文档
 
@@ -50,16 +50,11 @@ scripts/prk.sh start
 
 ## 开发
 
-```sh
-npm ci && npm --prefix web ci
-npm run check         # TypeScript 检查
-npm test             # 类型、单元测试、Web 和契约 lint
-npm run check        # 再跑集成、Chromium 旅程及 Web 构建
-```
+用 `npm ci && npm --prefix web ci` 安装依赖。
 
-完整检查的依赖见[测试环境](docs/kernel-recovery.md#test-environment)。
+局部改动跑 `npm test`，再按受影响的行为和夹具使用情况[选跑集成和浏览器测试](docs/kernel-recovery.md#test-environment)。涉及依赖、公共测试设施或跨层改动时，等本机其他测试结束，直接跑 `npm run check`，已含快层。
 
-改前端时，可以用 `PRK_API=http://127.0.0.1:8788 npm --prefix web run dev` 起一个带热更新的 Vite，连到启动脚本拉起的 API。
+用 `npm --prefix web run dev` 启动带热更新的 Vite。它默认把 `/api` 代理到 `http://127.0.0.1:8787`。如果启动脚本打印了其他地址，把 `PRK_API` 设为实际的协议、主机和端口。
 
 代码按目录组织：一个目录是一个对象，一个文件是一个方法，单个代码文件不超过 200 行有效代码。动手之前请先读 [AGENTS.md](AGENTS.md)，项目的规矩都在里面；已经定下的决策和接下来的计划在 [PLAN.md](PLAN.md)。
 

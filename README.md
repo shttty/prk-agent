@@ -42,7 +42,7 @@ scripts/prk.sh install
 scripts/prk.sh start
 ```
 
-Then open <http://127.0.0.1:8787/>. The full steps for importing the tools, connecting a model and checking that the model can really call the kernel are in the [install guide](INSTALL.md) (Chinese).
+Open the URL printed by `scripts/prk.sh start` (normally <http://127.0.0.1:8787/>). The full steps for importing the tools, connecting a model and checking that the model can really call the kernel are in the [install guide](INSTALL.md) (Chinese).
 
 ## Docs
 
@@ -50,16 +50,11 @@ The [install guide](INSTALL.md) covers installing, connecting a model, smoke che
 
 ## Development
 
-```sh
-npm ci && npm --prefix web ci
-npm run check         # TypeScript
-npm test             # typecheck, unit tests, Web and contract lint
-npm run check        # also integration, Chromium journeys, and Web build
-```
+Install dependencies with `npm ci && npm --prefix web ci`.
 
-For the full check prerequisites, see [test environment](docs/kernel-recovery.md#test-environment).
+For local changes, run `npm test` and [select integration and browser tests](docs/kernel-recovery.md#test-environment) by affected behavior and fixture use. For changes to dependencies or shared test infrastructure, or changes spanning layers, run `npm run check` instead. It includes the fast checks and needs the machine free of other tests.
 
-For frontend work, `PRK_API=http://127.0.0.1:8788 npm --prefix web run dev` starts Vite with hot reload against the API the launcher started.
+For hot reload, run `npm --prefix web run dev`. Vite proxies `/api` to `http://127.0.0.1:8787` by default. If the launcher printed a different address, set `PRK_API` to that origin.
 
 The code is organized by directory: a directory is an object, a file is a method, and no code file goes over 200 effective lines. Please read [AGENTS.md](AGENTS.md) before changing anything; the project's rules are there. Decisions already made and planned work are in [PLAN.md](PLAN.md).
 

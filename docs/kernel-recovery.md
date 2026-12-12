@@ -37,30 +37,40 @@ Gateway or target-connection loss invalidates old execution handles and namespac
 
 ## Test environment
 
-`npm test` runs typechecking (backend and web), pure Node unit tests, Web lint, contract lint and structure lint. The check for `pattern` in built-in tool schemas runs as lint. The unit runner loads `scripts/verification/resolve-web-sources.mjs` (`--import`) so web modules renamed to `.ts` still resolve from their `.js` specifiers. Install the checkout dependencies first: `npm ci && npm --prefix web ci`.
+Install dependencies with `npm ci && npm --prefix web ci`. Choose one path from the final diff:
 
-`npm run check` also runs real Gateway/SDK integration tests, Chromium journeys and the Web build. In a Linux user session, make `bun`, `rg` and `fd` available on `PATH` and set:
+- **Local change:** run `npm test` (backend and Web type checks, Node unit tests, and lint for Web, contracts and structure). Contract lint checks built-in tool schemas for `pattern`. Select integration tests by affected service behavior and browser journeys by affected user actions. Trace changed fixtures to every test that uses them, including indirect imports. If the impact is unclear within a layer, run that whole layer.
+- **Dependencies, shared test infrastructure or cross-layer changes:** run `npm run check` with no other tests on the machine. It already runs the fast checks. Once they pass, integration runs alongside the Web build, then Chromium journeys run separately.
+
+Target times per suite: unit ≤30 s, integration ≤3 min, browser ≤5 min. The [npm runner](../scripts/verification/run.mjs) enforces hard timeouts of 30, 240 and 420 s respectively, 59 s per type check or lint and 300 s for the Web build. It also checks elapsed time after each stage: fast checks must finish in <60 s, the full run in <720 s.
+
+### Run a file, a layer or the full check
+
+Use a Linux user session with `bun`, `rg` and `fd` on `PATH`. Gateway tests require Python. Browser tests and `check` also need separately installed Playwright (its ESM entry, not the directory) and Chromium:
 
 ```sh
 export PI_TEST_PYTHON=/absolute/path/to/python3
 export PI_TEST_PLAYWRIGHT=/absolute/path/to/node_modules/playwright-core/index.mjs
 export PI_TEST_CHROMIUM=/absolute/path/to/chromium
-npm run check
 ```
 
-The runner puts each layer’s HOME, PRK_HOME, TMPDIR and XDG_RUNTIME_DIR under one run directory. Use a short, owned TMPDIR so Unix socket paths fit, and keep access to the user systemd bus. The next verification run using the same TMPDIR reclaims its abandoned run directories after checking the recorded Linux process identity and surviving processes. Older directories without a recorded owner are left alone. Integration uses owned local and loopback targets, not a production machine. Playwright is installed separately; `PI_TEST_PLAYWRIGHT` names the ESM entry, not its directory.
-
-Use the same environment variables for a single file or layer:
+Run tests that start a Gateway, kernel or browser in a separate systemd unit. From the checkout root (omit unused `--setenv` options):
 
 ```sh
-node --import ./scripts/verification/prepare-test-process.mjs \
-     --import ./scripts/verification/resolve-web-sources.mjs \
-     --test test/integration/session/kernel-stubs.test.mjs
+systemd-run --user --collect --wait --pipe --same-dir \
+  --setenv=PATH --setenv=PI_TEST_PYTHON --setenv=PI_TEST_PLAYWRIGHT --setenv=PI_TEST_CHROMIUM \
+  env node --import ./scripts/verification/prepare-test-process.mjs \
+           --import ./scripts/verification/resolve-web-sources.mjs \
+           --test --test-concurrency=1 test/integration/session/kernel-stubs.test.mjs
 ```
 
-The first preload gives the standalone invocation the same temporary directory ownership and cleanup as the npm runner. To run a layer, replace the file with `'test/integration/**/*.test.mjs'` or `'test/browser/**/*.test.mjs'`. Faux provider responses exercise the real SDK and transport without calling a paid model. For an explicitly authorized paid smoke, set `defaultProvider` and `defaultModel` for the authorized model in the owned `agent/settings.json`, start that Gateway, then manually submit a prompt with `node src/main.ts attach --home /absolute/owned/prk-home --socket /absolute/owned/gateway.sock send --session SESSION_ID --message "Verify the selected model"`. This command is never part of `npm run check`.
+- Pass one or more paths from the same layer, or use `'test/integration/**/*.test.mjs'` or `'test/browser/**/*.test.mjs'`. Keep both preloads: the first isolates and cleans up scratch space; the second resolves relative `.js` imports of renamed `.ts` files. Standalone runs bypass the npm runner's timeouts.
+- For the full check, replace `env node` and everything after it with `env npm run check`.
+- To include `test/integration/workspace/old-bash-prompt.test.mjs`, export `PI_TEST_OLD_BASH` (colon-separated absolute paths to Readline-enabled Bash 4.2 and 4.4) and add `--setenv=PI_TEST_OLD_BASH` before `env`. Otherwise it skips.
 
-The legacy Bash PTY test is opt-in. With Bash 4.2 and 4.4 built with Readline, set `PI_TEST_OLD_BASH` to their colon-separated absolute binary paths before `npm run check`, or pass `test/integration/workspace/old-bash-prompt.test.mjs` to the standalone command above.
+Both entry points isolate `HOME`, `PRK_HOME`, `TMPDIR` and `XDG_RUNTIME_DIR` while keeping the user systemd bus accessible. For a custom scratch parent, export a short, owned `TMPDIR` and pass `--setenv=TMPDIR` so Unix socket paths fit. A later run under the same parent reclaims abandoned directories after checking owner identity and surviving processes. Directories without a recorded owner are left alone.
+
+Integration uses owned local and loopback targets. Browser journeys start Vite from the checkout and need no prior build. Controlled providers exercise the real SDK and transport. [Real model tests](design-notes/verification.md#单独授权的真实模型验收) require separate explicit authorization and are never part of these checks.
 
 ## 约定
 
