@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { SessionManager } from "@earendil-works/pi-coding-agent";
-import { fauxAssistantMessage, fauxToolCall } from "@earendil-works/pi-ai";
+import { fauxAssistantMessage, fauxText, fauxThinking, fauxToolCall } from "@earendil-works/pi-ai";
 import { readPendingChild } from "../../../src/gateway/derivation/read-pending-child.ts";
 import { DERIVED_SESSION_TYPE } from "../../../src/plugins/sessions/derivation-protocol.ts";
 import { readLastReply } from "../../../src/sessions/derivation/lifecycle/read-last-reply.ts";
@@ -41,14 +41,22 @@ test("recovery selects abnormal states and new execution in the native branch", 
 
 test("last reply is scoped to the last user and falls back to the most recent call", () => {
   const manager = SessionManager.inMemory();
-  manager.appendMessage(fauxAssistantMessage("old turn"));
+  manager.appendMessage({ role: "user", content: "first turn", timestamp: Date.now() });
+  const mixed = manager.appendMessage(fauxAssistantMessage([
+    fauxText("one"), fauxThinking("not copied"), fauxToolCall("shell", { private: "not copied" }), fauxText("two"),
+  ]));
+  manager.appendMessage(fauxAssistantMessage(fauxToolCall("read", {})));
+  assert.deepEqual(readLastReply(manager.getBranch()), { lastReply: "onetwo", lastReplyTruncated: false, lastReplyEntryId: mixed });
   manager.appendMessage({ role: "user", content: "current turn", timestamp: Date.now() });
   assert.deepEqual(readLastReply(manager.getBranch()), { lastReply: null });
   const reply = manager.appendMessage(fauxAssistantMessage("😼".repeat(801)));
-  manager.appendMessage(fauxAssistantMessage(fauxToolCall("read", {}, "call-1")));
+  manager.appendMessage(fauxAssistantMessage(fauxToolCall("read", {})));
   assert.deepEqual(readLastReply(manager.getBranch()), { lastReply: `${"😼".repeat(799)}…`, lastReplyTruncated: true, lastReplyEntryId: reply });
   manager.appendMessage({ role: "user", content: "next turn", timestamp: Date.now() });
-  const call = fauxToolCall("grep", {});
-  manager.appendMessage(fauxAssistantMessage(call));
+  const first = fauxToolCall("read", {});
+  manager.appendMessage(fauxAssistantMessage(first));
+  assert.deepEqual(readLastReply(manager.getBranch()), { lastReply: null, lastToolCall: { toolName: "read", toolCallId: first.id } });
+  const call = fauxToolCall("grep", { private: "not copied" });
+  manager.appendMessage(fauxAssistantMessage([fauxToolCall("read", {}), call]));
   assert.deepEqual(readLastReply(manager.getBranch()), { lastReply: null, lastToolCall: { toolName: "grep", toolCallId: call.id } });
 });

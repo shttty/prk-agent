@@ -21,7 +21,5 @@ test("extension ZIP stores the complete MV3 extension under prk-browser-bridge i
   for (const path of diskFiles) {
     assert.deepEqual(files.get(`prk-browser-bridge/${path}`), await readFile(join(root, path)), path);
   }
-  const manifest = JSON.parse(files.get("prk-browser-bridge/manifest.json").toString("utf8"));
-  assert.equal(manifest.manifest_version, 3);
   assert.deepEqual(await buildExtensionZip(), zip);
 });

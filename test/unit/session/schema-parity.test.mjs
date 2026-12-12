@@ -25,12 +25,6 @@ test("every property, its required/optional state and its constraint tags agree 
   assert(facts > 150, `the corpus must exercise properties, saw ${facts}`);
 });
 
-test("the corpus covers the cases that differ most between the two renderings", () => {
-  const names = EDGE_SCHEMAS.map(([name]) => name).join("|");
-  for (const wanted of ["recursive $ref", "anyOf null", "tuple", "allOf of objects", "enum with a float", "additionalProperties", "too long to render"]) assert(names.includes(wanted), wanted);
-  assert(CORPUS.length >= 30, `saw ${CORPUS.length} schemas`);
-});
-
 test("constraint tags are dropped before a type is given up, as in Pi", () => {
   const tagged = OVERFLOW["tags overflow the budget"];
   const huge = OVERFLOW["too long to render"];

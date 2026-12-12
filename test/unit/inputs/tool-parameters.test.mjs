@@ -38,11 +38,18 @@ for (const [action, fields, extra] of [
   });
 }
 
-test("skill_manage create retains declared field lengths and rejects unknown keys", () => {
+test("skill_manage create and patch reject invalid fields", () => {
   const request = { action: "create", name: "example-skill", ...create };
   assert.throws(() => skillChange({ ...request, description: "x".repeat(1025) }), /description/);
   assert.throws(() => skillChange({ ...request, procedure: [] }), /procedure/);
   assert.throws(() => skillChange({ ...request, unknown: true }), /unknown/);
+
+  const patch = { action: "patch", name: "example-skill" };
+  assert.throws(() => skillChange({ ...patch, section: "description" }), /patch requires: value/);
+  for (const value of ["Describe it", ["Do it"]]) {
+    assert.throws(() => skillChange({ ...patch, value }), /patch requires: section/);
+  }
+  assert.throws(() => skillChange({ ...patch, section: "description", value: "Describe it", path: "notes.md" }), /patch does not accept: path/);
 });
 
 for (const [section, value, invalid] of [
@@ -56,9 +63,6 @@ for (const [section, value, invalid] of [
   test(`skill_manage patch ${section} applies that section's limits`, () => {
     const request = { action: "patch", name: "example-skill", section, value };
     assert.deepEqual(skillChange(request), request);
-    assert.throws(() => skillChange(without(request, "value")), /patch requires: value/);
-    assert.throws(() => skillChange(without(request, "section")), /patch requires: section/);
-    assert.throws(() => skillChange({ ...request, path: "notes.md" }), /patch does not accept: path/);
     assert.throws(() => skillChange({ ...request, value: invalid }), new RegExp(`patch ${section}: value`));
     assert.throws(() => skillChange({ ...request, value: Array.isArray(value) ? "not an array" : ["not a string"] }), /must be (array|string)/);
   });
