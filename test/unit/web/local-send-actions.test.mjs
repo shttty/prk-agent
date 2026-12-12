@@ -86,13 +86,16 @@ test("unknown keeps the bubble across a restore; explicit resend waits for withd
 
 test("edit moves only the selected refused bubble and its sources back to the composer without a send", async (t) => {
   const { ctx, calls } = fixture(t, () => Response.json({ accepted: false, error: "Rejected" }));
+  const excerpt = { type: "message", source: "user", sessionId, entryId: "entry", text: "Edited excerpt", offset: 2 };
+  ctx.state.references = [excerpt, reference];
   await sendMessage(ctx, text);
   setDraft(ctx, "Next draft");
   const [id] = ctx.state.session.localMessages.keys();
   editLocalMessage(ctx, id);
   assert.equal(ctx.state.draft, `${text}\n\nNext draft`);
   assert.deepEqual(ctx.state.attachments, [attachment]);
-  assert.deepEqual(ctx.state.references, [reference]);
+  assert.deepEqual(ctx.state.references, [excerpt, reference]);
+  assert.deepEqual(calls[0].payload.references.map((part) => part.type), ["message", "session", "browser-upload"]);
   assert.equal(ctx.state.session.localMessages.size, 0);
   assert.deepEqual(calls.map(({ kind }) => kind), ["send"]);
 });
