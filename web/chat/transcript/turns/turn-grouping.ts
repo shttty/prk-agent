@@ -7,13 +7,15 @@ export type PartGroup = { groupKey: string | undefined; indices: number[] };
 export function turnGrouping(parts: readonly MessagePart[], finished: boolean, mode: TurnFoldMode = "segmented", { showThinking = true, showText = true } = {}): PartGroup[] {
   const groups = mode === "whole" ? wholeProcessGrouping(parts, finished) : segmentedGrouping(parts);
   if (showThinking && showText) return groups;
-  // Filter empty groups, not their indices: hiding thinking or text must not change a fold's identity or tool count.
-  return groups.filter(({ indices }) => indices.some((index) => {
+  const visible = (index: number) => {
     const part = parts[index];
     if (part?.type === "text") return showText && hasText(part);
     if (part?.type === "reasoning") return showThinking;
     return true;
-  }));
+  };
+  // Keep keyed folds intact so toggling visibility cannot change tool counts or disclosure identity.
+  for (const group of groups) if (!group.groupKey) group.indices = group.indices.filter(visible);
+  return groups.filter(({ groupKey, indices }) => groupKey ? indices.some(visible) : indices.length > 0);
 }
 
 function segmentedGrouping(parts: readonly MessagePart[]): PartGroup[] {
