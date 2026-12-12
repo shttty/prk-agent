@@ -101,7 +101,8 @@ export type WorkbenchPendingKey = "creating" | "projectMutating" | "archiveMutat
 export type Connection = "disconnected" | "connecting" | "connected";
 
 /** Read-only warm session display until the subscription supplies its own snapshot. */
-export type CachedSessionDisplay = { snapshot: SessionHostSnapshot; toolContents: Map<string, ToolContent>; extensionUiRender: ExtensionRender | null; turnOutline: TurnOutline | null };
+export type CachedSessionDisplay = { snapshot: SessionHostSnapshot } & Pick<SelectedSessionState,
+  "toolContents" | "extensionUiRender" | "turnOutline" | "runStage" | "lastSequence">;
 
 /** Everything about the selected session that is replaced as a whole when the selection or its stream changes. */
 export type SelectedSessionState = {

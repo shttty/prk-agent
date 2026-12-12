@@ -41,9 +41,10 @@ export function ingestSnapshot(ctx: StoreContext, value: unknown, observation = 
   const heldMessages = ctx.state.session.localMessages;
   let localMessages = heldMessages;
   const streams = observation && !changedStream && operation ? ctx.state.session.streams : new Map();
-  // A snapshot can skip stage events. Never carry an old label or clock across that gap.
-  const runStage = operation && operation.operationId === previous?.operation?.operationId && snapshot.sequence === ctx.state.session.lastSequence
-    ? ctx.state.session.runStage : null;
+  // Reuse the stage clock only when the new snapshot confirms the exact same point in the stream.
+  const display = cached ?? ctx.state.session;
+  const runStage = operation && operation.operationId === display.snapshot?.operation?.operationId && snapshot.sequence === display.lastSequence
+    ? display.runStage : null;
   const completedRequests = new Set<string>();
   // An unknown send this snapshot lists was taken by the Gateway; settle it after the snapshot lands.
   const delivered = new Map<string, string | undefined>();
