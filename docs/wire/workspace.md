@@ -181,6 +181,7 @@ Web row hook：`.pi-terminal-event[data-kind]`。
 | `POST /api/sessions/:sessionId/files/copy` | `{path,toDir}` | `filesCopy` (same dir → `name-Copy1.ext`; directories copy recursively) |
 | `POST /api/sessions/:sessionId/files/delete` | `{path}` | `filesDelete` |
 
+助手正文的 `html-preview-file` 围栏内只写一行 `.html` 或 `.htm` 路径，例如 `.scratch/demo.html`。Web 在围栏闭合后按当前会话的目标和 cwd 解析，复用 `filesRead`。为在 `sandbox="allow-scripts"` 的 `srcdoc` 中展示完整文档，读取自包含的 UTF-8 文件，沿用 `workspace.fileReadBytes`（默认 512 KiB），不提供同目录资源服务。消息只保存路径，重新挂载时读当前文件，不保存快照。
 回复正文图片（`WEB-8`）：Web 转发 `filesDownload` 时使用 `inlineImage:true`。Gateway 仍按会话和 `target` 校验；规范绝对路径原样使用，相对路径基于保存的会话 cwd，`~/` 基于目标通道元数据的 home，打开前校验解析后的规范绝对路径。不唤醒会话。不接受不同 Origin 或 Fetch Metadata `same-site`／`cross-site`。
 
 浏览器解码和打开原图需要完整图像数据；每张最多 32 MiB，沿用有背压的下载块，不在 Web 聚合整图。发送响应头前最多暂存 12 字节，校验 PNG／JPEG／GIF／WebP 扩展名与文件签名相符；SVG 和不匹配拒绝。响应含匹配的 `Content-Type`、`Content-Length`、`Content-Disposition: inline` 与 `Cache-Control: no-store`。Markdown 中的 HTTP(S) 图片只显示链接，不请求外部内容。对话灯箱使用同一 URL 加载和打开当前目标图片，不预取尚未翻到的图片。
