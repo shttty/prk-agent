@@ -4,21 +4,35 @@ import { defaultRangeExtractor, useVirtualizer, type Range } from "@tanstack/rea
 import { prefersReducedMotion } from "../../../design-system/motion/prefers-reduced-motion.ts";
 import { TurnMark } from "./TurnMark.tsx";
 import type { TurnNavigatorProps } from "./turn-navigator-types.ts";
+import { useTouchScrub } from "./use-touch-scrub.ts";
 import { useTurnNavigation } from "./use-turn-navigation.ts";
 
 const TURN_PITCH_PX = 12;
 const RAIL_INSET_PX = 6;
+const SCRUB_INSET_PX = RAIL_INSET_PX + TURN_PITCH_PX / 2;
 const FADE_PX = 20;
 
-/** Right-edge virtualized turn rail with hover/focus preview cards and smooth/backfilled turn jumping. */
+/** Right-edge virtualized turn rail with desktop hover/keyboard navigation and touch press-and-slide scrubbing. */
 export const TurnNavigator = memo(function TurnNavigator(props: TurnNavigatorProps) {
   const { items, activeTurn, busyTurn, navigate } = useTurnNavigation(props);
   const [hoverTurn, setHoverTurn] = useState<number | null>(null);
   const [focusTurn, setFocusTurn] = useState<number | null>(null);
+  const navRef = useRef<HTMLElement>(null);
   const scrollerRef = useRef<HTMLDivElement>(null);
   const pointerInsideRef = useRef(false);
   const lastFollowedRef = useRef<{ index: number; count: number; height: number } | null>(null);
   const previewId = useId();
+
+  const { scrubbing, scrubIndex, scrubOffsetY, scrubEdge, isTouchClickSuppressed, handlers: touchHandlers } = useTouchScrub({
+    items,
+    navRef,
+    viewportRef: props.viewportRef,
+    insetPx: SCRUB_INSET_PX,
+    sessionId: props.sessionId,
+    streamId: props.streamId,
+    setFollowing: props.setFollowing,
+    onCommit: navigate,
+  });
 
   const turnIndexes = useMemo(() => {
     const map = new Map<number, number>();
@@ -28,21 +42,23 @@ export const TurnNavigator = memo(function TurnNavigator(props: TurnNavigatorPro
 
   const activeIndex = activeTurn === null ? undefined : turnIndexes.get(activeTurn);
   const focusedIndex = focusTurn === null ? undefined : turnIndexes.get(focusTurn);
-  const shownTurn = hoverTurn ?? focusTurn;
-  const shownIndex = shownTurn === null ? undefined : turnIndexes.get(shownTurn);
+  const scrubTurn = scrubbing && scrubIndex !== null ? items[scrubIndex]?.turn ?? null : null;
+  const shownTurn = scrubTurn ?? hoverTurn ?? focusTurn;
+  const shownIndex = scrubbing && scrubIndex !== null ? scrubIndex : shownTurn === null ? undefined : turnIndexes.get(shownTurn);
+  const pinnedIndex = scrubbing && scrubIndex !== null ? scrubIndex : focusedIndex;
 
   const rangeExtractor = useCallback((range: Range) => {
     const indexes = defaultRangeExtractor(range);
-    if (focusedIndex !== undefined && range.count > 0) {
-      const start = Math.max(0, focusedIndex - 1);
-      const end = Math.min(range.count - 1, focusedIndex + 1);
+    if (pinnedIndex !== undefined && range.count > 0) {
+      const start = Math.max(0, pinnedIndex - 1);
+      const end = Math.min(range.count - 1, pinnedIndex + 1);
       for (let i = start; i <= end; i++) {
         if (!indexes.includes(i)) indexes.push(i);
       }
       indexes.sort((a, b) => a - b);
     }
     return indexes;
-  }, [focusedIndex]);
+  }, [pinnedIndex]);
 
   const virtualizer = useVirtualizer({
     count: items.length,
@@ -58,15 +74,25 @@ export const TurnNavigator = memo(function TurnNavigator(props: TurnNavigatorPro
   });
 
   const viewHeight = virtualizer.scrollRect?.height ?? 0;
+  const totalSize = virtualizer.getTotalSize();
 
   useEffect(() => {
-    if (viewHeight <= 0 || activeIndex === undefined || pointerInsideRef.current || focusTurn !== null) return;
+    if (!scrubbing || scrubIndex === null || viewHeight <= 0) return;
+    const maxScroll = Math.max(0, totalSize - viewHeight);
+    if (maxScroll <= 0) return;
+    const itemCenter = RAIL_INSET_PX + (scrubIndex + 0.5) * TURN_PITCH_PX;
+    const desired = Math.max(0, Math.min(maxScroll, itemCenter - scrubOffsetY));
+    virtualizer.scrollToOffset(desired, { behavior: "instant" });
+  }, [scrubbing, scrubIndex, scrubOffsetY, totalSize, viewHeight, virtualizer]);
+
+  useEffect(() => {
+    if (viewHeight <= 0 || activeIndex === undefined || pointerInsideRef.current || focusTurn !== null || scrubbing) return;
     const prev = lastFollowedRef.current;
     if (prev?.index === activeIndex && prev.count === items.length && prev.height === viewHeight) return;
     lastFollowedRef.current = { index: activeIndex, count: items.length, height: viewHeight };
     const behavior = prev?.count === items.length && prev.height === viewHeight && !prefersReducedMotion() ? "smooth" : "instant";
     virtualizer.scrollToIndex(activeIndex, { align: "auto", behavior });
-  }, [activeIndex, focusTurn, items.length, viewHeight, virtualizer]);
+  }, [activeIndex, focusTurn, items.length, scrubbing, viewHeight, virtualizer]);
 
   useEffect(() => {
     setHoverTurn(null);
@@ -91,6 +117,7 @@ export const TurnNavigator = memo(function TurnNavigator(props: TurnNavigatorPro
     const target = items[next];
     if (!target) return;
     virtualizer.scrollToIndex(next, { align: "auto", behavior: "instant" });
+    setHoverTurn(null);
     setFocusTurn(target.turn);
     requestAnimationFrame(() => {
       scrollerRef.current?.querySelector<HTMLButtonElement>(`[data-turn="${target.turn}"]`)?.focus();
@@ -101,20 +128,26 @@ export const TurnNavigator = memo(function TurnNavigator(props: TurnNavigatorPro
 
   const virtualItems = virtualizer.getVirtualItems();
   const scrollTop = virtualizer.scrollOffset ?? 0;
-  const totalSize = virtualizer.getTotalSize();
   const previewItem = shownIndex === undefined ? undefined : items[shownIndex];
   const previewVirtual = shownIndex === undefined ? undefined : virtualItems.find((entry) => entry.index === shownIndex);
+  const previewY = scrubbing
+    ? scrubOffsetY
+    : previewVirtual ? previewVirtual.start + previewVirtual.size / 2 - scrollTop : undefined;
   const scrollerClasses = ["pi-turn-nav-scroller"];
   if (scrollTop > 1) scrollerClasses.push("has-top-fade");
   if (viewHeight > 0 && scrollTop < totalSize - viewHeight - 1) scrollerClasses.push("has-bottom-fade");
 
   return (
     <nav
-      className="pi-turn-nav"
+      ref={navRef}
+      className={scrubbing ? "pi-turn-nav is-scrubbing" : "pi-turn-nav"}
       aria-label="对话轮次导航"
       data-turn-count={items.length}
-      onPointerEnter={() => { pointerInsideRef.current = true; }}
-      onPointerLeave={() => { pointerInsideRef.current = false; setHoverTurn(null); }}
+      data-scrubbing={scrubbing ? "true" : undefined}
+      onPointerEnter={(event) => { if (event.pointerType === "mouse") pointerInsideRef.current = true; }}
+      onPointerLeave={(event) => { if (event.pointerType === "mouse") { pointerInsideRef.current = false; setHoverTurn(null); } }}
+      onContextMenu={(event) => { if (scrubbing || isTouchClickSuppressed()) event.preventDefault(); }}
+      {...touchHandlers}
     >
       <div ref={scrollerRef} className={scrollerClasses.join(" ")}>
         {/* Virtual list: total track height from @tanstack/react-virtual (allowed exception). */}
@@ -135,20 +168,22 @@ export const TurnNavigator = memo(function TurnNavigator(props: TurnNavigatorPro
                 onHover={setHoverTurn}
                 onFocusTurn={setFocusTurn}
                 onKeyNavigate={handleKeyNavigate}
+                isTouchClickSuppressed={isTouchClickSuppressed}
               />
             );
           })}
         </div>
       </div>
-      {previewItem && previewVirtual && (
+      {previewItem && previewY !== undefined && (
         <div
           id={previewId}
           role="tooltip"
           className="pi-turn-nav-preview"
           data-turn={previewItem.turn}
           data-loaded={previewItem.loaded ? "true" : "false"}
-          /* Virtual list row positioning: aligns preview card with the hovered/focused virtual item (allowed exception). */
-          style={{ top: `${previewVirtual.start + previewVirtual.size / 2 - scrollTop}px` }}
+          data-edge={scrubbing ? scrubEdge : undefined}
+          /* Virtual list row positioning: aligns preview card with the hovered/focused/scrubbed virtual item (allowed exception). */
+          style={{ top: `${previewY}px` }}
         >
           <div className="pi-turn-nav-preview-head">
             <span className="pi-turn-nav-preview-index">#{previewItem.turn}</span>
@@ -156,6 +191,7 @@ export const TurnNavigator = memo(function TurnNavigator(props: TurnNavigatorPro
             {!previewItem.loaded && <span className="pi-turn-nav-preview-badge">未加载</span>}
           </div>
           {previewItem.response && <div className="pi-turn-nav-preview-response">{previewItem.response}</div>}
+          {scrubbing && <div className="pi-turn-nav-preview-hint">松手跳转 · 左滑取消</div>}
         </div>
       )}
     </nav>

@@ -4,6 +4,7 @@ import { turnGrouping } from "../../../web/chat/transcript/turns/turn-grouping.j
 
 import { estimateMessageHeight } from "../../../web/chat/transcript/estimate-message-height.js";
 import { buildTurnRailItems } from "../../../web/chat/transcript/turn-navigator/build-turn-rail-items.ts";
+import { stepTouchScrub } from "../../../web/chat/transcript/turn-navigator/step-touch-scrub.ts";
 
 const text = (value) => ({ type: "text", text: value });
 const tool = (id) => ({ type: "tool-call", toolCallId: id });
@@ -70,4 +71,50 @@ test("buildTurnRailItems merges unloaded outline entries with loaded turns and t
     { turn: 2, entryId: "e2", loaded: true, prompt: "loaded prompt", response: "loaded reply" },
     { turn: 3, entryId: null, loaded: true, prompt: "live turn", response: "" },
   ]);
+});
+
+test("stepTouchScrub previews continuously across long sessions, commits once on release, and cancels cleanly", () => {
+  const bounds = { top: 100, height: 300 };
+  const idle = { phase: "idle", pointerId: null, startX: 0, startY: 0, lastY: 0, targetIndex: null, ratio: 0 };
+
+  let step = stepTouchScrub(idle, { type: "down", pointerId: 1, clientX: 372, clientY: 250 });
+  assert.equal(step.state.phase, "arming");
+  step = stepTouchScrub(step.state, { type: "hold", pointerId: 1, bounds, count: 120, inset: 6 });
+  assert.equal(step.state.phase, "scrubbing");
+  assert.equal(step.capture, true);
+  assert.equal(step.commitIndex, undefined);
+
+  step = stepTouchScrub(step.state, { type: "move", pointerId: 1, clientX: 368, clientY: 100, bounds, count: 120, inset: 6 });
+  assert.equal(step.state.targetIndex, 0, "top edge reaches earliest turn");
+  step = stepTouchScrub(step.state, { type: "move", pointerId: 1, clientX: 368, clientY: 400, bounds, count: 120, inset: 6 });
+  assert.equal(step.state.targetIndex, 119, "bottom edge reaches latest turn");
+  step = stepTouchScrub(step.state, { type: "up", pointerId: 1 });
+  assert.equal(step.commitIndex, 119);
+  assert.equal(step.state.phase, "idle");
+
+  // Left swipe cancels and release does not commit.
+  let cancelled = stepTouchScrub(idle, { type: "down", pointerId: 2, clientX: 372, clientY: 250 });
+  cancelled = stepTouchScrub(cancelled.state, { type: "hold", pointerId: 2, bounds, count: 50, inset: 6 });
+  cancelled = stepTouchScrub(cancelled.state, { type: "move", pointerId: 2, clientX: 320, clientY: 250, bounds, count: 50, inset: 6 });
+  assert.equal(cancelled.state.phase, "cancelled");
+  assert.equal(stepTouchScrub(cancelled.state, { type: "up", pointerId: 2 }).commitIndex, undefined);
+
+  // pointercancel and session reset never commit.
+  let aborted = stepTouchScrub(idle, { type: "down", pointerId: 3, clientX: 372, clientY: 200 });
+  aborted = stepTouchScrub(aborted.state, { type: "hold", pointerId: 3, bounds, count: 50, inset: 6 });
+  assert.equal(stepTouchScrub(aborted.state, { type: "cancel", pointerId: 3 }).commitIndex, undefined);
+  assert.equal(stepTouchScrub(aborted.state, { type: "reset" }).commitIndex, undefined);
+
+  // Quick vertical drag before hold passes scroll delta through without scrubbing or committing.
+  let scroll = stepTouchScrub(idle, { type: "down", pointerId: 4, clientX: 372, clientY: 250 });
+  scroll = stepTouchScrub(scroll.state, { type: "move", pointerId: 4, clientX: 370, clientY: 230, bounds, count: 50, inset: 6 });
+  assert.equal(scroll.state.phase, "passthrough");
+  assert.equal(scroll.scrollDeltaY, -20);
+  assert.equal(stepTouchScrub(scroll.state, { type: "up", pointerId: 4 }).commitIndex, undefined);
+
+  // Quick horizontal swipe before hold yields to system edge gestures without scrubbing.
+  let edge = stepTouchScrub(idle, { type: "down", pointerId: 5, clientX: 382, clientY: 250 });
+  edge = stepTouchScrub(edge.state, { type: "move", pointerId: 5, clientX: 368, clientY: 251, bounds, count: 50, inset: 6 });
+  assert.equal(edge.state.phase, "cancelled");
+  assert.equal(stepTouchScrub(edge.state, { type: "up", pointerId: 5 }).commitIndex, undefined);
 });

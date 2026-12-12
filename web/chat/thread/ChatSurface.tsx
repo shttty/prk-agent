@@ -108,12 +108,14 @@ export function ChatSurface({ actions, messageCount, onViewTerminal, onOpenSetti
   const revealMessage = useCallback((id: string, options?: RevealOptions) => {
     const viewport = viewportRef.current;
     setFollowing(false);
-    listRef.current?.revealMessage(id, { ...options, onReveal: () => {
+    const revealed = listRef.current?.revealMessage(id, { ...options, onReveal: () => {
+      options?.onReveal?.();
       if (!viewport) return;
       lastScrollTopRef.current = viewport.scrollTop;
       setAwayFromBottom(!isAtTranscriptEnd(viewport));
-    } });
+    } }) ?? false;
     if (viewport) lastScrollTopRef.current = viewport.scrollTop;
+    return revealed;
   }, [setFollowing]);
   const revealKernelCell = useCallback((event: { preventDefault: () => void }, cell: KernelEvent) => {
     moveToKernelCell(event, cell, aui.thread().getState().messages.map(projectedMessage), revealMessage);
@@ -177,7 +179,7 @@ export function ChatSurface({ actions, messageCount, onViewTerminal, onOpenSetti
               </ThreadPrimitive.Empty>
             </Stack>
             </div>
-            <TurnNavigator actions={actions} viewportRef={viewportRef} listRef={listRef} revealMessage={revealMessage} setFollowing={setFollowing} scrollReady={scrollReady} sessionId={snapshotSessionId} streamId={streamId} messageCount={messageCount} historyRevision={history.revision} turnJumpRef={turnJumpRef} />
+            <TurnNavigator actions={actions} viewportRef={viewportRef} listRef={listRef} revealMessage={revealMessage} setFollowing={setFollowing} scrollReady={scrollReady} sessionId={snapshotSessionId} streamId={streamId} messageCount={renderedMessageCount} historyRevision={history.revision} turnJumpRef={turnJumpRef} />
           </div>
           <Box className="pi-composer-wrap">
             <div ref={composerOverlaysRef} className="pi-composer-overlays">

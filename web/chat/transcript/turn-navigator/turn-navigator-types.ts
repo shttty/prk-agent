@@ -21,7 +21,7 @@ export type TurnNavigatorProps = {
   actions: ChatActions;
   viewportRef: ViewportRef;
   listRef: RefObject<TranscriptListHandle | null>;
-  revealMessage: (id: string, options?: RevealOptions) => void;
+  revealMessage: (id: string, options?: RevealOptions) => boolean;
   setFollowing: (follow: boolean) => void;
   scrollReady: boolean;
   sessionId: string | undefined;

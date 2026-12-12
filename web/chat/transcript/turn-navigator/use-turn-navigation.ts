@@ -75,11 +75,12 @@ export function useTurnNavigation({
   }, [turnJumpRef]);
 
   const dispatchLand = useCallback((jump: PendingJump, messageId: string) => {
+    const behavior = prefersReducedMotion() ? "instant" : "smooth";
+    const ok = revealMessage(messageId, { offset: LANDING_OFFSET_PX, behavior, onReveal: () => scheduleSettle(jump.token) });
+    if (!ok) return;
     jump.dispatched = true;
     setActiveTurn(jump.turn);
     setBusyTurn(null);
-    const behavior = prefersReducedMotion() ? "instant" : "smooth";
-    revealMessage(messageId, { offset: LANDING_OFFSET_PX, behavior, onReveal: () => scheduleSettle(jump.token) });
   }, [revealMessage, scheduleSettle]);
 
   const navigate = useCallback((item: TurnRailItem) => {
