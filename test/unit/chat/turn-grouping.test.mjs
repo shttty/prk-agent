@@ -18,19 +18,25 @@ const group = (groupKey, ...indices) => ({ groupKey, indices });
 test("segment folding leaves every non-process part in place", () => {
   const parts = [text("Before"), tool("first"), thought, text("After"), { type: "image" }, thought, tool("second"), text("Finally")];
   assert.deepEqual(turnGrouping(parts), [
-    group(undefined, 0), group("tool:first", 1), group(undefined, 2, 3, 4, 5),
-    group("tool:second", 6), group(undefined, 7),
+    group(undefined, 0), group("steps:first", 1, 2), group(undefined, 3, 4),
+    group("steps:second", 5, 6), group(undefined, 7),
   ]);
 });
 
 test("unwritten text does not interrupt a segment or add an empty line", () => {
   const parts = [text("Answer before housekeeping"), tool("first"), text(" "), tool("second"), text("")];
-  assert.deepEqual(turnGrouping(parts), [group(undefined, 0), group("tool:first", 1, 3)]);
+  assert.deepEqual(turnGrouping(parts), [group(undefined, 0), group("steps:first", 1, 3)]);
 });
 
-test("a running thought stays outside the tool group when a call appends", () => {
-  assert.deepEqual(turnGrouping([text("Working"), thought]), [group(undefined, 0, 1)]);
-  assert.deepEqual(turnGrouping([text("Working"), thought, tool("next"), text("")]), [group(undefined, 0, 1), group("tool:next", 2)]);
+test("segmented folds keep thoughts and adjacent calls in order; expanded presets leave thoughts outside", () => {
+  const content = [thought, tool("first"), tool("second"), thought, tool("third"), text("Next"), thought];
+  assert.deepEqual(turnGrouping(content), [group("steps:first", 0, 1, 2, 3, 4), group(undefined, 5), group(undefined, 6)]);
+  for (const expandThinking of [false, true]) {
+    const display = transcriptVisibility({ role: "assistant", content }, { expandTools: true, expandThinking });
+    assert.deepEqual(turnGrouping(content, "segmented", display), [
+      group(undefined, 0), group("tool:first", 1, 2), group(undefined, 3), group("tool:third", 4), group(undefined, 5, 6),
+    ]);
+  }
 });
 
 test("only a successful final SDK reply can fold earlier text, and all its text stays visible", () => {
@@ -58,9 +64,9 @@ test("only a successful final SDK reply can fold earlier text, and all its text 
 test("disabled thinking and buffered text do not leave empty folds while running", () => {
   const content = [thought, text("Buffered ".repeat(30)), tool("work")];
   const display = { showThinking: false, streamOutput: false };
-  assert.deepEqual(turnGrouping(content, "segmented", { showThinking: false, showText: false }), [group("tool:work", 2)]);
-  assert.deepEqual(turnGrouping(content, "segmented", { showThinking: false, showText: true }), [group(undefined, 1), group("tool:work", 2)]);
-  assert.deepEqual(turnGrouping([thought, tool("work")], "segmented", { showThinking: false, showText: true }), [group("tool:work", 1)]);
+  assert.deepEqual(turnGrouping(content, "segmented", { showThinking: false, showText: false }), [group("steps:work", 2)]);
+  assert.deepEqual(turnGrouping(content, "segmented", { showThinking: false, showText: true }), [group(undefined, 1), group("steps:work", 2)]);
+  assert.deepEqual(turnGrouping([thought, tool("work")], "segmented", { showThinking: false, showText: true }), [group("steps:work", 1)]);
   const message = { role: "assistant", content };
   const live = estimateMessageHeight({ ...message, status: { type: "running" } }, 720, display);
   const settled = estimateMessageHeight({ ...message, status: { type: "complete" } }, 720, display);

@@ -35,8 +35,9 @@ export function estimateMessageHeight(message: TranscriptMessage | undefined, wi
     if (groupKey.startsWith("interim:")) return height + 38;
     if (isSingleTool(indices, content)) return height + 32;
     const tools = indices.map((index) => content[index]).filter((part) => part?.type === "tool-call");
-    const open = groupKey === "process" ? processOpen : display?.expandTools || tools.some((part) => toolState(part) !== "done");
-    return height + 38 + (open ? tools.length * 33 + 8 : 0);
+    const steps = groupKey.startsWith("steps:");
+    const open = groupKey === "process" ? processOpen : display?.expandTools || (steps && processOpen) || tools.some((part) => toolState(part) !== "done");
+    return height + 38 + (open ? (steps ? indices.length : tools.length) * 33 + 8 : 0);
   }, 0);
   // Thumbnail grid: 176px wide, 112px high, 8px row/column gap, 12px bottom margin.
   const perRow = Math.max(1, Math.floor((width + 8) / 184));

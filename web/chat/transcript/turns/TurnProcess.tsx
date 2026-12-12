@@ -22,6 +22,7 @@ export function TurnProcess({ groupKey, indices, children }: { groupKey: string;
   const single = isSingleTool(indices, parts);
   const tools = indices.map((index) => parts[index]).filter((part) => part?.type === "tool-call");
   const whole = groupKey === "process";
+  const steps = groupKey.startsWith("steps:");
   const interim = groupKey.startsWith("interim:");
   const sessionId = context?.sessionId;
   const state = useWorkbench<ReturnType<typeof toolState> | null>((store) => {
@@ -36,6 +37,7 @@ export function TurnProcess({ groupKey, indices, children }: { groupKey: string;
       const checkpoint = !delivery && !active && !finished ? select.event(store, "checkpoint", undefined) : undefined;
       return toolState(part, kernelCellPresentation({ sessionId, toolCallId, delivery, active, finished, checkpoint }));
     });
+    if (steps && states.includes("error")) return "error";
     if (states.includes("running") || (whole && message?.status?.type === "running")) return "running";
     if (states.includes("error")) return "error";
     if (states.includes("unknown")) return "unknown";
@@ -48,12 +50,16 @@ export function TurnProcess({ groupKey, indices, children }: { groupKey: string;
   const custom = message?.metadata.custom ?? {};
   const workMs = Number(custom.answerAt) - Number(custom.turnStartedAt);
   const turnId = `turn:${safeText(message?.id)}`;
-  const key = presentationKey(sessionId, whole ? turnId : `${turnId}:segment:${encodeURIComponent(groupKey)}`);
+  // The message gets its history ID on settlement, but the first call already has its final ID.
+  const segment = `segment:${encodeURIComponent(groupKey)}`;
+  const key = presentationKey(sessionId, whole ? turnId : steps ? segment : `${turnId}:${segment}`);
   const openedTools = context?.openedTools;
   const childOpen = tools.some(({ toolCallId }) => readDisclosure(openedTools, presentationKey(context?.sessionId, toolCallId), { fallbackId: toolCallId }));
+  const unfinished = message?.status?.type === "running" || !custom.finalAnswerParts;
+  const autoOpen = whole ? running || !custom.finalAnswerParts : state !== "done" || (steps && unfinished);
   const open = readDisclosure(openedTools, key, {
     fallbackId: whole ? turnId : undefined,
-    defaultOpen: !interim && Boolean(context?.expandTools || childOpen || (whole ? running || !custom.finalAnswerParts : state !== "done")),
+    defaultOpen: !interim && Boolean(context?.expandTools || childOpen || autoOpen),
   });
   const setOpened = (next: boolean) => { if (next !== open) saveDisclosure(context?.actions, key, next); };
   const count = tools.length ? `${tools.length} 次工具调用` : "";

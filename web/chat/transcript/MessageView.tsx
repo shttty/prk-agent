@@ -36,12 +36,13 @@ export function MessageView({ message }: { message: TranscriptMessage }) {
   const peer = message?.role === "user" ? custom.peerMessage : null;
   const incomplete = message.role === "assistant" && message.status?.type === "incomplete";
   const display = presentationContext?.transcriptDisplay;
-  const { showText, showThinking, foldBefore } = transcriptVisibility(message, display);
+  const { showText, showThinking, foldBefore, groupThinking } = transcriptVisibility(message, display);
   const report = peer?.report;
   const textComponent = message.role === "user" ? peer ? PeerTextPart : UserMarkdownPart : showText ? MarkdownPart : HiddenPart;
   const streaming = message?.role === "assistant" && message.status?.type === "running";
   const foldMode = display?.turnFoldMode;
-  const groupParts = useCallback((parts: readonly MessagePart[]) => turnGrouping(parts, foldMode, { foldBefore, showThinking, showText }), [foldBefore, foldMode, showThinking, showText]);
+  const groupParts = useCallback((parts: readonly MessagePart[]) => turnGrouping(parts, foldMode, { foldBefore, showThinking, showText, groupThinking }),
+    [foldBefore, foldMode, showThinking, showText, groupThinking]);
   // assistant-ui appends an empty running assistant when the last row is not an assistant; suppress it
   // when a real assistant turn is already running or the tail row is an unaccepted local send.
   const duplicatePlaceholder = useAuiState((value) => hideOptimisticAssistant(message, value.thread.messages));
