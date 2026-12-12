@@ -43,7 +43,8 @@ function buildHeadInjection(theme: VisualThemeSnapshot): string {
     ':where(html:not([data-prk-mode="modal"]) .prk-svg-stage){padding:4px 0}',
     ':where(html[data-prk-mode="modal"],html[data-prk-mode="modal"] body){min-height:100%;overflow:auto}',
     ':where(html[data-prk-mode="modal"] body){padding:18px 20px}',
-    ':where(html[data-prk-mode="modal"] .prk-svg-stage){min-height:calc(100vh - 36px);padding:0}',
+    ':where(html[data-prk-mode="modal"] .prk-svg-stage){min-height:calc(100vh - 36px);padding:0;justify-content:safe center}',
+    ':where(html[data-prk-mode="modal"] .prk-svg-stage>svg[width]){max-width:none;flex-shrink:0}',
   ].join("");
   return `<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="${theme.scheme}" data-prk-color-scheme><style data-prk-preview>${css}</style>`;
 }
