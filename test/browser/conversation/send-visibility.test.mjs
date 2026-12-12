@@ -106,8 +106,13 @@ async function submit(f, id, label, mode, beforeAdmit) {
       requestAnimationFrame(sample);
     };
     if (mode !== "steer") {
-      const onEnter = (event) => { if (event.key === "Enter") { event.currentTarget.removeEventListener("keydown", onEnter, true); begin(); } };
-      document.querySelector(input).addEventListener("keydown", onEnter, true);
+      // Capture before the composer consumes handled keys to keep them out of Lexical.
+      const onEnter = (event) => {
+        if (event.key !== "Enter" || event.target !== document.querySelector(input)) return;
+        document.removeEventListener("keydown", onEnter, true);
+        begin();
+      };
+      document.addEventListener("keydown", onEnter, true);
     } else document.querySelector(send).addEventListener("click", begin, { once: true, capture: true });
   }, { input, send, transcript, sending, message, mode });
   const response = f.page.waitForResponse((res) => res.request().method() === "POST" && new URL(res.url()).pathname === path);
