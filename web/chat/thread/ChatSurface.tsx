@@ -13,14 +13,12 @@ import { Button } from "@mantine/core";
 import { Stack } from "@mantine/core";
 import { Loader } from "@mantine/core";
 import InlineAlert from "../../design-system/inline-alert/InlineAlert.tsx";
-import { IconArrowDown } from "@tabler/icons-react";
 import { useAui, useAuiState } from "@assistant-ui/react";
 import { ThreadPrimitive } from "@assistant-ui/react";
 import { transcriptSnapshot } from "../../workbench/subscription/transcript-snapshot.ts";
 import { useWorkbench } from "../../workbench/subscription/use-workbench.ts";
 import { ExtensionRegion } from "../extension-ui/ExtensionRegion.tsx";
 import { ExtensionToasts } from "../extension-ui/ExtensionToasts.tsx";
-import { ExtensionUI } from "../extension-ui/ExtensionUI.tsx";
 import { ImageViewerProvider } from "../transcript/image-viewer/ImageViewerProvider.tsx";
 import { TranscriptList } from "../transcript/TranscriptList.tsx";
 import { PresentationContext } from "../transcript/presentation-context.ts";
@@ -39,8 +37,7 @@ import { revealKernelCell as moveToKernelCell } from "../transcript/tool-calls/k
 import { SearchMatchContext } from "../transcript/search-match-context.ts";
 import { useTranscriptSearch } from "../transcript/use-transcript-search.ts";
 import { TranscriptSearch } from "../transcript/TranscriptSearch.tsx";
-import { PendingQueue } from "../composer/PendingQueue.tsx";
-import { OperationBar } from "../composer/OperationBar.tsx";
+import { ComposerFeedback } from "../composer/ComposerFeedback.tsx";
 import { ComposerDock } from "../composer/ComposerDock.tsx";
 import { ModelCatalogAlert } from "../composer/meta/ModelCatalogAlert.tsx";
 import { SendStatus } from "../composer/SendStatus.tsx";
@@ -182,17 +179,11 @@ export function ChatSurface({ actions, messageCount, onViewTerminal, onOpenSetti
             <TurnNavigator actions={actions} viewportRef={viewportRef} listRef={listRef} revealMessage={revealMessage} setFollowing={setFollowing} scrollReady={scrollReady} sessionId={snapshotSessionId} streamId={streamId} messageCount={renderedMessageCount} historyRevision={history.revision} turnJumpRef={turnJumpRef} />
           </div>
           <Box className="pi-composer-wrap">
-            <div ref={composerOverlaysRef} className="pi-composer-overlays">
-              {/* Not ThreadPrimitive.ScrollToBottom: its isAtBottom misses downward and restored scrolls. */}
-              <Button id="new-messages" hidden={!scrollReady || !awayFromBottom} data-kind={newMessages ? "new" : "away"} aria-label={newMessages ? undefined : "跳到底部"} className="pi-new-messages" size="compact-sm" variant="default" leftSection={<IconArrowDown size={19} stroke={2.6} />} onClick={followLatest}>{newMessages ? "有新消息 · 跳到最新" : null}</Button>
-              {!archived && <>
-                {snapshotSessionId && <BackgroundTasks key={snapshotSessionId} sessionId={snapshotSessionId} actions={actions} onViewTerminal={onViewTerminal} onRevealKernel={revealKernelCell} />}
-                <OperationBar actions={actions} />
-              </>}
-            </div>
+            <ComposerFeedback ref={composerOverlaysRef} actions={actions} sessionId={snapshotSessionId} archived={archived}
+              showJump={scrollReady && awayFromBottom} newMessages={newMessages} onJump={followLatest}>
+              {snapshotSessionId && <BackgroundTasks key={snapshotSessionId} sessionId={snapshotSessionId} actions={actions} onViewTerminal={onViewTerminal} onRevealKernel={revealKernelCell} />}
+            </ComposerFeedback>
             {archived ? <Button id="find-current-page" size="compact-sm" variant="subtle" onClick={findCurrentPage}>查找已加载的历史</Button> : <>
-              <PendingQueue actions={actions} />
-              <ExtensionUI actions={actions} />
               <ComposerDock actions={actions} onFindInPage={findCurrentPage} onSend={followLatest} onOpenSettings={onOpenSettings} />
               <SendStatus />
               <ModelCatalogAlert />

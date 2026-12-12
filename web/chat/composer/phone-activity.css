@@ -1,0 +1,49 @@
+/* Without a task or todo, only the independent jump button remains. Its own visibility
+   must not add to the measured transcript tail. */
+.pi-phone-activity:not(:has(.pi-todo-head)),
+.pi-phone-activity .pi-phone-todo,
+.pi-phone-activity .pi-todo { display: contents; }
+
+/* Both disclosures share one full-width row above the controls. */
+.pi-phone-activity .pi-todo-list {
+  order: -1;
+  flex: 0 0 100%;
+  min-width: 0;
+  max-height: min(32dvh, 16rem);
+}
+
+.pi-phone-activity .pi-todo-head {
+  flex: 1 1 0;
+  width: auto;
+  min-width: 0;
+  min-height: 2.625rem;
+  gap: .4rem;
+  padding-inline: .625rem;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.pi-phone-activity .pi-todo-head[aria-expanded="true"] { background: var(--pi-selected); }
+.pi-phone-activity:has(#todo-dock) #background-tasks-toggle { flex: none; border-right: 1px solid var(--pi-line); }
+.pi-phone-activity:has(#todo-dock) #background-tasks-toggle > :not(.pi-todo-count, .pi-todo-caret) { display: none; }
+.pi-phone-activity .pi-todo-current { overflow: hidden; }
+.pi-phone-activity .pi-todo-owner { max-width: 35%; overflow-wrap: anywhere; }
+.pi-phone-activity .pi-background-tasks .pi-todo-list li { gap: .3rem; }
+.pi-phone-activity .pi-background-tasks [data-action] { min-width: 2.5rem; min-height: 2.5rem; padding-inline: .3rem; }
+
+.pi-phone-activity:has(.pi-todo-head) #new-messages.pi-new-messages {
+  position: static;
+  flex: none;
+  min-width: 2.75rem;
+  height: 2.625rem;
+  padding-inline: .625rem;
+  border: 0;
+  border-left: 1px solid var(--pi-line);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.pi-phone-activity #new-messages[data-kind="new"] .mantine-Button-section { margin-inline-end: .25rem; }
+.pi-phone-activity:has(.pi-todo-head) #new-messages[data-kind="new"] { color: var(--pi-accent-strong); }
+.pi-phone-activity:has(.pi-todo-head) #new-messages.pi-new-messages:active { background: var(--pi-hover); }
