@@ -51,9 +51,9 @@ export function finish(ctx: HostContext, operation: Operation): void {
     ...(operation.cancelReason === undefined ? {} : { reason: operation.cancelReason }),
     ...(operation.cancelInitiatorSessionId === undefined ? {} : { initiatorSessionId: operation.cancelInitiatorSessionId }),
   };
-  setState(ctx, hasManagedBackgroundWork(ctx.options) ? "background" : "idle", { completion, interruption });
+  setState(ctx, hasManagedBackgroundWork(ctx.options) ? "background" : "idle", { completion, interruption, notificationOnly: operation.notificationOnly });
   emit(ctx, "operation_completed", { operationId: operation.id, details: { ...completion } });
-  ctx.options.onOperationCompletion?.(completion, interruption);
+  if (!operation.notificationOnly) ctx.options.onOperationCompletion?.(completion, interruption);
   operation.completion.resolve(structuredClone(completion));
   if (!operation.cancelled || operation.cancelInitiatorSessionId !== undefined) flushPeerInbox(ctx);
 }

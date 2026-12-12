@@ -12,9 +12,9 @@ export interface OperationCompletion {
 }
 
 export type OperationInterruption = { reason?: string; initiatorSessionId?: string };
-export type OperationSettlement = { completion: OperationCompletion; interruption: OperationInterruption };
+export type OperationSettlement = { completion: OperationCompletion; interruption: OperationInterruption; notificationOnly?: boolean };
 export type OperationCompletionObserver = (completion: OperationCompletion, interruption: OperationInterruption) => void;
-export type SessionIdleObserver = (previousState: "running" | "background", settlement?: OperationSettlement) => void;
+export type SessionIdleObserver = (previousState: "running" | "background", settlement?: OperationSettlement | "notification") => void;
 
 export interface HostOperationSnapshot {
   readonly operationId: string;
@@ -36,6 +36,7 @@ export type Operation = {
   cancelled: boolean;
   userCancelled?: boolean;
   peerStartId?: string;
+  notificationOnly?: boolean;
   aborting?: Promise<void>;
   error?: string;
   aborted: boolean;

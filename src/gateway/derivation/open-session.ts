@@ -10,7 +10,6 @@ export async function openSession(ctx: HostContext, actor: string, { project, la
   if (!isUserSession(ctx, source)) throw new Error("A child session cannot open a top-level session. Hand the work to your parent.");
   const isMain = ctx.methods.isMainSession(actor);
   const shouldSubscribe = subscribe ?? (isMain ? ctx.host.config.main.defaultSubscribe : false);
-  if (shouldSubscribe && !isMain) throw new Error("Only a main session can open with subscribe: true.");
   if (!label.trim()) throw new Error("A non-empty handoff session label is required.");
   const body = message.trim();
   if (!body || Buffer.byteLength(body, "utf8") > 16 * 1024 || body.length > ctx.host.config.session.maxMessageChars) throw new Error("Invalid handoff message: provide a non-empty body within the message limit (at most 16 KiB UTF-8).");

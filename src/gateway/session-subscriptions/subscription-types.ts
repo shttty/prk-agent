@@ -11,9 +11,9 @@ export type SubscriptionRecord = {
 
 export type SubscriptionChange = { state: SessionState; previousState?: SessionState } & (
   | { event: "idle"; outcome: "completed" | "cancelled" | "unknown"; resultSubmitted?: false; reason?: "idle_without_result" }
-  | { event: "blocked"; asking: boolean; waitSummary?: string }
-  | { event: "stopped"; error?: string }
-  | { event: "kernel_exited"; kernelId: string; kernelState: KernelFailure["state"]; reason: string }
+  | { event: "blocked"; asking: boolean }
+  | { event: "stopped" }
+  | { event: "kernel_exited"; failure: KernelFailure }
   | { event: "closed" }
   | { event: "archived"; unsubscribed: true }
 );

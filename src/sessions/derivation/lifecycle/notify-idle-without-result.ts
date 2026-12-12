@@ -16,7 +16,7 @@ export function notifyIdleWithoutResult(ctx: DerivationContext, sessionId: strin
       sessionId, sessionName: label, event: "idle", previousState, state: "idle", outcome: "completed",
       at: new Date().toISOString(), resultSubmitted: false, reason: "idle_without_result", ...readLastReply(manager.getBranch()),
     };
-    void ctx.env.deliver(sessionId, child.owner, formatStatusNotification(payload), "followUp").catch(logFailure);
+    void ctx.env.deliver(sessionId, child.owner, formatStatusNotification(payload), "idle").catch(logFailure);
     return true;
   } catch (error) {
     logFailure(error);

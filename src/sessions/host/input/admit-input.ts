@@ -22,6 +22,7 @@ export function admit(ctx: HostContext, request: SubmitMessageRequest): Rejected
   const operation = ctx.active ?? createOperation(ctx);
   const queued = ctx.active !== undefined;
   ctx.active = operation;
+  operation.notificationOnly = false;
   operation.requestIds.add(request.requestId);
   operation.pending += 1;
   // Both queued and extension-handled input are successful SDK admissions, not

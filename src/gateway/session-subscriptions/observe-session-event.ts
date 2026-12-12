@@ -1,7 +1,6 @@
 import type { HostContext } from "../host/host-state.ts";
 import type { GatewayCollectionEvent } from "../instance-environments/environment-types.ts";
 import { publishSubscriptionChange } from "./publish-subscription-change.ts";
-import { boundNotificationText } from "./bound-notification-text.ts";
 
 export function observeSessionEvent(ctx: HostContext, event: GatewayCollectionEvent): void {
   if (!("sessionId" in event) || event.sessionId === undefined || ctx.lifecycle.closing) return;
@@ -18,16 +17,8 @@ export function observeSessionEvent(ctx: HostContext, event: GatewayCollectionEv
       const newlyStopped = !observed.stopped && stopped;
       observed.blocked = blocked;
       observed.stopped = stopped;
-      if (newlyBlocked) {
-        const summary = runtime?.extensionUi.userWaitSummary();
-        void publishSubscriptionChange(ctx, id, { event: "blocked", state: observed.state, asking: next?.asking === true,
-          ...(summary && { waitSummary: boundNotificationText(summary, 300) }) });
-      }
-      if (newlyStopped) {
-        const failure = runtime?.host.getSnapshot(false).recentOperations?.findLast(({ status }) => status === "failed");
-        void publishSubscriptionChange(ctx, id, { event: "stopped", state: observed.state,
-          ...(failure?.error && { error: boundNotificationText(failure.error, 500) }) });
-      }
+      if (newlyBlocked && !runtime?.host.notificationOnly) void publishSubscriptionChange(ctx, id, { event: "blocked", state: observed.state, asking: next?.asking === true });
+      if (newlyStopped && !runtime?.host.stoppedByNotification) void publishSubscriptionChange(ctx, id, { event: "stopped", state: observed.state });
       break;
     }
     case "session_starting":

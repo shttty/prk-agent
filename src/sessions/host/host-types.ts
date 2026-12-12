@@ -118,6 +118,8 @@ export interface DequeueResult {
   readonly messages: readonly string[];
 }
 
+/** Inbox-only provenance. Peer entry serialization selects the public fields explicitly. */
+export type IncomingPeer = PeerMessage & { readonly statusNotice?: true };
 export interface PeerReceipt {
   readonly accepted: true;
   readonly pending: number;
@@ -138,13 +140,15 @@ export interface SessionHost {
   readonly streamId: string;
   readonly state: SessionHostSnapshot["state"];
   readonly attention?: SessionAttention;
+  readonly notificationOnly?: boolean;
+  readonly stoppedByNotification?: boolean;
   getSnapshot(includeMessages?: boolean): SessionHostSnapshot;
   subscribe(listener: (event: SessionHostEvent) => void): SessionHostSubscription;
   extensionUiAction?(args: Record<string, unknown>): Promise<unknown>;
   markResultSubmitted(): void;
   submit(request: SubmitMessageRequest, wakeSleeping?: boolean): Promise<Submission>;
   compact(requestId: string, instructions?: string): AcceptedSubmission;
-  receivePeer(message: PeerMessage, delivery?: PeerDelivery): Promise<PeerReceipt>;
+  receivePeer(message: IncomingPeer, delivery?: PeerDelivery): Promise<PeerReceipt>;
   cancel(request: CancelRequest): Promise<CancelResult>;
   interruptCell(request: KernelInterruptRequest): Promise<KernelInterruptResult>;
   dequeue(): DequeueResult;
@@ -158,6 +162,7 @@ export interface RuntimeSessionHost extends SessionHost {
 
 export type ActiveChildrenSource = {
   get(): boolean;
+  readonly notificationOnly?: boolean;
   subscribe(listener: () => void): () => void;
 };
 
@@ -188,8 +193,9 @@ export interface HostContext {
   state: HostState;
   active?: Operation;
   backgroundSettlement?: OperationSettlement;
+  backgroundNotificationOnly?: boolean;
   retryGrace?: NodeJS.Timeout;
-  stopped?: true;
+  stopped?: true | "notification";
   pendingCompaction?: Operation;
   recent: readonly OperationCompletion[];
   closing: boolean;
@@ -198,7 +204,7 @@ export interface HostContext {
   closePromise?: Promise<void>;
   dispatching: boolean;
   deliveries: SessionHostEvent[];
-  inbox: { message: PeerMessage; delivery: "steer" | "followUp" }[];
+  inbox: { message: IncomingPeer; delivery: "steer" | "followUp" }[];
   inboxChars: number;
   peerArrival: number;
 

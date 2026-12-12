@@ -68,6 +68,8 @@ export function createSessionHost(options: SessionHostOptions): RuntimeSessionHo
     hasInFlightCell: () => ctx.kernel?.hasInFlightCell?.() ?? false,
     get startedAt() { return ctx.active?.startedAt; },
     get operationKind() { return ctx.active?.kind; },
+    get notificationOnly() { return ctx.active?.notificationOnly === true || ctx.backgroundNotificationOnly === true; },
+    get stoppedByNotification() { return ctx.stopped === "notification"; },
     get compacting() { return ctx.active?.kind === "compact" || ctx.session.isCompacting; },
     streamId,
     get state() { return ctx.state; },

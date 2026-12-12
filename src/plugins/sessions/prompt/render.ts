@@ -9,7 +9,7 @@ export function renderSessions(identity: SessionIdentity | undefined, delegation
   const level = identity ? identity.delegation : delegation;
   const policy = canDelegate && level !== undefined ? delegationPolicy(level, policies) : undefined;
   const observation = [
-    ...(callable.includes("session_subscribe") ? ["use session_subscribe to receive controlled-session state changes without polling"] : []),
+    ...(callable.includes("session_subscribe") ? ["use session_subscribe to receive another session’s state changes without polling"] : []),
     ...(callable.includes("session_read_tool") ? ["use session_read_tool to inspect tool arguments and results"] : []),
   ];
   return [

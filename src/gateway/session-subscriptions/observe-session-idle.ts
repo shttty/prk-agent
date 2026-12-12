@@ -9,6 +9,7 @@ export function observeSessionIdle(ctx: HostContext, sessionId: string, previous
   const observed = ctx.subscriptions.observed.get(sessionId);
   const subscribed = observed?.state === previousState;
   if (subscribed) observed.state = "idle";
+  if (settlement === "notification") return;
   const { completion, interruption } = settlement ?? {};
   const attention = ctx.host.collection.get(sessionId)?.host.attention;
   if (completion?.kind === "compact" || attention?.retryPending || attention?.stopped) return;

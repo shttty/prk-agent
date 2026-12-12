@@ -5,9 +5,10 @@ const retryable = /overloaded|provider.?returned.?error|rate.?limit|too many req
 
 export function reportProviderFailure(ctx: HostContext, reason: string): void {
   if (ctx.closing || ctx.retryGrace || ctx.stopped) return;
+  const notificationOnly = ctx.active?.notificationOnly;
   const stop = () => {
     ctx.retryGrace = undefined;
-    ctx.stopped = true;
+    ctx.stopped = notificationOnly ? "notification" : true;
     emit(ctx, "state_changed", { details: { attentionChanged: true } });
   };
   if (retryable.test(reason)) {

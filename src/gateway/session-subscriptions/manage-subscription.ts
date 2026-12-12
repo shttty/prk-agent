@@ -19,7 +19,7 @@ export function manageSubscription(ctx: HostContext, subscriber: string, request
   }
   if (target === subscriber) throw new Error("Cannot subscribe to your own session.");
   if (ctx.subscriptions.archiving.has(target)) throw new Error("Cannot subscribe to a session being archived.");
-  if (!ctx.methods.canControlSession(subscriber, target)) throw new Error("Subscription requires control authority: main or an owner-chain ancestor.");
+  ctx.methods.storedSession(subscriber);
   const { sessionName, state, attention } = describe(ctx.methods.managedSessionSnapshot(ctx.methods.storedSession(target), undefined, "routing"));
   const events = request.events ?? SUBSCRIPTION_EVENTS;
   if (!existing || events.length !== existing.events.length || events.some((event, index) => event !== existing.events[index])) {

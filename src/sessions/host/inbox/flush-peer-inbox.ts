@@ -15,6 +15,7 @@ export function flushPeerInbox(ctx: HostContext): boolean {
   const [first] = batch;
   if (!first) return false;
   const operation = createOperation(ctx);
+  operation.notificationOnly = batch.every((peer) => peer.statusNotice);
   operation.peerStartId = first.messageId;
   operation.pending = 1;
   for (const { messageId } of batch) operation.requestIds.add(`session-message:${messageId}`);

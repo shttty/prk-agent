@@ -119,7 +119,7 @@ test("peer etiquette and deep observation are gated on the relevant tools, not s
   assert.match(text, /inspect tool arguments and results/);
   assert.doesNotMatch(text, /session_subscribe|session_spawn/);
   const push = renderSessions(undefined, "eager", ["session_subscribe"]);
-  assert.match(push, /receive controlled-session state changes without polling/);
+  assert.match(push, /receive another session’s state changes without polling/);
   assert.doesNotMatch(push, /session_read_tool|session_send/);
 });
 

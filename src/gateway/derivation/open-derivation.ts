@@ -4,7 +4,6 @@ import { boundedError } from "../../diagnostics/session-errors/truncate-error-de
 import { describeError } from "../../diagnostics/session-errors/describe-error.ts";
 import { randomUUID } from "node:crypto";
 import { onSessionArchived } from "../session-subscriptions/on-session-archived.ts";
-import { onOwnerChanged } from "../session-subscriptions/on-owner-changed.ts";
 import { finishTemporarySession } from "./finish-temporary-session.ts";
 import { prepareResultPatch } from "./worktrees/prepare-result-patch.ts";
 import { removeWorktree } from "./worktrees/remove-worktree.ts";
@@ -50,19 +49,19 @@ export function openDerivation(ctx: HostContext): void {
         for (const sessionId of batch) ctx.subscriptions.archiving.delete(sessionId);
       }
     },
-    async deliver(from, to, text, delivery) {
+    async deliver(from, to, text, notice) {
       if (ctx.lifecycle.closing) throw new Error("Gateway is shutting down; the message will not be replayed.");
       const sender = ctx.methods.storedSession(from);
       await ctx.methods.sessionHost(to).receivePeer({
         label: sender.label, sender: sender.sessionId,
         messageId: randomUUID(), replyTo: "", expectReply: false, body: text,
-      }, delivery ?? (ctx.methods.isStrictSuperiorSession(to, from) ? "followUp" : "steer"));
+        statusNotice: notice ? true : undefined,
+      }, notice === "idle" || ctx.methods.isStrictSuperiorSession(to, from) ? "followUp" : "steer");
     },
     finishTemporarySession: (sessionId) => finishTemporarySession(ctx, sessionId),
     canControl: ctx.methods.canControlSession,
     isMainSession: ctx.methods.isMainSession,
     setProject: ctx.methods.manageProject,
-    onOwnerChanged: () => onOwnerChanged(ctx),
   publish(sessionId) {
    // Ownership changes may alter either endpoint's eligibility between timer ticks.
    for (const binding of ctx.sessionHosts.hostBindings.values()) binding.idleSince = undefined;

@@ -6,8 +6,11 @@ import { removeInboxPeers } from "./remove-inbox-peers.ts";
 
 export function confirmPeerEntry(ctx: HostContext, entry: CustomMessageEntry): void {
   const ids = new Set(readPeerAddresses(entry.details).map(({ messageId }) => messageId));
-  if (!removeInboxPeers(ctx, ids)) return;
   const operation = ctx.active;
+  if (operation?.notificationOnly && ctx.inbox.some(({ message }) => !message.statusNotice && ids.has(message.messageId))) {
+    operation.notificationOnly = false;
+  }
+  if (!removeInboxPeers(ctx, ids)) return;
   if (operation?.peerStartId && ids.has(operation.peerStartId)) delete operation.peerStartId;
   for (const id of ids) operation?.requestIds.add(`session-message:${id}`);
   const [message] = sessionEntryToContextMessages(entry);

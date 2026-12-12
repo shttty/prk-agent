@@ -8,14 +8,14 @@ const MANAGEMENT_EVENTS = new Set(["session_derivation_changed", "session_archiv
 
 export function activeChildrenSource(ctx: HostContext, ownerId: string): ActiveChildrenSource {
   let active = hasActiveDescendant(ctx, ownerId);
-  return { get: () => active, subscribe(listener) {
+  return { get: () => Boolean(active), get notificationOnly() { return active === "notification"; }, subscribe(listener) {
     let scheduled = false;
     let disposed = false;
     const refresh = () => {
       if (ctx.lifecycle.closing) return;
       const next = hasActiveDescendant(ctx, ownerId);
       if (next) {
-        if (!active) { active = true; listener(); }
+        if (!active || (active === "notification" && next === true)) { active = next; listener(); }
       } else if (active && !scheduled) {
         scheduled = true;
         // Finish the child's lifecycle dispatch, including synchronous admission of its report to an awake owner.
@@ -38,18 +38,21 @@ export function activeChildrenSource(ctx: HostContext, ownerId: string): ActiveC
   } };
 }
 
-function hasActiveDescendant(ctx: HostContext, ownerId: string): boolean {
+function hasActiveDescendant(ctx: HostContext, ownerId: string): boolean | "notification" {
+  let notices = false;
   for (const sessionId of ctx.host.collection.activeSessionIds()) {
     if (sessionId === ownerId) continue;
     try {
       const child = ctx.host.history.get(sessionId);
       if (!child || child.sleeping && ctx.host.collection.stateOf(sessionId) !== "starting") continue;
-      if (ownedBy(ctx, child, ownerId)) return true;
+      if (!ownedBy(ctx, child, ownerId)) continue;
+      if (!ctx.host.collection.get(sessionId)?.host.notificationOnly) return true;
+      notices = true;
     } catch (error) {
       console.error(`[${new Date().toISOString()}] Gateway could not read active ownership for session ${sessionId}: ${String(error)}`);
     }
   }
-  return false;
+  return notices ? "notification" : false;
 }
 
 function ownedBy(ctx: HostContext, child: StoredSession, ownerId: string): boolean {

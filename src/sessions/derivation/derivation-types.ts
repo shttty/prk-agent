@@ -21,12 +21,11 @@ export interface DerivationEnvironment {
   /** Close each session (best effort for kernels) and archive it under `group`; history files are kept. */
   destroy(sessionIds: readonly string[], group: string): Promise<void>;
   /** Enqueue through the same recipient inbox as session_send; never replay. */
-  deliver(from: string, to: string, text: string, delivery?: "followUp"): Promise<void>;
+  deliver(from: string, to: string, text: string, notice?: "idle" | "failure"): Promise<void>;
   finishTemporarySession(sessionId: string): void;
   canControl(actor: string, target: string): boolean;
   isMainSession(sessionId: string): boolean;
   setProject(actor: string, target: string, project: string | null): unknown;
-  onOwnerChanged?(sessionId: string): void;
   publish(sessionId: string): void;
   log(message: string, error?: unknown): void;
 }

@@ -7,6 +7,5 @@ export async function changeOwner(ctx: DerivationContext, sessionId: string, sta
     const { pendingOwner: _, ...rest } = state;
     const next = { ...rest, owner };
     save(ctx, sessionId, next);
-    ctx.env.onOwnerChanged?.(sessionId);
     await deliverResult(ctx, sessionId, next);
   }

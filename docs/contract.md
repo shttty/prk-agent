@@ -179,10 +179,10 @@
 - `REQ-22` 会话工具必须仅发spawn/send/result/list/manage/open/subscribe/read_tool与entry_send；entry_read读本分支。
 - `REQ-23` 同伴消息必须非阻塞入有界内存箱，默认下级向严格上级followUp、余steer，显式优先；订阅固定followUp；子内存由直接父单次决定；落账携真实messageId。
 - `REQ-24` 同伴abort必须先验控制权，中断当前操作后合并未落账积压开新轮，保留kernel与变量；不得重放已落账消息。忙时steer须在工具批后turn_end落账并续轮。
-- `REQ-25` 结果须先写父原生receipt标delivered再入箱，不得重放；persistent可多次新resultId交付；空idle未交卷须单轮回报并去重。
+- `REQ-25` 结果先写父原生receipt标delivered再入箱，不得重放；persistent可多次新resultId交付；空idle未交卷须单轮回报去重；纯状态通知轮不回推。
 - `REQ-26` 转交提议必须入接收方收件箱；显式 accept 前不得换 owner，接受后不得改 createdBy。
 - `REQ-27` abort 与管理操作必须只允许 main 或 owner 链祖先；定向 pendingOwner accept 与用户操作除外。
-- `REQ-28` spawn限temporary/persistent；session_open限顶层user建无主会话，优先项目默认；模型/思考必须逐项自动→手动；仅main可先订后投。
+- `REQ-28` spawn限temporary/persistent；session_open限顶层user建无主会话，优先项目默认；模型/思考必须逐项自动→手动；可先订后投，默认限main。
 - `REQ-29` 内置插件组必须同步开关声明、主题节及 tool_call／gateway.* 权限；组关闭须隐藏并拒绝所属命令。懒加载只隐藏声明，不重建 SDK／kernel 或改调用权限。
 - `REQ-30` session_spawn.tasks[].label 必须为非空字符串，不得接收 toolMode；工具档位必须按 role、派生全局、宿主默认选择。
 - `REQ-31` 默认和角色能力必须按键合并（角色优先），随 toolMode 写入初始原生状态；不得卸载 provider。模型和思考档按请求、角色、父会话选择。
@@ -193,7 +193,7 @@
 - `REQ-36` 隔离元数据必须平铺记录 isolated/repoRoot/worktreeRoot/baseCommit；session_result 必须先生成 patch。
 - `REQ-37` 非空patch必须附于result和父收件箱（path/bytes/stats），persistent按resultId独立落盘；空改动不得产物或带旧路径。
 - `REQ-39` 精简 session_list 必须含自身，仅其有 self:true；main 归属必须由 Gateway 发布，不得由客户端推导。
-- `REQ-40` 定向session_list、session_read_tool与订阅必须只准自身/祖先/main（订阅禁自订）；entry_send限顶层4000字，离线拒不排队。
+- `REQ-40` 定向session_list/session_read_tool必须限自身/祖先/main。可订其他会话，只有控制者收详情；entry_send限顶层4000字，离线拒不排队。
 - `REQ-41` 定向session_list必须读当前分支与流式输出并支持翻页；session_read_tool必须复用工具读取且限16000码点与8图/1MiB。
 - `REQ-42` 派生必须保留可覆写task/small/research及五档派活基线，可派角色取角色与档位spawns交集；订阅须持久化，直聊接纳静默退订，归档推送后清理。
 - `REQ-43` 模型终端输入仅发布`terminal_textsend`/`terminal_keysend`，无旧别名；开关仅用`terminal_set`；运行中普通SSH登录必须追加提示。

@@ -1,9 +1,9 @@
-import type { HostContext, PeerReceipt } from "../host-types.ts";
-import type { PeerDelivery, PeerMessage } from "../../../../shared/session-messages/message-types.ts";
+import type { HostContext, IncomingPeer, PeerReceipt } from "../host-types.ts";
+import type { PeerDelivery } from "../../../../shared/session-messages/message-types.ts";
 import { flushPeerInbox } from "./flush-peer-inbox.ts";
 import { requestCancel } from "../operations/request-cancel.ts";
 
-export async function receivePeer(ctx: HostContext, message: PeerMessage, delivery: PeerDelivery = "steer"): Promise<PeerReceipt> {
+export async function receivePeer(ctx: HostContext, message: IncomingPeer, delivery: PeerDelivery = "steer"): Promise<PeerReceipt> {
   if (ctx.closing || ctx.closed || ctx.reloading) throw new Error("Recipient host is closing, closed or reloading; message was not accepted.");
   if (ctx.active?.cancelled && ctx.active.cancelInitiatorSessionId === undefined) throw new Error("Recipient cancellation is still settling; message was not accepted.");
   if (ctx.inbox.length >= ctx.sessionOptions.inboxMaxMessages) throw new Error(`Recipient inbox message cap ${ctx.sessionOptions.inboxMaxMessages} is full; message was not accepted.`);

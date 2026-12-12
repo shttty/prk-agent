@@ -19,7 +19,7 @@ export async function notifyFailure(ctx: DerivationContext, sessionId: string,
     const summary = text.length > 500 ? `${text.slice(0, 499).toWellFormed()}…` : text;
     const detail = kernel ? { kernelId: failure.kernelId, kernelState: failure.state, type: "failed" }
       : { operationId: failure.operationId, type: failure.status };
-    await ctx.env.deliver(sessionId, child.owner, `[派生会话运行失败 / child=${sessionId}]\n${JSON.stringify({ sessionId, sessionName, ...detail, summary })}`);
+    await ctx.env.deliver(sessionId, child.owner, `[派生会话运行失败 / child=${sessionId}]\n${JSON.stringify({ sessionId, sessionName, ...detail, summary })}`, "failure");
   } catch (error) {
     const subject = kernel ? `kernel ${failure.kernelId}` : `operation ${failure.operationId}`;
     ctx.env.log(`Failure notification for derived ${subject} could not be admitted; it will not be replayed.`, error);
