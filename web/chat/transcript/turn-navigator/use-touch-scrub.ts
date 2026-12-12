@@ -93,7 +93,15 @@ export function useTouchScrub({
   }, [clearHoldTimer, releaseCapture]);
 
   useEffect(() => { reset(); }, [sessionId, streamId, reset]);
-  useEffect(() => () => { clearHoldTimer(); }, [clearHoldTimer]);
+  useEffect(() => {
+    window.addEventListener("blur", reset);
+    document.addEventListener("visibilitychange", reset);
+    return () => {
+      window.removeEventListener("blur", reset);
+      document.removeEventListener("visibilitychange", reset);
+      clearHoldTimer();
+    };
+  }, [clearHoldTimer, reset]);
 
   // Prevent browser native pan only once scrubbing or vertical passthrough has claimed the gesture;
   // during arming or horizontal cancel, native scrolling and system edge-back remain unblocked.

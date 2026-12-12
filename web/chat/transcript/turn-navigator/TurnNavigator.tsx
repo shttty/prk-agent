@@ -1,5 +1,6 @@
 import "./turn-navigator.css";
 import { memo, useId, useRef } from "react";
+import { useMediaQuery } from "@mantine/hooks";
 import {
   IDLE_ACTIVE_BAR_HEIGHT_PX,
   IDLE_ACTIVE_BAR_WIDTH_PX,
@@ -23,6 +24,7 @@ export const TurnNavigator = memo(function TurnNavigator(props: TurnNavigatorPro
   const navRef = useRef<HTMLElement>(null);
   const scrollerRef = useRef<HTMLDivElement>(null);
   const previewId = useId();
+  const canHover = useMediaQuery("(hover: hover)");
 
   const { scrubbing, scrubIndex, scrubRatio, scrubOffsetY, isTouchClickSuppressed, handlers: touchHandlers } = useTouchScrub({
     items,
@@ -83,7 +85,7 @@ export const TurnNavigator = memo(function TurnNavigator(props: TurnNavigatorPro
       }}
       onPointerMove={(event) => {
         if (event.pointerType !== "mouse") touchHandlers.onPointerMove(event);
-        else if (!scrubbing && !isTouchClickSuppressed()) handleMouseMove(event);
+        else if (canHover && !scrubbing && !isTouchClickSuppressed()) handleMouseMove(event);
       }}
       onPointerUp={touchHandlers.onPointerUp}
       onPointerCancel={touchHandlers.onPointerCancel}

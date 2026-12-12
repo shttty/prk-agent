@@ -47,7 +47,7 @@ export const TurnMark = memo(function TurnMark({
       /* Virtual list row positioning + real fisheye vertical hit slot (allowed exception). */
       style={{ transform: `translateY(${top}px)`, height: `${height}px` }}
       onClick={(event) => { if (event.detail === 0 || !isTouchClickSuppressed()) onNavigate(item); }}
-      onFocus={() => { if (!isTouchClickSuppressed()) onFocusIndex(index); }}
+      onFocus={(event) => { if (event.currentTarget.matches(":focus-visible")) onFocusIndex(index); }}
       onBlur={() => onFocusIndex(null)}
       onKeyDown={(event) => onKeyNavigate(index, event)}
     >

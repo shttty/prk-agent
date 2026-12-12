@@ -51,7 +51,7 @@ export function stepTouchScrub(state: TouchScrubState, action: TouchScrubAction)
       if (Math.abs(dy) >= Math.abs(dx)) {
         return {
           state: { ...state, phase: "passthrough", lastY: action.clientY, targetIndex: null },
-          scrollDeltaY: action.clientY - state.lastY,
+          scrollDeltaY: dy,
           cancelHold: true,
         };
       }
