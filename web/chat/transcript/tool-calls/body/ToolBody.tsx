@@ -1,5 +1,6 @@
 import "./tool-body.css";
 import { KERNEL_FAILURE_LINES } from "../../../../../shared/kernel-output.ts";
+import { toolInputText } from "../../../../../shared/tool-input-text.ts";
 import { useContext } from "react";
 import { ToolSectionContent } from "./ToolSectionContent.tsx";
 import { StructuredResult } from "./StructuredResult.tsx";
@@ -56,11 +57,9 @@ export function ToolBody({ kind, toolCallId, showResultImages, args, code, outpu
   const cleaned = Boolean(output && output !== outputText);
   const details = isPayload(result?.details) ? result.details : undefined;
   const kernel = kind === "kernel_code";
-  const kernelFailure = kernel && details?.outcome === "error";
   const shapes = kernel && toolState === "done" && (!details?.kernelFooter || cleaned) ? details?.kernelResults : undefined;
-  const plainOutput = <CodeBlock output code={outputText} tail={toolState === "error"}
+  const plainOutput = <CodeBlock output code={outputText} error={toolState === "error"}
     renderOutput={shapes && active ? rows => <KernelResults text={outputText} shapes={shapes} plain={rows} /> : undefined}
-    kernelBody={kernelFailure && outputDeferred ? "preview" : kernelFailure && cleaned ? "full" : undefined}
     limit={toolState === "error" && cleaned ? KERNEL_FAILURE_LINES : undefined} {...outputOptions} />;
 
   if (!inputDeferred && !outputDeferred && (extensionTool?.call || extensionTool?.result)) {
@@ -76,10 +75,9 @@ export function ToolBody({ kind, toolCallId, showResultImages, args, code, outpu
   const language = kernelCell?.language ?? (kernel ? asText(details?.language) : "");
   const syntax = language === "bun" ? "typescript" : language === "python" ? "python" : undefined;
   const mode = kernelCell?.mode ?? asText(details?.mode);
-  const command = kind === "bash" ? asText(args?.command) : "";
-  const inputText = inputDeferred ? code : command || (kind === "write" ? asText(args?.content) : code);
+  const inputText = args && (kind === "bash" || kind === "write") ? toolInputText(kind, args) ?? code : code;
   const input: ReactNode = kernel ? <CodeBlock code={code} query={syntax ? { name: syntax } : undefined} mode="numbers" {...inputOptions} />
-    : inputDeferred ? genericInput : kind === "read" || kind === "session_list" || (done && parsedDiff) ? null
+    : kind === "read" || kind === "session_list" || (done && parsedDiff) ? null
     : record ? <AskRecord record={record} />
     : kind === "bash" ? <CodeBlock code={inputText} query={{ name: "shell" }} mode="prompt" {...inputOptions} />
     : kind === "write" ? <CodeBlock code={inputText} query={{ filename: asText(args?.path) }} mode="numbers" {...inputOptions} />
@@ -137,7 +135,7 @@ export function ToolBody({ kind, toolCallId, showResultImages, args, code, outpu
         <ToolSectionContent label={record ? "问答" : kernel ? "代码" : "输入"} text={record && !outputNode ? output : inputText}
           formatted={Boolean(record && !outputNode)} preview={Boolean(inputDeferred)}
           detail={kernel ? <span data-kind="kernel-language" data-language={language || undefined}>
-            {[syntax ? language === "bun" ? "Bun" : "Python" : "", mode, `${inputDeferred?.lines ?? splitRows(code).rows.length} 行`].filter(Boolean).join(" · ")}
+            {[syntax ? language === "bun" ? "Bun" : "Python" : "", mode, `${inputDeferred ? inputDeferred.lines - Number(code.endsWith("\n")) : splitRows(code).rows.length} 行`].filter(Boolean).join(" · ")}
           </span> : null}>
           {input}
           {meta ? <div className="pi-io-note" data-kind="meta" data-timeout-seconds={Number(args?.timeout)}>{meta}</div> : null}

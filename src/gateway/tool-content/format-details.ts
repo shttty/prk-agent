@@ -7,7 +7,7 @@ import { projectMessage } from "./projection/format-message.ts";
 export function projectToolDetails(details: Readonly<Record<string, unknown>>, options: Options): Readonly<Record<string, unknown>> {
   const projected = { ...details };
   if (Object.hasOwn(details, "args")) {
-    const descriptor = toolInputPreview(details.args, options);
+    const descriptor = toolInputPreview(details.toolName, details.args, options);
     if (descriptor) { projected.args = {}; projected.inputPreview = descriptor; }
   }
   for (const key of ["result", "partialResult"]) {

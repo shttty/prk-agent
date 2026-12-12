@@ -1,7 +1,12 @@
 import { useState } from "react";
-/** Rows to show for a block of `count` rows folded at `limit`; `hidden` is how many are left behind. */
-export function useFold(count: number, limit: number) {
+/** A cache fill hydrates both sides of a tool. Only the requesting block unfolds. */
+export function useFold(count: number, limit: number, loadContent?: () => Promise<unknown>) {
   const [expanded, setExpanded] = useState(false);
   const hidden = expanded ? 0 : Math.max(0, count - limit);
-  return { shown: hidden ? limit : count, hidden, expand: () => setExpanded(true) };
+  const load = async () => {
+    setExpanded(true);
+    try { await loadContent?.(); }
+    catch (error) { setExpanded(false); throw error; }
+  };
+  return { expanded, hidden, load, expand: () => setExpanded(true) };
 }

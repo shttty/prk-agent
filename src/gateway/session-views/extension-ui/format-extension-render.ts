@@ -15,13 +15,13 @@ export function projectExtensionRender(ctx: HostContext, sessionId: string, args
     const renderedCalls = new Set(renderedIds);
     for (const message of messages) {
       if (message.role === "assistant") {
-        for (const part of message.content ?? []) if (part.type === "toolCall" && renderedCalls.has(part.id) && toolInputPreview(part.arguments, ctx.host.config.toolContent,
-          part.argumentsError)) deferred.add(part.id);
+        for (const part of message.content ?? []) if (part.type === "toolCall" && renderedCalls.has(part.id)
+          && toolInputPreview(part.name, part.arguments, ctx.host.config.toolContent, part.argumentsError)) deferred.add(part.id);
       } else if (message.role === "toolResult" && renderedCalls.has(message.toolCallId) && toolOutputPreview(message, ctx.host.config.toolContent)) deferred.add(message.toolCallId);
     }
     for (const id of renderedIds) {
       const execution = runtime.extensionUi.toolExecution(id);
-      if (execution && (toolInputPreview(execution.args, ctx.host.config.toolContent)
+      if (execution && (toolInputPreview(execution.toolName, execution.args, ctx.host.config.toolContent)
         || (execution.result !== undefined && toolOutputPreview(execution.result, ctx.host.config.toolContent)))) deferred.add(id);
     }
     const allowed = (id: string) => !deferred.has(id) || expanded.has(id);

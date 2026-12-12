@@ -50,7 +50,7 @@
 - `Python` 动态属性 `gateway.<tool_name>(**args)` 与 `gateway.call(tool_name,args)` 共用公开开发套件当前可调用集合；调用及内核模块 `host.call` 直接返回 Python 值，不要求 `json.loads`。PRK 结构化结果使用 `outputSchema`／`structuredContent`；插件优先返回 `structuredContent`，否则保留字面文本 `str`，不猜测 JSON。失败抛出 Python 异常，模型直接调用的 `content` 保持不变。工作单元提示词每回合按真实名称与结构定义构造，不维护固定辅助函数映射；代码工具描述保持静态以利提示词缓存，自有内核启动、接管或重启时重装预置代码。
 - `child.name`、`child.sessionId`、`taskId`、`result.id` 分属路由、开发套件消息目标、任务和提交结果；示例使用实际返回的标识。批量 `session_spawn` 使用 `tasks[]` 和共享 `context`，返回按输入索引关联的 `children` 与 `errors`；部分接纳不得整批重放。父会话完成独立内联工作后结束本轮，不睡眠或轮询；代码模式同样由自动结果消息开启下一轮，读取并核验 `{child,taskId,result}` 后用实际标识确认。
 - `kernel_code` 捕获文本复用终端压缩器，变量与内存行组成的元数据后缀加在压缩后。终端转义序列被剥离，回车进度保留末态，重复行与空行折叠，长行及总量保留首尾；内核捕获缺口只有计数标记，没有原始输出分页。展示不同时，`details.rawOutput` 保存受限的带终端转义序列原文及同一元数据后缀；相同时不重复保存。
-- 惰性输入展示优先用 `args.code`，否则用美化后的 `JSON`；输出遵循网页的可打印结果约定。描述符的 `bytes`、`lines` 统计展示文本，另用完整紧凑 `JSON`（含详情、结构化内容、嵌套调用和图片）校验 `maxBytes`。预览上限为 `min(maxLines,20)`、`min(maxBytes,2048)`，且不拆分统一码字符；版本哈希覆盖完整值，而非预览。`argumentsError` 替代格式错误的开发套件输入展示文本，完整获取返回 `args:{}` 与错误，输入版本哈希包含两者。
+- 惰性输入依次取 `args.code`、`write` 的 `content`、`bash` 的 `command`，其余用美化后的 `JSON`；输出遵循网页的可打印结果约定。描述符的 `bytes`、`lines` 统计展示文本，另用完整紧凑 `JSON`（含详情、结构化内容、嵌套调用和图片）校验 `maxBytes`。预览上限为 `min(maxLines,20)`、`min(maxBytes,2048)`，且不拆分统一码字符；版本哈希覆盖完整值，而非预览。`argumentsError` 替代格式错误的开发套件输入展示文本，完整获取返回 `args:{}` 与错误，输入版本哈希包含两者。
 
 ### `Python` 操作跟踪与观测局限
 

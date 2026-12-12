@@ -27,7 +27,7 @@ export function ToolSectionContent({ label, detail, text, preview, formatted, ch
       {feedback ? <Text component="span" role="status" fz={11}>{feedback}</Text> : null}
       {formatted && text ? <UnstyledButton type="button" data-action="toggle-tool-raw" aria-pressed={raw} px={6} py={3} fz={11}
         onClick={(event) => { event.preventDefault(); context?.preserveDisclosure(event.currentTarget); setRaw(!raw); }}>
-        {raw ? "返回结果" : "查看原文"}
+        {raw ? "返回结果" : preview ? "原文预览" : "查看原文"}
       </UnstyledButton> : null}
       {text ? <ActionIcon type="button" variant="subtle" color="gray" size="sm" data-action="copy-tool-text" data-preview={preview || undefined}
         aria-label={copyLabel} title={copyLabel} onClick={(event) => { event.preventDefault(); void copy(); }}>

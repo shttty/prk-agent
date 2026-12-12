@@ -29,7 +29,8 @@
 .pi-io-section > summary > button:hover { color: var(--pi-ink); background: var(--pi-hover); }
 .pi-io-section:not([open]) [data-action="toggle-tool-raw"] { display: none; }
 .pi-io-section[data-error] > summary { color: var(--pi-danger); }
-.pi-io-section[data-error] > summary + .pi-output-block.pi-cl-plain {
+.pi-io-section[data-error] > summary + .pi-output-block.pi-cl-plain,
+.pi-io-section[data-error] > summary + .pi-fold-more + .pi-output-block.pi-cl-plain {
   border-left: 3px solid var(--pi-danger);
   border-radius: 4px 8px 8px 4px;
   background: color-mix(in srgb, var(--pi-danger) 7%, transparent);

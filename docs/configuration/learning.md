@@ -142,7 +142,7 @@ Usage metadata includes `distinctSessions` and `lastUsedAt`; read accounting and
 | `maxLines` | 40 | **positive**; defer a tool input/output when its display text exceeds this many newline-delimited lines (`text.split("\n").length`, including an empty last line after a final newline). |
 
 Projection semantics: [模块约定](../wire/tool-content.md#约定); content lookup: [WEB-10](../contract.md)、[REQ-13](../contract.md); browser hydration: [WEB-11](../contract.md).
-Input display uses `args.code` or formatted JSON; malformed arguments use `argumentsError` with `args:{}`.
+Input display uses `args.code`, `write` content, `bash` command, or formatted JSON; malformed arguments use `argumentsError` with `args:{}`.
 Descriptors include display-text `bytes` / `lines`, a preview, and a compact-JSON SHA-256 version.
 
 Full-content lookup: [Gateway transport](../wire/tool-content.md#descriptors), [WEB-10](../contract.md)、[REQ-13](../contract.md).

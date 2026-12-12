@@ -44,7 +44,7 @@ function projectAssistantPart(part: unknown, options: Options): unknown {
     return thinking;
   }
   if (part.type !== "toolCall") return part;
-  const descriptor = toolInputPreview(part.arguments, options, typeof part.argumentsError === "string" ? part.argumentsError : undefined);
+  const descriptor = toolInputPreview(part.toolName ?? part.name, part.arguments, options, typeof part.argumentsError === "string" ? part.argumentsError : undefined);
   if (!descriptor) return part;
   const call: Record<string, unknown> = { ...part, arguments: {}, inputPreview: descriptor };
   delete call.argumentsError;

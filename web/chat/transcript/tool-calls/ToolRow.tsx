@@ -64,7 +64,7 @@ export function ToolRow(props: ToolRowProps) {
   const code = safeText(argsText);
   const previewingInput = metadata.inputPreview && !metadata.inputLoaded;
   const toolArgs = useMemo(() => toolName === "kernel_code" || previewingInput ? null : parseToolArgs(code), [toolName, previewingInput, code]);
-  const kind = toolKind(toolName, toolArgs, code);
+  const kind = previewingInput && (toolName === "write" || toolName === "bash") ? toolName : toolKind(toolName, toolArgs, code);
   // Built-in tools with a structured body ignore the host's renderer nodes: Pi's own renderers draw them as terminal text (ANSI, empty success results).
   const builtin = kind !== "generic";
   // Plugin renderings are keyed by the executing call's own id: the nested call's for a row reached through tool_call.

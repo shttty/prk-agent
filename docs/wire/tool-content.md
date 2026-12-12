@@ -24,7 +24,8 @@ Preview bounds 见 [configuration](../configuration.md#toolcontent)。
 小值保留原有形状。
 Deferred input 的 `arguments:{}` 配套 `inputPreview`；deferred result 的文本配套 `outputPreview`。
 结果预览保留 routing、error、timestamp、duration、限定的 `details.outcome` / `interrupted` 及已有的 `details.language`。新执行只用 `python`；历史记录中的 `bun` 仍按 TypeScript 展示，缺少语言时不推断。
-`outputPreview.preview` 保留原文开头，供复制预览；`content` 默认与它相同。有可靠[内核附注边界](kernel.md)时，Gateway 先分出正文再按相同预算取展示预览，失败取末尾。原文字节数、行数、版本和全文读取不变。
+`inputPreview.preview`、`outputPreview.preview` 留原文末尾供复制预览，最多 20 行、2048 UTF-8 字节，且不超过配置上限。最后一个换行符保留，不另占展示行；原文字节数、行数、版本和全文读取不变。
+结果 `content` 默认与预览相同。后台 cell 先去通知行；有可靠[内核附注边界](kernel.md)时，Gateway 先分出正文再按相同预算取末尾，内核失败仍取末 5 行。结构标注按可见正文起点重新计 UTF-16 偏移。
 Live `tool_execution_*` 在 placeholder `args`、projected `result` / `partialResult` 旁给出 descriptors。
 `message_start` / `message_end` 使用同一投影。
 

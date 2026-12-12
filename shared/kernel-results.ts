@@ -7,8 +7,8 @@ export type KernelShape =
 export type KernelResult = { start: number; end: number; shape: KernelShape };
 
 // Offsets are into the original UTF-16 body (including ANSI), excluding the final LF.
-// Only file results can be cut: each mark describes exactly one complete displayed line.
-export function kernelResults(text: string, candidates: unknown, visible = text.length): KernelResult[] | undefined {
+// Return offsets relative to the visible suffix. Only file results can be cut between marked rows.
+export function kernelResults(text: string, candidates: unknown, from = 0): KernelResult[] | undefined {
   if (!Array.isArray(candidates) || candidates.length > 64) return;
   const results: KernelResult[] = [];
   let previous = -1;
@@ -17,20 +17,21 @@ export function kernelResults(text: string, candidates: unknown, visible = text.
     const { start, end, shape } = item;
     if (start <= previous || start >= end || end > text.length || (start && text[start - 1] !== "\n")
       || (end < text.length && text[end] !== "\n")) return;
-    if (start >= visible) break;
+    previous = end;
+    if (end <= from) continue;
     const lines = text.slice(start, end).split("\n");
     if (!validShape(shape, lines)) return;
-    if (end <= visible) results.push({ start, end, shape });
+    if (start >= from) results.push({ start: start - from, end: end - from, shape });
     else if ("rows" in shape) {
-      let cut = start - 1, count = 0;
-      for (const line of lines) {
-        if (count === shape.rows.length || cut + 1 + line.length > visible) break;
-        cut += 1 + line.length;
-        count++;
+      let cut = start, count = 0, path = shape.path;
+      while (cut < from && count < shape.rows.length) {
+        const mark = shape.rows[count];
+        if (mark?.[0] === "file") path = mark[1];
+        cut += (lines[count++] ?? "").length + 1;
       }
-      if (cut > start) results.push({ start, end: cut, shape: { ...shape, rows: shape.rows.slice(0, count) } });
+      if (count < shape.rows.length && cut < end) results.push({ start: cut - from, end: end - from,
+        shape: { ...shape, path, rows: shape.rows.slice(count) } });
     }
-    previous = end;
   }
   return results.length ? results : undefined;
 }

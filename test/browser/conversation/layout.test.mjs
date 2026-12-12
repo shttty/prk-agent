@@ -141,9 +141,9 @@ test("composer and viewport stay put through send, wait, thinking, output, tool 
     await tool.press("Enter");
     await turn.locator('[data-section="output"]').waitFor();
     const output = turn.locator('[data-section="output"]');
-    await output.getByRole("cell", { name: "first", exact: true }).waitFor();
-    await output.locator('[data-action="expand-lines"][data-total-bytes]').click();
     await output.getByRole("cell", { name: "last", exact: true }).waitFor();
+    await output.locator('[data-action="expand-lines"][data-total-bytes]').click();
+    await output.getByRole("cell", { name: "first", exact: true }).waitFor();
     await tool.press("Space");
 
     await f.page.locator("#open-settings").click();
