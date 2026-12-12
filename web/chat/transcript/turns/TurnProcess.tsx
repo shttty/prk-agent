@@ -1,5 +1,5 @@
 import "./turns.css";
-import { useContext } from "react";
+import { Children, useContext } from "react";
 import type { ReactNode } from "react";
 import { useWorkbench } from "../../../workbench/subscription/use-workbench.ts";
 import { kernelCellSelectors } from "../tool-calls/kernel-cell/kernel-cell-selectors.ts";
@@ -11,22 +11,24 @@ import { safeText } from "../../../workbench/payloads/safe-text.js";
 import { PresentationContext } from "../presentation-context.ts";
 import { presentationKey } from "../presentation/presentation-key.ts";
 import { readDisclosure } from "../presentation/read-disclosure.ts";
-import { saveDisclosure } from "../presentation/save-disclosure.ts";
+import { useProcessDisclosure } from "../presentation/use-process-disclosure.ts";
 import { TurnContext } from "./turn-context.ts";
 import { formatWorkTime } from "./format-work-time.ts";
 import { isSingleTool } from "./is-single-tool.ts";
+import { turnGrouping } from "./turn-grouping.ts";
+import { ProcessViewport } from "./ProcessViewport.tsx";
 export function TurnProcess({ groupKey, indices, children }: { groupKey: string; indices: number[]; children?: ReactNode }) {
   const message = useContext(TurnContext);
   const context = useContext(PresentationContext);
   const parts = message?.content ?? [];
-  const single = isSingleTool(indices, parts);
   const tools = indices.map((index) => parts[index]).filter((part) => part?.type === "tool-call");
   const whole = groupKey === "process";
-  const steps = groupKey.startsWith("steps:");
+  const steps = groupKey === "steps";
+  const expanded = groupKey === "expanded";
+  const bare = isSingleTool(indices, parts) || (steps && !tools.length);
   const interim = groupKey.startsWith("interim:");
   const sessionId = context?.sessionId;
-  const state = useWorkbench<ReturnType<typeof toolState> | null>((store) => {
-    if (single) return null;
+  const state = useWorkbench<ReturnType<typeof toolState>>((store) => {
     const states = tools.map((part) => {
       if (part.toolName !== "kernel_code") return toolState(part);
       const { toolCallId } = part;
@@ -44,36 +46,49 @@ export function TurnProcess({ groupKey, indices, children }: { groupKey: string;
     if (states.includes("interrupted")) return "interrupted";
     return states.includes("pending") ? "pending" : "done";
   });
-  // Keep the same parents when a second call streams in: remounting loses focus and the input/output folds.
-  if (state === null) return <details open><summary hidden /><div>{children}</div></details>;
   const running = state === "running";
+  const live = running || message?.status?.type === "running";
   const custom = message?.metadata.custom ?? {};
   const workMs = Number(custom.answerAt) - Number(custom.turnStartedAt);
   const turnId = `turn:${safeText(message?.id)}`;
   // The message gets its history ID on settlement, but the first call already has its final ID.
-  const segment = `segment:${encodeURIComponent(groupKey)}`;
+  const segment = `segment:${encodeURIComponent(steps ? `steps:${tools[0]?.toolCallId}` : groupKey)}`;
   const key = presentationKey(sessionId, whole ? turnId : steps ? segment : `${turnId}:${segment}`);
   const openedTools = context?.openedTools;
   const childOpen = tools.some(({ toolCallId }) => readDisclosure(openedTools, presentationKey(context?.sessionId, toolCallId), { fallbackId: toolCallId }));
   const unfinished = message?.status?.type === "running" || !custom.finalAnswerParts;
   const autoOpen = whole ? running || !custom.finalAnswerParts : state !== "done" || (steps && unfinished);
-  const open = readDisclosure(openedTools, key, {
+  const requested = readDisclosure(openedTools, key, {
     fallbackId: whole ? turnId : undefined,
     defaultOpen: !interim && Boolean(context?.expandTools || childOpen || autoOpen),
   });
-  const setOpened = (next: boolean) => { if (next !== open) saveDisclosure(context?.actions, key, next); };
+  const { details, toggle } = useProcessDisclosure(key, bare || requested, live && (steps || whole));
+  if (expanded) {
+    // In the expanded presets only adjacent calls share a fold. Thoughts remain their own rows.
+    const rows = Children.toArray(children);
+    const groups = turnGrouping(indices.flatMap((i) => parts[i] ?? []), "segmented", { groupThinking: false });
+    return <ProcessViewport live={live}>{groups.map(({ groupKey: key, indices: offsets }) => {
+      const content = offsets.map((i) => rows[i]);
+      if (!key) return content;
+      return <TurnProcess key={key} groupKey={key} indices={offsets.flatMap((i) => indices[i] ?? [])}>{content}</TurnProcess>;
+    })}</ProcessViewport>;
+  }
+  const body = steps || whole ? <ProcessViewport live={live} open={details.open} grouped={!bare}>{children}</ProcessViewport>
+    : <div className={bare ? undefined : "pi-turn-steps"}>{children}</div>;
+  // Keep the same parents when a second call streams in: remounting loses focus and the input/output folds.
+  if (bare) return <details {...details}><summary hidden />{body}</details>;
   const count = tools.length ? `${tools.length} 次工具调用` : "";
   const verb = { running: "正在处理", interrupted: "已中断", error: "有失败", unknown: "结果未知", pending: "等待结果", done: "已处理" }[state];
   const time = whole && !running && Number.isFinite(workMs) && workMs > 0 ? ` ${formatWorkTime(workMs)}` : "";
   const label = interim ? "中间正文" : !whole && state === "done" ? count : `${verb}${time}${count ? ` · ${count}` : ""}`;
   return (
-    <details className="pi-turn-process" open={open} onToggle={(event) => { if (event.target === event.currentTarget) setOpened(event.currentTarget.open); }} data-turn-fold={whole ? "whole" : interim ? "interim" : "segmented"} data-state={state}>
-      <summary className="pi-turn-summary" onClick={(event) => { event.preventDefault(); context?.preserveDisclosure?.(event.currentTarget); setOpened(!open); }}>
+    <details className="pi-turn-process" {...details} data-turn-fold={whole ? "whole" : interim ? "interim" : "segmented"} data-state={state}>
+      <summary className="pi-turn-summary" onClick={toggle}>
         <IconChevronRight className="pi-turn-caret" size={16} stroke={2.2} aria-hidden="true" />
         {running ? <StatusDot tone="run" size={7} /> : null}
         <span className="pi-turn-label">{label}</span>
       </summary>
-      <div className="pi-turn-steps">{children}</div>
+      {body}
     </details>
   );
 }

@@ -22,3 +22,5 @@
   font-size: .82rem;
   line-height: 1.6;
 }
+
+.pi-thinking-source { white-space: pre-wrap; overflow-wrap: anywhere; }

@@ -51,4 +51,18 @@
   font-size: .9rem;
 }
 
-/* ── Tool call: one quiet row, details open inline. ── */
+/* Only actual overflow captures a vertical gesture. Short rows still scroll the chat. */
+.pi-process-viewport[data-process-live] {
+  max-block-size: min(40dvh, 24rem);
+  overflow-y: auto;
+  overflow-anchor: none;
+}
+.pi-process-viewport[data-process-scroll] { overscroll-behavior-y: contain; }
+.pi-process-viewport[data-process-live] :is(.pi-tool, .pi-thinking) > summary {
+  margin-inline: 0;
+  padding-inline: 0;
+  outline-offset: -2px;
+}
+
+/* Native find scrolls immediately after opening the ancestor chain. Don't animate through a zero-height target. */
+details[data-process-open="false"][open]::details-content { transition: none; }

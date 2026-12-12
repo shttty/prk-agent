@@ -21,7 +21,7 @@ import { PresentationContext } from "../presentation-context.ts";
 import { FILE_TOOLS } from "../../tool-text/tool-text-constants.ts";
 import { presentationKey } from "../presentation/presentation-key.ts";
 import { readDisclosure } from "../presentation/read-disclosure.ts";
-import { saveDisclosure } from "../presentation/save-disclosure.ts";
+import { useProcessDisclosure } from "../presentation/use-process-disclosure.ts";
 import { toolDurationMs } from "./tool-duration-ms.ts";
 import { toolDuration } from "./tool-duration.ts";
 import { formatElapsed } from "./format-elapsed.ts";
@@ -83,7 +83,7 @@ export function ToolRow(props: ToolRowProps) {
   // Only the first line fits the header; anything beyond it (or a non-text node) is shown in full at the top of the body.
   const callOverflows = headerCall && !(headerCall.kind === "text" && (headerCall.lines || []).filter((line) => stripAnsi(line).trim()).length <= 1);
 
-  const setOpened = (next: boolean) => saveDisclosure(context?.actions, key, next);
+  const disclosure = useProcessDisclosure(key, open);
 
   const outputText = display ?? (output || (running ? "正在等待执行结果…" : unknown ? "执行结果未知，请检查当前状态。" : "（暂无输出）"));
   if (extensionTool?.shell === "self") return <div data-tool-key={key} data-tool-name={toolName} data-via={metadata?.via} data-extension-shell="self" data-state={toolState}>
@@ -95,8 +95,7 @@ export function ToolRow(props: ToolRowProps) {
   return (
     <details
       className={`pi-tool tool-call${toolState === "error" ? " is-error" : ""}${running ? " is-running" : ""}`}
-      open={open}
-      onToggle={(event) => { if (event.target === event.currentTarget && event.currentTarget.open !== open) setOpened(event.currentTarget.open); }}
+      {...disclosure.details}
       data-tool-key={key}
       data-tool-name={toolName}
       data-via={metadata?.via}
@@ -110,7 +109,7 @@ export function ToolRow(props: ToolRowProps) {
         "data-delivery": kernelCell.delivery, "data-language": kernelCell.language, "data-mode": kernelCell.mode,
         "data-live-status": running ? kernelCell.stopping ? "stopping" : kernelCell.freezing ? "freezing" : "running" : undefined } : {})}
     >
-      <summary onClick={(event) => { event.preventDefault(); context?.preserveDisclosure?.(event.currentTarget); setOpened(!open); }}>
+      <summary onClick={disclosure.toggle}>
         <span className="pi-tool-state" aria-hidden="true"><StateIcon size={14} stroke={2} /></span>
         <Flex component="span" direction="column" miw={0} flex={1} gap={2}>
           <span className="pi-tool-title">{headerCall
@@ -145,7 +144,7 @@ export function ToolRow(props: ToolRowProps) {
           parsedDiff={parsedDiff}
           extensionTool={extensionTool}
           headerOnlyCall={Boolean(headerCall && !callOverflows)}
-          active={open}
+          active={disclosure.active}
           contentMetadata={metadata}
           loadContent={loadContent}
         />

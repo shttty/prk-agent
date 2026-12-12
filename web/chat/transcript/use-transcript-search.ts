@@ -26,16 +26,31 @@ export function useTranscriptSearch({ actions, revealMessage, setFollowing, view
   const open = useCallback(() => findCurrentPage({ setSearchOpen, setFollowOutput: setFollowing }), [setFollowing]);
   const close = useCallback(() => closeSearch({ searchRequest, setSearchOpen, setSearchText, setSearchMatches, setSearchIndex }), []);
   useEffect(() => {
+    const viewport = viewportRef.current;
+    const reveal = (event: Event) => {
+      // Native details use toggle, not necessarily beforematch. A React-driven toggle already agrees with the marker.
+      const target = event.target;
+      if (!(target instanceof Element) || (event.type !== "beforematch" && !target.matches('details[open][data-process-open="false"]'))) return;
+      const process = target.closest("[data-process-live]") ?? target.querySelector(":scope > [data-process-live]");
+      process?.setAttribute("data-process-reading", "");
+      setFollowing(false);
+    };
+    viewport?.addEventListener("beforematch", reveal, true);
+    viewport?.addEventListener("toggle", reveal, true);
     const find = (event: KeyboardEvent) => {
       if (event.defaultPrevented || event.isComposing || event.altKey || event.shiftKey || (!event.ctrlKey && !event.metaKey) || event.key.toLowerCase() !== "f") return;
       const target = event.target;
       if (!viewportRef.current || !sessionId || !(target instanceof Element)) return;
-      if (target.closest(".cm-editor, .xterm")) return;
+      if (target.closest(".cm-editor, .xterm, #transcript-search")) return;
       event.preventDefault();
       open();
     };
     document.addEventListener("keydown", find);
-    return () => document.removeEventListener("keydown", find);
-  }, [open, sessionId, viewportRef]);
+    return () => {
+      viewport?.removeEventListener("beforematch", reveal, true);
+      viewport?.removeEventListener("toggle", reveal, true);
+      document.removeEventListener("keydown", find);
+    };
+  }, [open, sessionId, setFollowing, viewportRef]);
   return { searchOpen, searchStatus, searchMatches, closeSearch: close, searchText, setSearchText, selectSearchMatch: select, searchIndex, searchError, open };
 }

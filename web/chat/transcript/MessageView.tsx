@@ -41,8 +41,17 @@ export function MessageView({ message }: { message: TranscriptMessage }) {
   const textComponent = message.role === "user" ? peer ? PeerTextPart : UserMarkdownPart : showText ? MarkdownPart : HiddenPart;
   const streaming = message?.role === "assistant" && message.status?.type === "running";
   const foldMode = display?.turnFoldMode;
-  const groupParts = useCallback((parts: readonly MessagePart[]) => turnGrouping(parts, foldMode, { foldBefore, showThinking, showText, groupThinking }),
-    [foldBefore, foldMode, showThinking, showText, groupThinking]);
+  const groupParts = useCallback((parts: readonly MessagePart[]) => {
+    // The viewport follows contiguous work, not the fold preset. Keep its identity when the first tool follows a thought.
+    const groups = turnGrouping(parts, foldMode, { foldBefore, showThinking, showText });
+    for (const group of groups) {
+      const first = group.indices[0];
+      if (group.groupKey?.startsWith("steps:") || (!group.groupKey && first !== undefined && parts[first]?.type === "reasoning")) {
+        group.groupKey = groupThinking ? "steps" : "expanded";
+      }
+    }
+    return groups;
+  }, [foldBefore, foldMode, showThinking, showText, groupThinking]);
   // assistant-ui appends an empty running assistant when the last row is not an assistant; suppress it
   // when a real assistant turn is already running or the tail row is an unaccepted local send.
   const duplicatePlaceholder = useAuiState((value) => hideOptimisticAssistant(message, value.thread.messages));
