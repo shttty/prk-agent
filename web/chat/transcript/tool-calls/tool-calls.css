@@ -1,5 +1,8 @@
 .pi-tool { min-width: 0; margin: 0; }
 
+/* Keep the body's trailing margin inside the animated height, including the last frame. */
+:is(.pi-tool, .pi-thinking)::details-content { display: flow-root; }
+
 :is(.pi-tool, .pi-thinking) > summary {
   display: flex;
   align-items: center;
