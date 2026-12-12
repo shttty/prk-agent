@@ -7,10 +7,10 @@ type KeyDownContext = {
   setReferenceIndex: Setter<number>; selectReference: (reference: ReferenceCandidateView | undefined) => void; popupDismissed: boolean;
   extensionCompletion: ExtensionCompletion | null; applyExtensionCompletion: (item: ExtensionCompletionItem) => Promise<void>; extensionIndex: number; commandMenuOpen: boolean;
   setExtensionIndex: Setter<number>; setCandidateIndex: Setter<number>; candidateOptions: ComposerCommand[]; candidateIndex: number; selectCandidate: (command: ComposerCommand | undefined) => void;
-  composerText: string; historyCursor: number | null; recallPrompt: (delta: number) => boolean; sendDraft: (queue: QueueMode) => void; busy: boolean; otherQueue: QueueMode; queueMode: QueueMode; expanded: boolean;
+  composerText: string; extensionCursor: number; historyCursor: number | null; recallPrompt: (delta: number) => boolean; sendDraft: (queue: QueueMode) => void; busy: boolean; otherQueue: QueueMode; queueMode: QueueMode; expanded: boolean;
 };
 
-export function handleInputKeyDown({ composingRef, compositionEndAtRef, composition, referenceMenuOpen, setPopupDismissed, references, referenceIndex, setReferenceIndex, selectReference, popupDismissed, extensionCompletion, applyExtensionCompletion, extensionIndex, commandMenuOpen, setExtensionIndex, setCandidateIndex, candidateOptions, candidateIndex, selectCandidate, composerText, historyCursor, recallPrompt, sendDraft, busy, otherQueue, queueMode, expanded }: KeyDownContext, event: KeyboardEvent<HTMLTextAreaElement>) {
+export function handleInputKeyDown({ composingRef, compositionEndAtRef, composition, referenceMenuOpen, setPopupDismissed, references, referenceIndex, setReferenceIndex, selectReference, popupDismissed, extensionCompletion, applyExtensionCompletion, extensionIndex, commandMenuOpen, setExtensionIndex, setCandidateIndex, candidateOptions, candidateIndex, selectCandidate, composerText, extensionCursor, historyCursor, recallPrompt, sendDraft, busy, otherQueue, queueMode, expanded }: KeyDownContext, event: KeyboardEvent<HTMLDivElement>) {
     if (isImeGuarded({ composing: composingRef.current || composition, compositionEndAt: compositionEndAtRef?.current ?? 0, isComposing: event.nativeEvent.isComposing, keyCode: event.keyCode })) return;
     if (referenceMenuOpen) {
       if (event.key === "Escape") {
@@ -74,8 +74,8 @@ export function handleInputKeyDown({ composingRef, compositionEndAtRef, composit
       }
     }
     const node = event.currentTarget;
-    const atStart = node.selectionStart === 0 && node.selectionEnd === 0;
-    const atEnd = node.selectionStart === node.value.length;
+  const atStart = extensionCursor === 0;
+  const atEnd = extensionCursor === composerText.length;
     if (event.key === "ArrowUp" && !event.shiftKey && atStart && (!composerText || historyCursor !== null) && recallPrompt(-1)) { event.preventDefault(); return; }
     if (event.key === "ArrowDown" && !event.shiftKey && atEnd && historyCursor !== null && recallPrompt(1)) { event.preventDefault(); return; }
     if (event.key !== "Enter" || event.shiftKey) return;
@@ -85,5 +85,5 @@ export function handleInputKeyDown({ composingRef, compositionEndAtRef, composit
     event.preventDefault();
     // Ctrl/Cmd+Enter sends this one message with the other busy behaviour.
     if (modified) { sendDraft(busy ? otherQueue : queueMode); return; }
-    node.form?.requestSubmit();
+    node.closest("form")?.requestSubmit();
   }

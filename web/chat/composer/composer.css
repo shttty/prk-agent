@@ -47,7 +47,7 @@
 
 /* Paint the outer ring above the feedback ramp; neither overlay needs to move. Only the text field lights it: the
    setting pills in the bottom row show their own focus-visible ring. */
-.pi-composer:has(.pi-composer-input textarea:focus) {
+.pi-composer:has(.pi-composer-input:focus) {
   z-index: var(--pi-z-chat-overlay);
   box-shadow: var(--pi-shadow-composer), 0 0 0 2px var(--pi-accent-ring);
 }
@@ -124,13 +124,14 @@
 
 .pi-upload-error { margin: 0 .2rem .25rem; }
 
-.pi-reference-list, .pi-attachment-list { flex-wrap: wrap; min-width: 0; margin: 0 0 .35rem; }
+.pi-attachment-list { min-width: 0; margin-bottom: .35rem; }
 
-.pi-composer-input textarea {
+.pi-composer-input {
   min-height: 1.6rem;
-  max-height: min(160px, 25dvh);
+  max-height: min(calc(6lh + .3rem), 25dvh);
   overflow-y: auto;
-  resize: none;
+  overflow-wrap: anywhere;
+  outline: none;
   padding: .15rem .1rem;
   border: 0;
   background: transparent;
@@ -139,18 +140,51 @@
   line-height: 1.45;
 }
 
-/* Browser sizing avoids a synchronous hidden textarea measurement on every keystroke. */
-.pi-composer-input textarea { field-sizing: content; max-height: min(calc(6lh + .3rem), 25dvh); }
-
-.pi-composer-input textarea[data-sending] { color: var(--pi-muted); }
-
-/* The large editor: most of the visible height. dvh follows the on-screen keyboard because the page asks for
-   interactive-widget=resizes-content (index.html). */
-.pi-composer[data-expanded] .pi-composer-input textarea { field-sizing: fixed; height: 65dvh; max-height: none; }
-
-.pi-composer-input textarea::placeholder { color: var(--pi-faint); }
-
-.pi-composer-input textarea:focus { box-shadow: none; }
+.pi-composer-input p { margin: 0; }
+.pi-composer-input[data-sending] { color: var(--pi-muted); }
+.pi-composer[data-expanded] .pi-composer-input { height: 65dvh; max-height: none; }
+/* The placeholder shares the empty first line so it never adds a row or captures a tap. */
+.pi-composer-input:has(> p:only-child > br:only-child)::before {
+  content: attr(data-placeholder);
+  float: inline-start;
+  height: 0;
+  pointer-events: none;
+  color: var(--pi-faint);
+  max-width: 100%;
+  overflow-x: clip;
+  white-space: nowrap;
+}
+.pi-composer-input .pi-attachment-list, .pi-task-object {
+  display: inline-flex;
+  max-width: 100%;
+  vertical-align: middle;
+  margin: .12rem .12rem .12rem 0;
+}
+.pi-task-object {
+  align-items: center;
+  border-radius: .55rem;
+  background: var(--pi-selected);
+  color: var(--pi-accent-strong);
+  padding: .12rem .2rem .12rem .5rem;
+}
+.pi-task-object[data-kind="message"] {
+  border-inline-start: 3px solid var(--pi-accent);
+  padding-block: .3rem;
+  align-items: flex-start;
+  width: calc(100% - .15rem);
+}
+.pi-task-object .pi-task-value { min-width: 0; flex: 1; font-size: .83rem; }
+.pi-task-value svg { flex-shrink: 0; }
+.pi-task-value > span > span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.pi-quote-preview {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  white-space: pre-wrap;
+  color: var(--pi-ink);
+  line-height: 1.45;
+}
 
 .pi-composer-footer { min-height: 2.15rem; margin-top: .2rem; }
 

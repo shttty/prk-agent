@@ -14,7 +14,7 @@ const SMOOTH_SETTLE_MS = 650;
 
 type PendingJump = {
   token: number;
-  turn: number;
+  turn: number | null;
   entryId: string | null;
   messageId: string | undefined;
   phase: "loading" | "landing";
@@ -25,7 +25,7 @@ type PendingJump = {
 
 /** Manage rail items, active-turn tracking, smooth/backfilled turn jumps, and immediate cancel on user scroll. */
 export function useTurnNavigation({
-  actions, viewportRef, listRef, revealMessage, setFollowing, scrollReady, sessionId, streamId, messageCount, historyRevision, turnJumpRef,
+  actions, viewportRef, listRef, revealMessage, setFollowing, scrollReady, sessionId, streamId, messageCount, historyRevision, turnJumpRef, source, clearSource,
 }: TurnNavigatorProps) {
   const aui = useAui();
   const snapshotMessages = useWorkbench((state) => transcriptSnapshot(state)?.messages);
@@ -84,7 +84,7 @@ export function useTurnNavigation({
     setBusyTurn(null);
   }, [revealMessage, scheduleSettle]);
 
-  const navigate = useCallback((item: TurnRailItem) => {
+  const navigate = useCallback((item: Pick<TurnRailItem, "entryId" | "messageId"> & { turn: number | null }) => {
     cancelJump(false);
     setFollowing(false);
     const token = ++jumpTokenRef.current;
@@ -101,14 +101,20 @@ export function useTurnNavigation({
     jumpRef.current = jump;
     turnJumpRef.current.active = true;
     setBusyTurn(item.turn);
-    void actions.loadHistoryThrough(item.entryId, () => jumpRef.current?.token !== token).then((ok) => {
+    void actions.loadHistoryThrough(item.entryId, () => jumpRef.current?.token !== token, item.turn === null).then((ok) => {
       if (jumpRef.current?.token !== token) return;
-      if (!ok) { cancelJump(false); return; }
+      if (!ok) { cancelJump(false); if (item.turn === null) actions.setNotice("当前分支找不到原消息。", "warning"); return; }
       jump.phase = "landing";
       setBusyTurn(null);
       setLandTick((tick) => tick + 1);
     });
   }, [actions, aui, cancelJump, dispatchLand, setFollowing, turnJumpRef]);
+
+  useEffect(() => {
+    if (!source || !scrollReady) return;
+    clearSource(undefined);
+    if (sessionId === source.sessionId) navigate({ turn: null, entryId: source.entryId });
+  }, [source, scrollReady, sessionId, navigate, clearSource]);
 
   useLayoutEffect(() => {
     const jump = jumpRef.current;
@@ -173,7 +179,8 @@ function resolveMessageId(
 ): string | undefined {
   if (entryId) {
     for (const row of messages) {
-      if (projectedMessage(row)?.metadata.custom.entryId === entryId) return row.id;
+      const message = projectedMessage(row);
+      if (message.metadata.custom.entryId === entryId || message.content.some((part) => part.type === "text" && part.entryId === entryId)) return row.id;
     }
   }
   if (fallbackId && messages.some((row) => row.id === fallbackId)) return fallbackId;

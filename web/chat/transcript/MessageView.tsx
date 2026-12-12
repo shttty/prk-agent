@@ -1,6 +1,6 @@
 import "./messages/messages.css";
 import { useCallback, useContext } from "react";
-import { Badge, Box, Code, Group, Loader, Text } from "@mantine/core";
+import { Box, Code, Loader, Text } from "@mantine/core";
 import { useWorkbench } from "../../workbench/subscription/use-workbench.ts";
 import { currentRunStage } from "../composer/run-stage/current-run-stage.ts";
 import NoteAccordion from "../../design-system/note-accordion/NoteAccordion.tsx";
@@ -83,8 +83,7 @@ export function MessageView({ message }: { message: TranscriptMessage }) {
         </TurnContext.Provider>
         {custom.extensionNode ? <ExtensionNode node={custom.extensionNode} onAction={(args) => { if (presentationContext?.actions?.extensionUiAction) void presentationContext.actions.extensionUiAction("component", args); }} /> : null}
         {!custom.extensionNode ? <>
-        <MessageAttachments attachments={custom.attachments} messageId={message.id} showImages={presentationContext?.showImages !== false} />
-        {custom.references?.length ? <Group className="pi-message-references" gap={4}>{custom.references.map((reference, index) => <Badge key={`${reference.type || "reference"}-${index}`} variant="outline" title={`${reference.target || ""} · ${reference.sessionId || ""}`}>{reference.source || "引用"}: {reference.name || reference.path || reference.text?.slice(0, 32) || reference.type}</Badge>)}</Group> : null}
+        <MessageAttachments attachments={custom.attachments} references={custom.references} messageId={message.id} showImages={presentationContext?.showImages !== false} />
         </> : null}
         {incomplete ? <Text className="message-status pi-message-status is-error" size="xs">生成未完成，请检查当前状态。</Text> : null}
         {streaming && !custom.extensionNode && !custom.nativeFeedback ? <WaitingDots /> : null}

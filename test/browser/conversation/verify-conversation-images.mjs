@@ -50,7 +50,7 @@ async function verifyImages(f, provided, replying, external) {
   release.resolve();
   await f.page.locator('#composer-form [data-attachment-state="uploaded"]').waitFor();
   if (process.env.PI_TEST_WEB_EVIDENCE) await f.page.locator("#composer-form").screenshot({ path: `${process.env.PI_TEST_WEB_EVIDENCE}/composer-attachment.png`, animations: "disabled" });
-  assert.equal(await f.page.locator(input).inputValue(), "");
+  assert.equal(await f.page.locator(input).evaluate((editor) => { const body = editor.cloneNode(true); body.querySelectorAll("[data-attachment-state]").forEach((chip) => chip.remove()); return body.textContent; }), "");
   const sendGate = Promise.withResolvers();
   await f.page.route(`**/api/sessions/${id}/send`, async (route) => { await sendGate.promise; await route.continue(); }, { times: 1 });
   const image = f.page.locator("#messages .pi-message-user .pi-message-attachment img");

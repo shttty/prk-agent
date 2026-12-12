@@ -39,6 +39,7 @@ import { useTranscriptSearch } from "../transcript/use-transcript-search.ts";
 import { TranscriptSearch } from "../transcript/TranscriptSearch.tsx";
 import { ComposerFeedback } from "../composer/ComposerFeedback.tsx";
 import { ComposerDock } from "../composer/ComposerDock.tsx";
+import { QuoteSelection } from "../transcript/messages/quotes/QuoteSelection.tsx";
 import { ModelCatalogAlert } from "../composer/meta/ModelCatalogAlert.tsx";
 import { SendStatus } from "../composer/SendStatus.tsx";
 import { useBusy } from "../composer/use-busy.ts";
@@ -116,7 +117,15 @@ export function ChatSurface({ actions, messageCount, onViewTerminal, onOpenSetti
   const revealKernelCell = useCallback((event: { preventDefault: () => void }, cell: KernelEvent) => {
     moveToKernelCell(event, cell, aui.thread().getState().messages.map(projectedMessage), revealMessage);
   }, [aui, revealMessage]);
-  const presentationValue = usePresentationValue({ actions, preserveDisclosure, revealKernelCell });
+  const [source, setSource] = useState<{ sessionId: string; entryId: string }>();
+  const revealSource = useCallback(async (sessionId: string, entryId?: string) => {
+    if (sessionId !== snapshotSessionId && !await actions.selectSession(sessionId)) {
+      actions.setNotice("来源会话不可用。", "warning");
+      return;
+    }
+    if (entryId) setSource({ sessionId, entryId });
+  }, [actions, snapshotSessionId]);
+  const presentationValue = usePresentationValue({ actions, preserveDisclosure, revealKernelCell, revealSource });
   useLayoutEffect(() => { return anchorDisclosureBody({ listRef, disclosureRef, viewportRef, lastScrollTopRef, setAwayFromBottom }); }, [disclosureRevision]);
   const history = useHistoryPagination({ actions, beforePrepend, setFollowing, scrollReady });
   const { loadMore, page: { error: historyError } } = history;
@@ -155,6 +164,7 @@ export function ChatSurface({ actions, messageCount, onViewTerminal, onOpenSetti
     <PresentationContext.Provider value={presentationValue}>
       <Box className="pi-chat">
         <ThreadPrimitive.Root className="pi-thread">
+          {!archived && <QuoteSelection actions={actions} />}
           <ExtensionRegion actions={actions} placement="header" />
           <ExtensionToasts />
           <TranscriptSearch model={searchModel} />
@@ -175,7 +185,7 @@ export function ChatSurface({ actions, messageCount, onViewTerminal, onOpenSetti
               </ThreadPrimitive.Empty>
             </Stack>
             </div>
-            <TurnNavigator actions={actions} viewportRef={viewportRef} listRef={listRef} revealMessage={revealMessage} setFollowing={setFollowing} scrollReady={scrollReady} sessionId={snapshotSessionId} streamId={streamId} messageCount={renderedMessageCount} historyRevision={history.revision} turnJumpRef={turnJumpRef} />
+            <TurnNavigator source={source} clearSource={setSource} actions={actions} viewportRef={viewportRef} listRef={listRef} revealMessage={revealMessage} setFollowing={setFollowing} scrollReady={scrollReady} sessionId={snapshotSessionId} streamId={streamId} messageCount={renderedMessageCount} historyRevision={history.revision} turnJumpRef={turnJumpRef} />
           </div>
           <Box className="pi-composer-wrap">
             <ComposerFeedback ref={composerOverlaysRef} actions={actions} sessionId={snapshotSessionId} archived={archived}
@@ -183,7 +193,7 @@ export function ChatSurface({ actions, messageCount, onViewTerminal, onOpenSetti
               {snapshotSessionId && <BackgroundTasks key={snapshotSessionId} sessionId={snapshotSessionId} actions={actions} onViewTerminal={onViewTerminal} onRevealKernel={revealKernelCell} />}
             </ComposerFeedback>
             {archived ? <Button id="find-current-page" size="compact-sm" variant="subtle" onClick={findCurrentPage}>查找已加载的历史</Button> : <>
-              <ComposerDock actions={actions} onFindInPage={findCurrentPage} onSend={followLatest} onOpenSettings={onOpenSettings} />
+              <ComposerDock key={presentationValue.sessionId} actions={actions} onFindInPage={findCurrentPage} onSend={followLatest} onOpenSettings={onOpenSettings} />
               <SendStatus />
               <ModelCatalogAlert />
             </>}

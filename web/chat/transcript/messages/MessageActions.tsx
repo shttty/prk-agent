@@ -13,7 +13,7 @@ import { RerunMessageButtons } from "./RerunMessageButtons.tsx";
 import { useFeedback } from "./use-feedback.ts";
 import { MessageMenu } from "./MessageMenu.tsx";
 import { MessageMenuButton } from "./MessageMenuButton.tsx";
-import { quoteDraft } from "../../composer/quote-draft.ts";
+import { attachQuote } from "./quotes/attach-quote.ts";
 import { sendFailureLabel } from "./send-failure-label.ts";
 type MessageActionsProps = { role: string; custom: MessageCustom; content: readonly MessagePart[]; actions: ChatActions };
 
@@ -32,7 +32,7 @@ export const MessageActions = memo(function MessageActions({ role, custom, conte
   const text = typeof custom.copyText === "string" ? custom.copyText : contentText(content.filter((part) => part.type === "text"));
   const quote = () => {
     if (!text) return;
-    actions.setDraft(quoteDraft(store.getSnapshot().draft, text));
+    attachQuote(actions, store.getSnapshot(), text, role, custom.entrySessionId, custom.live ? undefined : custom.entryId);
     setFeedback("已加入引用");
   };
   const copy = async () => setFeedback(await copyLiteral(text) ? "已复制" : "复制失败，请手动复制");

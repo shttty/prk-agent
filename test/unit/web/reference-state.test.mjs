@@ -44,6 +44,6 @@ test("referenceState and selectReference handle @~, @~/, and @~/sub/foo naturall
     attachedReferences: stored,
     actions,
   }, { type: "target-file", source: "session-target", target: "local", sessionId: "s1", path: "/home/u/workspace/note.txt", name: "note.txt", navigable: false, selectable: true });
-  assert.equal(text, "check @~/workspace/note.txt ");
+  assert.equal(text, "check ");
   assert.deepEqual(stored, [{ type: "target-file", source: "session-target", target: "local", sessionId: "s1", path: "/home/u/workspace/note.txt", name: "~/workspace/note.txt" }]);
 });

@@ -11,6 +11,7 @@ export type PresentationValue = {
   actions: ChatActions;
   preserveDisclosure: (node: Element | null) => void;
   revealKernelCell: (event: { preventDefault: () => void }, cell: KernelEvent) => void;
+  revealSource: (sessionId: string, entryId?: string) => Promise<void>;
   sessionId: string | null;
   target?: string;
   openedTools?: string[];

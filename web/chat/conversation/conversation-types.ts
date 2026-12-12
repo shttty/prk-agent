@@ -8,7 +8,7 @@ import type { PeerBody } from "../transcript/messages/peer/project-peer-body.ts"
 
 // What the transcript projects out of the workbench state: the shapes assistant-ui carries to MessageView.
 
-export type TextPart = { type: "text"; text: string };
+export type TextPart = { type: "text"; text: string; entryId?: string };
 export type ReasoningPart = { type: "reasoning"; text: string };
 export type ToolCallPart = {
   type: "tool-call";

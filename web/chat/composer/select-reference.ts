@@ -33,6 +33,6 @@ export function selectReference({ referenceBase, setComposerText, composerText, 
     const value: StoredReference = { type: "target-file", source: "session-target", target, sessionId, path, name: shown };
     const existing = attachedReferences.findIndex((entry) => entry.path === path && entry.target === target && entry.sessionId === sessionId);
     actions.setReferences(existing >= 0 ? attachedReferences : [...attachedReferences, value]);
-    setComposerText(replaceReferenceToken(composerText, `@${shown} `));
+    setComposerText(replaceReferenceToken(composerText, ""));
     setPopupDismissed(false);
   }

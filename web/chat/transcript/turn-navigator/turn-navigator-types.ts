@@ -19,6 +19,8 @@ export type TurnJumpGuard = {
 
 export type TurnNavigatorProps = {
   actions: ChatActions;
+  source?: { sessionId: string; entryId: string };
+  clearSource: (value: undefined) => void;
   viewportRef: ViewportRef;
   listRef: RefObject<TranscriptListHandle | null>;
   revealMessage: (id: string, options?: RevealOptions) => boolean;

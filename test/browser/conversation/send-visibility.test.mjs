@@ -41,7 +41,7 @@ test("a sent message shows in the conversation at once, then in the SDK queue or
     await queue.filter({ hasText: recalled }).waitFor();
     assert.deepEqual(await queue.allTextContents(), [recalled]);
     await f.page.locator("#restore-queued-messages").click();
-    await f.page.waitForFunction(({ input, recalled }) => document.querySelector(input)?.value === recalled, { input, recalled });
+    await f.page.waitForFunction(({ input, recalled }) => document.querySelector(input)?.innerText === recalled, { input, recalled });
     const steer = await submit(f, running, "steer", "steer");
     const follow = await submit(f, running, "followUp", "followUp");
     assert.deepEqual(f.state(running).queuedMessages, { steering: [steer.message], followUp: [follow.message] });
@@ -89,7 +89,7 @@ async function submit(f, id, label, mode, beforeAdmit) {
       (window.sendMeasures ??= {})[message] = samples;
       const sample = () => {
         const composer = document.querySelector(input);
-        const draft = composer?.value === message;
+        const draft = composer?.innerText === message;
         const queueCopies = count(queue);
         const body = count(transcript);
         const recorded = count(`${transcript}[data-entry-id]`);
@@ -130,7 +130,7 @@ async function submit(f, id, label, mode, beforeAdmit) {
   const receipt = await reply.json();
   assert.equal(receipt.accepted, true, JSON.stringify(receipt));
   assert.equal(reply.request().postDataJSON().queue, mode);
-  await f.page.waitForFunction(({ message, input }) => document.querySelector(input)?.value !== message, { message, input });
+  await f.page.waitForFunction(({ message, input }) => document.querySelector(input)?.innerText !== message, { message, input });
   return { message, receipt, initial: !mode };
 }
 

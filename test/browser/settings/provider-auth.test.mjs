@@ -71,7 +71,7 @@ for (const phone of [false, true]) {
     await composer.press("Enter");
     const section = page.locator('#settings-content[data-section="provider-auth"]');
     await section.waitFor();
-    assert.equal(await composer.inputValue(), "");
+    assert.equal(await composer.textContent(), "");
     await page.waitForTimeout(300);
     assert.equal(sessionPosts("send"), 0, "no /send");
     assert.equal(sessionPosts("native"), 0, "no native command");

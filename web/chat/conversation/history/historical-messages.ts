@@ -144,11 +144,11 @@ export function historicalMessages(state: ConversationState, runs: Map<string, T
           continue;
         }
         if (typeof renderer?.text === "string") {
-          if (!replacedText && renderer.text) parts.push({ type: "text", text: trimDisplay(renderer.text) });
+          if (!replacedText && renderer.text) parts.push({ type: "text", text: trimDisplay(renderer.text), entryId });
           replacedText = true;
         } else {
           const text = contentText(part);
-          if (text) parts.push({ type: "text", text: trimDisplay(text) });
+          if (text) parts.push({ type: "text", text: trimDisplay(text), entryId });
         }
       }
     }
@@ -156,6 +156,7 @@ export function historicalMessages(state: ConversationState, runs: Map<string, T
     if (renderer?.node) sdkCustom.extensionNode = renderer.node;
     const copyText = contentText(content.filter((part) => part.type === "text"));
     if (copyText) sdkCustom.copyText = copyText;
+    if (entryId && copyText) Object.assign(sdkCustom, { entryId, entrySessionId: sessionId });
     const hasCall = content.some((part) => part.type === "toolCall");
     if (message.stopReason === "stop" && !hasCall && copyText.trim() && parts.some(hasText)) sdkCustom.finalAnswerParts = parts.length;
     if (typeof entryId === "string" && message.stopReason !== "toolUse" && !hasCall && copyText) {

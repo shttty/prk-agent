@@ -140,7 +140,7 @@ test("session switch positions its viewport without inventing new messages", asy
     await page.locator(composer).fill("Only a draft after waking");
     await page.locator(`${composer}[data-status="idle"]`).waitFor();
     await settle(page);
-    assert.equal(await page.locator(composer).inputValue(), "Only a draft after waking");
+    assert.equal(await page.locator(composer).textContent(), "Only a draft after waking");
     assert.equal(await page.evaluate(() => window.stopWakeNoticeTrace()), false, "wake showed a new-message notice without a send");
     assert((await distance(page)) > 100, "wake preserves the reading position above the latest row");
     assert(await page.locator(`${latest}[data-kind="away"]`).isVisible(), "only the plain arrow remains after waking");

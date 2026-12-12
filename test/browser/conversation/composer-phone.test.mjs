@@ -42,7 +42,7 @@ test("phone composer: tight bottom, click-to-expand editor, optimistic send", as
   await page.locator(input).press("End");
   await page.locator(input).press("Enter");
   await page.keyboard.type("Line two");
-  assert.equal(await page.locator(input).inputValue(), "Line one\nLine two");
+  assert.equal(await page.locator(input).innerText(), "Line one\nLine two");
   await button.click();
   await page.locator(`${form}:not([data-expanded])`).waitFor();
   assert.equal(await button.getAttribute("aria-expanded"), "false");
@@ -73,11 +73,11 @@ test("phone composer: tight bottom, click-to-expand editor, optimistic send", as
   await page.locator(input).fill("Refused text");
   await page.locator("#send-message").click();
   await page.locator(pending).filter({ hasText: "Refused text" }).waitFor();
-  assert.equal(await page.locator(input).inputValue(), "");
+  assert.equal(await page.locator(input).textContent(), "");
   gate.resolve();
   const failed = page.locator("#messages .pi-message-user").filter({ hasText: "Refused text" });
   await failed.locator('[data-send-state="failed"]').waitFor();
-  assert.equal(await page.locator(input).inputValue(), "");
+  assert.equal(await page.locator(input).textContent(), "");
   assert.equal(await failed.count(), 1);
 });
 
@@ -114,5 +114,5 @@ test("a sleeping session can change model without waking; focusing the composer 
   await page.locator(`${input}[data-status="idle"]`).waitFor();
   assert.equal(await page.evaluate(() => [document.activeElement?.id, window.composerBlurs].join()), "composer,0");
   await page.keyboard.type("Typed after wake");
-  assert.equal(await page.locator(input).inputValue(), "Typed after wake");
+  assert.equal(await page.locator(input).textContent(), "Typed after wake");
 });

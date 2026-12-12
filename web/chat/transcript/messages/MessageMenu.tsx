@@ -18,7 +18,7 @@ export function MessageMenu({ text, onQuote }: { text: string; onQuote: () => vo
     <Menu opened={opened} onChange={setOpened} withinPortal position="bottom-end" shadow="sm">
       <Menu.Target><MessageMenuButton ref={target} /></Menu.Target>
       <Menu.Dropdown>
-        <Menu.Item onClick={onQuote} disabled={!text}>引用</Menu.Item>
+        <Menu.Item data-action="quote-message" onClick={onQuote} disabled={!text}>引用</Menu.Item>
       </Menu.Dropdown>
     </Menu>
   );

@@ -5,7 +5,7 @@ import { reconcileHistoryToolRuns } from "./reconcile-history-tool-runs.ts";
 import { validHistoryPage } from "./validate-history-page.ts";
 
 /** Backfill earlier history pages back through `targetEntryId`, honoring byte-budgeted chunks and user cancellation. */
-export async function loadHistoryThrough(ctx: StoreContext, targetEntryId: string, isCancelled?: () => boolean): Promise<boolean> {
+export async function loadHistoryThrough(ctx: StoreContext, targetEntryId: string, isCancelled?: () => boolean, messageAnchor = false): Promise<boolean> {
   const sessionId = ctx.state.selectedSessionId;
   const streamId = ctx.state.session.streamId;
   const selectionToken = ctx.selectionToken;
@@ -30,7 +30,8 @@ export async function loadHistoryThrough(ctx: StoreContext, targetEntryId: strin
         patchSession(ctx, { historyPage: { loading: false, error: "" } });
         return false;
       }
-      const query = new URLSearchParams({ before, throughEntryId: targetEntryId });
+      // throughEntryId only accepts turn starts. Quoted assistant entries can be inside a turn.
+      const query = new URLSearchParams(messageAnchor ? { before } : { before, throughEntryId: targetEntryId });
       const page = await getJson(`${ctx.apiRoot}/sessions/${encodeURIComponent(sessionId)}/history-page?${query}`);
       if (!sameSession() || isCancelled?.()) {
         if (sameSession()) patchSession(ctx, { historyPage: { loading: false, error: "" } });

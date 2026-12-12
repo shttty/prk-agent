@@ -1,4 +1,7 @@
-import { useState } from "react";
+import { useContext, useState } from "react";
+import { useAui } from "@assistant-ui/react";
+import { TurnContext } from "../turns/turn-context.ts";
+import { partIndex } from "../part-index.ts";
 import type { TextMessagePartProps } from "@assistant-ui/react";
 import { MarkdownTextPrimitive } from "@assistant-ui/react-markdown";
 import { FormulaSpan } from "../../markdown/FormulaSpan.tsx";
@@ -16,10 +19,17 @@ import { CodeHeader } from "./CodeHeader.tsx";
 export function MarkdownPart({ status, allowImages = true }: Pick<TextMessagePartProps, "status"> & { allowImages?: boolean }) {
   // One parser cache per text part: while it streams, only its last block is parsed again.
   const [plugins] = useState(() => [...markdownPlugins, settledBlocksPlugin(), annotateVisualFences]);
+  const message = useContext(TurnContext);
+  const index = partIndex(useAui());
+  const part = index === undefined ? undefined : message?.content[index];
+  const source = message?.role === "assistant" && part?.type === "text" ? part.entryId : message?.metadata.custom.entryId;
+  const containerProps = { role: "group", "data-aui-quote-selectable": "true", "data-quote-role": message?.role,
+    "data-quote-entry": source, "data-quote-session": message?.metadata.custom.entrySessionId };
   return (
     <MarkdownRunning value={status.type === "running"}>
       <MarkdownTextPrimitive
         className="pi-markdown markdown"
+        containerProps={containerProps}
         smooth={status.type === "running"}
         urlTransform={transformUrl}
         remarkPlugins={plugins}

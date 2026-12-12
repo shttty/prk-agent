@@ -1,0 +1,55 @@
+import { useState } from "react";
+import { ActionIcon, Button, Group, Modal, Stack, Textarea, UnstyledButton } from "@mantine/core";
+import { IconFile, IconMessages, IconQuote, IconX } from "@tabler/icons-react";
+import { $createTextNode, $getNodeByKey, HISTORY_PUSH_TAG, type NodeKey } from "lexical";
+import { useLexicalComposerContext } from "@lexical/react/LexicalComposerContext";
+import { TaskObjectNode } from "./TaskObjectNode.tsx";
+import type { StoredAttachment, StoredReference } from "../composer-types.ts";
+import { AttachmentChips } from "../attachments/AttachmentChips.tsx";
+
+type TaskObjectProps = { value: StoredAttachment | StoredReference; nodeKey: NodeKey };
+
+export function TaskObject({ value, nodeKey }: TaskObjectProps) {
+  const [editor] = useLexicalComposerContext();
+  const [editing, setEditing] = useState(false);
+  const change = (action: (node: TaskObjectNode) => void) => {
+    editor.update(() => {
+      const node = $getNodeByKey(nodeKey);
+      if (node instanceof TaskObjectNode) action(node);
+    }, { tag: HISTORY_PUSH_TAG });
+  };
+  const remove = () => change((node) => node.remove());
+  if ("id" in value) return <AttachmentChips attachments={[value]} onRemove={remove} />;
+  const quote = value.text !== undefined;
+  const session = value.type === "session";
+  const label = value.name || value.path || value.sessionId || "引用";
+  const Icon = quote ? IconQuote : session ? IconMessages : IconFile;
+  const edit = () => {
+    if (quote) setEditing(true);
+    else change((node) => node.replace($createTextNode(session ? "@@" : "@")).selectEnd());
+  };
+  return <span className="pi-reference-list" contentEditable={false}>
+    <span className="pi-task-object" data-kind={value.type} title={[label, value.target, value.sessionId].filter(Boolean).join(" · ")}>
+      <UnstyledButton className="pi-task-value" type="button" data-action="edit-reference" onClick={edit} aria-label={`编辑引用 ${label}`}>
+        <Group component="span" wrap="nowrap" gap={4}><Icon size={14} /><span>{label}</span></Group>
+        {quote && <span className="pi-quote-preview">{value.text}</span>}
+      </UnstyledButton>
+      <ActionIcon type="button" variant="subtle" size="sm" color="gray" data-action="remove-reference" onClick={remove} aria-label={`移除引用 ${label}`}><IconX size={14} /></ActionIcon>
+    </span>
+    {editing && <Modal opened title={`编辑引用 · ${label}`} onClose={() => setEditing(false)} centered returnFocus={false}>
+      <Stack gap="sm" onKeyDown={(event) => event.stopPropagation()}>
+        <Textarea data-autofocus id="quote-content" aria-label="引用内容" defaultValue={value.text} autosize minRows={3} maxRows={12} />
+        <Group justify="flex-end">
+          <Button type="button" variant="subtle" onClick={() => setEditing(false)}>取消</Button>
+          <Button type="button" data-action="save-quote" onClick={() => {
+            const input = document.getElementById("quote-content");
+            if (!(input instanceof HTMLTextAreaElement)) return;
+            const text = input.value;
+            change((node) => text.trim() ? node.replace(TaskObjectNode.create({ ...value, text })) : node.remove());
+            setEditing(false);
+          }}>完成</Button>
+        </Group>
+      </Stack>
+    </Modal>}
+  </span>;
+}

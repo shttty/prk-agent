@@ -43,7 +43,7 @@ test("send, observe streamed output, stop, then retry and edit from the original
     await composer.fill("Original question");
     wakeGate.resolve();
     await f.page.locator(`${input}[data-status="idle"]`).waitFor();
-    assert.equal(await composer.inputValue(), "Original question", "wake keeps the typed draft");
+    assert.equal(await composer.textContent(), "Original question", "wake keeps the typed draft");
     await composer.blur();
     await composer.focus();
     assert.equal(wakeRequests, 1, "repeated focus or typing must not duplicate wake");
@@ -63,7 +63,7 @@ test("send, observe streamed output, stop, then retry and edit from the original
   await user.hover();
   await user.locator('[data-action="edit-message"]').click();
   await f.page.locator('.pi-rerun-dialog [data-action="current"]').click();
-  await f.page.waitForFunction(() => document.querySelector("#composer").value === "Original question");
+  await f.page.waitForFunction(() => document.querySelector("#composer").innerText === "Original question");
   await f.page.locator(input).fill("Revised question");
   await f.page.locator(send).click();
   await f.page.locator('.pi-message-user[data-entry-id]').filter({ hasText: "Revised question" }).waitFor();

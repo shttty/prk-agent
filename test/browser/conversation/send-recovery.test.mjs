@@ -156,7 +156,7 @@ test("send outcomes stay with the message until explicitly resolved", async (t) 
       await page.waitForFunction(async (message) => (await navigator.clipboard.readText()) === message, message);
       await unknown.locator('[data-action="edit-local"]').click();
       // Status transport is still stalled; editing is local and must not wait or send anything.
-      await page.waitForFunction(({ input, message }) => document.querySelector(input)?.value === message, { input, message });
+      await page.waitForFunction(({ input, message }) => document.querySelector(input)?.innerText === message, { input, message });
       await unknown.waitFor({ state: "detached" });
       assert.equal(posts.length, 1, "editing must not submit until the user sends");
       await submit(page, changed);
@@ -194,7 +194,7 @@ async function assertLocal(page, message, outcome) {
   await local.waitFor();
   for (const action of ["resend-local", "edit-local", "copy-message"]) await local.locator(`[data-action="${action}"]`).waitFor();
   assert.equal(await bubble(page, message).count(), 1);
-  assert.equal(await page.locator(input).inputValue(), "", "the composer must not silently restore the message");
+  assert.equal(await page.locator(input).textContent(), "", "the composer must not silently restore the message");
   assert.equal(await page.locator(`#composer-form :is([data-send-state], [data-action="resend-local"], [data-action="edit-local"])`).count(), 0);
   return local;
 }
@@ -202,5 +202,5 @@ async function assertLocal(page, message, outcome) {
 async function assertDelivered(page, message) {
   await bubble(page, message, "[data-entry-id]").waitFor();
   assert.equal(await bubble(page, message).count(), 1, message);
-  assert.equal(await page.locator(input).inputValue(), "");
+  assert.equal(await page.locator(input).textContent(), "");
 }

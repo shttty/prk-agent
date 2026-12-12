@@ -1,4 +1,5 @@
-import type { ChangeEvent, FormEvent, KeyboardEvent, RefObject } from "react";
+import type { FormEvent, KeyboardEvent, RefObject } from "react";
+import type { TaskDraft } from "../../workbench/session-storage/session-storage-types.ts";
 import type { StoredAttachment, StoredReference } from "../../workbench/session-storage/session-storage-types.ts";
 import type { useAttachmentInput } from "./attachments/use-attachment-input.ts";
 import type { ComposerCommand, ExtensionCompletion, ExtensionCompletionItem, QueueMode, ReferenceCandidateView, Setter } from "./composer-types.ts";
@@ -15,13 +16,13 @@ export type ComposerModel = {
   commandMenuOpen: boolean; candidateOptions: ComposerCommand[]; candidateIndex: number; selectCandidate: (command: ComposerCommand | undefined) => void;
   setCandidateIndex: Setter<number>; setHelpCommand: Setter<ComposerCommand | null>;
   plainSuggested: boolean; commandElsewhere: string | null; unknownControl: boolean; normalizedComposerText: string; plainMode: boolean; setPlainMode: Setter<boolean>;
-  replaceReference: (reference: StoredReference, index: number) => void;
+  nextCursor: RefObject<number | undefined>;
   attach: ReturnType<typeof useAttachmentInput>; attachments: StoredAttachment[]; attachedReferences: StoredReference[];
   status: string | undefined; connected: boolean; queueMode: QueueMode; composerText: string;
-  inputChanged: (event: ChangeEvent<HTMLTextAreaElement>) => void; setExtensionCursor: Setter<number>; composingRef: RefObject<boolean>; compositionEndAtRef: RefObject<number>; setComposition: Setter<boolean>;
+  inputChanged: (draft: TaskDraft) => void; setExtensionCursor: Setter<number>; composingRef: RefObject<boolean>; compositionEndAtRef: RefObject<number>; setComposition: Setter<boolean>;
   uploadFiles: (files: Iterable<File> | ArrayLike<File>) => Promise<void>;
   resumable: boolean; sleeping: boolean; selectedSessionId: string; uiLoading: boolean;
-  handleInputKeyDown: (event: KeyboardEvent<HTMLTextAreaElement>) => void; setComposerValue: (value: unknown) => void;
+  handleInputKeyDown: (event: KeyboardEvent<HTMLDivElement>) => void; setComposerValue: (value: unknown) => void;
   findCurrentPage: () => void; setShortcutsOpen: Setter<boolean>; hasDraft: boolean; submitting: boolean; otherQueue: QueueMode;
   /** The large multi-line editor: Enter inserts a line break, only the send button sends. */
   expanded: boolean; setExpanded: (expanded: boolean) => void;

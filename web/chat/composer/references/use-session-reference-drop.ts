@@ -16,7 +16,7 @@ export function useSessionReferenceDrop({ actions, references, selectedSessionId
   const canDrop = editable && isSessionReferenceSource(source, selectedSessionId);
   return {
     active: canDrop && over,
-    onDragOver: (event: DragEvent<HTMLTextAreaElement>) => {
+    onDragOver: (event: DragEvent<HTMLDivElement>) => {
       event.preventDefault();
       const { dataTransfer } = event;
       if (!dataTransfer.types.includes(SESSION_DRAG_TYPE)) return;
@@ -24,7 +24,7 @@ export function useSessionReferenceDrop({ actions, references, selectedSessionId
       setOver(canDrop);
     },
     onDragLeave: () => setOver(false),
-    onDrop: (event: DragEvent<HTMLTextAreaElement>) => {
+    onDrop: (event: DragEvent<HTMLDivElement>) => {
       event.preventDefault();
       setOver(false);
       const { dataTransfer } = event;

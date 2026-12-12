@@ -5,7 +5,6 @@ import { useCallback } from "react";
 import { useLayoutEffect } from "react";
 import { useEffect } from "react";
 import { useMemo } from "react";
-import { useAui } from "@assistant-ui/react";
 import { safeText } from "../../workbench/payloads/safe-text.js";
 import { useWorkbench } from "../../workbench/subscription/use-workbench.ts";
 import { extensionUiInitializing } from "../thread/extension-ui-initializing.ts";
@@ -20,11 +19,9 @@ import { resetReferenceIndex as resetReferenceIndexBody } from "./reset-referenc
 import { revealReferenceSelection as revealReferenceSelectionBody } from "./reveal-reference-selection.ts";
 import { loadExtensionCompletion as loadExtensionCompletionBody } from "./load-extension-completion.ts";
 import { loadReferenceCandidates as loadReferenceCandidatesBody } from "./load-reference-candidates.ts";
-import { syncComposerText as syncComposerTextBody } from "./sync-composer-text.ts";
 import { applyExtensionCompletion as applyExtensionCompletionBody } from "./apply-extension-completion.ts";
 import { selectCandidate as selectCandidateBody } from "./select-command.ts";
 import { selectReference as selectReferenceBody } from "./select-reference.ts";
-import { replaceReference as replaceReferenceBody } from "./replace-reference.ts";
 import { sendDraft as sendDraftBody } from "./send-draft.ts";
 import { submitDraft as submitDraftBody } from "./submit-draft.ts";
 import { setComposerValue as setComposerValueBody } from "./set-composer-value.ts";
@@ -34,15 +31,13 @@ import { useComposerDialogs } from "./use-composer-dialogs.ts";
 import { useComposerAttachments } from "./use-composer-attachments.ts";
 import { useCommandMenu } from "./use-command-menu.ts";
 import { composerMode } from "./composer-mode.ts";
-import { useComposerText } from "./use-composer-text.ts";
 import { usePromptHistory } from "./use-prompt-recall.ts";
-import { composerInputChanged } from "./composer-input-changed.ts";
 import { useBusy } from "./use-busy.ts";
 import { Composer } from "./Composer.tsx";
 import type { ChatActions } from "../thread/chat-actions-types.ts";
 import type { ComposerModel } from "./composer-model-types.ts";
 import type { ComposerCommand, ExtensionCompletion, ExtensionCompletionItem, QueueMode, ReferenceCandidateView } from "./composer-types.ts";
-import type { StoredReference } from "../../workbench/session-storage/session-storage-types.ts";
+import { unpackDraft } from "../../workbench/store/drafts/unpack-draft.ts";
 import type { FormEvent, KeyboardEvent } from "react";
 /**
  * Composer region: owns the draft and everything that follows it (command, reference and plugin completion menus,
@@ -52,7 +47,6 @@ import type { FormEvent, KeyboardEvent } from "react";
 type ComposerDockProps = { actions: ChatActions; onFindInPage: () => void; onSend: () => void; onOpenSettings: (section: string) => void };
 
 export const ComposerDock = memo(function ComposerDock({ actions, onFindInPage, onSend, onOpenSettings }: ComposerDockProps) {
-  const aui = useAui();
   const composerText = useWorkbench((state) => state.draft);
   const selectedSessionId = useWorkbench((state) => safeText(state.selectedSessionId));
   const status = useWorkbench((state) => state.session.snapshot?.state || (state.selectedSessionId ? state.sessions.get(state.selectedSessionId)?.state : undefined));
@@ -91,13 +85,14 @@ export const ComposerDock = memo(function ComposerDock({ actions, onFindInPage, 
   const sendFolds = useCallback(() => { setExpanded(false); onSend(); }, [onSend]);
   const { attach } = useComposerAttachments({ actions, sessionId: selectedSessionId, target: rowTarget });
   const [extensionCompletion, setExtensionCompletion] = useState<ExtensionCompletion | null>(null);
-  const [extensionCursor, setExtensionCursor] = useState(0);
+  const [extensionCursor, setExtensionCursor] = useState(composerText.length);
+  const nextCursor = useRef<number | undefined>(undefined);
   const [extensionIndex, setExtensionIndex] = useState(0);
   const extensionListRef = useRef<HTMLDivElement>(null);
   useEffect(() => { return resetExtensionIndexBody({ setExtensionIndex }); }, [extensionCompletion]);
   useEffect(() => { return revealExtensionSelectionBody({ extensionListRef }); }, [extensionIndex]);
   const completionRequest = useRef(0);
-  const { setComposerText } = useComposerText({ aui, actions });
+  const setComposerText = actions.setDraft;
   const { normalizedComposerText, candidateOptions, activeCommand, commandElsewhere, commandMenuOpen } = useCommandMenu({ composerText, commands: catalog?.commands, popupDismissed });
   const { referenceQuery, sessionQuery, references: fileReferences, referenceMenuOpen, referenceBase } = referenceState({ composerText, candidates: referenceCandidates.value, popupDismissed });
   const sessionRows = useWorkbench((state) => sessionQuery !== null ? state.sessions : undefined);
@@ -112,21 +107,42 @@ export const ComposerDock = memo(function ComposerDock({ actions, onFindInPage, 
   useEffect(() => { return loadExtensionCompletionBody({ completionRequest, setExtensionCompletion, autocomplete, composerText, extensionCursor, actions }); }, [actions, composerText, extensionCursor, selectedSessionId, streamId, autocomplete]);
   // Hide the previous directory before the next Enter can choose one of its rows.
   useLayoutEffect(() => { return loadReferenceCandidatesBody({ referenceQuery, actions }); }, [actions, referenceQuery, selectedSessionId, streamId, snapshotSessionId, rowTarget]);
-  useLayoutEffect(() => { return syncComposerTextBody({ aui, composerText }); }, [aui, composerText, selectedSessionId]);
-  const applyExtensionCompletion = useCallback((item: ExtensionCompletionItem) => { return applyExtensionCompletionBody({ composerText, extensionCursor, actions, extensionCompletion: { prefix: extensionCompletion?.prefix ?? "" }, setComposerText, setExtensionCompletion, setPopupDismissed, setExtensionCursor }, item); }, [actions, composerText, extensionCompletion?.prefix, extensionCursor, setComposerText]);
+  const applyExtensionCompletion = useCallback((item: ExtensionCompletionItem) => {
+    const token = completionRequest.current;
+    return applyExtensionCompletionBody({ composerText, extensionCursor, actions, extensionCompletion: { prefix: extensionCompletion?.prefix ?? "" },
+      apply: (text, position) => {
+        if (token !== completionRequest.current) return;
+        nextCursor.current = position;
+        setComposerText(text);
+        setExtensionCompletion(null);
+        setPopupDismissed(true);
+      } }, item);
+  }, [actions, composerText, extensionCompletion?.prefix, extensionCursor, setComposerText]);
   const selectCandidate = useCallback((candidate: ComposerCommand | undefined) => { return selectCandidateBody({ setComposerText, setCandidateIndex, setPopupDismissed, onOpenSettings }, candidate); }, [setComposerText, onOpenSettings]);
-  /** A directory opens in place (`@<dir>/`, menu stays); a file ends the token (`@<file> `) and becomes a reference. */
+  /** A directory keeps browsing; a file replaces the token with an object. */
   const selectReference = useCallback((reference: ReferenceCandidateView | undefined) => { return selectReferenceBody({ referenceBase, setComposerText, composerText, setPopupDismissed, rowTarget, rowSessionId, snapshotSessionId, attachedReferences, actions }, reference); }, [actions, composerText, referenceBase, setComposerText, attachedReferences, snapshotSessionId, rowTarget, rowSessionId]);
-  const replaceReference = useCallback((reference: StoredReference, index: number) => { return replaceReferenceBody({ composerText, actions, attachedReferences, setComposerText, setPopupDismissed }, reference, index); }, [actions, composerText, setComposerText, attachedReferences]);
   const sendDraft = useCallback((sendQueue: QueueMode = queueMode) => { return sendDraftBody({ composerText, composingRef, compositionEndAtRef, selectedSessionId, submitting, uiLoading, compacting, onSend: sendFolds, actions, plainMode, attachments, attachedReferences, setPlainMode, setHistoryCursor, setComposerText, onOpenSettings }, sendQueue); }, [actions, compacting, composerText, plainMode, queueMode, selectedSessionId, submitting, uiLoading, sendFolds, attachments, attachedReferences, setComposerText, onOpenSettings]);
   const submitDraft = useCallback((event: FormEvent) => { return submitDraftBody({ sendDraft }, event); }, [sendDraft]);
   const { promptHistory } = usePromptHistory({ messages });
   const setComposerValue = useCallback((value: unknown) => { return setComposerValueBody({ setComposerText, setPopupDismissed }, value); }, [setComposerText]);
   /** Shell-style prompt recall: ArrowUp from an empty composer walks back through sent prompts. */
-  const recallPrompt = useCallback((delta: number) => { return recallPromptBody({ promptHistory, historyCursor, setHistoryCursor, setComposerValue }, delta); }, [historyCursor, promptHistory, setComposerValue]);
-  const handleInputKeyDown = useCallback((event: KeyboardEvent<HTMLTextAreaElement>) => { return handleInputKeyDownBody({ composingRef, compositionEndAtRef, composition, referenceMenuOpen, setPopupDismissed, references, referenceIndex, setReferenceIndex, selectReference, popupDismissed, extensionCompletion, applyExtensionCompletion, extensionIndex, commandMenuOpen, setExtensionIndex, setCandidateIndex, candidateOptions, candidateIndex, selectCandidate, composerText, historyCursor, recallPrompt, sendDraft, busy, otherQueue, queueMode, expanded }, event); }, [expanded, applyExtensionCompletion, extensionCompletion, extensionIndex, busy, candidateIndex, candidateOptions, commandMenuOpen, composerText, composition, historyCursor, otherQueue, popupDismissed, queueMode, recallPrompt, referenceIndex, referenceMenuOpen, references, selectCandidate, selectReference, sendDraft]);
-  const { inputChanged } = composerInputChanged({ setExtensionCursor, setComposerText, setCandidateIndex, setHistoryCursor, setPopupDismissed });
-  const model: ComposerModel = { busy, cancelling, compacting, autoCompacting, referenceMenuOpen, sessionSearch: sessionQuery !== null, referenceListRef, references, referenceCandidates, referenceIndex, setReferenceIndex, selectReference, submitDraft, popupDismissed, extensionCompletion, extensionListRef, extensionIndex, setExtensionIndex, applyExtensionCompletion, commandMenuOpen, candidateOptions, candidateIndex, selectCandidate, setCandidateIndex, setHelpCommand, plainSuggested, commandElsewhere, unknownControl, normalizedComposerText, plainMode, setPlainMode, replaceReference, attach, attachments, attachedReferences, status, connected, queueMode, composerText, inputChanged, setExtensionCursor, composingRef, compositionEndAtRef, setComposition, uploadFiles: attach.add, resumable, sleeping, selectedSessionId, uiLoading, handleInputKeyDown, setComposerValue, findCurrentPage: onFindInPage, setShortcutsOpen, hasDraft, submitting, otherQueue, expanded, setExpanded };
+  const recallPrompt = useCallback((delta: number) => {
+    if (historyCursor === null && (attachedReferences.length || attachments.length)) return false;
+    return recallPromptBody({ promptHistory, historyCursor, setHistoryCursor, setComposerValue: (text) => {
+      const { draft, attachments, references } = unpackDraft(text);
+      setComposerText(draft, { attachments, references });
+      setPopupDismissed(false);
+    } }, delta);
+  }, [historyCursor, promptHistory, setComposerText, attachments, attachedReferences]);
+  const handleInputKeyDown = useCallback((event: KeyboardEvent<HTMLDivElement>) => { return handleInputKeyDownBody({ composingRef, compositionEndAtRef, composition, referenceMenuOpen, setPopupDismissed, references, referenceIndex, setReferenceIndex, selectReference, popupDismissed, extensionCompletion, applyExtensionCompletion, extensionIndex, commandMenuOpen, setExtensionIndex, setCandidateIndex, candidateOptions, candidateIndex, selectCandidate, composerText, extensionCursor, historyCursor, recallPrompt, sendDraft, busy, otherQueue, queueMode, expanded }, event); }, [expanded, applyExtensionCompletion, extensionCompletion, extensionIndex, busy, candidateIndex, candidateOptions, commandMenuOpen, composerText, extensionCursor, composition, historyCursor, otherQueue, popupDismissed, queueMode, recallPrompt, referenceIndex, referenceMenuOpen, references, selectCandidate, selectReference, sendDraft]);
+  const inputChanged: ComposerModel["inputChanged"] = ({ draft, attachments, references }) => {
+    if (sleeping) void actions.wakeSession();
+    setComposerText(draft, { attachments, references });
+    setCandidateIndex(0);
+    setHistoryCursor(null);
+    setPopupDismissed(false);
+  };
+  const model: ComposerModel = { busy, cancelling, compacting, autoCompacting, referenceMenuOpen, sessionSearch: sessionQuery !== null, referenceListRef, references, referenceCandidates, referenceIndex, setReferenceIndex, selectReference, submitDraft, popupDismissed, extensionCompletion, extensionListRef, extensionIndex, setExtensionIndex, applyExtensionCompletion, commandMenuOpen, candidateOptions, candidateIndex, selectCandidate, setCandidateIndex, setHelpCommand, plainSuggested, commandElsewhere, unknownControl, normalizedComposerText, plainMode, setPlainMode, nextCursor, attach, attachments, attachedReferences, status, connected, queueMode, composerText, inputChanged, setExtensionCursor, composingRef, compositionEndAtRef, setComposition, uploadFiles: attach.add, resumable, sleeping, selectedSessionId, uiLoading, handleInputKeyDown, setComposerValue, findCurrentPage: onFindInPage, setShortcutsOpen, hasDraft, submitting, otherQueue, expanded, setExpanded };
   return <>
     <Composer actions={actions} model={model} />
     <ShortcutsModal opened={shortcutsOpen} onClose={() => setShortcutsOpen(false)} />
