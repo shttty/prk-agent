@@ -5,7 +5,6 @@ import { isSessionReferenceSource } from "./is-session-reference-source.ts";
 const MAX_SESSION_CANDIDATES = 8;
 
 export function searchSessionReferences(rows: SessionRows, selectedSessionId: string, query: string): ReferenceCandidateView[] {
-  if (query.includes("/") || query === "~") return [];
   const term = query.toLocaleLowerCase();
   return [...rows.values()]
     .filter((row) => isSessionReferenceSource(row, selectedSessionId))

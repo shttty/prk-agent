@@ -14,6 +14,7 @@ import { IconPlus } from "@tabler/icons-react";
 import { IconPaperclip } from "@tabler/icons-react";
 import { IconSlash } from "@tabler/icons-react";
 import { IconSearch } from "@tabler/icons-react";
+import { IconMessages } from "@tabler/icons-react";
 import { IconKeyboard } from "@tabler/icons-react";
 import { IconPlayerStopFilled } from "@tabler/icons-react";
 import { IconArrowUp } from "@tabler/icons-react";
@@ -110,7 +111,7 @@ export function Composer({ actions, model }: { actions: ChatActions; model: Comp
                 onDragOver={sessionDrop.onDragOver}
                 onDragLeave={sessionDrop.onDragLeave}
                 maxLength={MAX_TEXT}
-                placeholder={expanded ? "回车换行，点发送按钮发送" : resumable ? "发消息即恢复执行环境" : sleeping ? "会话休眠中，输入时自动唤醒" : compacting ? "压缩中，结束后可发送" : autoCompacting ? `压缩中，发送会${QUEUE_LABELS[queueMode]}` : busy ? `运行中，发送会${QUEUE_LABELS[queueMode]}` : "发消息，/ 调出命令，@ 引用会话或文件"}
+                placeholder={expanded ? "回车换行，点发送按钮发送" : resumable ? "发消息即恢复执行环境" : sleeping ? "会话休眠中，输入时自动唤醒" : compacting ? "压缩中，结束后可发送" : autoCompacting ? `压缩中，发送会${QUEUE_LABELS[queueMode]}` : busy ? `运行中，发送会${QUEUE_LABELS[queueMode]}` : "发消息，/ 调出命令，@ 文件，@@ 会话"}
                 // Stays enabled while plugin UI initializes, like the thread's isDisabled (Chat.tsx); only sending waits for it.
                 disabled={!selectedSessionId}
                 submitMode="none"
@@ -140,6 +141,10 @@ export function Composer({ actions, model }: { actions: ChatActions; model: Comp
                   <Menu.Dropdown>
                     <Menu.Item id="upload-attachment" leftSection={<IconPaperclip size={16} stroke={1.7} />} onClick={() => attach.open()}>添加图片或文件</Menu.Item>
                     <Menu.Item leftSection={<IconSlash size={16} stroke={1.7} />} onClick={() => { setComposerValue("/"); window.setTimeout(() => document.getElementById("composer")?.focus(), 0); }}>命令</Menu.Item>
+                    <Menu.Item id="reference-session" leftSection={<IconMessages size={16} stroke={1.7} />} disabled={submitting} onClick={() => {
+                      setComposerValue(`${composerText}${composerText && !/\s$/.test(composerText) ? " " : ""}@@`);
+                      window.setTimeout(() => document.getElementById("composer")?.focus(), 0);
+                    }}>引用会话</Menu.Item>
                     <Menu.Item id="find-current-page" leftSection={<IconSearch size={16} stroke={1.7} />} onClick={findCurrentPage}>查找当前页</Menu.Item>
                     <Menu.Item id="open-shortcuts" leftSection={<IconKeyboard size={16} stroke={1.7} />} onClick={() => setShortcutsOpen(true)}>快捷键</Menu.Item>
                   </Menu.Dropdown>
@@ -148,8 +153,8 @@ export function Composer({ actions, model }: { actions: ChatActions; model: Comp
                 <Group gap={6} wrap="nowrap">
                   {busy || stopTarget?.cell ? <Tooltip label="停止任务" openDelay={400}><ActionIcon id="cancel-operation" className="pi-composer-stop" type="button" variant="filled" radius="xl" size={34} onClick={onStopClick} disabled={!canStop} aria-label="停止任务"><IconPlayerStopFilled size={14} /></ActionIcon></Tooltip> : null}
                   {busy && !compacting
-                    ? <Button id="send-message" className={`pi-composer-send is-queue${hasDraft ? "" : " is-idle-hidden"}`} type="submit" radius="xl" size="compact-md" loading={submitting} rightSection={<IconArrowUp size={15} stroke={2} />} disabled={!hasDraft || !selectedSessionId || submitting || uiLoading} aria-label="发送消息" title={`Enter ${QUEUE_LABELS[queueMode]} · Ctrl+Enter ${QUEUE_LABELS[otherQueue]}`} data-queue={queueMode}>{QUEUE_SHORT[queueMode]}</Button>
-                    : <ActionIcon id="send-message" className="pi-composer-send" type="submit" variant="filled" radius="xl" size={34} loading={submitting} disabled={compacting || !hasDraft || !selectedSessionId || submitting || uiLoading} aria-label="发送消息" title="发送（Enter）"><IconArrowUp size={18} stroke={2} /></ActionIcon>}
+                    ? <Button id="send-message" className={`pi-composer-send is-queue${hasDraft ? "" : " is-idle-hidden"}`} type="submit" radius="xl" size="compact-md" loading={submitting} rightSection={<IconArrowUp size={15} stroke={2} />} disabled={!hasDraft || !selectedSessionId || submitting || uiLoading || (referenceMenuOpen && model.referenceCandidates.loading)} aria-label="发送消息" title={`Enter ${QUEUE_LABELS[queueMode]} · Ctrl+Enter ${QUEUE_LABELS[otherQueue]}`} data-queue={queueMode}>{QUEUE_SHORT[queueMode]}</Button>
+                    : <ActionIcon id="send-message" className="pi-composer-send" type="submit" variant="filled" radius="xl" size={34} loading={submitting} disabled={compacting || !hasDraft || !selectedSessionId || submitting || uiLoading || (referenceMenuOpen && model.referenceCandidates.loading)} aria-label="发送消息" title="发送（Enter）"><IconArrowUp size={18} stroke={2} /></ActionIcon>}
                 </Group>
               </Group>
             </ComposerPrimitive.Root>

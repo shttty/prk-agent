@@ -7,7 +7,7 @@ export function ReferenceMenu({ model }: { model: ComposerModel }) {
   const { referenceMenuOpen, referenceListRef, references, referenceCandidates, referenceIndex, setReferenceIndex, selectReference } = model;
   if (!referenceMenuOpen) return null;
   const { loading, error, truncated } = referenceCandidates;
-  return <Box id="native-reference-list" ref={referenceListRef} className="pi-candidates pi-reference-candidates-menu" role="listbox" aria-label="会话和目标文件引用候选" data-status={references.length ? "ready" : loading ? "loading" : error ? "error" : "empty"}>
+  return <Box id="native-reference-list" ref={referenceListRef} className="pi-candidates pi-reference-candidates-menu" role="listbox" aria-label={model.sessionSearch ? "会话候选" : "目标文件候选"} data-status={references.length ? "ready" : loading ? "loading" : error ? "error" : "empty"}>
     {references.map((reference, index) => {
       const session = reference.type === "session";
       const directory = reference.navigable === true;
@@ -21,7 +21,7 @@ export function ReferenceMenu({ model }: { model: ComposerModel }) {
     })}
     {loading ? <Text size="xs" c="dimmed">正在查找目标文件…</Text> : null}
     {error ? <InlineAlert id="native-reference-error" data-reason={error.reason}>{error.text}</InlineAlert> : null}
-    {!loading && !error && !references.length ? <Text size="xs" c="dimmed">没有匹配的会话或目标文件。</Text> : null}
+    {!loading && !error && !references.length ? <Text size="xs" c="dimmed">{model.sessionSearch ? "没有匹配的会话。" : "没有匹配的目标文件。"}</Text> : null}
     {!loading && !error && truncated ? <Text id="native-reference-truncated" size="xs" c="dimmed" data-state="truncated">目录过大，只列出部分条目。</Text> : null}
   </Box>;
 }
