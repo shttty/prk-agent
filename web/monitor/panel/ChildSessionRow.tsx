@@ -2,6 +2,7 @@ import { IconPlayerStopFilled } from "@tabler/icons-react";
 import StatusDot from "../../design-system/status-dot/StatusDot.tsx";
 import { RunTime } from "../../sessions/children/RunTime.tsx";
 import type { ChildSession } from "../readings/child-sessions.ts";
+import { MonitorDetails } from "./MonitorDetails.tsx";
 
 export type ChildStopPhase = "idle" | "armed" | "stopping";
 
@@ -18,6 +19,7 @@ type ChildSessionRowProps = {
 
 /** One child session row in MonitorPanel with hover-revealed (or mobile-visible) two-step inline stop. */
 export function ChildSessionRow({ child, now, stoppable, phase, onSelect, onArm, onDisarm, onConfirmStop }: ChildSessionRowProps) {
+  const status = <>{child.state.label}<RunTime startedAt={child.startedAt} finishedAt={child.finishedAt} delivered={child.state.key === "delivered"} now={now} /></>;
   return (
     <li
       className="pi-monitor-child-row"
@@ -28,12 +30,18 @@ export function ChildSessionRow({ child, now, stoppable, phase, onSelect, onArm,
         if (phase === "armed" && !event.currentTarget.contains(event.relatedTarget)) onDisarm(child.sessionId);
       }}
     >
-      <button type="button" className="pi-monitor-child-select" data-action="select-child" data-child={child.sessionId} data-state={child.state.key} onClick={() => { if (phase === "armed") onDisarm(child.sessionId); onSelect?.(child.sessionId); }}>
-        <StatusDot tone={child.state.tone} size={6} />
-        <span className="pi-monitor-path">{child.label}</span>
-        <span className="pi-monitor-counts">{child.place}</span>
-        <span className="pi-monitor-child-state">{child.state.label}<RunTime startedAt={child.startedAt} finishedAt={child.finishedAt} delivered={child.state.key === "delivered"} now={now} /></span>
-      </button>
+      <MonitorDetails heading={child.label} rows={[
+        ["状态", status], ["实例", child.place], ["项目", child.projectName],
+        ["工作目录", child.cwd && <code>{child.cwd}</code>],
+        ["会话 ID", child.label === child.sessionId ? null : <code>{child.sessionId}</code>],
+      ]}>
+        <button type="button" className="pi-monitor-child-select" data-action="select-child" data-child={child.sessionId} data-state={child.state.key} onClick={() => { if (phase === "armed") onDisarm(child.sessionId); onSelect?.(child.sessionId); }}>
+          <StatusDot tone={child.state.tone} size={6} />
+          <span className="pi-monitor-path">{child.label}</span>
+          <span className="pi-monitor-counts">{child.place}</span>
+          <span className="pi-monitor-child-state">{status}</span>
+        </button>
+      </MonitorDetails>
       {stoppable ? (
         <button
           type="button"

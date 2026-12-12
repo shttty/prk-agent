@@ -12,5 +12,5 @@ export function processSummary(processes: readonly MonitoredProcess[], truncated
   const cpuPercent = cpu.length ? cpu.reduce((total, { cpuPercent }) => total + (cpuPercent ?? 0), 0) : null;
   const parts = [`${count}${truncated ? "+" : ""}`, detached ? `${detached} 脱管` : null,
     `CPU ${cpuPercent === null ? "—" : `${Math.round(cpuPercent)}%`}`];
-  return { count, detached, cpuPercent, text: parts.filter(Boolean).join(" · ") };
+  return { count, detached, cpuPercent, cpuCount: cpu.length, text: parts.filter(Boolean).join(" · ") };
 }

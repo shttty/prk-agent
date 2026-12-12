@@ -109,8 +109,8 @@ export function ChildrenSection({ actions, sessionId, now, onSelect }: ChildrenS
   }, [armedId, armedStillStoppable, disarm]);
 
   if (!children.length) return null;
-  const { counts, text } = childrenSummary(children);
-  return <FoldSection name="children" title="子会话" summary={text} id="monitor-children" data-count={children.length} data-running={counts.running ?? 0} data-delivered={counts.delivered ?? 0} aria-label="子会话">
+  const { counts, text, details } = childrenSummary(children);
+  return <FoldSection name="children" title="子会话" summary={text} details={details} id="monitor-children" data-count={children.length} data-running={counts.running ?? 0} data-delivered={counts.delivered ?? 0} aria-label="子会话">
     <ul className="pi-monitor-children">
       {children.map((child) => {
         const stoppable = STOPPABLE_CHILD_STATES.has(child.state.key);

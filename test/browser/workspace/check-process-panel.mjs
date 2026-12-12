@@ -24,7 +24,10 @@ processes = [subprocess.Popen(["sleep", "60"]) for _ in range(24)]`;
   await section.locator('[data-action="toggle-monitor-fold"]').click();
   const processRow = section.locator('li[data-process-owner="detached"]').first();
   await processRow.waitFor();
-  assert.equal(await processRow.locator("[title]").getAttribute("title"), "sleep 60");
+  await processRow.hover();
+  const command = page.getByRole("tooltip").locator("code");
+  await command.waitFor({ state: "visible" });
+  assert.equal(await command.innerText(), "sleep 60");
   assert(await section.locator("ul").evaluate((element) => {
     element.scrollTop = element.scrollHeight;
     return element.scrollTop > 0 && element.clientHeight < element.scrollHeight;

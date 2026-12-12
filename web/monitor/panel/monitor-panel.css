@@ -15,6 +15,8 @@
 .pi-monitor-title { margin: 0; font: 900 15px/1.2 var(--pi-font-monitor); letter-spacing: .04em; }
 .pi-monitor-card-body { min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
 
+.pi-monitor-details { overflow-y: auto; overscroll-behavior: contain; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; border-color: var(--pi-line); }
+.pi-monitor-details code { white-space: pre-wrap; }
 /* Machine: Grafana-style tiles, big current number over its line. */
 .pi-monitor-metric {
   min-width: 0;
@@ -110,6 +112,8 @@
 .pi-monitor-fold .pi-monitor-summary { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pi-monitor-children, .pi-monitor-processes { max-height: min(240px, 34dvh); overflow-y: auto; overscroll-behavior: contain; }
 .pi-monitor-processes { margin: 0; padding: 0; list-style: none; }
+.pi-monitor-processes li { cursor: help; border-radius: var(--pi-radius-sm); outline-offset: -2px; }
+.pi-monitor-processes li:is(:hover, :focus-visible) { background: var(--pi-hover); }
 /* The process table: fixed character-width columns (PID, CPU, memory) around a command that truncates. */
 .pi-monitor-process-grid { display: grid; grid-template-columns: 7.5ch minmax(0, 1fr) 4ch 7ch; gap: 5px; align-items: baseline; padding-block: 3px; color: var(--pi-ink); font-size: 11.5px; font-variant-numeric: tabular-nums; }
 .pi-monitor-process-grid > :nth-last-child(-n+2) { text-align: end; white-space: nowrap; }

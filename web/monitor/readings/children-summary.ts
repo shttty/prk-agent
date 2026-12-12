@@ -18,5 +18,6 @@ export function childrenSummary(children: readonly Pick<ChildSession, "state">[]
     words[key] = WORDS[key] ?? state.label;
   }
   const keys = Object.keys(counts).sort((a, b) => statusPriority(b) - statusPriority(a));
-  return { counts, text: keys.map((key) => `${counts[key]} ${words[key]}`).join(" · ") };
+  const details = keys.map((key): [string, string] => [words[key] ?? key, `${counts[key]} 个`]);
+  return { counts, details, text: keys.map((key) => `${counts[key]} ${words[key]}`).join(" · ") };
 }
