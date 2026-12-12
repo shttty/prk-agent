@@ -53,7 +53,6 @@ test("a sent message shows in the conversation at once, then in the SDK queue or
       const delivery = events.find((event) => event.details?.sdkType === "queue_update" && event.details.receivingUserText === sent.message);
       const finished = events.find((event) => event.details?.sdkType === "message_end" && text(event.details.message) === sent.message);
       assert(delivery && delivery.sequence < finished?.sequence, `SDK receiving text missing for ${sent.message}`);
-      t.diagnostic(`SDK ${sent.message}: queue handoff to message_end ${Date.parse(finished.timestamp) - Date.parse(delivery.timestamp)} ms`);
     }
     await until(async () => (await f.request("state", { sessionId: sleeping })).state === "sleeping", "fixture session sleeping");
     const wake = Promise.withResolvers();
@@ -87,12 +86,11 @@ async function submit(f, id, label, mode, beforeAdmit) {
     const begin = () => {
       const start = performance.now();
       const samples = [];
-      (window.sendMeasures ??= {})[message] = { samples, start: performance.timeOrigin + start };
+      (window.sendMeasures ??= {})[message] = samples;
       const sample = () => {
         const composer = document.querySelector(input);
         const draft = composer?.value === message;
         const queueCopies = count(queue);
-        const receiving = count(".pi-pending-queue [data-stage=receiving] li");
         const body = count(transcript);
         const recorded = count(`${transcript}[data-entry-id]`);
         const scroll = document.querySelector("#transcript");
@@ -102,7 +100,7 @@ async function submit(f, id, label, mode, beforeAdmit) {
           return node.textContent.includes(message) && rect.top < viewport.bottom && rect.bottom > viewport.top;
         });
         const elapsed = +(performance.now() - start).toFixed(1);
-        samples.push({ ms: elapsed, draft, sending: count(sending), queue: queueCopies, receiving, body, recorded, onScreen });
+        samples.push({ ms: elapsed, draft, sending: count(sending), queue: queueCopies, body, recorded, onScreen });
         if (elapsed < 8_000 && !recorded) requestAnimationFrame(sample);
       };
       requestAnimationFrame(sample);
@@ -119,8 +117,8 @@ async function submit(f, id, label, mode, beforeAdmit) {
   try {
     if (mode === "steer") await f.page.locator(send).click();
     else await f.page.locator(input).press(mode === "followUp" ? "Control+Enter" : "Enter");
-    await f.page.waitForFunction((message) => window.sendMeasures[message]?.samples.length, message);
-    const first = await f.page.evaluate((message) => window.sendMeasures[message].samples[0], message);
+    await f.page.waitForFunction((message) => window.sendMeasures[message]?.length, message);
+    const first = await f.page.evaluate((message) => window.sendMeasures[message][0], message);
     assert.equal(first.body, 1, `not in the conversation at once, before Gateway admission: ${JSON.stringify(first)}`);
     assert.equal(first.sending, 1, `the first bubble is not marked sending: ${JSON.stringify(first)}`);
     assert.equal(await f.page.locator('#operation-state[data-stage="sending"]').count(), 0, "the composer repeats the bubble status");
@@ -133,20 +131,18 @@ async function submit(f, id, label, mode, beforeAdmit) {
   assert.equal(receipt.accepted, true, JSON.stringify(receipt));
   assert.equal(reply.request().postDataJSON().queue, mode);
   await f.page.waitForFunction(({ message, input }) => document.querySelector(input)?.value !== message, { message, input });
-  const { startTime, responseEnd } = reply.request().timing();
-  return { message, receipt, initial: !mode, responseAt: responseEnd >= 0 ? startTime + responseEnd : null };
+  return { message, receipt, initial: !mode };
 }
 
-async function assertHandoff(f, { message, initial, responseAt }) {
+async function assertHandoff(f, { message, initial }) {
   await f.page.locator(transcript).filter({ hasText: message }).waitFor();
-  await f.page.waitForFunction((message) => window.sendMeasures[message]?.samples.at(-1)?.recorded === 1, message);
-  const { samples, start } = await f.page.evaluate((message) => window.sendMeasures[message], message);
-  const changes = samples.filter(({ ms: _ms, ...state }, i) => !i || Object.entries(state).some(([k, v]) => samples[i - 1][k] !== v));
-  console.log("SEND MEASURE", message, "HTTP complete ms", responseAt && +(responseAt - start).toFixed(1), JSON.stringify(changes));
+  await f.page.waitForFunction((message) => window.sendMeasures[message]?.at(-1)?.recorded === 1, message);
+  const samples = await f.page.evaluate((message) => window.sendMeasures[message], message);
   for (const sample of samples) {
-    assert(!sample.draft, `sent input reappeared in the composer: ${JSON.stringify(sample)}`);
-    assert.equal(sample.queue + sample.body, 1, `input disappeared or duplicated: ${JSON.stringify(sample)}`);
-    if (initial) assert(sample.body === 1, `turn-opening message left the conversation: ${JSON.stringify(sample)}`);
+    const frame = `${message}: ${JSON.stringify(sample)}`;
+    assert(!sample.draft, `sent input reappeared in the composer: ${frame}`);
+    assert.equal(sample.queue + sample.body, 1, `input disappeared or duplicated: ${frame}`);
+    if (initial) assert(sample.body === 1, `turn-opening message left the conversation: ${frame}`);
   }
-  assert.equal(await f.page.locator(transcript).filter({ hasText: message }).count(), 1);
+  assert.equal(await f.page.locator(transcript).filter({ hasText: message }).count(), 1, message);
 }

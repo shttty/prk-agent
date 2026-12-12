@@ -8,9 +8,14 @@ import { createPromptCapture } from "../../../src/sessions/prompt-capture/create
 import { listPromptTools } from "../../../src/sessions/prompt-capture/list-prompt-tools.ts";
 import { pagePromptMessages } from "../../../src/sessions/prompt-capture/page-prompt-messages.ts";
 
-test("debug mode gates the prompt panel, which compares, downloads and follows provider requests", async (t) => {
+test("prompt panel", async (t) => {
   const endpoint = await startCompletionsEndpoint(t, "hint: bravo");
   const f = await browserFixture(t, { endpoint, config: { session: { workerTools: "code" } } });
+  await t.test("debug mode gates comparison, downloads and live provider requests", () => verifyLiveRequests(f, endpoint));
+  await t.test("long requests page backwards, showing hidden injections and marking new messages", () => verifyLongRequest(f));
+});
+
+async function verifyLiveRequests(f, endpoint) {
   const id = await f.create();
   const turn = async (message) => assert.equal((await f.complete(id, await f.send(id, message))).status, "completed");
   await turn("First question");
@@ -70,7 +75,7 @@ test("debug mode gates the prompt panel, which compares, downloads and follows p
   await f.page.locator("#close-settings").click();
   await f.page.locator('[data-action="debug-tools"]').waitFor({ state: "detached" });
   await f.page.locator('[data-panel="prompt"]').waitFor({ state: "detached" });
-});
+}
 
 const model = { provider: "p", id: "claude", api: "anthropic-messages" };
 const text = (value, extra = {}) => ({ type: "text", text: value, ...extra });
@@ -95,8 +100,8 @@ function longSession() {
   return capture;
 }
 
-test("a long conversation is read a page at a time from the newest; the last turn is open with its hidden injections, and new messages are marked", async (t) => {
-  const f = await browserFixture(t, { endpoint: await startCompletionsEndpoint(t) });
+async function verifyLongRequest(f) {
+  await f.page.goto("about:blank");
   const id = await f.create();
   const capture = longSession();
   await f.page.route((url) => url.pathname.startsWith(`/api/sessions/${id}/prompt`), (route) => {
@@ -139,4 +144,4 @@ test("a long conversation is read a page at a time from the newest; the last tur
   const declaration = await panel.locator('[data-tool-name="read"] pre').innerText();
   assert.match(declaration, /"input_schema": \{/);
   assert.match(declaration, /Read a file\.\n\s+Second line/);
-});
+}

@@ -51,7 +51,10 @@ async function checkPanel(page, width) {
   await page.locator('#toggle-monitor[aria-pressed="true"]').waitFor();
   const panel = page.locator(".pi-monitor-panel:has(#monitor-card)");
   await panel.waitFor();
-  await page.waitForTimeout(400);
+  // The desktop entrance moves the popover, not the panel inside it.
+  await frames(page);
+  await page.waitForFunction(() => document.querySelector(".pi-monitor-dropdown")?.getAnimations()
+    .every((animation) => animation.playState === "finished" || animation.effect.getTiming().iterations === Infinity), null, { timeout: 400 });
   const [pill, hung] = await Promise.all([page.locator("#toggle-monitor").boundingBox(), panel.boundingBox()]);
   assert(hung.y >= pill.y + pill.height && hung.y - (pill.y + pill.height) < 12 && Math.abs(hung.x + hung.width - (pill.x + pill.width)) < 1, `panel under the pill at ${width}px: ${JSON.stringify({ pill, hung })}`);
 }

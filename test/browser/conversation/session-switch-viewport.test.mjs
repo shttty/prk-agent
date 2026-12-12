@@ -31,7 +31,6 @@ function viewportState(page) {
 async function assertAtTail(page, switchKind) {
   await settle(page);
   const state = await viewportState(page);
-  assert(state.gap <= 2 || state.arrowVisible, `${switchKind} is away from the tail with no jump arrow: ${JSON.stringify(state)}`);
   assert(state.gap <= 2, `${switchKind} did not follow the tail: ${JSON.stringify(state)}`);
   assert.equal(state.arrowVisible, false, `${switchKind} shows no jump arrow at the tail`);
 }
