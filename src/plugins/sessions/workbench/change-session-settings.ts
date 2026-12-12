@@ -15,7 +15,7 @@ export function createSessionSettingsTool(admin: WorkbenchAdmin, { identity: ses
   ]);
   return defineTool({
     name: "session_settings", label: "会话设置", exposure: "deferred", parameters,
-    description: "Rename a controlled session, archive it with its owned children, or restore an archive group. Model and thinking changes use the native controls and also update the saved defaults.",
+    description: "Rename a controlled session, archive it with its owned children, or restore an archive group. Model and thinking changes apply only to the selected session.",
     outputSchema: Type.Union([
       Type.Object({ ok: Type.Literal(true) }, { additionalProperties: false }),
       Type.Object({ group: sessionId }, { additionalProperties: false }),

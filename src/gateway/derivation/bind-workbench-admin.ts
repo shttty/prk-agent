@@ -40,7 +40,7 @@ export function bindWorkbenchAdmin(ctx: HostContext, actor: string): WorkbenchAd
     async changeSessionModel(sessionId, change) {
       requireControl(sessionId);
       const args: Record<string, unknown> = change.action === "model" ? { model: change.model } : { level: change.level };
-      const result = await ctx.methods.nativeAction(sessionId, { sessionId, requestId: randomUUID(), action: change.action, args });
+      const result = await ctx.methods.nativeAction(sessionId, { sessionId, requestId: randomUUID(), action: change.action, args }, "session_settings");
       if (result.status !== "completed") throw new WireError("INVALID_REQUEST", result.message);
     },
     listInstances() { requireMain(); return ctx.instances.publicTargets; },

@@ -66,7 +66,7 @@ export async function createGatewayHost(options: GatewayHostOptions, dependencie
   ctx.lifecycle.recoveryStates = new Map<string, SessionRecovery>();
   ctx.native.nativeInteractions = createNativeInteractionService({
     lifecycle: ctx.methods.runNativeLifecycle,
-    dispatchAction: (request) => ctx.methods.nativeAction(request.sessionId, request),
+    dispatchAction: (request) => ctx.methods.nativeAction(request.sessionId, request, "user"),
     saveModelDefault: saveModelDefault.bind(undefined, paths.agentDir),
     saveSpeedDefault: (defaultSpeed) => saveSessionDefaults(ctx, { defaultSpeed }),
     limits: ctx.host.config.limits,

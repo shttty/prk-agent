@@ -5,12 +5,13 @@ import { isReadOnlyAction } from "../../../sessions/native-interaction/catalog/i
 import { wakesSleepingSession } from "../../../sessions/native-interaction/catalog/wakes-sleeping-session.ts";
 import { acknowledgeModelFallback } from "./acknowledge-model-fallback.ts";
 
-export async function nativeAction(ctx: HostContext, sessionId: string, request: NativeActionRequest): Promise<NativeActionResult> {
+export async function nativeAction(ctx: HostContext, sessionId: string, request: NativeActionRequest, source: "user" | "session_settings"): Promise<NativeActionResult> {
+   const execute = () => ctx.native.nativeInteractions.action(ctx.methods.nativeTarget(sessionId), request, source === "user");
    if (request.action === "acknowledge-model-fallback") return acknowledgeModelFallback(ctx, sessionId, request);
    if (request.action === "name" || request.action === "extension-ui"
      || (request.action === "capabilities" && Object.keys(request.args ?? {}).length === 0)
      || isReadOnlyAction(request.action)) {
-     return ctx.native.nativeInteractions.action(ctx.methods.nativeTarget(sessionId), request);
+     return execute();
    }
    if (request.action === "compact") {
      const current = ctx.methods.nativeTarget(sessionId);
@@ -19,8 +20,8 @@ export async function nativeAction(ctx: HostContext, sessionId: string, request:
    // Reuse lifecycle admission so no history write overlaps runtime construction or disposal.
    const settings = ["model", "thinking", "speed", "tool-mode", "kernel-language", "delegation", "local-tools", "capabilities", "scoped-models"].includes(request.action);
    const result = settings
-     ? await ctx.methods.changeSessionRuntime(sessionId, () => ctx.native.nativeInteractions.action(ctx.methods.nativeTarget(sessionId), request))
-     : await ctx.methods.admitInput(sessionId, () => ctx.native.nativeInteractions.action(ctx.methods.nativeTarget(sessionId), request), wakesSleepingSession(request.action));
+     ? await ctx.methods.changeSessionRuntime(sessionId, execute)
+     : await ctx.methods.admitInput(sessionId, execute, wakesSleepingSession(request.action));
    // Runtime setters publish their own changes; native thinking/scope and tree need a pushed snapshot.
    if (result.status === "completed" && ["tree", "thinking", "speed", "scoped-models", "kernel-language"].includes(request.action)) {
      ctx.sessionHosts.hostBindings.get(sessionId)?.refresh(true);

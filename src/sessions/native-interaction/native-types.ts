@@ -127,7 +127,7 @@ export type NativeInputAdmission = (deliver: (target: NativeTarget) => Promise<u
 
 export interface NativeInteractionService {
   catalog(target: NativeTarget): NativeCatalog;
-  action(target: NativeTarget, request: NativeActionRequest): Promise<NativeActionResult>;
+  action(target: NativeTarget, request: NativeActionRequest, persistModelDefaults: boolean): Promise<NativeActionResult>;
   send(target: NativeTarget, request: ExtendedSendRequest, admit?: NativeInputAdmission): Promise<unknown>;
 }
 export interface NativeInteractionOptions {

@@ -90,7 +90,9 @@ Pi session settings (`steeringMode`, `followUpMode`, `compaction.*`, `cacheWarmi
 | `errorStackLines` | 40 | **positive**; diagnostic stack line cap. |
 | `errorLookbackMessages` | 3 | **positive**; recent SDK messages examined for failure detail. |
 
-A new top-level session uses Pi’s model and thinking selection. Explicit user model and thinking changes save `defaultProvider`, `defaultModel`, and `defaultThinkingLevel` in `<PRK home>/agent/settings.json`. Pi picks an available model if no usable default is saved and supplies its own thinking defaults. Creating a derived session or changing a model through the SDK does not save global defaults.
+A new top-level session uses Pi’s model and thinking selection. If no usable default is saved, Pi picks an available model and supplies its own thinking defaults.
+
+Manual selections in the Web UI or with `/model` and `/thinking` update the corresponding defaults in `<PRK home>/agent/settings.json`: `defaultProvider` and `defaultModel` for a model, `defaultThinkingLevel` for a thinking level. The `session_settings` tool saves either change only in the selected session’s history, even while the session sleeps. Creating a derived session and SDK changes without `persist: true` also leave global defaults unchanged.
 
 Per-session `gateway-native-session-state` and sparse defaults/overrides: [模块约定](../configuration.md#约定). Mode, native-tool, individual/group and skill switches affect the next request without reload; execution permission changes immediately: [模块约定](../wire/native.md#约定).
 

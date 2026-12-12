@@ -36,7 +36,7 @@ import { reload } from "../lifecycle/reload.ts";
 import { showPresentation } from "../presentation/show-presentation.ts";
 import { leaveView } from "../presentation/leave-view.ts";
 
-export async function action(ctx: NativeContext, target: NativeTarget, request: NativeActionRequest): Promise<NativeActionResult> {
+export async function action(ctx: NativeContext, target: NativeTarget, request: NativeActionRequest, persistModelDefaults: boolean): Promise<NativeActionResult> {
   const { activeRequests, running } = ctx;
   if (request.sessionId !== target.sessionId) return { requestId: request.requestId, action: request.action, status: "failed", message: "Native action routing identity does not match the selected Gateway session.", data: { executed: false, streamId: target.streamId } };
   if (request.action === "tool-mode") return setToolMode(ctx, target, request);
@@ -79,9 +79,9 @@ export async function action(ctx: NativeContext, target: NativeTarget, request: 
     } else if (request.action === "session") {
       data = readSessionStats(ctx, target, request, session);
     } else if (request.action === "model") {
-      data = await setModel(ctx, target, request);
+      data = await setModel(ctx, target, request, persistModelDefaults);
     } else if (request.action === "thinking") {
-      data = await setThinking(ctx, target, request);
+      data = await setThinking(ctx, target, request, persistModelDefaults);
     } else if (request.action === "scoped-models") {
       data = setScopedModels(ctx, target, request);
     } else if (request.action === "name") {

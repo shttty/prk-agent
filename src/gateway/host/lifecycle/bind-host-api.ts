@@ -99,7 +99,7 @@ export function bindHostApi(ctx: HostContext): GatewaySessionHost {
     monitorDiff: ctx.methods.monitorDiff,
     session: ctx.methods.sessionHost,
     nativeCapabilities: ctx.methods.nativeCapabilities,
-    nativeAction: ctx.methods.nativeAction,
+    nativeAction: (sessionId, request) => ctx.methods.nativeAction(sessionId, request, "user"),
     nativeSend: ctx.methods.nativeSend,
     sendStatus: ctx.methods.sendStatus,
     closeSession: ctx.methods.endSession,
