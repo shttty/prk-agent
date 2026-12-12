@@ -1,4 +1,5 @@
 import { spawn } from "node:child_process";
+import { globSync, lstatSync } from "node:fs";
 import { mkdtemp } from "node:fs/promises";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -9,39 +10,72 @@ const root = fileURLToPath(new URL("../../", import.meta.url));
 const node = process.execPath;
 const npm = process.env.npm_execpath;
 const totalStarted = performance.now();
-const mode = process.argv[2];
-if (!npm || !["test", "check"].includes(mode)) throw new Error("Use npm test or npm run check");
+const [mode, ...files] = process.argv.slice(2);
+const full = mode === "check";
+if (!npm || (mode !== "test" && !full) || (full && files.length)) {
+  throw new Error("Use npm test [-- <test files...>] or npm run check (no arguments)");
+}
+const selected = selectTests(files);
+const integration = full || selected.integration.size > 0;
+const browser = full || selected.browser.size > 0;
+const focused = files.length > 0 && !integration && !browser;
 const required = ["PI_TEST_PYTHON", "PI_TEST_PLAYWRIGHT", "PI_TEST_CHROMIUM"];
-if (mode === "check" && required.some((name) => !process.env[name])) {
+if (browser && required.some((name) => !process.env[name])) {
   throw new Error(`Set ${required.join(", ")}; see docs/kernel-recovery.md#test-environment`);
 }
 const scratch = openTestScratch();
 const reporter = "./scripts/verification/report-cases.mjs";
 const webResolver = "./scripts/verification/resolve-web-sources.mjs";
-const cases = (layer, seconds, concurrency) => run(layer, node, ["--import", webResolver, "--test", `--test-concurrency=${concurrency}`, `--test-reporter=${reporter}`, `test/${layer}/**/*.test.mjs`], seconds);
 try {
-  const fast = await Promise.all([
+  const checks = [
     cases("unit", 30, 4),
     run("typecheck", node, ["node_modules/typescript/bin/tsc", "--noEmit"], 59),
     run("web typecheck", node, ["node_modules/typescript/bin/tsc", "-p", "web/tsconfig.json"], 59),
-    run("web lint", node, [npm, "--prefix", "web", "run", "lint"], 59),
     run("contract lint", node, ["scripts/verification/lint-contract.mjs"], 59),
     run("structure lint", node, ["scripts/verification/lint-structure.mjs"], 59),
-  ]);
-  const fastInBudget = summarize("npm test", 60);
+  ];
+  if (!focused) checks.push(run("web lint", node, [npm, "--prefix", "web", "run", "lint"], 59));
+  const fast = await Promise.all(checks);
+  const fastInBudget = summarize(focused ? "npm test (focused)" : "npm test", 60);
   const fastPassed = fast.every(Boolean) && fastInBudget;
-  // Browser and integration both boot Gateways and kernels; run side by side they starve each other's timing assertions, so browser waits.
-  const full = mode === "check" && fastPassed ? [
-    ...await Promise.all([
-      cases("integration", 240, 6),
-      run("web build", node, [npm, "--prefix", "web", "run", "build", "--", "--configLoader", "native", "--outDir", join(scratch.path, "web-dist")], 300),
-    ]),
-    await cases("browser", 420, 4),
-  ] : [];
-  const fullInBudget = mode !== "check" || summarize("npm run check", 720);
-  if (!fastPassed || !full.every(Boolean) || !fullInBudget) process.exitCode = 1;
+  const slow = [];
+  if (fastPassed) {
+    if (integration) slow.push(cases("integration", 240, 6));
+    if (full) slow.push(run("web build", node, [npm, "--prefix", "web", "run", "build", "--",
+      "--configLoader", "native", "--outDir", join(scratch.path, "web-dist")], 300));
+  }
+  const results = await Promise.all(slow);
+  // Browser and integration both boot Gateways and kernels; run side by side they starve each other's timing assertions.
+  if (fastPassed && browser) results.push(await cases("browser", 420, 4));
+  const inBudget = (!integration && !browser) || summarize(full ? "npm run check" : "npm test (selected)", 720);
+  if (!fastPassed || !results.every(Boolean) || !inBudget) process.exitCode = 1;
 } finally {
   if (!scratch.close()) process.exitCode = 1;
+}
+
+function layerPattern(layer) {
+  return `test/${layer}/**/*.test.mjs`;
+}
+
+function selectTests(files) {
+  const selected = { unit: new Set(), integration: new Set(), browser: new Set() };
+  if (!files.length) return selected;
+  const available = new Set(globSync(Object.keys(selected).map(layerPattern), { cwd: root }));
+  for (const input of files) {
+    const file = input.replace(/^\.\//, "");
+    if (!available.has(file) || !lstatSync(join(root, file)).isFile()) {
+      throw new Error(`Expected an existing test/{unit,integration,browser}/**/*.test.mjs file: ${input}`);
+    }
+    selected[file.split("/")[1]].add(file);
+  }
+  return selected;
+}
+
+function cases(layer, seconds, concurrency) {
+  // A slow selection includes the entire fast suite, even when unit files were named too.
+  const paths = full || (layer === "unit" && !focused) ? [layerPattern(layer)] : selected[layer];
+  return run(layer, node, ["--import", webResolver, "--test", `--test-concurrency=${concurrency}`,
+    `--test-reporter=${reporter}`, ...paths], seconds);
 }
 
 function summarize(label, budget) {

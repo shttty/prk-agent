@@ -52,7 +52,7 @@ scripts/prk.sh start
 
 用 `npm ci && npm --prefix web ci` 安装依赖。
 
-局部改动跑 `npm test`，再按受影响的行为和夹具使用情况[选跑集成和浏览器测试](docs/kernel-recovery.md#test-environment)。涉及依赖、公共测试设施或跨层改动时，等本机其他测试结束，直接跑 `npm run check`，已含快层。
+按改动[选一档验收](docs/kernel-recovery.md#test-environment)。`npm test -- <测试文件…>` 只给单测就聚焦跑，带集成或浏览器文件就先跑一次快层，再跑指定文件。无参 `npm test` 跑快层，`npm run check` 独占跑全量。
 
 用 `npm --prefix web run dev` 启动带热更新的 Vite。它默认把 `/api` 代理到 `http://127.0.0.1:8787`。如果启动脚本打印了其他地址，把 `PRK_API` 设为实际的协议、主机和端口。
 

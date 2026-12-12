@@ -37,16 +37,35 @@ Gateway or target-connection loss invalidates old execution handles and namespac
 
 ## Test environment
 
-Install dependencies with `npm ci && npm --prefix web ci`. Choose one path from the final diff:
+Choose one tier from the final diff. For L1–L4 install the checkout's dependencies with `npm ci && npm --prefix web ci`.
 
-- **Local change:** run `npm test` (backend and Web type checks, Node unit tests, and lint for Web, contracts and structure). Contract lint checks built-in tool schemas for `pattern`. Select integration tests by affected service behavior and browser journeys by affected user actions. Trace changed fixtures to every test that uses them, including indirect imports. If the impact is unclear within a layer, run that whole layer.
-- **Dependencies, shared test infrastructure or cross-layer changes:** run `npm run check` with no other tests on the machine. It already runs the fast checks. Once they pass, integration runs alongside the Web build, then Chromium journeys run separately.
+| Tier | Change | Run |
+| --- | --- | --- |
+| L0 | Prose or comments only | Review `git diff <base>` and run `git diff --check <base>` against the starting commit. Include new files in the diff. |
+| L1 | Local function or style | `npm test -- test/unit/session/kernel-stubs.test.mjs` (substitute the affected unit files). Check the actual rendering for style changes. |
+| L2 | Ordinary feature | `npm test`: all units, backend and Web type checks, contract and structure lint, Web ESLint. |
+| L3 | Runtime or interaction | `npm test -- <integration or browser files...>`: L2 once, then selected integration files, then selected browser journeys. |
+| L4 | Dependencies, shared test infrastructure, major cross-layer changes or release to main | `npm run check` with no other tests on the machine: L2 once, all integration tests alongside the Web build, then all browser journeys. |
 
-Target times per suite: unit ≤30 s, integration ≤3 min, browser ≤5 min. The [npm runner](../scripts/verification/run.mjs) enforces hard timeouts of 30, 240 and 420 s respectively, 59 s per type check or lint and 300 s for the Web build. It also checks elapsed time after each stage: fast checks must finish in <60 s, the full run in <720 s.
+Pass explicit checkout-relative `test/{unit,integration,browser}/**/*.test.mjs` files, not directories or literal globs. Repeated paths count once. With mixed layers the complete unit suite already covers any named units. Choose integrations by service behavior and browser journeys by user action. Trace fixture changes to direct and indirect users. If impact is unclear in a layer, include every file in that layer.
+
+L1 runs both type checks (one unit can cover both projects), structure lint and contract lint. Contract lint also checks CSS and rejects `pattern` in built-in tool schemas. For changed Web scripts, lint only those files: `(cd web && ./node_modules/.bin/eslint <files relative to web>)`. Full Web ESLint starts at L2.
+
+If no unit applies, choose the relevant checks directly:
+
+- CSS or contract references: `node scripts/verification/lint-contract.mjs`. Inspect styles on desktop and phone, light and dark. For interaction changes use L3.
+- Source structure: `node scripts/verification/lint-structure.mjs`.
+- Types: `./node_modules/.bin/tsc --noEmit` (backend) or `./node_modules/.bin/tsc -p web/tsconfig.json` (Web).
+
+During development, workers use L1 or L2 and isolate individual journeys as needed. Combine affected journeys into one L3 run on the merged candidate. When L4 applies, run it instead. Reuse valid results on daily for the same candidate and environment; fill gaps rather than repeating covered checks.
+
+Planning targets (not timeouts): L0 1 s, L1 5–15 s, L2 30 s, L3 1–2 min, L4 10 min. Suite targets: unit ≤30 s, integration ≤3 min, browser ≤5 min.
+
+The [npm runner](../scripts/verification/run.mjs) enforces hard timeouts of 30, 240 and 420 s respectively, 59 s per type check or lint and 300 s for the Web build. It also checks elapsed time: the fast stage must finish in <60 s and L3 or L4 in <720 s overall.
 
 ### Run a file, a layer or the full check
 
-Use a Linux user session with `bun`, `rg` and `fd` on `PATH`. Gateway tests require Python. Browser tests and `check` also need separately installed Playwright (its ESM entry, not the directory) and Chromium:
+Use a Linux user session with `bun`, `rg` and `fd` on `PATH`. Gateway tests require Python. Browser journeys, Chromium bridge tests and `check` need separately installed Playwright (its ESM entry, not the directory) and Chromium:
 
 ```sh
 export PI_TEST_PYTHON=/absolute/path/to/python3
@@ -59,13 +78,17 @@ Run tests that start a Gateway, kernel or browser in a separate systemd unit. Fr
 ```sh
 systemd-run --user --collect --wait --pipe --same-dir \
   --setenv=PATH --setenv=PI_TEST_PYTHON --setenv=PI_TEST_PLAYWRIGHT --setenv=PI_TEST_CHROMIUM \
+  env npm test -- test/integration/session/kernel-stubs.test.mjs test/browser/conversation/layout.test.mjs
+```
+
+- For L4, replace `env npm test -- ...` with `env npm run check`.
+- For a focused reproduction, baseline comparison or missing layer after the fast stage already passed, replace `env npm test -- ...` with the following. Keep both preloads: the first isolates and cleans up scratch space; the second resolves relative `.js` imports of renamed `.ts` files. Standalone runs bypass the npm runner's timeouts. Use paths from one layer or a quoted pattern like `'test/browser/**/*.test.mjs'`.
+
+  ```sh
   env node --import ./scripts/verification/prepare-test-process.mjs \
            --import ./scripts/verification/resolve-web-sources.mjs \
            --test --test-concurrency=1 test/integration/session/kernel-stubs.test.mjs
-```
-
-- Pass one or more paths from the same layer, or use `'test/integration/**/*.test.mjs'` or `'test/browser/**/*.test.mjs'`. Keep both preloads: the first isolates and cleans up scratch space; the second resolves relative `.js` imports of renamed `.ts` files. Standalone runs bypass the npm runner's timeouts.
-- For the full check, replace `env node` and everything after it with `env npm run check`.
+  ```
 - To include `test/integration/workspace/old-bash-prompt.test.mjs`, export `PI_TEST_OLD_BASH` (colon-separated absolute paths to Readline-enabled Bash 4.2 and 4.4) and add `--setenv=PI_TEST_OLD_BASH` before `env`. Otherwise it skips.
 
 Both entry points isolate `HOME`, `PRK_HOME`, `TMPDIR` and `XDG_RUNTIME_DIR` while keeping the user systemd bus accessible. For a custom scratch parent, export a short, owned `TMPDIR` and pass `--setenv=TMPDIR` so Unix socket paths fit. A later run under the same parent reclaims abandoned directories after checking owner identity and surviving processes. Directories without a recorded owner are left alone.
