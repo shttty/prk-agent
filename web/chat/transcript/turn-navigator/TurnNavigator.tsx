@@ -75,10 +75,22 @@ export const TurnNavigator = memo(function TurnNavigator(props: TurnNavigatorPro
       data-turn-count={items.length}
       data-engaged={engaged ? "true" : undefined}
       data-scrubbing={scrubbing ? "true" : undefined}
-      onPointerDown={touchHandlers.onPointerDown}
-      onPointerMove={(event) => { if (event.pointerType === "mouse") handleMouseMove(event); else touchHandlers.onPointerMove(event); }}
+      onPointerDown={(event) => {
+        if (event.pointerType === "mouse" || !event.isPrimary) return;
+        handleMouseLeave();
+        setFocusIndex(null);
+        touchHandlers.onPointerDown(event);
+      }}
+      onPointerMove={(event) => {
+        if (event.pointerType !== "mouse") touchHandlers.onPointerMove(event);
+        else if (!scrubbing && !isTouchClickSuppressed()) handleMouseMove(event);
+      }}
       onPointerUp={touchHandlers.onPointerUp}
       onPointerCancel={touchHandlers.onPointerCancel}
+      onLostPointerCapture={(event) => {
+        // Taking capture from a tick also bubbles its loss through the rail.
+        if (event.target === event.currentTarget) touchHandlers.onPointerCancel(event);
+      }}
       onPointerLeave={(event) => { if (event.pointerType === "mouse") handleMouseLeave(); }}
       onContextMenu={(event) => { if (scrubbing || isTouchClickSuppressed()) event.preventDefault(); }}
     >
