@@ -72,7 +72,7 @@ export function ToolBody({ kind, toolCallId, showResultImages, args, code, outpu
   }
 
   const done = toolState === "done";
-  // Historical cells may have run in a different language from the session's current one.
+  // Use the recorded language for historical cells, including TypeScript run by Bun.
   const language = kernelCell?.language ?? (kernel ? asText(details?.language) : "");
   const syntax = language === "bun" ? "typescript" : language === "python" ? "python" : undefined;
   const mode = kernelCell?.mode ?? asText(details?.mode);

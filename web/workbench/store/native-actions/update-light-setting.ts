@@ -22,7 +22,6 @@ export function updateLightSetting(ctx: StoreContext, changes: LightSettingChang
     ...("speed" in changes ? { speed: snapshot?.speed } : {}),
     ...("toolMode" in changes ? { toolMode: snapshot?.toolMode } : {}),
     ...("delegation" in changes ? { delegation: snapshot?.delegation } : {}),
-    ...("kernelLanguage" in changes ? { kernelLanguage: snapshot?.kernelLanguage } : {}),
   };
   const apply = (values: LightSettingChanges) => {
     const current = ctx.state.session.snapshot;

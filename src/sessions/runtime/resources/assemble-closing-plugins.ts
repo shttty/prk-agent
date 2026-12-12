@@ -12,7 +12,6 @@ import { capabilityCatalog } from "../capabilities/get-catalog.ts";
 import { kernelCapabilities } from "../kernel/kernel-capabilities.ts";
 import { toolDeclarations } from "../tools/project-declarations.ts";
 import { prepareDeclarations } from "../tools/prepare-declarations.ts";
-import { setKernelLanguage } from "../kernel/set-kernel-language.ts";
 import { toolTitleEnabled } from "../configuration/read-tool-title.ts";
 
 export function assembleClosingPlugins(ctx: RuntimeContext, conversation: ConversationContext, sessionManager: SessionManager) {
@@ -22,7 +21,6 @@ export function assembleClosingPlugins(ctx: RuntimeContext, conversation: Conver
     { name: KERNEL_PLUGIN_NAME, factory: assembleKernelPlugin(ctx.python.tool, {
       client: ctx.python, session: () => conversation.session, runCallback: conversation.extensionHandlers.runCell,
       toolEnabled: () => toolEnabled(ctx, "kernel_code"),
-      selectLanguage: setKernelLanguage.bind(undefined, ctx),
       requestMemory: approve && ((max, reason, signal) => ctx.python.raiseMemoryLimit(max, reason, approve, signal)),
       decideMemory: ctx.dependencies.decideKernelMemory,
       prepareLoadout, afterCompaction: () => ctx.python.afterCompaction(), titleRequired: () => toolTitleEnabled(ctx),
@@ -31,7 +29,6 @@ export function assembleClosingPlugins(ctx: RuntimeContext, conversation: Conver
         return {
           helpers: ctx.helpers, toolLibrary: Boolean(ctx.dependencies.toolLibrary), autoTools: ctx.learningOptions.autoTools,
           asyncExecution: ctx.python.asyncExecution(), cellTools: toolEnabled(ctx, "kernel_read"),
-          language: snapshot.language,
           ...(snapshot.state === "not_started" ? {} : { kernelScoped: Boolean(snapshot.memory) }),
           kernelCapabilities: (name) => kernelCapabilities(ctx, name), binaryPrompt: () => binPrompt(ctx.binDir),
         };

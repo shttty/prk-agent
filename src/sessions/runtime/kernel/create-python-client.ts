@@ -15,9 +15,8 @@ import { libraryEntries } from "./library-entries.ts";
 import { onToolCatalog } from "./on-tool-catalog.ts";
 import { readIsolationEnvironment } from "../../derivation/read-isolation-environment.ts";
 import { DEFAULT_TARGET_CACHE_ROOT } from "../../../config/target-cache/target-cache-options.ts";
-import { bunConfiguration } from "./bun-configuration.ts";
 
-export async function createPythonClient(ctx: RuntimeContext): Promise<PythonToolClient> {
+export function createPythonClient(ctx: RuntimeContext): PythonToolClient {
   const hooks: PythonToolHooks = {
     environment: { ...ctx.pythonRuntime.env, ...readIsolationEnvironment(ctx.sessionManager) },
     codeMode: true, binDir: ctx.binDir,
@@ -43,15 +42,8 @@ export async function createPythonClient(ctx: RuntimeContext): Promise<PythonToo
   };
   if (ctx.dependencies.createKernel) return ctx.dependencies.createKernel(hooks);
   const { memoryMax, memorySwapMax, ...runtimeOptions } = ctx.target.kernel.kernelOptions;
-  let bun;
-  if (ctx.nativeState.kernelLanguage === "bun") {
-    const environment = await ctx.environments.acquire(ctx.target.id);
-    try { bun = bunConfiguration(ctx.target, ctx.binDir, ctx.channels, environment.info.home, ctx.dependencies.targetCacheRoot); }
-    finally { await environment.release(); }
-  }
   return createPythonTool({ target: ctx.target.id, python: ctx.pythonRuntime.python, cwd: ctx.cwd,
     acquire: () => ctx.environments.acquire(ctx.target.id),
-    bun,
     processWindow: ctx.dependencies.processWindow ?? parseProcessWindowLimits(),
     memoryMax, memorySwapMax, scoped: true,
   }, hooks, { ...runtimeOptions, ...ctx.dependencies.kernelRuntimeOptions,

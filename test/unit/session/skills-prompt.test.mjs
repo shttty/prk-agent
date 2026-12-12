@@ -9,12 +9,11 @@ const skills = [
 ];
 const trigger = "you MUST read its full SKILL.md before proceeding.";
 
-const code = (language, declared = ["kernel_code"]) => ({ mode: "code", language, declared });
-const direct = (declared, skillReadHidden = false) => ({ mode: "direct", language: "python", declared, skillReadHidden });
+const code = (declared = ["kernel_code"]) => ({ mode: "code", declared });
+const direct = (declared, skillReadHidden = false) => ({ mode: "direct", declared, skillReadHidden });
 
 for (const [name, reader, method] of [
-  ["Python code", code("python"), "call gateway.skill_read(path=absolute_skill_path) as a bare expression"],
-  ["Bun code", code("bun"), "display(await gateway.skill_read({path: absolute_skill_path}))"],
+  ["Python code", code(), "call gateway.skill_read(path=absolute_skill_path) as a bare expression"],
   ["direct", direct(["skill_read"]), "Call skill_read directly"],
   ["hidden", direct(["tool_search", "tool_call"], true), "Use tool_search to find skill_read, then use tool_call"],
 ]) {
@@ -28,7 +27,7 @@ for (const [name, reader, method] of [
 }
 
 test("skills lists metadata without inventing a read route", () => {
-  for (const reader of [undefined, code("python", []), direct(["read"]), direct(["tool_call"], true), direct(["tool_search", "tool_call"])]) {
+  for (const reader of [undefined, code([]), direct(["read"]), direct(["tool_call"], true), direct(["tool_search", "tool_call"])]) {
     const prompt = renderSkills(skills, reader);
     assert.match(prompt, /^<available_skills>/);
     assert.doesNotMatch(prompt, /skill_read|MUST read|Use absolute paths/);

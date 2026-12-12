@@ -69,7 +69,6 @@ test("the session menu switches cwd on its own instance and only offers applicab
   await page.locator('#session-settings').click();
   const settings = page.locator('[role="dialog"]:has(#close-session-settings)');
   await settings.locator('#setting-autoCompaction').waitFor();
-  await settings.locator('#kernel-language').waitFor();
   assert.equal(await settings.locator('[data-session-view="settings"]').getAttribute("aria-selected"), "true");
   assert.equal(await settings.locator('#session-cwd').count(), 0);
   await settings.locator('[data-session-view="details"]').click();

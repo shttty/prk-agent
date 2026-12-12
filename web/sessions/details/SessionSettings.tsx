@@ -6,7 +6,6 @@ import { PrkSwitch } from "../../design-system/switch/PrkSwitch.tsx";
 import { DelegationSetting } from "./DelegationSetting.tsx";
 import { QueueSetting } from "./QueueSetting.tsx";
 import { LocalToolsSetting } from "./LocalToolsSetting.tsx";
-import { KernelLanguageSetting } from "./KernelLanguageSetting.tsx";
 import { SessionReloadNotice } from "./SessionReloadNotice.tsx";
 import { delegationLevel } from "./delegation-level.ts";
 import type { WorkbenchActions } from "../workbench-actions-types.ts";
@@ -55,7 +54,6 @@ export function SessionSettings({ actions, sessionId, opened }: SessionSettingsP
       <QueueSetting queue={queue} disabled={!selectedSessionId} actions={actions} />
       {delegation ? <DelegationSetting level={delegation} policies={delegationPolicies} disabled={!live} actions={actions} /> : null}
       <LocalToolsSetting actions={actions} blocked={!live} />
-      <KernelLanguageSetting actions={actions} blocked={!idle} />
       {SETTING_ROWS.map(([key, title, description]) => <PrkSwitch key={key} id={`setting-${key}`} label={title} description={description} checked={values?.[key] === true} disabled={!idle || !values || Boolean(saving)} onChange={(event) => void change(key, event.currentTarget.checked)} />)}
       <Text size="xs" c="dimmed">{idle ? "只影响这个会话。" : "会话空闲时可以修改。"}</Text>
   </Stack>;

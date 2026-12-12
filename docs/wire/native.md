@@ -95,12 +95,6 @@ Persisted custom type：`gateway-native-session-state`。
 Local tool names：`read`、`bash`、`edit`、`write`、`grep`、`find`、`ls`。
 Remote native names：同样七个工具，在目标宿主执行；使用同一 `local-tools` action 和 localTools 字段。七工具在会话创建时注册；远程默认关闭。开关立即切权限、下一请求切声明，原生开时拒绝 PRK files 的调用而不卸载模块，关时恢复。不开新 SDK 会话、不重启 kernel，Python 变量保留；无 target 插件／项目扩展时，第一次真正调用原生工具才启动宿主。有插件时为注册插件而启动的宿主与原生工具共享。网页远程标签仍为「原生工具」，本机为「本机工具」。
 
-### Kernel language
-
-`action:"kernel-language",args:{language:"python"|"bun"}` 接受醒着且空闲的会话；执行位、启动、维护、换代或待落账占用时返回 `BUSY`。完成时 `data:{status:"changed"|"unchanged",language,variablesLost}`。改选先核验目标运行时，再确认关闭旧代并追加 `gateway-native-session-state`；若旧代已作废但切换失败，失败回执会说明。改选不启动新代，下次执行从空 namespace 开始，旧结果不改。休眠、已关闭或归档会话只显示保存值，不为切换而唤醒。
-
-会话快照的 `kernelLanguage` 是权威设置，缺省 `python`；派生会话初始继承父会话所选语言，不继承变量。`nativeCapabilities.target.current.kernelLanguage` 和同名 action 可用性供原生目录使用。
-
 ## Capability catalog
 
 规则：[模块约定](../configuration.md#约定)、[模块约定](native.md#约定) / [模块约定](native.md#约定)。

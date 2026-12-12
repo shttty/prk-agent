@@ -7,4 +7,4 @@ export type NativeFallback = { requestId: string; action: string; message?: stri
 export type NativeMessageRef = { role?: string; metadata?: { custom?: Record<string, unknown> } };
 
 /** The session settings that change in the snapshot as soon as the action is sent (rolled back if it fails). */
-export type LightSettingChanges = Partial<Pick<SessionHostSnapshot, "model" | "thinkingLevel" | "speed" | "toolMode" | "delegation" | "kernelLanguage">>;
+export type LightSettingChanges = Partial<Pick<SessionHostSnapshot, "model" | "thinkingLevel" | "speed" | "toolMode" | "delegation">>;

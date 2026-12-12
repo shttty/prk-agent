@@ -31,10 +31,9 @@ import type { CapabilitySwitches } from "../../config/capabilities/capability-ty
 import type { TargetChannels } from "../../target-channel/channels/channel-types.ts";
 import type { TerminalOptions } from "../../config/terminal/terminal-options.ts";
 import type { RemoteExtensionLoadInput, RemotePackageConfiguration } from "../../remote-extensions/session-load/load-types.ts";
-import type { KernelLanguage, KernelLanguageChange, KernelObservationSource } from "../../kernel/kernel-types.ts";
 import type { SessionsGateway } from "../../plugins/sessions/gateway-types.ts";
 import type { ModelProviderOwnership } from "../model-providers/provider-types.ts";
-import type { KernelMemoryApproval, PythonToolClient, PythonToolHooks } from "../../kernel/kernel-types.ts";
+import type { KernelMemoryApproval, KernelObservationSource, PythonToolClient, PythonToolHooks } from "../../kernel/kernel-types.ts";
 import type { PythonEnvironmentPolicy } from "../../target-environment/python/resolve-python-runtime.ts";
 import type { CapturedBody, PromptReport } from "../prompt-capture/capture-types.ts";
 
@@ -109,7 +108,6 @@ export interface SessionRuntime {
   readonly kernel: KernelObservationSource;
   readonly toolMode: ToolMode;
   setToolMode(mode: ToolMode): void;
-  setKernelLanguage?(language: KernelLanguage): Promise<KernelLanguageChange>;
   readonly delegation: DelegationLevel;
   setDelegation(level: DelegationLevel): void;
   readonly localTools: boolean;

@@ -52,7 +52,7 @@ export async function spawnDerived(ctx: HostContext, parentSessionId: string, re
     const worktree = isolated ? await createWorktree(ctx, target, baseCwd!, manager.getSessionId()) : undefined;
     manager.appendCustomEntry("gateway-native-session-state", { version: 1, toolMode,
       ...(level === undefined ? {} : { speed: { sessionId: manager.getSessionId(), model, level } }),
-      kernelLanguage: parent.kernel.getSnapshot().language, ...(capabilities ? { capabilities } : {}) });
+      ...(capabilities ? { capabilities } : {}) });
     if (project) manager.appendCustomEntry("gateway-session-project", { version: 1, project });
     manager.appendCustomEntry(DERIVED_SESSION_TYPE, {
       sessionId: manager.getSessionId(),

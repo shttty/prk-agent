@@ -16,5 +16,4 @@ exports src/sessions/history/kernel-cells/retain-unsaved-cell.ts
 exports src/sessions/history/project-branch-page.ts
 exports src/sessions/memory/layers/load-layer-settings.ts
 exports src/sessions/memory/layers/read-layer-config.ts
-exports src/sessions/runtime/kernel/bun-configuration.ts
 exports src/target-environment/python/run-python-bootstrap-command.ts

@@ -8,7 +8,6 @@ import type { ReferencesOptions } from "../../config/references/references-optio
 import type { CapabilityCatalog, CapabilityChange } from "../../config/capabilities/capability-types.ts";
 import type { DelegationLevel, DelegationPolicy } from "../../config/session/delegation-levels.ts";
 import type { ModelProviderOwnership, ProviderPolicyError } from "../model-providers/provider-types.ts";
-import type { KernelLanguage, KernelLanguageChange } from "../../kernel/kernel-types.ts";
 
 export type NativeState = "idle" | "running" | "background" | "cancel_requested" | "sleeping" | "unavailable" | "closing" | "closed";
 export interface NativeCandidate {
@@ -61,9 +60,6 @@ export interface NativeTarget {
   readonly rename?: (label: string) => Promise<unknown>;
   readonly toolMode?: ToolMode;
   readonly setToolMode?: (mode: ToolMode) => void;
-  readonly kernelLanguage?: KernelLanguage;
-  readonly kernelBusy?: boolean;
-  readonly setKernelLanguage?: (language: KernelLanguage) => Promise<KernelLanguageChange>;
   readonly delegation?: DelegationLevel;
   readonly delegationPolicies?: Readonly<Record<string, DelegationPolicy>>;
   readonly setDelegation?: (level: DelegationLevel) => void;
@@ -111,7 +107,7 @@ export interface NativeCatalog {
     readonly readOnly: boolean;
     readonly target?: string;
     readonly local: boolean;
-    readonly current?: { readonly model?: string; readonly thinkingLevel?: string; readonly scopedModels?: readonly string[]; readonly autoCompaction?: boolean; readonly autoRetry?: boolean; readonly toolMode?: ToolMode; readonly kernelLanguage?: KernelLanguage; readonly delegation?: DelegationLevel; readonly localTools: boolean; readonly requiresReload: boolean };
+    readonly current?: { readonly model?: string; readonly thinkingLevel?: string; readonly scopedModels?: readonly string[]; readonly autoCompaction?: boolean; readonly autoRetry?: boolean; readonly toolMode?: ToolMode; readonly delegation?: DelegationLevel; readonly localTools: boolean; readonly requiresReload: boolean };
   };
   readonly commands: readonly NativeCommand[];
   readonly actions: readonly NativeActionDescriptor[];

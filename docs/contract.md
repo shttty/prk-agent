@@ -50,7 +50,7 @@
 - `WEB-42` 派生GET必须分开返回配置、delegation与内置defaults；工作台快照必须下发delegationPolicies，space_status公开角色与深度默认。
 - `WEB-43` 设置类原生操作必须以 completed data 与服务端推送更新，非 completed 回滚乐观字段；不得串行重取快照与目录。
 - `WEB-44` model 必须返回调整后 thinkingLevel；醒态与休眠共用 modelCatalog，未知默认值省略；原生目录不发 `/model` 候选；用户变更先存默认值再返回。
-- `WEB-45` 会话快照、工作台及原生目录不得发布恒定的会话 capability 字段。
+- `WEB-45` 会话快照、工作台及原生目录不得发布恒定的会话 capability 字段或内核语言设置。
 - `WEB-46` 原生name与renameSession必须允许忙时改名并先发session_renamed再返回；SDK改名事件必须携带重读行。
 - `WEB-47` 结构化改名参数必须各在 HTTP、socket 入站校验；send 文本必须仅在解析为内建 name 后校验名称。
 - `WEB-48` `/new` 必须在源 target/cwd 独立新建；醒着的源须空闲，关闭或休眠的源不得唤醒。Web auto 不得执行 `/new`，plain 必须保留。
@@ -225,10 +225,10 @@
 - `LIFE-1` 浏览器断开、关页或只重启 Web 服务不得结束 Gateway 拥有的会话与 kernel，也不得停止 Gateway。
 - `LIFE-2` 观察连接断开不得关闭资源；每个会话、集合与终端的订阅必须各自替换与取消。
 - `LIFE-3` Gateway正常关闭必须先结算后台cell，将醒着的会话记为休眠，再关闭自有REPL、PTY、宿主及daemon，不得影响无关进程。
-- `LIFE-4` 唤醒必须沿用同一会话身份及保存的target/cwd和kernel语言；下一次执行用新空REPL。
+- `LIFE-4` 唤醒必须沿用同一会话身份及保存的 target/cwd；下一次执行用新的空 Python REPL。
 - `LIFE-5` Gateway异常退出后执行handle必须失效；后台cell按SDK分支对账，不得认领旧namespace、重跑、补发唤醒或恢复未落账同伴消息。
 - `LIFE-7` 会话或 kernel 失效后必须只在明确新请求准入时建空 REPL；观察不得建 REPL，不接回旧 kernel，不重放。
-- `LIFE-9` 只重建 kernel 时必须保留会话身份、会话记录与保存的执行选择。
+- `LIFE-9` 只重建 kernel 时必须保留会话身份、会话记录与保存的 target/cwd。
 - `LIFE-10` 同代必须共用清理，结算后仅释一次租约；未确认报 `closed:true`、`cleanup:unconfirmed`、所属身份，禁止换代；Z/X 不算存活。
 - `LIFE-11` 浏览器断开或会话休眠必须保留仍属活 Gateway 与目标连接的终端；观察重订阅不得创建替代 PTY。
 - `LIFE-12` Gateway 停止必须关闭人工及模型终端；目标连接失效必须退休旧代次，不得接回或补发输入。

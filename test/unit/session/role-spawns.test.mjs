@@ -157,7 +157,6 @@ test("main enables session_spawn according to its delegation policy spawns list"
     toolInventory: [],
     capabilityOverrides: {},
     sessionOptions: { delegation: "eager" },
-    python: { getSnapshot: () => ({ language: "python" }) },
     dependencies: {
       capabilityDefaults: () => ({ capabilities: {}, localTools: false }),
       sessions: { isMain: () => true, isUserSession: () => true, delegationSettings: () => ({ delegation: "triage", delegationPolicies: policies }) },

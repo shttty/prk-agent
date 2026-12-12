@@ -49,7 +49,6 @@ export interface RuntimeContext {
   terminalEvents: TerminalEventBinding | undefined;
   cwd: string;
   sessionManager: SessionManager;
-  nativeState: ReturnType<typeof readNativeSessionState>;
   toolMode: ToolMode;
   delegation: DelegationLevel;
   reportedMissingDelegation?: DelegationLevel;

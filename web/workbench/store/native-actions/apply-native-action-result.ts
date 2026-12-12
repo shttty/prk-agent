@@ -86,8 +86,6 @@ export async function applyNativeActionResult(ctx: StoreContext, result: unknown
     if (!isCurrent()) return feedback;
   }
   if (completed && Object.hasOwn(LIGHT_SETTINGS, feedback.action)) updateLightSetting(ctx, lightSettingChanges(data));
-  // Kernel language is not optimistic: only the server's answer moves the snapshot value.
-  if (completed && feedback.action === "kernel-language" && (data.language === "python" || data.language === "bun")) updateLightSetting(ctx, { kernelLanguage: data.language });
   if (completed && feedback.action === "quit") {
     flushScroll(ctx);
     persistCurrentSession(ctx);

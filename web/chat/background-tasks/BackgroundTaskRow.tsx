@@ -1,7 +1,7 @@
 import type { MouseEvent } from "react";
 import type { BackgroundTask } from "./background-task-types.ts";
 import { Button } from "@mantine/core";
-import { IconBrandPython, IconBrandTypescript, IconTerminal2 } from "@tabler/icons-react";
+import { IconBrandPython, IconTerminal2 } from "@tabler/icons-react";
 import { formatElapsed } from "../transcript/tool-calls/format-elapsed.ts";
 import { stopEvidence } from "./stop-evidence.ts";
 
@@ -12,7 +12,7 @@ type BackgroundTaskRowProps = { task: BackgroundTask; elapsed: number; canView: 
 
 export function BackgroundTaskRow({ task, elapsed, canView, canInterrupt, onView, onInterrupt }: BackgroundTaskRowProps) {
   const kernel = task.kind === "kernel" ? task : null;
-  const Icon = !kernel ? IconTerminal2 : kernel.language === "bun" ? IconBrandTypescript : IconBrandPython;
+  const Icon = kernel ? IconBrandPython : IconTerminal2;
   const held = kernel ? stopEvidence(kernel) : null;
   const stopping = task.status === "stopping";
   return <li data-task-kind={task.kind} data-task-id={task.id} data-task-name={task.displayName}

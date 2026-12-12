@@ -45,12 +45,12 @@ export async function initializeRuntime(ctx: RuntimeContext): Promise<void> {
     finally { await environment.release(); }
   }
   ctx.modelTerminals = ctx.dependencies.modelTerminals?.({ target: ctx.target.id, sessionId: ctx.sessionManager.getSessionId(), cwd: ctx.cwd });
-  ctx.nativeState = readNativeSessionState(ctx.sessionManager, ctx.dependencies.limits);
-  ctx.toolMode = ctx.nativeState.toolMode ?? ctx.sessionOptions.workerTools;
-  ctx.delegation = ctx.nativeState.delegation ?? ctx.dependencies.sessions?.delegationSettings().delegation ?? ctx.sessionOptions.delegation;
+  const nativeState = readNativeSessionState(ctx.sessionManager, ctx.dependencies.limits);
+  ctx.toolMode = nativeState.toolMode ?? ctx.sessionOptions.workerTools;
+  ctx.delegation = nativeState.delegation ?? ctx.dependencies.sessions?.delegationSettings().delegation ?? ctx.sessionOptions.delegation;
   readDelegation(ctx);
-  ctx.localOverride = ctx.nativeState.localTools;
-  ctx.capabilityOverrides = { ...ctx.nativeState.capabilities };
+  ctx.localOverride = nativeState.localTools;
+  ctx.capabilityOverrides = { ...nativeState.capabilities };
   ctx.toolInventory = [];
   ctx.callbackSession = undefined;
   ctx.unfilteredLoader = undefined;
@@ -73,7 +73,7 @@ export async function initializeRuntime(ctx: RuntimeContext): Promise<void> {
   ctx.moduleHome = dirname(ctx.dependencies.agentDir);
   ctx.helpers = await discoverKernelToolCatalog(ctx.moduleHome, ctx.target.id);
   ctx.disposeLibrary = undefined;
-  ctx.python = await createPythonClient(ctx);
+  ctx.python = createPythonClient(ctx);
   ctx.hostedUi = undefined;
   ctx.nativeNames = new Set(createNativeToolDefinitions(ctx.cwd).map((tool) => tool.name));
   ctx.resourceLoaderOptions = resourceDefaults(ctx);

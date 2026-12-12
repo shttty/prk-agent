@@ -30,8 +30,6 @@ export function nativeTarget(ctx: HostContext, sessionId: string): NativeTarget 
       local: configured?.local === true,
       rename: (label) => ctx.methods.renameSession(sessionId, label),
       toolMode: runtime?.toolMode ?? nativeState.toolMode ?? ctx.host.config.session.workerTools,
-      kernelLanguage: nativeState.kernelLanguage ?? "python",
-      kernelBusy: runtime?.setKernelLanguage && runtime.kernel.hasInFlightCell?.(),
       delegation: runtime?.delegation ?? resolveDelegationLevel(nativeState.delegation, ctx.methods.isMainSession(sessionId) ? ctx.host.config.main.delegation : ctx.host.config.session.delegation, delegationPolicies),
       delegationPolicies,
       localTools: runtime?.localTools ?? nativeState.localTools ?? (configured?.local === true && ctx.capabilities.capabilityDefaults.localTools),
@@ -40,7 +38,6 @@ export function nativeTarget(ctx: HostContext, sessionId: string): NativeTarget 
       onModelChange: () => { ctx.models.modelFallbacks.delete(sessionId); ctx.sessionHosts.hostBindings.get(sessionId)?.refresh(true); },
       ...(runtime ? {
         setToolMode: (mode: ToolMode) => { runtime.setToolMode(mode); ctx.methods.publishCapabilities(sessionId); },
-        setKernelLanguage: runtime.setKernelLanguage,
         setDelegation: (level: DelegationLevel) => { runtime.setDelegation(level); ctx.methods.publishCapabilities(sessionId); },
         setLocalTools: (enabled: boolean) => { runtime.setLocalTools(enabled); ctx.methods.publishCapabilities(sessionId); },
         capabilityCatalog: () => runtime.capabilityCatalog(),

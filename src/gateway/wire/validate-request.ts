@@ -101,7 +101,6 @@ export function validateRequest(value: unknown, limits: LimitsOptions = DEFAULT_
       if (!keys(p, ["sessionId", "requestId", "action", "args"]) || !routingIdentifier(p.sessionId, limits)
         || !text(p.requestId, limits.requestIdChars) || !fieldText(p.action, limits.actionChars) || (p.args !== undefined && !object(p.args))) return invalid();
       if (p.action === "name" && (!object(p.args) || !keys(p.args, ["name"]) || !label(p.args.name, limits))) return invalid();
-      if (p.action === "kernel-language" && (!object(p.args) || !keys(p.args, ["language"]) || (p.args.language !== "python" && p.args.language !== "bun"))) return invalid();
     } else if (value.method === "kernelDeleteVariable") {
       if (!keys(p, ["sessionId", "name"]) || !routingIdentifier(p.sessionId, limits) || !fieldText(p.name, limits.inputBytes)) return invalid();
     } else if (value.method === "kernelInterrupt") {

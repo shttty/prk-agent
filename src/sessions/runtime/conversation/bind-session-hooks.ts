@@ -40,7 +40,6 @@ export function bindSessionHooks(ctx: RuntimeContext, conversation: Conversation
     const skillPrompt = renderSkills(skills, canRead ? {
       mode: ctx.toolMode,
       declared: direct ? declared.filter((name) => direct.declared.includes(name)) : declared,
-      language: ctx.python.getSnapshot().language,
       skillReadHidden: direct?.hidden.some(({ name }) => name === "skill_read"),
     } : undefined);
     const project = conversation.projectSection;

@@ -23,7 +23,6 @@ export function decorateSnapshot(ctx: HostContext, sessionId: string, snapshot: 
     ...(supportsSpeed(runtime.session.model) ? { speed: selectedSpeed(readNativeSettings(manager, ctx.host.config.limits), model, ctx.host.config.session.defaultSpeed) } : {}),
     thinkingLevel: runtime.session.thinkingLevel,
     toolMode: runtime.toolMode,
-    kernelLanguage: snapshot.kernel?.language ?? "python",
     delegation: runtime.delegation,
     localTools: runtime.localTools,
     scopedModels: runtime.session.scopedModels.map((entry) => `${entry.model.provider}/${entry.model.id}`),

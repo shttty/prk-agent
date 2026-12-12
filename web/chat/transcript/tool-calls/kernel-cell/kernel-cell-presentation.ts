@@ -40,7 +40,6 @@ export function kernelCellPresentation({ sessionId, toolCallId, delivery, active
     taskName: live?.taskName, freezing: status === "running" && live?.status === "freezing",
     lastCallback: completion?.details.lateCallbacks?.at(-1)?.name,
     waitingForAsk: status === "running" && live?.waitingForAsk === true,
-    // Language is the cell's own (admission time); it is never filled from the session's current choice.
     language: saved?.language ?? live?.language, mode: live?.mode,
     stopping: status === "running" && live?.status === "stopping",
     truncated: details?.truncated === true, imageCount: details?.imageCount ?? 0,

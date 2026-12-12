@@ -12,6 +12,7 @@ import { invalid } from "./reject-invalid-history.ts";
 import { reuseProjection } from "./projection-cache/reuse-projection.ts";
 import type { DelegationLevel } from "../../config/session/delegation-levels.ts";
 
+// Earlier entries can include kernelLanguage alongside toolMode; only the key is recognized, never its value.
 const NATIVE_STATE_FIELDS = ["version", "autoCompaction", "autoRetry", "models", "toolMode", "kernelLanguage", "delegation", "localTools", "capabilities", "speed"];
 
 // The request hook and active snapshot already have the SDK model. Don't rebuild the whole conversation for them.
@@ -25,7 +26,6 @@ function nativeState(manager: SessionManager, limits: LimitsOptions): NativeSess
   let autoRetry: boolean | undefined;
   let scopedModels: readonly string[] | undefined;
   let toolMode: ToolMode | undefined;
-  let kernelLanguage: NativeSessionState["kernelLanguage"];
   let delegation: DelegationLevel | undefined;
   let localTools: boolean | undefined;
   const capabilities: CapabilitySwitches = {};
@@ -47,7 +47,6 @@ function nativeState(manager: SessionManager, limits: LimitsOptions): NativeSess
     if (entry.data.autoCompaction !== undefined && typeof entry.data.autoCompaction !== "boolean") invalid("native session state at /autoCompaction");
     if (entry.data.autoRetry !== undefined && typeof entry.data.autoRetry !== "boolean") invalid("native session state at /autoRetry");
     if (entry.data.toolMode !== undefined && !(TOOL_MODES as readonly unknown[]).includes(entry.data.toolMode)) invalid("native session state at /toolMode");
-    if (entry.data.kernelLanguage !== undefined && entry.data.kernelLanguage !== "python" && entry.data.kernelLanguage !== "bun") invalid("native session state at /kernelLanguage");
     if (entry.data.delegation !== undefined && (typeof entry.data.delegation !== "string" || !entry.data.delegation.trim())) invalid("native session state at /delegation");
     if (entry.data.localTools !== undefined && entry.data.localTools !== null && typeof entry.data.localTools !== "boolean") invalid("native session state at /localTools");
     if (entry.data.capabilities !== undefined && !isCapabilityChanges(entry.data.capabilities)) invalid("native session state at /capabilities");
@@ -60,7 +59,6 @@ function nativeState(manager: SessionManager, limits: LimitsOptions): NativeSess
     if (typeof entry.data.autoRetry === "boolean") autoRetry = entry.data.autoRetry;
     if (Array.isArray(entry.data.models)) scopedModels = Object.freeze([...entry.data.models] as string[]);
     if (entry.data.toolMode !== undefined) toolMode = entry.data.toolMode as ToolMode;
-    if (entry.data.kernelLanguage !== undefined) kernelLanguage = entry.data.kernelLanguage;
     if (entry.data.delegation !== undefined) delegation = entry.data.delegation;
     if (entry.data.localTools === null) localTools = undefined;
     else if (typeof entry.data.localTools === "boolean") localTools = entry.data.localTools;
@@ -78,7 +76,6 @@ function nativeState(manager: SessionManager, limits: LimitsOptions): NativeSess
     ...(autoRetry === undefined ? {} : { autoRetry }),
     ...(scopedModels === undefined ? {} : { scopedModels }),
     ...(toolMode === undefined ? {} : { toolMode }),
-    ...(kernelLanguage === undefined ? {} : { kernelLanguage }),
     ...(delegation === undefined ? {} : { delegation }),
     ...(localTools === undefined ? {} : { localTools }),
     ...(Object.keys(capabilities).length === 0 ? {} : { capabilities: Object.freeze(capabilities) }),

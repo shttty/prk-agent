@@ -45,7 +45,7 @@ export async function attachHost(ctx: RuntimeContext, conversation: Conversation
       {
         skillEnabled: () => Boolean(ctx.dependencies.skillLibrary) && ctx.learningOptions.autoSkills && capabilityEnabled(ctx, "tool:skill_manage", SKILL_TOOLS_PLUGIN_GROUP),
         skillReadEnabled: () => Boolean(ctx.dependencies.skillLibrary) && capabilityEnabled(ctx, "tool:skill_read", SKILL_TOOLS_PLUGIN_GROUP),
-        toolEnabled: () => Boolean(ctx.dependencies.toolLibrary) && ctx.learningOptions.autoTools && ctx.python.getSnapshot().language === "python"
+        toolEnabled: () => Boolean(ctx.dependencies.toolLibrary) && ctx.learningOptions.autoTools
           && capabilityEnabled(ctx, "tool:prk_library_save", TOOL_LIBRARY_PLUGIN_GROUP) && capabilityEnabled(ctx, "group:tools:library"),
         skills: () => ctx.callbackSession?.resourceLoader.getSkills().skills ?? [],
         reservedToolNames: () => ctx.helpers.map((helper) => helper.name),

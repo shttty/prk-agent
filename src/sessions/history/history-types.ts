@@ -1,4 +1,3 @@
-import type { KernelLanguage } from "../../kernel/kernel-types.ts";
 import type { SessionContext, SessionManager } from "@earendil-works/pi-coding-agent";
 import type { LimitsOptions } from "../../config/limits/limits-options.ts";
 import type { ToolMode } from "../../config/session/session-options.ts";
@@ -73,7 +72,6 @@ export interface NativeSessionState {
   readonly autoRetry?: boolean;
   readonly scopedModels?: readonly string[];
   readonly toolMode?: ToolMode;
-  readonly kernelLanguage?: KernelLanguage;
   readonly delegation?: DelegationLevel;
   readonly localTools?: boolean;
   readonly capabilities?: CapabilitySwitches;
