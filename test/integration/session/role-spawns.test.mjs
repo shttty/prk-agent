@@ -73,6 +73,7 @@ test("task can spawn task up to maxDepth, while leaf and restricted roles obey t
 test("spawn and prompt agree on role and delegation policy intersections", async (t) => {
   const prompts = new Map();
   const spawn = (task, role) => ({ task, label: task, role });
+  const noSpawns = tool("session_spawn", { context: "None", tasks: [spawn("NONE_REFUSED", "task")] });
   const f = await gatewayFixture(t, {
     config: {
       session: { workerTools: "direct", delegation: "root-only" },
@@ -92,7 +93,7 @@ test("spawn and prompt agree on role and delegation policy intersections", async
       prompts.set(key, getCurrentSystemMessage(context.messages)?.sections?.sessions);
       if (key === "ROOT") return tool("session_spawn", { context: "Root", tasks: [spawn("REVIEW", "reviewer"), spawn("ROOT_REFUSED", "small"), spawn("NO_ROLE_POLICY", "task")] });
       if (key === "REVIEW") return tool("session_spawn", { context: "Review", tasks: [spawn("ALLOWED", "small"), spawn("POLICY_REFUSED", "task"), spawn("ROLE_REFUSED", "leaf")] });
-      if (key === "NO_SPAWNS") return tool("session_spawn", { context: "None", tasks: [spawn("NONE_REFUSED", "task")] });
+      if (key === "NO_SPAWNS") return noSpawns;
       return fauxAssistantMessage("Controlled reply.");
     },
   });
@@ -116,9 +117,12 @@ test("spawn and prompt agree on role and delegation policy intersections", async
   assert.doesNotMatch(unconfigured, /Delegation policy:/);
   assert.match(unconfigured, /^Roles for session_spawn:\nsmall: .+\ntask: /m, "a child with an unset role policy does not inherit the root restriction");
 
+  await until(() => f.host.session(owner).isIdle, "root finished handling child idle notifications");
   assert.equal((await f.request("nativeAction", { sessionId: owner, requestId: crypto.randomUUID(), action: "delegation", args: { level: "none" } })).status, "completed");
   await turn("NO_SPAWNS");
-  assert.match(JSON.parse(text(result(owner))).errors[0].error, /role or delegation policy does not allow spawning/);
+  const refused = result(owner);
+  assert.equal(refused.toolCallId, noSpawns.content[0].id);
+  assert.match(JSON.parse(text(refused)).errors[0].error, /role or delegation policy does not allow spawning/);
   assert.match(prompts.get("NO_SPAWNS"), /no spawnable roles/);
   assert.doesNotMatch(prompts.get("NO_SPAWNS"), /Delegation policy:/);
 });
