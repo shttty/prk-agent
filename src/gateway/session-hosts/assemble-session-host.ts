@@ -40,7 +40,7 @@ export function assembleSessionHost(parent: HostContext, sessionId: string): Ses
     get startedAt() { ctx.binding.refresh(); return ctx.source?.startedAt; },
     get streamId() { return ctx.source?.streamId ?? parent.methods.archivedStream(parent.methods.storedSession(sessionId)).streamId; },
     get state() { return ctx.source?.state ?? parent.methods.archivedStream(parent.methods.storedSession(sessionId)).state; },
-    getSnapshot: () => snapshot(ctx),
+    getSnapshot: (includeMessages) => snapshot(ctx, includeMessages),
     extensionUiAction: (args) => extensionUiAction(ctx, args),
     subscribe: (listener) => subscribe(ctx, listener),
     markResultSubmitted: () => ctx.source?.markResultSubmitted(),

@@ -2,7 +2,6 @@ import { requireLocalMainTargets } from "../../session-control/require-local-mai
 import type { HostContext } from "../../host/host-state.ts";
 import type { ExecutionConfigDocument } from "../../host/host-types.ts";
 import type { ExecutionTarget } from "../../../config/execution-target/target-types.ts";
-import type { WorkbenchSnapshot } from "../../session-views/session-view-types.ts";
 import { WireError } from "../../wire/create-error.ts";
 import { readPrkConfigDocument } from "../../../config/document/read-prk-config-document.ts";
 import { readPrkInstanceSnapshot } from "../../../config/document/read-prk-instance-snapshot.ts";
@@ -13,7 +12,7 @@ import { stageConfig } from "../stage-config.ts";
 import { publishConfig } from "../publish-config.ts";
 import { unlink } from "node:fs/promises";
 
-export async function mutatePersistedTargets(ctx: HostContext, mutate: (document: ExecutionConfigDocument, current: readonly ExecutionTarget[]) => void): Promise<WorkbenchSnapshot> {
+export async function mutatePersistedTargets(ctx: HostContext, mutate: (document: ExecutionConfigDocument, current: readonly ExecutionTarget[]) => void): Promise<void> {
     if (ctx.host.options.targets !== undefined) {
       throw new WireError("UNSUPPORTED_METHOD", "Target configuration editing is unavailable when targets are explicitly supplied.");
     }
@@ -46,7 +45,6 @@ export async function mutatePersistedTargets(ctx: HostContext, mutate: (document
       ctx.host.collection.replaceTargets(nextTargets);
       ctx.methods.publishTargets(nextTargets, nextPublicTargets);
       console.error(`[${new Date().toISOString()}] Gateway session target configuration changed (${nextTargets.length}).`);
-      return ctx.methods.workbenchSnapshot();
     } catch (error) {
       console.error(`[${new Date().toISOString()}] Gateway session target mutation failed; existing configuration retained.`);
       throw error;

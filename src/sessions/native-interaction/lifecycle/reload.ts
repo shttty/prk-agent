@@ -7,5 +7,5 @@ export async function reload(ctx: NativeContext, target: NativeTarget, request: 
   requireIdle(target);
   if (!target.host) throw new WireError("READ_ONLY", "This session has no active Gateway host.");
   await target.host.reload();
-  return { reloaded: true, requiresReload: target.host.getSnapshot().requiresReload ?? false };
+  return { reloaded: true, requiresReload: target.host.getSnapshot(false).requiresReload ?? false };
 }

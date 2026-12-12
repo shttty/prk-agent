@@ -21,7 +21,7 @@ export function commandAvailability(command: StaticCommand, target: NativeTarget
   }
   if (command.name === "reload") {
     if (target.readOnly || !target.session || !target.host) return { enabled: false, reason: "Reload requires an active SDK runtime; it never wakes or creates one." };
-    const kernel = target.host.getSnapshot().kernel;
+    const kernel = target.host.getSnapshot(false).kernel;
     if (!target.session.isIdle || target.session.isCompacting || target.session.pendingMessageCount > 0
       || target.host.isIdle === false || kernel?.state === "busy" || kernel?.state === "starting") {
       return { enabled: false, reason: "Session must be idle to reload tools and skills." };

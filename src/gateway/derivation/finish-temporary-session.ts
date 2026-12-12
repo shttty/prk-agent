@@ -3,7 +3,7 @@ import type { HostContext } from "../host/host-state.ts";
 /** Receipt delivery schedules archival after the current SDK run and host operation settle. */
 export function finishTemporarySession(ctx: HostContext, sessionId: string): void {
   const host = ctx.methods.sessionHost(sessionId);
-  const operation = host.getSnapshot().operation;
+  const operation = host.getSnapshot(false).operation;
   const archive = () => {
     if (ctx.derivation.derivation.isChanging(sessionId) || !ctx.host.history.listAll().some((entry) => entry.sessionId === sessionId)) return;
     void ctx.derivation.derivation.destroySession(sessionId).catch((error) => {

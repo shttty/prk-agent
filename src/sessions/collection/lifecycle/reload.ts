@@ -13,8 +13,9 @@ export async function reload(ctx: CollectionContext, sessionId: string): Promise
         throw new Error("Session has no active runtime; reload never creates or wakes one.");
       }
       const kernel = session.kernel?.getSnapshot();
-      if (record.pending || record.state !== "idle" || session.host.isIdle === false
-        || session.host.getSnapshot().state !== "idle" || !session.session.isIdle
+      const host = session.host;
+      if (record.pending || record.state !== "idle" || host.isIdle === false
+        || host.state !== "idle" || !session.session.isIdle
         || session.session.isCompacting || session.session.pendingMessageCount > 0
         || session.kernel?.hasInFlightCell?.() || kernel?.state === "busy" || kernel?.state === "starting") {
         throw new Error("Session must be idle to reload.");
@@ -33,7 +34,7 @@ export async function reload(ctx: CollectionContext, sessionId: string): Promise
         if (record.pending === pending) record.pending = undefined;
         if (!record.tombstoned && !ctx.closed) {
           attachObservers(ctx, record, session);
-          const state = session.host.getSnapshot().state;
+          const state = session.host.state;
           record.state = state === "running" || state === "cancel_requested" ? "running" : state;
           if (record.state === "closed") record.requiresRecovery = true;
           emit(ctx, `session_${record.state}`, record);

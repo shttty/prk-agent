@@ -35,7 +35,7 @@ export function nativeTarget(ctx: HostContext, sessionId: string): NativeTarget 
       delegation: runtime?.delegation ?? resolveDelegationLevel(nativeState.delegation, ctx.methods.isMainSession(sessionId) ? ctx.host.config.main.delegation : ctx.host.config.session.delegation, delegationPolicies),
       delegationPolicies,
       localTools: runtime?.localTools ?? nativeState.localTools ?? (configured?.local === true && ctx.capabilities.capabilityDefaults.localTools),
-      requiresReload: runtime?.requiresReload ?? false,
+      get requiresReload() { return runtime?.requiresReload ?? false; },
       modelRuntime: runtime?.session.modelRuntime ?? ctx.models?.resolvedModelRuntime,
       onModelChange: () => { ctx.models.modelFallbacks.delete(sessionId); ctx.sessionHosts.hostBindings.get(sessionId)?.refresh(true); },
       ...(runtime ? {

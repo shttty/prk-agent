@@ -9,9 +9,9 @@ export async function maintainSessionKernel(ctx: HostContext, sessionId: string,
       const entry = ctx.methods.storedSession(sessionId);
       const runtime = !entry.sleeping ? ctx.host.collection.get(sessionId) : undefined;
       if (!runtime) throw new WireError("UNAVAILABLE", "Session has no available runtime; kernel actions never wake or create one.");
-      const host = runtime.host.getSnapshot();
-      if (host.state !== "idle" || !runtime.session.isIdle || runtime.session.isCompacting || runtime.session.pendingMessageCount > 0) {
-        throw new WireError(host.state === "closed" ? "UNAVAILABLE" : "BUSY", "Session must be idle for a kernel action.");
+      const state = runtime.host.state;
+      if (state !== "idle" || !runtime.session.isIdle || runtime.session.isCompacting || runtime.session.pendingMessageCount > 0) {
+        throw new WireError(state === "closed" ? "UNAVAILABLE" : "BUSY", "Session must be idle for a kernel action.");
       }
       const kernel = runtime.kernel.getSnapshot();
       if (runtime.kernel.hasInFlightCell?.() || kernel.state === "busy" || kernel.state === "starting") throw new WireError("BUSY", "Kernel is busy.");

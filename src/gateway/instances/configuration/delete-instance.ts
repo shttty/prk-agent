@@ -12,10 +12,11 @@ export async function deleteTarget(ctx: HostContext, request: Parameters<Gateway
       if (typeof request.target !== "string" || !request.target.trim()) {
         throw new WireError("INVALID_REQUEST", "Target ID must be a non-empty string.");
       }
-      return ctx.methods.exclusive(() => ctx.methods.mutatePersistedTargets((document, current) => {
+      await ctx.methods.exclusive(() => ctx.methods.mutatePersistedTargets((document, current) => {
         if (!current.some((target) => target.id === request.target)) {
           throw new WireError("NOT_FOUND", "Execution target is not configured; no configuration was changed.");
         }
         document.instances = document.instances.filter((entry) => !persistedId(entry, request.target));
       }));
+      return ctx.methods.workbenchSnapshot();
     }
