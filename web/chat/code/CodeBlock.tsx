@@ -30,6 +30,7 @@ type CodeBlockProps = Omit<ComponentPropsWithoutRef<"pre">, "children"> & {
  */
 export function CodeBlock({ code, query, mode = "plain", start = 1, output = false, className = "", active = true, limit = TOOL_FOLD_LINES, tail = false, kernelBody, deferred, loadContent, renderOutput, ...rest }: CodeBlockProps) {
   const block = useRef<HTMLPreElement>(null);
+  const results = useRef<HTMLDivElement>(null);
   const ansi = useMemo(() => output && /[\u001B\u009B]/.test(code) ? ansiLines(code) : null, [code, output]);
   const source = ansi ? stripAnsi(code) : code;
   const lines = useHighlightedLines(source, ansi ? null : query, active);
@@ -46,7 +47,7 @@ export function CodeBlock({ code, query, mode = "plain", start = 1, output = fal
   });
   return (
     <>
-      {renderOutput && !tail && (!ansi || splitRows(code).rows.length === rows.length) ? <div className="pi-output-block output-block pi-cl-plain pi-kernel-results"
+      {renderOutput && !tail && (!ansi || splitRows(code).rows.length === rows.length) ? <div ref={results} className="pi-output-block output-block pi-cl-plain pi-kernel-results"
         data-total-bytes={deferred?.bytes} data-total-lines={deferred?.lines}>
         {renderOutput(visible)}
       </div> : <pre ref={block}
@@ -58,33 +59,38 @@ export function CodeBlock({ code, query, mode = "plain", start = 1, output = fal
       >
         {visible}
       </pre>}
-      {tail ? <TailAnchor block={block} rows={rows} from={from} end={end} kernelBody={kernelBody} /> : null}
+      {tail || renderOutput ? <OutputAnchor block={tail ? block : results} rows={rows} from={from} end={end}
+        tail={tail} hidden={fold.hidden} kernelBody={tail ? kernelBody : deferred ? "preview" : "full"} /> : null}
       {deferred ? <FoldMore key={deferred.version} lines={Math.max(0, deferred.lines - rows.length)} totalLines={deferred.lines} bytes={deferred.bytes} rest={loadContent} onExpand={fold.expand} />
         : fold.hidden ? <FoldMore lines={fold.hidden} label={from ? `显示前 ${from} 行` : undefined} onExpand={fold.expand} /> : null}
     </>
   );
 }
 
-type TailProps = Pick<CodeBlockProps, "kernelBody"> & {
-  block: RefObject<HTMLPreElement | null>; rows: string[]; from: number; end: number;
+type AnchorProps = Pick<CodeBlockProps, "kernelBody"> & {
+  block: RefObject<HTMLElement | null>; rows: string[]; from: number; end: number; tail: boolean; hidden: number;
 };
 type Reading = { node: Element; top: number };
 
 // Loading the tool cache can commit before the button's promise resumes. Sample the reader
-// immediately before React prepends the lines, not at click time or after the fetch.
-class TailAnchor extends Component<TailProps, unknown, Reading | null> {
+// immediately before React updates the output, not at click time or after the fetch.
+class OutputAnchor extends Component<AnchorProps, unknown, Reading | null> {
   static contextType = PresentationContext;
   declare context: ContextType<typeof PresentationContext>;
 
-  getSnapshotBeforeUpdate(previous: TailProps): Reading | null {
+  getSnapshotBeforeUpdate(previous: AnchorProps): Reading | null {
     const loaded = previous.kernelBody === "preview" && this.props.kernelBody === "full";
-    const unfolded = previous.from > 0 && this.props.from === 0;
+    const unfolded = this.props.tail ? previous.from > 0 && this.props.from === 0
+      : previous.hidden > 0 && this.props.hidden === 0;
     if (!loaded && !unfolded) return null;
     const block = previous.block.current;
     const viewport = block?.closest<HTMLElement>("#transcript");
     if (!block || !viewport || isAtTranscriptEnd(viewport)) return null;
     const { top, bottom } = viewport.getBoundingClientRect();
-    if (block.getBoundingClientRect().top > top) return null;
+    const rect = block.getBoundingClientRect();
+    // Mixed results grow below their preview, but loading the tool summary can shift the whole block.
+    if (!this.props.tail) return rect.bottom > top && rect.top < bottom ? { node: block, top: rect.top } : null;
+    if (rect.top > top) return null;
     for (const [offset, node] of Array.from(block.children).entries()) {
       const box = node.getBoundingClientRect();
       if (box.bottom <= top || box.top >= bottom) continue;
@@ -97,7 +103,7 @@ class TailAnchor extends Component<TailProps, unknown, Reading | null> {
     return null;
   }
 
-  componentDidUpdate(_previous: TailProps, _state: unknown, reading: Reading | null) {
+  componentDidUpdate(_previous: AnchorProps, _state: unknown, reading: Reading | null) {
     if (reading?.node.isConnected) this.context?.preserveDisclosure(reading.node, reading.top);
   }
 
