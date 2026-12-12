@@ -14,6 +14,7 @@ import InlineAlert from "../../design-system/inline-alert/InlineAlert.tsx";
 import { DELEGATION_LABEL } from "../../sessions/delegation/delegation-constants.ts";
 import { delegationSelectOptions } from "../select/delegation-select-options.ts";
 import { modelSelectOptions } from "../select/model-select-options.ts";
+import { ALL_THINKING } from "../select/thinking-constants.ts";
 import { DelegationHint } from "../../sessions/delegation/DelegationHint.tsx";
 import { CapabilityOverrides } from "./CapabilityOverrides.tsx";
 
@@ -25,8 +26,6 @@ function EditorGroup({ title, children }: { title: string; children: ReactNode }
     <div className="subsession-card">{children}</div>
   </div>;
 }
-
-const ALL_THINKING = ["off", "minimal", "low", "medium", "high", "xhigh"];
 
 type RoleDraft = { name: string; description: string; model: string; thinkingLevel: string; toolMode: string; isolated: string; delegation: string; spawnsLimited: string; spawns: string; instructions: string; capabilities: Record<string, boolean> };
 
@@ -61,7 +60,7 @@ export function DerivationRoleEditor({ editor, existingNames, models, policies, 
 
   const handleModelChange = (nextModel: string) => {
     const nextEntry = models.find((item) => item.value === nextModel);
-    const nextLevels = nextModel ? (nextEntry?.thinkingLevels || []) : ALL_THINKING;
+    const nextLevels: readonly string[] = nextModel ? (nextEntry?.thinkingLevels || []) : ALL_THINKING;
     const keepThinking = !draft.thinkingLevel || nextLevels.includes(draft.thinkingLevel);
     update({ model: nextModel, ...(keepThinking ? {} : { thinkingLevel: "" }) });
   };

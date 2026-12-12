@@ -1,14 +1,10 @@
 import { useMemo, useState, type FocusEvent, type MouseEvent } from "react";
-import { Select, type ComboboxItem, type OptionsFilter } from "@mantine/core";
+import { Select, type OptionsFilter } from "@mantine/core";
 import { IconCheck } from "@tabler/icons-react";
 import { filterSelectOptions } from "./filter-select-options.ts";
 import type { SettingsSelectOption, SettingsSelectProps } from "./select-types.ts";
 import { useSettingsEscapeHold } from "./use-settings-escape-hold.ts";
 import "./settings-select.css";
-
-const EMPTY_SENTINEL = "__prk_empty__";
-const encode = (value: string) => (value === "" ? EMPTY_SENTINEL : value);
-const decode = (value: string) => (value === EMPTY_SENTINEL ? "" : value);
 
 /** Themed Mantine Select for settings forms: handles empty inheritance values, custom saved values, layered descriptions, search and Escape hold. */
 export function SettingsSelect({
@@ -28,27 +24,19 @@ export function SettingsSelect({
   const [opened, setOpened] = useState(false);
   useSettingsEscapeHold(opened);
 
-  const { data, metaByEncoded, selectedLabel, hasDescriptions } = useMemo(() => {
-    const map = new Map<string, SettingsSelectOption>();
-    const items: ComboboxItem[] = [];
+  const { data, byValue, selectedLabel, hasDescriptions } = useMemo(() => {
+    const byValue = new Map<string, SettingsSelectOption>();
     for (const option of options) {
-      const encoded = encode(option.value);
-      if (map.has(encoded)) continue;
-      map.set(encoded, option);
-      items.push({ value: encoded, label: option.label, ...(option.disabled ? { disabled: true } : {}) });
+      if (!byValue.has(option.value)) byValue.set(option.value, option);
     }
-    const currentEncoded = encode(value);
-    if (value && !map.has(currentEncoded)) {
-      const fallback: SettingsSelectOption = { value, label: value };
-      map.set(currentEncoded, fallback);
-      items.push({ value: currentEncoded, label: value });
-    }
-    const hasDescriptions = [...map.values()].some((item) => Boolean(item.description));
-    return { data: items, metaByEncoded: map, selectedLabel: map.get(currentEncoded)?.label ?? "", hasDescriptions };
+    if (value && !byValue.has(value)) byValue.set(value, { value, label: value });
+    const data = [...byValue.values()];
+    const hasDescriptions = data.some((item) => Boolean(item.description));
+    return { data, byValue, selectedLabel: byValue.get(value)?.label ?? "", hasDescriptions };
   }, [options, value]);
 
   const filter: OptionsFilter | undefined = searchable
-    ? ({ options: items, search }) => filterSelectOptions(items, search, metaByEncoded)
+    ? ({ options: items, search }) => filterSelectOptions(items, search, byValue)
     : undefined;
 
   const selectForSearch = (target: HTMLInputElement) => {
@@ -81,12 +69,10 @@ export function SettingsSelect({
         option: "pi-settings-select-option",
       };
 
-  const encodedValue = metaByEncoded.has(encode(value)) ? encode(value) : null;
-
   return <Select
     {...rest}
     data={data}
-    value={encodedValue}
+    value={byValue.has(value) ? value : null}
     data-value={value}
     searchable={searchable}
     filter={filter}
@@ -107,11 +93,10 @@ export function SettingsSelect({
     onDropdownClose={() => { setOpened(false); onDropdownClose?.(); }}
     onFocus={handleFocus}
     onClick={handleClick}
-    onChange={(next) => { if (next !== null) onChange(decode(next)); }}
+    onChange={(next) => { if (next !== null) onChange(next); }}
     renderOption={({ option, checked }) => {
-      const meta = metaByEncoded.get(option.value);
-      const rawValue = meta ? meta.value : decode(option.value);
-      return <div className="pi-settings-select-row" data-option-value={rawValue}>
+      const meta = byValue.get(option.value);
+      return <div className="pi-settings-select-row" data-option-value={option.value}>
         <div className="pi-settings-select-item">
           <span className={meta?.mono ? "pi-settings-select-label is-mono" : "pi-settings-select-label"}>{option.label}</span>
           {meta?.description ? <span className="pi-settings-select-desc">{meta.description}</span> : null}

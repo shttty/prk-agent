@@ -5,13 +5,13 @@ import type { SettingsSelectOption } from "./select-types.ts";
 export function filterSelectOptions(
   options: readonly ComboboxParsedItem[],
   search: string,
-  metaByEncoded: ReadonlyMap<string, SettingsSelectOption>,
+  byValue: ReadonlyMap<string, SettingsSelectOption>,
 ): ComboboxParsedItem[] {
   const tokens = search.trim().toLowerCase().split(/\s+/).filter(Boolean);
   if (tokens.length === 0) return [...options];
   const matches = (item: ComboboxItem) => {
-    const meta = metaByEncoded.get(item.value);
-    const haystack = [item.label, meta?.value ?? "", meta?.description ?? "", meta?.keywords ?? ""].join(" ").toLowerCase();
+    const meta = byValue.get(item.value);
+    const haystack = [item.label, item.value, meta?.description ?? "", meta?.keywords ?? ""].join(" ").toLowerCase();
     return tokens.every((token) => haystack.includes(token));
   };
   return options.filter((entry) => ("group" in entry ? entry.items.some(matches) : matches(entry)));

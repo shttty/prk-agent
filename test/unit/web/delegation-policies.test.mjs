@@ -128,8 +128,7 @@ test("settings select builders keep layered descriptions, empty inheritance, cus
     "跟随全局默认",
   );
   assert.deepEqual(models.map((item) => item.value), ["", "legacy/custom-model", "clp/claude-opus-4-6", "cpa/gemini-4"]);
-  const meta = new Map(models.map((item) => [item.value || "__prk_empty__", item]));
-  const items = models.map((item) => ({ value: item.value || "__prk_empty__", label: item.label }));
-  assert.deepEqual(filterSelectOptions(items, "cpa gem", meta).map((item) => item.value), ["cpa/gemini-4"]);
-  assert.deepEqual(filterSelectOptions(items, "opus", meta).map((item) => item.value), ["clp/claude-opus-4-6"]);
+  const meta = new Map(models.map((item) => [item.value, item]));
+  assert.deepEqual(filterSelectOptions(models, "cpa gem", meta).map((item) => item.value), ["cpa/gemini-4"]);
+  assert.deepEqual(filterSelectOptions(models, "opus", meta).map((item) => item.value), ["clp/claude-opus-4-6"]);
 });

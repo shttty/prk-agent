@@ -19,11 +19,11 @@ import { useRelink } from "../list-page/use-relink.ts";
 import { CapabilityOverrides } from "../subsessions/CapabilityOverrides.tsx";
 import { delegationSelectOptions } from "../select/delegation-select-options.ts";
 import { modelSelectOptions } from "../select/model-select-options.ts";
+import { ALL_THINKING } from "../select/thinking-constants.ts";
 import { SettingsSelect } from "../select/SettingsSelect.tsx";
 import { buildMainSpacePayload } from "./build-main-space-payload.ts";
 import "../subsessions/subsessions.css";
 
-const ALL_THINKING = ["off", "minimal", "low", "medium", "high", "xhigh", "max"];
 let lastMain: { settings: MainSpaceSettingsPayload; models: readonly ModelOption[]; catalog: CapabilityCatalog | null } | null = null;
 
 function Field({ label, hint, children }: { label: string; hint?: ReactNode; children: ReactNode }) {
@@ -100,7 +100,7 @@ export default function MainSpaceSettings({ actions }: { actions: PageActions })
 
   const handleModelChange = (nextModel: string) => {
     const nextEntry = models.find((item) => item.value === nextModel);
-    const nextLevels = nextModel ? (nextEntry?.thinkingLevels || []) : ALL_THINKING;
+    const nextLevels: readonly string[] = nextModel ? (nextEntry?.thinkingLevels || []) : ALL_THINKING;
     const keepThinking = !draft.thinkingLevel || nextLevels.includes(draft.thinkingLevel);
     update({ model: nextModel, ...(keepThinking ? {} : { thinkingLevel: "" }) });
   };
