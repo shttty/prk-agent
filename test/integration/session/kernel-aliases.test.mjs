@@ -42,10 +42,9 @@ print("IMPORT", again is read)`);
   assert.match(await cell("print('LINE', __prk__.read(PATH)['text'].rstrip('\\n'))"), /^LINE alpha$/m);
   assert.doesNotMatch(await cell("from __prk__ import read\nprint('READ', read is __prk__.read)"), NOTICE);
 
-  const many = await cell("bash = 1\nphase = 2");
+  const many = await cell("bash = 1\nphase = 2\nKEEP = 41");
   assert.match(many, /^\[PRK\] .*`bash`.*`phase`/m, many);
 
-  await cell("KEEP = 41");
   assert.equal((await f.request("nativeAction", { sessionId: id, requestId: crypto.randomUUID(), action: "reload", args: {} })).status, "completed");
   const reloaded = await cell("print('RELOAD', KEEP, bash is __prk__.bash, phase is __prk__.phase)");
   assert.match(reloaded, /^RELOAD 41 False False$/m, "a same-process reload keeps variables and does not put the overwritten aliases back");

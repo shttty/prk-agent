@@ -3,7 +3,6 @@ import { mkdtemp } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
-import { setTimeout as delay } from "node:timers/promises";
 import { gatewayFixture, text } from "../../fixtures/gateway/assemble-gateway.mjs";
 import { writeLoadProbe } from "../../fixtures/plugins/write-load-probe.mjs";
 import { until } from "../../fixtures/until.mjs";
@@ -27,7 +26,6 @@ async function probeFixture(t, probes, { remote = false, modelProviders } = {}) 
     const result = f.state(sessionId).messages.findLast((message) => message.role === "toolResult");
     const command = await f.send(sessionId, `/${probe.command}`);
     if (command.accepted) await f.complete(sessionId, command);
-    await delay(300);
     return { result, command, markers: (await probe.markers(sessionId)).slice(before) };
   };
   const catalog = async (sessionId) => (await native(sessionId, "capabilities")).data;

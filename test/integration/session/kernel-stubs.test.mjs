@@ -145,5 +145,5 @@ test("the <kernel> section before the first cell is byte-identical to the one af
   const warm = await section();
   assert.equal(warm, cold);
   assert.match(cold, /^def read\(path: str, offset: int \| None = None, limit: int \| None = None\) -> ReadResult:$/m);
-  console.log(`kernel section: ${cold.length} chars\n${cold}`);
+  console.log(`kernel section: ${cold.length} chars`);
 });
