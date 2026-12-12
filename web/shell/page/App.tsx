@@ -67,11 +67,11 @@ export default function App({ store }: { store: PageStore }) {
   const terminalRefreshKey = useWorkbench((state: WorkbenchState) => `${state.session.streamId || ""}:${state.session.terminalRefreshKey}`);
   const actions = store.actions;
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const mobile = useMediaQuery("(max-width: 48em)", false, { getInitialValueInEffect: false });
+  const mobile = useMediaQuery("(width < 48em)", false, { getInitialValueInEffect: false });
   const [dialog, setDialog] = useState<DialogState | null>(null);
   // Chrome state (session sidebar, workspace, directory, their sizes) lives in the layout store.
   const chrome = useLayout();
-  const { sessionOpen: sessionBarOpen, workspaceOpen } = chrome;
+  const { workspaceOpen } = chrome;
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [settingsSection, setSettingsSection] = useState<string | null>(null);
   // Whether the mounted workspace of `sessionRow` has a tab open (reported by the stage / phone pane; the layout code
@@ -80,6 +80,9 @@ export default function App({ store }: { store: PageStore }) {
   const shell = useRef<HTMLDivElement>(null);
   const desktopSidebar = useRef<HTMLDivElement>(null);
   const shellWidth = useElementWidth(shell);
+  const { fit, compact, sidebarWidth, treeMax, sessionSplitter } = useChromeWidths({ mobile, shellWidth, chrome });
+  // Half-screen: the list temporarily covers the stage, without changing the saved wide-screen choice.
+  const sessionBarOpen = compact ? sidebarOpen : chrome.sessionOpen;
   // Phone: the monitor sheet opens on demand (not saved). Desktop: a narrow chat column or open workspace folds the panel
   // to its button; `monitorPeek` is the user unfolding it as an overlay.
   const [monitorSheet, setMonitorSheet] = useState(false);
@@ -99,7 +102,10 @@ export default function App({ store }: { store: PageStore }) {
   // Bumped when a dialog opens so its form state starts fresh; only the content remounts,
   // the modal itself stays mounted so closing returns focus to whatever opened the first dialog.
   const [dialogSerial, setDialogSerial] = useState(0);
-  const toggleSessionBar = useCallback(() => layout.set({ sessionOpen: !layout.get().sessionOpen }), []);
+  const toggleSessionBar = useCallback(() => {
+    if (compact) setSidebarOpen((shown) => !shown);
+    else layout.set({ sessionOpen: !layout.get().sessionOpen });
+  }, [compact]);
   const closeDrawer = useCallback(() => setSidebarOpen(false), []);
   const activeSessionId = useWorkbench((state: WorkbenchState) => state.selectedSessionId && state.sessions.has(state.selectedSessionId) ? state.selectedSessionId : null);
   const closed = status === "closed" || sessionRow?.state === "closed";
@@ -116,15 +122,15 @@ export default function App({ store }: { store: PageStore }) {
   useEffect(() => {
     if (dialog?.sessionId && dialog.sessionId !== selectedSessionId) setDialog(null);
   }, [dialog, selectedSessionId]);
-  useEffect(() => { if (!mobile) setSidebarOpen(false); }, [mobile]);
+  useEffect(() => setSidebarOpen(false), [mobile, compact]);
   const { selectSession, open, openSettings, openSettingsSection, sessionAction } = useDialogRouting({ sessionRequest, setDialog, actions, setSidebarOpen, setSettingsSection, setSettingsOpen, setDialogSerial, store });
   const dialogMatches = !dialog?.sessionId || dialog.sessionId === selectedSessionId;
   // Stable per dialog: dialogs key their data loading on `actions`, so a fresh object on every
   // App render (any store update) would refetch, unmount open dropdowns and reset selections.
   const dialogSessionId = dialog?.sessionId;
   const { dialogActions } = useDialogActions({ actions, store, dialogSessionId });
-  const sidebarMounted = usePresence(sessionBarOpen, desktopSidebar, "width");
-  const sidebar = <Sidebar actions={actions} mobile={mobile} collapsed={!sessionBarOpen} panelMounted={mobile || sidebarMounted} onToggleCollapse={toggleSessionBar} onClose={closeDrawer} onOpen={open} onSettings={openSettings} onSessionAction={sessionAction} onSelected={selectSession} />;
+  const sidebarMounted = usePresence(sessionBarOpen, desktopSidebar, "--pi-panel-open");
+  const sidebar = <Sidebar actions={actions} mobile={mobile} compact={compact} collapsed={!sessionBarOpen} panelMounted={mobile || sidebarMounted} onToggleCollapse={toggleSessionBar} onClose={closeDrawer} onOpen={open} onSettings={openSettings} onSessionAction={sessionAction} onSelected={selectSession} />;
   const [diffRequest, setDiffRequest] = useState<DiffRequest | null>(null);
   const clearDiffRequest = useCallback(() => setDiffRequest(null), []);
   const [terminalRequest, setTerminalRequest] = useState<TerminalRequest | null>(null);
@@ -153,8 +159,6 @@ export default function App({ store }: { store: PageStore }) {
   }
   // Phone: the workspace overlay's own close button.
   const closeWorkspace = mobile ? <ActionIcon id="toggle-workspace" variant="subtle" color="gray" aria-label="关闭工作区" onClick={() => setWorkspaceOpen(false)}><IconX size={17} /></ActionIcon> : null;
-  // Desktop: the sidebar's saved width fitted into the window (nothing saved is rewritten by this).
-  const { fit, sidebarWidth, sessionSplitter } = useChromeWidths({ mobile, shellWidth, sessionBarOpen, chrome });
   const chatWidth = stageShape?.chatWidth ?? fit?.chat ?? 0;
   const filesOpen = Boolean(workspaceSessionId) && editorOpen.sessionId === workspaceSessionId && editorOpen.open;
   // Monitor panel: desktop at the right of the chat column, unfolded from the pill at its top corner (folded is saved
@@ -184,15 +188,16 @@ export default function App({ store }: { store: PageStore }) {
   const chatColumn = sessionRow ? <ChatColumn mobile={mobile} actions={actions} sessionRow={sessionRow} selectedSessionId={selectedSessionId} banners={banners} bannerBottom={bannerBottom}
     chatWidth={chatWidth} monitor={monitorUnfolded ? (monitorNarrow ? "overlay" : "panel") : "chip"} monitorUnfolded={monitorUnfolded} monitorPanel={monitorPanel} onToggleMonitor={toggleMonitor} onViewTerminal={viewTerminal} onOpenSettings={openSettingsSection} /> : null;
   const shellStyle: CssVars = { "--pi-card-gap": `${CARD_GAP}px`, ...(!mobile && sidebarWidth ? { "--pi-sidebar-width": `${sidebarWidth}px`, "--pi-rail-width": `${RAIL_WIDTH}px` } : {}) };
-  return <div className="workbench" id="app-shell" ref={shell} data-desktop-stage={!mobile && sessionRow ? "" : undefined} style={shellStyle}>
+  const dismissList = compact && sidebarOpen ? closeDrawer : undefined;
+  return <div className="workbench" id="app-shell" ref={shell} data-compact={compact || undefined} data-desktop-stage={!mobile && sessionRow ? "" : undefined} style={shellStyle}>
     <AskAlert onOpen={selectSession} />
     {!mobile && <div className="desktop-sidebar" ref={desktopSidebar} data-collapsed={sessionBarOpen ? undefined : "true"}>{sidebar}</div>}
     <ChromeMotion mobile={mobile} monitor={monitorUnfolded} pane={mobile && workspaceShown} workspace={workspaceShown} />
-    {!mobile && sessionBarOpen ? <div className="pi-splitter is-x is-session" id="session-splitter" aria-label="调整会话栏宽度" {...sessionSplitter} /> : null}
-    <Drawer opened={mobile && sidebarOpen} keepMounted onClose={closeDrawer} withCloseButton={false} size={320} classNames={{ body: "mobile-sidebar-body" }}>
+    {!mobile && !compact && sessionBarOpen ? <div className="pi-splitter is-x is-session" id="session-splitter" aria-label="调整会话栏宽度" {...sessionSplitter} /> : null}
+    <Drawer opened={mobile && sidebarOpen} inert={!mobile || !sidebarOpen} keepMounted onClose={closeDrawer} withCloseButton={false} size="min(320px, 100%)" classNames={{ body: "mobile-sidebar-body" }}>
       {mobile && sidebar}
     </Drawer>
-    <main className="workspace" id="workspace">
+    <main className="workspace" id="workspace" onPointerDownCapture={dismissList} onFocusCapture={dismissList}>
       <Topbar mobile={mobile} sessionRow={sessionRow} status={status} place={monitorPlace} sidebarOpen={sidebarOpen} onOpenSidebar={() => setSidebarOpen(true)} recoverButton={recoverButton}
         monitorSheet={monitorSheet} onToggleMonitor={toggleMonitor} workspaceAvailable={workspaceAvailable} workspaceOpen={workspaceOpen} onToggleWorkspace={() => { if (!workspaceOpen) setMonitorSheet(false); toggleWorkspace(); }} />
       {notice && <Notification className="workbench-notice" role="status" aria-live="polite" color={notice.tone === "warning" ? "yellow" : "blue"} onClose={actions.clearNotice} closeButtonProps={{ "aria-label": "关闭提示" }}>{notice.text}</Notification>}
@@ -203,7 +208,7 @@ export default function App({ store }: { store: PageStore }) {
         {mobile ? <div className="pi-columns">
           {chatColumn}
           {workspaceSessionId && (workspaceOpen || seenWorkspace === workspaceSessionId) && WorkspacePane ? <WorkspacePane key={workspaceSessionId} api={actions.api} sessionId={workspaceSessionId} target={sessionRow.target ?? ""} cwd={sessionRow.cwd ?? ""} hidden={!workspaceOpen} controls={workspaceOpen ? closeWorkspace : null} place={monitorPlace} refreshKey={terminalRefreshKey} terminalEnabled={Boolean(terminalSessionId)} onEditorOpen={onEditorOpen} diffRequest={diffRequest} onDiffServed={clearDiffRequest} terminalRequest={terminalRequest} onTerminalServed={clearTerminalRequest} onQuote={quoteToComposer} /> : null}
-        </div> : <Suspense fallback={null}><DesktopStage key={workspaceSessionId} api={actions.api} sessionId={workspaceSessionId ?? ""} target={sessionRow.target ?? ""} cwd={sessionRow.cwd ?? ""} place={monitorPlace} refreshKey={terminalRefreshKey}
+        </div> : <Suspense fallback={null}><DesktopStage treeMax={treeMax} key={workspaceSessionId} api={actions.api} sessionId={workspaceSessionId ?? ""} target={sessionRow.target ?? ""} cwd={sessionRow.cwd ?? ""} place={monitorPlace} refreshKey={terminalRefreshKey}
           terminalEnabled={Boolean(terminalSessionId)} workspaceAvailable={workspaceAvailable} recoverButton={recoverButton} chat={chatColumn} onShape={setStageShape} onEditorOpen={onEditorOpen} diffRequest={diffRequest} onDiffServed={clearDiffRequest} terminalRequest={terminalRequest} onTerminalServed={clearTerminalRequest} onQuote={quoteToComposer} /></Suspense>}
       </div></div> : <section className="empty-view" id="empty-view">
         {banners}

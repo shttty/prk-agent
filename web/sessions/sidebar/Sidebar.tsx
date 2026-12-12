@@ -16,6 +16,7 @@ import { SystemButtons } from "./rail/SystemButtons.tsx";
 import { ViewSwitch } from "./rail/ViewSwitch.tsx";
 import { SidebarPanel } from "./SidebarPanel.tsx";
 import type { OpenDialog, RowContext, SessionAction } from "./sidebar-types.ts";
+import { useSearchShortcut } from "./search/use-search-shortcut.ts";
 import "./sidebar.css";
 import "./tree-lines.css";
 import "./group-header.css";
@@ -25,6 +26,7 @@ type SidebarProps = {
   actions: WorkbenchActions;
   /** Phone: the drawer's content (top bar with close, list, foot bar); desktop: the rail and, unless `collapsed`, the list. */
   mobile: boolean;
+  compact: boolean;
   collapsed: boolean;
   /** Desktop: keeps SidebarPanel mounted through the drawer close transition before unmounting. */
   panelMounted?: boolean;
@@ -37,7 +39,7 @@ type SidebarProps = {
 };
 
 /** Session sidebar: subscribes to the fields below only, so stream deltas, typing and telemetry leave it alone. */
-export const Sidebar = memo(function Sidebar({ actions, mobile, collapsed, panelMounted = !collapsed, onToggleCollapse, onClose, onOpen, onSettings, onSelected, onSessionAction }: SidebarProps) {
+export const Sidebar = memo(function Sidebar({ actions, mobile, compact, collapsed, panelMounted = !collapsed, onToggleCollapse, onClose, onOpen, onSettings, onSelected, onSessionAction }: SidebarProps) {
   const viewMode: WorkbenchState["viewMode"] = useWorkbench((state: WorkbenchState) => state.viewMode);
   const sessions: SessionRows = useWorkbench((state: WorkbenchState) => state.sessions);
   const targetList: PublicExecutionTarget[] = useWorkbench((state: WorkbenchState) => state.targets);
@@ -68,6 +70,7 @@ export const Sidebar = memo(function Sidebar({ actions, mobile, collapsed, panel
   const statusCounts = useMemo(() => foldCounts(sessions.values(), true), [sessions]);
   const projectView = viewMode === "projects";
   const showList = mobile || !collapsed;
+  useSearchShortcut(!mobile && (compact || !collapsed), compact && collapsed ? onToggleCollapse : undefined);
   const stoppedCount = statusCounts.find((entry) => entry.key === "stopped")?.count ?? 0;
   const blockedCount = statusCounts.find((entry) => entry.key === "blocked")?.count ?? 0;
   const pip = !showList ? (stoppedCount > 0 ? "error" : blockedCount > 0 ? "warn" : null) : null;
@@ -80,7 +83,13 @@ export const Sidebar = memo(function Sidebar({ actions, mobile, collapsed, panel
   const panel = (mobile || panelMounted) && <SidebarPanel mobile={mobile} projectView={projectView} sessions={sessions} targetList={targetList} projects={projects} unreadableSessions={unreadableSessions} service={service}
     statusCounts={statusCounts} broken={connection.broken} rows={rowContext} creating={creating} actions={actions} onOpen={onOpen} onSelected={onSelected} onSessionAction={onSessionAction} onViewUnreadable={setViewingUnreadable} />;
   return (
-    <Flex component="aside" direction={mobile ? "column" : "row"} className="management-sidebar" data-collapsed={showList ? undefined : "true"} aria-label="实例与会话列表">
+    <Flex component="aside" direction={mobile ? "column" : "row"} className="management-sidebar" data-collapsed={showList ? undefined : "true"} aria-label="实例与会话列表"
+      onKeyDown={(event) => {
+        if (!compact || collapsed || event.key !== "Escape" || event.defaultPrevented || event.nativeEvent.isComposing) return;
+        if (!(event.target instanceof Node) || !event.currentTarget.contains(event.target)) return;
+        onClose();
+        document.getElementById("toggle-session-sidebar")?.focus();
+      }}>
       {mobile
         ? <><PhoneSidebarTop creating={creating} onCreate={create} onCreateProject={createProject} onAddTarget={addTarget} onClose={onClose} viewSwitch={viewSwitch} />{panel}<PhoneSidebarFoot connection={dot} system={system} /></>
         : <>

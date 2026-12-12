@@ -9,9 +9,8 @@ import { layout } from "../layout/layout-store.ts";
 import { clampTreeWidth } from "./clamp-tree-width.ts";
 import { useDismissOutside } from "./use-dismiss-outside.ts";
 
-const saveWidth = (value: number) => layout.set({ treeWidth: clampTreeWidth(value) });
-
 type StageTreeProps = {
+  treeMax?: number;
   api: PageApi; sessionId: string; target: string; cwd: string; shown: boolean; activePath: string | null; engine: Engine | null;
   store: FileStore; treeOpen: boolean; treePinned: boolean; treeWidth: number; controls: ReactNode;
 };
@@ -20,10 +19,11 @@ type StageTreeProps = {
  * pins it as a card column at the stage's right edge, its width set by its own handle (the chat gives up the room).
  * `shown`: the workspace is open; `treeWidth` is already clamped; `controls`: the stage's buttons, which a pinned
  * directory holds in its header (it owns the stage's top-right corner). */
-export function StageTree({ api, sessionId, target, cwd, shown, activePath, engine, store, treeOpen, treePinned, treeWidth, controls }: StageTreeProps) {
+export function StageTree({ api, sessionId, target, cwd, shown, activePath, engine, store, treeOpen, treePinned, treeWidth, treeMax, controls }: StageTreeProps) {
   const visible = shown && treeOpen;
   useDismissOutside(visible && !treePinned, () => layout.set({ treeOpen: false }));
-  const splitter = useSplitter("x", treeWidth, saveWidth, saveWidth, clampTreeWidth);
+  const clamp = (value: number) => clampTreeWidth(value, treeMax);
+  const splitter = useSplitter("x", treeWidth, (width) => layout.set({ treeWidth: width }), clamp);
   return <>
     {/* Exception to native layout: the column's resize handle (a drag handle sits on the gap between two cards). */}
     {visible && treePinned ? <div className="pi-splitter is-x pi-stage-tree-splitter" aria-label="调整目录栏宽度" {...splitter} /> : null}

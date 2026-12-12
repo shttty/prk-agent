@@ -67,14 +67,14 @@ body > #root:has(> #app-shell[data-desktop-stage]) ~ [data-portal] { height: 0; 
 }
 .pi-desktop-stage > .pi-tree[data-mode="pinned"] {
   flex: 0 0 auto;
-  width: var(--pi-tree-width);
+  width: calc(var(--pi-panel-open) * var(--pi-tree-width));
   margin: calc(var(--pi-card-gap) / 2);
   overflow: clip;
   border: 1px solid var(--pi-card-line);
   border-radius: var(--pi-radius-lg);
   visibility: visible;
   transition:
-    width var(--pi-motion-base) var(--pi-motion-ease-sheet),
+    --pi-panel-open var(--pi-motion-base) var(--pi-motion-ease-sheet),
     margin-inline var(--pi-motion-base) var(--pi-motion-ease-sheet),
     border-color var(--pi-motion-base) ease,
     border-inline-width var(--pi-motion-base) var(--pi-motion-ease-sheet),
@@ -85,14 +85,14 @@ body > #root:has(> #app-shell[data-desktop-stage]) ~ [data-portal] { height: 0; 
   min-width: calc(var(--pi-tree-width) - 2px);
 }
 .pi-desktop-stage > .pi-tree[data-mode="pinned"][data-open="false"] {
-  width: 0;
+  --pi-panel-open: 0;
   margin-inline: 0;
   border-color: transparent;
   border-inline-width: 0;
   visibility: hidden;
   pointer-events: none;
   transition:
-    width var(--pi-motion-base) var(--pi-motion-ease-sheet),
+    --pi-panel-open var(--pi-motion-base) var(--pi-motion-ease-sheet),
     margin-inline var(--pi-motion-base) var(--pi-motion-ease-sheet),
     border-color var(--pi-motion-base) ease,
     border-inline-width var(--pi-motion-base) var(--pi-motion-ease-sheet),

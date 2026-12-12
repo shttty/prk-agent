@@ -1,12 +1,7 @@
 import type { ReactNode } from "react";
 import type { DockviewReadyEvent } from "dockview-react";
 import { createPortal } from "react-dom";
-import { useCallback } from "react";
-import { useEffect } from "react";
-import { useEffectEvent } from "react";
-import { useLayoutEffect } from "react";
-import { useRef } from "react";
-import { useState } from "react";
+import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
 import { DockviewReact } from "dockview-react";
 import "dockview-react/dist/styles/dockview.css";
 import "../../workspace/editor-dock/editor-dock.css";
@@ -58,6 +53,7 @@ import type { StageControlsHost, StageDock, StageShape } from "./stage-types.ts"
 const sameShape = (a: StageShape, b: StageShape) => a.groups === b.groups && a.chatWidth === b.chatWidth && a.chatCorner === b.chatCorner;
 
 type DesktopStageProps = {
+  treeMax?: number;
   api: PageApi; sessionId: string; target: string; cwd: string; place: string; refreshKey: string; terminalEnabled: boolean; workspaceAvailable: boolean;
   recoverButton: ReactNode; chat: ReactNode; onShape: (shape: StageShape) => void; onEditorOpen: (open: boolean) => void;
   diffRequest: DiffRequest | null; onDiffServed: () => void; terminalRequest: TerminalRequest | null; onTerminalServed: () => void; onQuote: (text: string) => void;
@@ -69,9 +65,9 @@ type DesktopStageProps = {
  * A layout picked from the menu re-arranges it at once and is remembered (every session) for where new tabs land. Collapsing the workspace maximizes the chat's group (the
  * rest stays mounted). `chat`: the chat column node; `onShape(shape)`: see measureShape; `onEditorOpen(open)`: whether a
  * tab is open. Keyed by session. */
-export default function DesktopStage({ api, sessionId, target, cwd, place, refreshKey, terminalEnabled, workspaceAvailable, recoverButton, chat, onShape, onEditorOpen, diffRequest, onDiffServed, terminalRequest, onTerminalServed, onQuote }: DesktopStageProps) {
+export default function DesktopStage({ treeMax, api, sessionId, target, cwd, place, refreshKey, terminalEnabled, workspaceAvailable, recoverButton, chat, onShape, onEditorOpen, diffRequest, onDiffServed, terminalRequest, onTerminalServed, onQuote }: DesktopStageProps) {
   const { workspaceOpen: open, treeOpen, treePinned, treeWidth: savedTreeWidth, resets } = useLayout();
-  const treeWidth = clampTreeWidth(savedTreeWidth);
+  const treeWidth = clampTreeWidth(savedTreeWidth, treePinned ? treeMax : undefined);
   const resetsSeen = useRef(resets);
   const frame = useRef<HTMLDivElement>(null);
   const teardown = useRef<(() => void) | null>(null);
@@ -210,7 +206,7 @@ export default function DesktopStage({ api, sessionId, target, cwd, place, refre
         </StageCorner.Provider>
       </StageChat.Provider>
     </div>
-    <StageTree api={api} sessionId={sessionId} target={target} cwd={cwd} shown={open} activePath={activePath} engine={engine} store={store} treeOpen={treeOpen} treePinned={treePinned} treeWidth={treeWidth} controls={host === "tree" ? controls : null} />
+    <StageTree api={api} sessionId={sessionId} target={target} cwd={cwd} shown={open} activePath={activePath} engine={engine} store={store} treeOpen={treeOpen} treePinned={treePinned} treeWidth={treeWidth} treeMax={treeMax} controls={host === "tree" ? controls : null} />
     {host === "chat" && cornerSlot ? createPortal(controls, cornerSlot) : null}
     <WorkspaceDialogs work={work} engine={engine} />
   </div>;

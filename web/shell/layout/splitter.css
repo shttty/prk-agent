@@ -1,4 +1,6 @@
 /* ── splitters ── */
+/* Animate the fold, never the fitted/dragged pixel width. */
+@property --pi-panel-open { syntax: "<number>"; inherits: false; initial-value: 1; }
 /* touch-action/user-select: a finger on a handle must drag it, not scroll the page or start a text selection (both end the drag with pointercancel). */
 .pi-splitter { position: absolute; z-index: var(--pi-z-handle); background: transparent; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; transition: background var(--pi-motion-fast) var(--pi-motion-ease-spring); }
 .pi-splitter:hover, .pi-splitter:focus-visible, .pi-splitter:active { background: var(--pi-accent-soft); outline: none; }

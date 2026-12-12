@@ -9,18 +9,21 @@
   color: var(--pi-ink);
   transition: background-color var(--pi-motion-slow) ease, color var(--pi-motion-slow) ease;
 }
-/* --pi-sidebar-width is set on .workbench by App (saved width fitted into the window, see app/layout-state.js). */
+/* The rail stays in the row even when the list beside it is hidden. */
 .desktop-sidebar {
   flex: 0 0 auto;
-  width: var(--pi-sidebar-width);
+  width: calc(var(--pi-rail-width) + var(--pi-panel-open) * (var(--pi-sidebar-width) - var(--pi-rail-width)));
   min-height: 0;
   background: var(--pi-sidebar);
   overflow: hidden;
   isolation: isolate;
-  transition: width var(--pi-motion-base) var(--pi-motion-ease-sheet);
+  transition: --pi-panel-open var(--pi-motion-base) var(--pi-motion-ease-sheet);
 }
-/* Folded: only the sidebar's rail is left. */
-.desktop-sidebar[data-collapsed] { width: var(--pi-rail-width, 44px); }
+.desktop-sidebar[data-collapsed] { --pi-panel-open: 0; }
+/* The compact list can extend beyond its rail track without resizing dockview or its terminals. */
+.workbench[data-compact] { display: grid; grid-template: minmax(0, 1fr) / var(--pi-rail-width) minmax(0, 1fr); }
+.workbench[data-compact] > .desktop-sidebar { z-index: var(--pi-z-pane-overlay); }
+.workbench[data-compact] > .desktop-sidebar:not([data-collapsed]) { box-shadow: var(--pi-shadow-overlay); }
 .workspace { position: relative; flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
 .topbar {
   flex-shrink: 0;
@@ -41,6 +44,7 @@
 .chat-container > * { min-height: 0; }
 /* Stage: desktop, the dockview grid of cards (shell/stage); phone, the chat column with the workspace overlay. */
 .pi-stage { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: var(--pi-card-gap); padding: var(--pi-card-gap) var(--pi-card-gap) var(--pi-card-gap) 0; transition: padding-left var(--pi-motion-base) var(--pi-motion-ease-sheet); }
+.workbench[data-compact] > .workspace .pi-stage,
 .workbench > .desktop-sidebar[data-collapsed] ~ .workspace .pi-stage { padding-left: var(--pi-card-gap); }
 .workbench:has(> #session-splitter[data-dragging="true"]) > .desktop-sidebar,
 .workbench:has(> #session-splitter[data-dragging="true"]) > .workspace .pi-stage { transition: none; }
@@ -121,7 +125,7 @@
 .workbench-notice .mantine-Notification-closeButton { pointer-events: auto; }
 .mobile-sidebar-body { height: 100dvh; padding: 0; display: flex; flex-direction: column; }
 /* Phone: full-bleed, no canvas or cards; the top bar is a translucent strip over the page. */
-@media (max-width: 48em) {
+@media (width < 48em) {
   .workbench { background: var(--pi-bg); }
   .pi-stage { padding: 0; gap: 0; }
   .pi-chatcol { border: 0; border-radius: 0; }
