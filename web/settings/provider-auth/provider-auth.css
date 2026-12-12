@@ -1,4 +1,4 @@
-/* 设置 → 账号登录: a plain divided list; state is grey text, actions are quiet buttons. */
+/* 设置 → 模型源: a plain divided list; state is grey text, actions are quiet buttons. */
 .provider-auth-list { border: 1px solid var(--pi-line); border-radius: var(--pi-radius); }
 .provider-auth-row { padding: 10px 12px; }
 .provider-auth-row + .provider-auth-row { border-top: 1px solid var(--pi-line); }

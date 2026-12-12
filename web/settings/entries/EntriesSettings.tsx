@@ -9,7 +9,7 @@ export function EntriesSettings({ api }: EntriesSettingsProps) {
   const entries = useWorkbench((state) => state.entries);
   const sessions = useWorkbench((state) => state.sessions);
   return <Stack gap="lg">
-    {entries.length === 0 && <Text size="sm" c="dimmed">暂无入口。连接聊天桥后会自动出现。</Text>}
+    {entries.length === 0 && <Text size="sm" c="dimmed">暂无消息入口。连接聊天桥后会自动出现。</Text>}
     {entries.map((entry) => <EntryRenameRow key={entry.entryId} entry={entry} sessionName={entry.sessionId ? sessions.get(entry.sessionId)?.label : undefined} api={api} />)}
   </Stack>;
 }

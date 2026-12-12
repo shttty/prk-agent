@@ -12,7 +12,7 @@ import "./provider-auth.css";
 
 type ProviderAuthSettingsProps = { api: PageApi };
 
-/** 设置 → 账号登录: model providers with their redacted credential state, and the logins and logouts they offer. */
+/** 设置 → 模型源: model providers with their redacted credential state, and the logins and logouts they offer. */
 export default function ProviderAuthSettings({ api }: ProviderAuthSettingsProps) {
   const { providers, loading, waiting, error, notice, pending, load, logout } = useProviderAuthList(api);
   const [query, setQuery] = useState("");

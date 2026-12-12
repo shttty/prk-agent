@@ -14,7 +14,7 @@ import { RequestError } from "../../../web/workbench/store/requests/request-erro
 
 globalThis.location = new URL("http://local.invalid/");
 
-test("/login and /logout open 账号登录 and nothing else is a settings shortcut", () => {
+test("/login and /logout open 模型源 and nothing else is a settings shortcut", () => {
   for (const draft of ["/login", "  /login  ", "/logout", "/login anthropic"]) assert.equal(settingsCommandSection(draft), "provider-auth", draft);
   for (const draft of ["/log", "/loginx", "please /login", "/compact", "", "/"]) assert.equal(settingsCommandSection(draft), null, draft);
 });
@@ -29,7 +29,7 @@ test("the / menu lists /login and /logout with Chinese help in place of the cata
   assert.deepEqual(listed.map((command) => command.name), ["compact", "login", "logout"]);
   const login = listed.find((command) => command.name === "login");
   assert.equal(login.source, "web");
-  assert.match(login.summary, /账号登录/);
+  assert.match(login.summary, /模型源/);
   assert.equal(login.availability, undefined);
   assert.deepEqual(webCommands([]).map((command) => command.name), ["login", "logout"], "listed even before a session catalog loads");
   assert.deepEqual(commandCandidates(listed, "/log").map((command) => command.name), ["login", "logout"]);

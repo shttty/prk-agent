@@ -47,7 +47,7 @@ function controlledProvider() {
 }
 
 for (const phone of [false, true]) {
-  test(`/login opens 账号登录 without reaching the session; OAuth, API key, cancel and logout at ${phone ? 390 : 1440}px`, async (t) => {
+  test(`/login opens 模型源 without reaching the session; OAuth, API key, cancel and logout at ${phone ? 390 : 1440}px`, async (t) => {
     const f = await browserFixture(t, { phone, config: { session: { idleTimeoutMs: 1_500 } }, init: (page) => page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" }) });
     f.modelRuntime.registerNativeProvider(controlledProvider());
     const { page } = f;
