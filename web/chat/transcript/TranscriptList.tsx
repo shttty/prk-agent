@@ -114,9 +114,7 @@ export function TranscriptList({ ref, viewportRef, history, following, mayFollow
     virtualizer.measure();
     // virtualizer.measureElement skips rows while the list scrolls, and a row whose box kept its size reports no
     // resize afterwards: measure the mounted rows here unconditionally.
-    for (const row of container.current?.children ?? []) {
-      virtualizer.resizeItem(virtualizer.indexFromElement(row), virtualizer.options.measureElement(row, undefined, virtualizer));
-    }
+    for (const row of container.current?.children ?? []) measureRow(virtualizer, row);
   }, [geometry.width, display, virtualizer]);
 
   const revealMounted = useCallback((id: string, options?: RevealOptions) => {
@@ -129,7 +127,12 @@ export function TranscriptList({ ref, viewportRef, history, following, mayFollow
   }, [virtualizer, viewportRef]);
   useImperativeHandle(ref, () => ({
     pin: () => pinToEnd(virtualizer, tail, viewportRef.current),
-    scrollTo: (offset) => virtualizer.scrollToOffset(offset, { behavior: "instant" }),
+    scrollTo(offset, anchor) {
+      // Prepended lines can move the anchor past the old scroll range before ResizeObserver runs.
+      const row = anchor?.closest(".pi-transcript-item");
+      if (row) measureRow(virtualizer, row);
+      virtualizer.scrollToOffset(offset, { behavior: "instant" });
+    },
     revealMessage(id, options) {
       pendingReveal.current = null;
       if (id === undefined) return false;
@@ -179,6 +182,10 @@ export function TranscriptList({ ref, viewportRef, history, following, mayFollow
       {key === PAGE_KEY ? <HistoryPagination page={history.page} loadMore={history.loadMore} ready={history.ready} /> : <ThreadPrimitive.Unstable_MessageById messageId={String(key)} components={COMPONENTS} />}
     </div>)}
   </div>;
+}
+
+function measureRow(virtualizer: ListVirtualizer, row: Element) {
+  virtualizer.resizeItem(virtualizer.indexFromElement(row), virtualizer.options.measureElement(row, undefined, virtualizer));
 }
 
 function pinToEnd(virtualizer: ListVirtualizer, tail: number, viewport: HTMLElement | null) {

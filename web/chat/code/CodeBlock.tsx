@@ -40,6 +40,7 @@ export function CodeBlock({ code, query, mode = "plain", start = 1, output = fal
         style={mode === "numbers" ? numberStyle(start + from, width) : undefined}
         data-total-bytes={deferred?.bytes}
         data-total-lines={deferred?.lines}
+        data-folded-tail={from || undefined}
         {...rest}
       >
         {rows.slice(from, from + fold.shown).map((row, offset) => {

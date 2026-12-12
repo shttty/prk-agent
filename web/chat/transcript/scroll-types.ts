@@ -10,7 +10,7 @@ export type SetState<T> = Dispatch<SetStateAction<T>>;
 /** What TranscriptList lets the chat surface do to the virtual list. */
 export type TranscriptListHandle = {
   pin: () => void;
-  scrollTo: (offset: number) => void;
+  scrollTo: (offset: number, anchor?: Element) => void;
   revealMessage: (id: string | undefined, options?: RevealOptions) => boolean;
   cancelReveal: () => void;
   beforePrepend: () => void;

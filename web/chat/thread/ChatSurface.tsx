@@ -86,7 +86,6 @@ export function ChatSurface({ actions, messageCount, onViewTerminal, onOpenSetti
   const viewportRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<TranscriptListHandle>(null);
   const pin = useCallback(() => listRef.current?.pin(), []);
-  const scrollTo = useCallback((offset: number) => listRef.current?.scrollTo(offset), []);
   const beforePrepend = useCallback(() => listRef.current?.beforePrepend(), []);
   const messagesRef = useRef<HTMLDivElement>(null);
   const composerOverlaysRef = useRef<HTMLDivElement>(null);
@@ -118,7 +117,7 @@ export function ChatSurface({ actions, messageCount, onViewTerminal, onOpenSetti
     moveToKernelCell(event, cell, aui.thread().getState().messages.map(projectedMessage), revealMessage);
   }, [aui, revealMessage]);
   const presentationValue = usePresentationValue({ actions, preserveDisclosure, revealKernelCell });
-  useLayoutEffect(() => { return anchorDisclosureBody({ scrollTo, disclosureRef, viewportRef, lastScrollTopRef, setAwayFromBottom }); }, [disclosureRevision, scrollTo]);
+  useLayoutEffect(() => { return anchorDisclosureBody({ listRef, disclosureRef, viewportRef, lastScrollTopRef, setAwayFromBottom }); }, [disclosureRevision]);
   const history = useHistoryPagination({ actions, beforePrepend, setFollowing, scrollReady });
   const { loadMore, page: { error: historyError } } = history;
   const loadAtTop = useCallback((viewport: HTMLElement) => {
