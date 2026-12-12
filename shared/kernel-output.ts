@@ -1,5 +1,9 @@
 export const KERNEL_FAILURE_LINES = 5;
-export type KernelFooter = {
+export interface KernelOutputDetails {
+  rawOutput?: string;
+  kernelFooter?: KernelFooter;
+}
+type KernelFooter = {
   rawBody: number;
   compactBody: number;
   variables: number;

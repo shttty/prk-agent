@@ -1,4 +1,4 @@
-import type { KernelFooter } from "../../shared/kernel-output.ts";
+import type { KernelOutputDetails } from "../../shared/kernel-output.ts";
 import type { ToolDefinition } from "@earendil-works/pi-coding-agent";
 import type { AgentTool, AgentToolResult } from "@earendil-works/pi-agent-core";
 import type { KernelCodeDetails, KernelMemory, KernelTelemetry, NamespaceSummary } from "../codemode/kernel-protocol/kernel-protocol-types.ts";
@@ -104,13 +104,11 @@ export interface KernelSnapshot {
   readonly language: KernelLanguage;
   readonly activeCells: readonly (KernelCellPreview & { readonly progress?: string })[];
 }
-export interface PythonToolDetails extends Partial<KernelCodeDetails>, Partial<KernelRetirementDetails> {
+export interface PythonToolDetails extends KernelOutputDetails, Partial<KernelCodeDetails>, Partial<KernelRetirementDetails> {
   target: string;
   outcome: PythonOutcome;
   interrupted?: true;
   truncated: boolean;
-  rawOutput?: string;
-  kernelFooter?: KernelFooter;
   kernelId?: string;
   language?: KernelLanguage;
   mode?: CellMode;
