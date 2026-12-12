@@ -1,6 +1,7 @@
 export const STATUS_LABELS: Record<string, string> = {
   idle: "空闲",
   sleeping: "休眠",
+  waking: "唤醒中",
   starting: "启动中",
   running: "执行中",
   background: "后台运行中",

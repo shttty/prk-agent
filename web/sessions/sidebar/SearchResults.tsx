@@ -11,5 +11,5 @@ type SearchResultsProps = { query: string; statusFilter?: StatusBucket | null; s
 export function SearchResults({ query, statusFilter = null, sessions, targets, projectView, selectedSessionId, onSelected }: SearchResultsProps) {
   const hits = searchHits(sessions, targets, query).filter((row) => !statusFilter || statusBucket(row) === statusFilter);
   if (!hits.length) return <Text size="sm" c="var(--pi-sidebar-dim)" px="sm" py="md" data-search-empty="">没有匹配的会话。</Text>;
-  return hits.map((row) => <FlatSessionRow key={row.sessionId} sessionRow={row} targets={targets} projectView={projectView} query={query} selected={row.sessionId === selectedSessionId} onSelected={onSelected} />);
+  return hits.map((row) => <FlatSessionRow key={row.sessionId} sessionRow={row} sessions={sessions} targets={targets} projectView={projectView} query={query} selected={row.sessionId === selectedSessionId} onSelected={onSelected} />);
 }

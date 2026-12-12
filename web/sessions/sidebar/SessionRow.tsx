@@ -9,11 +9,10 @@ import { highestUnder } from "./grouping/highest-under.ts";
 import { statusPriority } from "./grouping/status-priority.ts";
 import { treeGuide } from "./grouping/tree-guide.ts";
 import { visibleOwner } from "./grouping/visible-owner.ts";
-import { derivationSummary } from "./labels/derivation-summary.ts";
 import { rowState } from "./labels/row-state.ts";
-import { sessionLabelById } from "./labels/session-label-by-id.ts";
 import { SessionMenu } from "./SessionMenu.tsx";
 import { SessionRowMarks } from "./SessionRowMarks.tsx";
+import { SessionRowPreview } from "./SessionRowPreview.tsx";
 import { sessionEntryLabels } from "../entries/session-entry-labels.ts";
 import { sessionDragHandlers } from "./session-drag-handlers.ts";
 import { MAX_TREE_DEPTH, TREE_CARET, TREE_ELBOW, TREE_MARKER, TREE_ROW_INSET } from "./sidebar-constants.ts";
@@ -41,17 +40,15 @@ export function SessionRow({ sessionRow, targets, rows, onSelected, onSessionAct
   const { sessions } = rows;
   const selected = sessionRow.sessionId === rows.selectedSessionId;
   const sessionLabel = sessionRow.label.trim() || sessionRow.sessionId;
-  const cwd = sessionRow.cwd.trim();
   const entryLabels = sessionEntryLabels(rows.entries, sessionRow.sessionId);
   const temporary = sessionRow.derivation?.lifecycle === "temporary";
   const shownState = rowState(sessionRow);
   // A child managed from another instance or project hangs from an implied parent, the manager named in the tooltip.
-  const remoteOwner = depth === 0 ? visibleOwner(sessionRow, sessions) : "";
-  const remoteOwnerLabel = remoteOwner ? sessionLabelById(sessions, remoteOwner) : "";
+  const remoteOwner = depth === 0 && visibleOwner(sessionRow, sessions);
   const rootGuide = treeGuide(0, true);
-  const left = remoteOwnerLabel ? rootGuide + TREE_ELBOW : x;
+  const left = remoteOwner ? rootGuide + TREE_ELBOW : x;
   const children = depth < MAX_TREE_DEPTH ? tree.childrenOf.get(sessionRow.sessionId) || [] : [];
-  const caret = (depth === 0 && !remoteOwnerLabel) || children.length > 0;
+  const caret = (depth === 0 && !remoteOwner) || children.length > 0;
   const guide = treeGuide(left, caret);
   const expanded = children.length > 0 && !tree.collapsed.has(sessionRow.sessionId);
   const descendantState = !expanded && highestUnder(children, tree.childrenOf);
@@ -59,7 +56,6 @@ export function SessionRow({ sessionRow, targets, rows, onSelected, onSessionAct
   const pendingOwner = sessionRow.derivation?.pendingOwner ?? "";
   const dragging = drag?.draggedSessionId === sessionRow.sessionId;
   const { onDragStart, onDragEnd } = sessionDragHandlers(sessionRow, drag);
-  const title = [sessionLabel, entryLabels && `入口：${entryLabels}`, cwd ? `工作目录：${cwd}` : "", remoteOwnerLabel ? `由 ${remoteOwnerLabel} 管理` : "", pendingOwner ? `待 ${sessionLabelById(sessions, pendingOwner)} 接收` : "", !cwd && !remoteOwnerLabel ? derivationSummary(sessionRow, sessions) : ""].filter(Boolean).join("\n");
   const node = <Box className={`management-tree-node${temporary ? " is-temporary" : ""}`}>
     <Flex
       align="center"
@@ -85,20 +81,22 @@ export function SessionRow({ sessionRow, targets, rows, onSelected, onSessionAct
           <IconChevronRight size={12} stroke={2.2} aria-hidden="true" />
         </Flex>
         : caret && <Box w={TREE_CARET} flex="none" />}
-      <UnstyledButton className="management-session-select" flex={1} miw={0} data-action="select-session" onClick={() => onSelected(sessionRow.sessionId)} aria-current={selected ? "true" : undefined} title={title}>
-        <Flex align="center" miw={0}>
-          <Flex w={TREE_MARKER} justify="center" flex="none" mr="var(--tree-label-gap)" data-state={shownState.key} role="img" aria-label={shownState.label}>
-            <StatusDot className="management-status-dot" data-session-dot="" tone={shownState.tone} size={temporary ? 5 : 7} />
+      <SessionRowPreview sessionRow={sessionRow} state={shownState} sessions={sessions} targets={targets} entryLabels={entryLabels} disabled={!!drag?.draggedSessionId}>
+        <UnstyledButton className="management-session-select" flex={1} miw={0} data-action="select-session" onClick={() => onSelected(sessionRow.sessionId)} aria-current={selected ? "true" : undefined}>
+          <Flex align="center" miw={0}>
+            <Flex w={TREE_MARKER} justify="center" flex="none" mr="var(--tree-label-gap)" data-state={shownState.key} role="img" aria-label={shownState.label}>
+              <StatusDot className="management-status-dot" data-session-dot="" tone={shownState.tone} size={temporary ? 5 : 7} />
+            </Flex>
+            <Text component="span" truncate="end" miw={0} className="management-session-title">{sessionLabel}</Text>
+            <SessionRowMarks sessionRow={sessionRow} targets={targets} projectView={projectView} entryLabels={entryLabels} stateBelow={stateBelow} />
           </Flex>
-          <Text component="span" truncate="end" miw={0} className="management-session-title">{sessionLabel}</Text>
-          <SessionRowMarks sessionRow={sessionRow} targets={targets} projectView={projectView} entryLabels={entryLabels} stateBelow={stateBelow} />
-        </Flex>
-      </UnstyledButton>
+        </UnstyledButton>
+      </SessionRowPreview>
       <SessionMenu sessionRow={sessionRow} rows={rows} onSessionAction={onSessionAction} />
     </Flex>
     {expanded && <Box className="management-tree-branch" role="group" aria-label={`${sessionLabel}的子会话`} __vars={{ "--tree-guide": `${guide}px`, "--tree-elbow": `${TREE_ELBOW}px` }}>
       {children.map((childRow) => <SessionRow key={childRow.sessionId} sessionRow={childRow} targets={targets} rows={rows} onSelected={onSelected} onSessionAction={onSessionAction} projectView={projectView} tree={tree} x={guide + TREE_ELBOW} depth={depth + 1} drag={drag} />)}
     </Box>}
   </Box>;
-  return remoteOwnerLabel ? <Box className="management-tree-branch" __vars={{ "--tree-guide": `${rootGuide}px`, "--tree-elbow": `${TREE_ELBOW}px` }}>{node}</Box> : node;
+  return remoteOwner ? <Box className="management-tree-branch" __vars={{ "--tree-guide": `${rootGuide}px`, "--tree-elbow": `${TREE_ELBOW}px` }}>{node}</Box> : node;
 }

@@ -63,7 +63,8 @@ test("the session menu switches cwd on its own instance and only offers applicab
   assert.equal(recovered.status(), 200, await recovered.text());
   assert.deepEqual(recovered.request().postDataJSON(), { mode: "new", target: f.target, cwd });
   await dialog.waitFor({ state: "hidden" });
-  await row(member).locator(`[data-action="select-session"][title$="${cwd}"]`).waitFor();
+  await row(member).locator('[data-action="select-session"]').hover();
+  await page.locator(`[data-session-preview="${member}"]`).getByText(cwd, { exact: true }).waitFor();
   await openMenu(member);
   await page.locator('#session-settings').click();
   const settings = page.locator('[role="dialog"]:has(#close-session-settings)');
