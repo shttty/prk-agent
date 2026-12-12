@@ -56,9 +56,11 @@ type ProviderPolicyError = {
 - `action:"thinking",args:{level}` → `data:{thinkingLevel}`。
 - `action:"speed",args:{model:"PROVIDER/MODEL",level:"standard"|"fast"|"ultrafast"}` → `data:{speed}`。只接受当前模型；不注册斜线命令。
 
-`modelCatalog.models[].supportsSpeed:true` 只标记 ID 以 `gpt-` 开头且 API 为 `openai-responses` 或 `openai-codex-responses` 的模型。网页在模型菜单内显示快照 `speed`（缺省 `standard`）。标准档不改请求，Fast 和 Ultra Fast 经 Pi `before_provider_request` 分别设置 `service_tier: "priority"` 和 `"ultrafast"`。上游是否接受、如何计量取决于提供方。
+`modelCatalog.models[].supportsSpeed:true` 只标记 ID 以 `gpt-` 开头且 API 为 `openai-responses` 或 `openai-codex-responses` 的模型。网页在模型菜单内显示快照中的有效档位 `speed`。标准档不改请求，Fast 和 Ultra Fast 经 Pi `before_provider_request` 分别设置 `service_tier: "priority"` 和 `"ultrafast"`。上游是否接受、如何计量取决于提供方。
 
-速度写入 `gateway-native-session-state`，绑定当前会话与模型。换模型（含回退）重置为标准；重载、休眠唤醒保留同模型选择。速度不改思考档或全局默认，不传给派生、克隆或回复分支会话。
+手选速度写入 `gateway-native-session-state`，绑定当前会话与模型，同时记为 `session.defaultSpeed`。显式选择（含标准）优先于默认值。换模型（含回退）清除会话选择；重载、休眠唤醒保留同模型选择。速度不改变思考档。
+
+`session_spawn` 创建时若直接来源与新模型都支持速度，子会话复制来源的有效档位，即使两端模型不同。此后各自独立。自动派生不改全局默认；克隆、回复分支和独立顶层会话不复制来源档位。
 
 内建 `/model` 的 `model` 参数不带 `candidates`。客户端在会话醒着或休眠时都通过 Gateway 的 `modelCatalog`（`GET /api/models`）取得可用模型与各自的 `thinkingLevels`，不依赖会话或 kernel。原生目录仍为 `/thinking` 列出当前模型的思考档，为 `/scoped-models` 列出可用模型。
 醒着时轻量设置（model / thinking / speed / tool-mode / delegation）只乐观更新会话快照（网页的唯一来源，[WEB-54](../contract.md)），不占用 nativeActionPending；以 POST completed data 确认，失败或非 completed 回滚对应字段。休眠时不写乐观值或 POST 完成值，只接收服务端推送快照。

@@ -13,7 +13,7 @@ export function SettingChoices({ kind, actions }: { kind: SettingKind; actions: 
   const { modelValue, selectedModel, speed, speedDisabled, thinkingLevel, thinkingLevels, thinkingDisabled, thinkingPlaceholder, toolMode, toolModeDisabled } = useComposerSettings();
   if (kind === "speed") {
     if (!selectedModel?.supportsSpeed) return null;
-    const choose = (level: string) => { if (level !== speed) void actions.executeNativeAction("speed", { model: modelValue, level }, { transcript: false }); };
+    const choose = (level: string) => { void actions.executeNativeAction("speed", { model: modelValue, level }, { transcript: false }); };
     return (
       <div id="chat-speed-menu" data-setting-value={speed}>
         {Object.entries(SPEED_LABELS).map(([level, label]) => (

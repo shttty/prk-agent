@@ -20,7 +20,7 @@ export function decorateSnapshot(ctx: HostContext, sessionId: string, snapshot: 
    ...(ctx.models.modelFallbacks.get(sessionId) ? { modelFallback: ctx.models.modelFallbacks.get(sessionId) } : {}),
    ...(runtime ? {
     model,
-    ...(supportsSpeed(runtime.session.model) ? { speed: selectedSpeed(readNativeSettings(manager, ctx.host.config.limits), model) } : {}),
+    ...(supportsSpeed(runtime.session.model) ? { speed: selectedSpeed(readNativeSettings(manager, ctx.host.config.limits), model, ctx.host.config.session.defaultSpeed) } : {}),
     thinkingLevel: runtime.session.thinkingLevel,
     toolMode: runtime.toolMode,
     kernelLanguage: snapshot.kernel?.language ?? "python",

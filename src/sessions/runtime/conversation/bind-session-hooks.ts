@@ -20,7 +20,7 @@ export function bindSessionHooks(ctx: RuntimeContext, conversation: Conversation
   pi.on("before_provider_request", ({ payload }, { model }) => {
     if (!model || !supportsSpeed(model) || !payload || typeof payload !== "object" || !("model" in payload) || payload.model !== model.id) return;
     const settings = readNativeSettings(ctx.sessionManager, ctx.dependencies.limits);
-    const tier = SERVICE_TIERS[selectedSpeed(settings, `${model.provider}/${model.id}`)];
+    const tier = SERVICE_TIERS[selectedSpeed(settings, `${model.provider}/${model.id}`, ctx.dependencies.defaultSpeed?.() ?? ctx.sessionOptions.defaultSpeed)];
     if (tier) return { ...payload, service_tier: tier };
   });
   pi.on("tool_call", (event) => {

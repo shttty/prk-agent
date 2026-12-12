@@ -8,6 +8,9 @@ import { readSessionIdentity } from "./read-session-identity.ts";
 import { createWorktree } from "./worktrees/create-worktree.ts";
 import { readSpawnableRoles } from "./read-spawnable-roles.ts";
 import { resolveDerivedCapabilities } from "./resolve-derived-capabilities.ts";
+import { readNativeSettings } from "../../sessions/history/read-native-settings.ts";
+import { selectedSpeed } from "../../sessions/session-settings/selected-speed.ts";
+import { supportsSpeed } from "../../sessions/session-settings/supports-speed.ts";
 
 export async function spawnDerived(ctx: HostContext, parentSessionId: string, request: SpawnTaskRequest, context: string): Promise<{ sessionId: string; sessionName: string; taskId: string }> {
   const parent = ctx.host.collection.get(parentSessionId);
@@ -31,6 +34,11 @@ export async function spawnDerived(ctx: HostContext, parentSessionId: string, re
   const chosen = selectDerivationModel(config, { ...request, lifecycle }, {
     model: parent.session.model, thinkingLevel: parent.session.thinkingLevel,
   }, parent.session.modelRuntime);
+  const source = parent.session.model;
+  const model = `${chosen.model.provider}/${chosen.model.id}`;
+  const level = source && supportsSpeed(source) && supportsSpeed(chosen.model)
+    ? selectedSpeed(readNativeSettings(parent.session.sessionManager, ctx.host.config.limits), `${source.provider}/${source.id}`, ctx.host.config.session.defaultSpeed)
+    : undefined;
   const target = request.target ?? parentEntry.target;
   if (!target) throw new Error("Derived session creation requires a target; discover configured instances with space_status().");
   const baseCwd = request.cwd ?? (target === parentEntry.target ? parentEntry.cwd : ctx.instances.targets.find((entry) => entry.id === target)?.kernel.cwd);
@@ -43,6 +51,7 @@ export async function spawnDerived(ctx: HostContext, parentSessionId: string, re
   const created = await ctx.methods.createManagedSession({ target, cwd: baseCwd, label: request.label }, async (manager) => {
     const worktree = isolated ? await createWorktree(ctx, target, baseCwd!, manager.getSessionId()) : undefined;
     manager.appendCustomEntry("gateway-native-session-state", { version: 1, toolMode,
+      ...(level === undefined ? {} : { speed: { sessionId: manager.getSessionId(), model, level } }),
       kernelLanguage: parent.kernel.getSnapshot().language, ...(capabilities ? { capabilities } : {}) });
     if (project) manager.appendCustomEntry("gateway-session-project", { version: 1, project });
     manager.appendCustomEntry(DERIVED_SESSION_TYPE, {
@@ -50,7 +59,7 @@ export async function spawnDerived(ctx: HostContext, parentSessionId: string, re
       createdBy: parentEntry.sessionId, owner: parentEntry.sessionId, taskId, task: request.task, context, lifecycle, phase: "working", startedAt: Date.now(),
       ...(request.outputSchema === undefined ? {} : { outputSchema: request.outputSchema }),
       role: roleName,
-      model: `${chosen.model.provider}/${chosen.model.id}`, thinkingLevel: chosen.thinkingLevel,
+      model, thinkingLevel: chosen.thinkingLevel,
       ...(chosen.instructions ? { instructions: chosen.instructions } : {}),
       ...(worktree ? { isolated: true, repoRoot: worktree.repoRoot, worktreeRoot: worktree.worktreeRoot, baseCommit: worktree.baseCommit } : {}),
     });

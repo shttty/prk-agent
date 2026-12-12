@@ -81,6 +81,7 @@ export function assembleSessionCollection(ctx: HostContext): void {
         terminalOptions: ctx.workspace.terminalOptions,
         kernelExecutionPolicy: () => ctx.host.config.kernel,
         toolTitle: () => ctx.host.config.session.toolTitle,
+        defaultSpeed: () => ctx.host.config.session.defaultSpeed,
         traceOptions: ctx.host.config.trace,
         codemodeOptions: ctx.host.config.codemode,
         namespaceOptions: ctx.host.config.namespace,

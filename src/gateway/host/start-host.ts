@@ -18,6 +18,7 @@ import type { HostBinding } from "../session-hosts/host-binding-state.ts";
 import type { SessionRecovery } from "../../sessions/collection/collection-types.ts";
 import { createNativeInteractionService } from "../../sessions/native-interaction/assemble-native-interaction.ts";
 import { saveModelDefault } from "../../sessions/session-settings/save-model-default.ts";
+import { saveSessionDefaults } from "../session-settings/save-session-defaults.ts";
 import type { GatewayCollectionEvent } from "../instance-environments/environment-types.ts";
 import { openWorkspace } from "../workspace/open-workspace.ts";
 import { openTargetChannels } from "./resources/open-target-channels.ts";
@@ -67,6 +68,7 @@ export async function createGatewayHost(options: GatewayHostOptions, dependencie
     lifecycle: ctx.methods.runNativeLifecycle,
     dispatchAction: (request) => ctx.methods.nativeAction(request.sessionId, request),
     saveModelDefault: saveModelDefault.bind(undefined, paths.agentDir),
+    saveSpeedDefault: (defaultSpeed) => saveSessionDefaults(ctx, { defaultSpeed }),
     limits: ctx.host.config.limits,
     sessionOptions: ctx.host.config.session,
     referencesOptions: ctx.host.config.references,

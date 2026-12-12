@@ -1,3 +1,4 @@
+import { SERVICE_TIERS } from "../../../sessions/session-settings/speed-level.ts";
 import { parseCapabilitySwitches } from "../../capabilities/parse-switches.ts";
 import { MIN_GENERATED_ID_CHARS } from "./document-constants.ts";
 import type { DelegationPolicy } from "../../session/delegation-levels.ts";
@@ -36,6 +37,7 @@ export function groupOptions<T extends object>(name: string, value: unknown, def
       const choices: readonly string[] | undefined = key === "defaultSendMode" ? ["auto", "plain"]
         : key === "defaultDerivedLifecycle" ? ["temporary", "persistent"]
         : key === "workerTools" ? ["code", "direct"]
+        : field === "session.defaultSpeed" ? Object.keys(SERVICE_TIERS)
         : field === "remoteHost.runtime" ? ["bun", "node"]
         : key === "defaultExportFormat" ? ["jsonl", "html"] : undefined;
       if (typeof option !== "string" || (choices && !choices.includes(option))) {
