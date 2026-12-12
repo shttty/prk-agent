@@ -64,6 +64,13 @@
 
 .pi-markdown a { color: var(--pi-accent-strong); text-underline-offset: 3px; }
 
+.pi-markdown .chat-formula > .katex-display {
+  margin: .72em 0;
+  padding-block: .2em;
+  overflow-x: auto;
+}
+
+.pi-markdown .katex-display > .katex { min-width: max-content; }
 .pi-markdown table { display: block; max-width: 100%; overflow-x: auto; border-collapse: collapse; font-size: .9em; }
 
 .pi-markdown th,

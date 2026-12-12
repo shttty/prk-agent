@@ -1,2 +1,3 @@
 import remarkGfm from "remark-gfm";
-export const markdownPlugins = [remarkGfm];
+import { remarkFormula } from "../../markdown/remark-formula.ts";
+export const markdownPlugins = [remarkGfm, remarkFormula];

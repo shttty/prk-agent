@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { TextMessagePartProps } from "@assistant-ui/react";
 import { MarkdownTextPrimitive } from "@assistant-ui/react-markdown";
+import { FormulaSpan } from "../../markdown/FormulaSpan.tsx";
 import { safeUrl } from "../../markdown/safe-url.ts";
 import { SafeLink } from "../../markdown/SafeLink.tsx";
 import { SafeImage } from "../../markdown/SafeImage.tsx";
@@ -20,7 +21,7 @@ export function MarkdownPart({ status, allowImages = true }: Pick<TextMessagePar
       smooth={status.type === "running"}
       urlTransform={transformUrl}
       remarkPlugins={plugins}
-      components={{ a: SafeLink, img: allowImages ? SafeImage : HiddenImage, CodeHeader, SyntaxHighlighter: MarkdownSyntaxHighlighter }}
+      components={{ span: FormulaSpan, a: SafeLink, img: allowImages ? SafeImage : HiddenImage, CodeHeader, SyntaxHighlighter: MarkdownSyntaxHighlighter }}
       componentsByLanguage={visualMarkdownLanguages}
     />
   );
