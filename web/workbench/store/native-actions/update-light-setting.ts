@@ -16,7 +16,6 @@ export const LIGHT_SETTINGS: Record<string, { field: string; arg: string }> = {
 export function updateLightSetting(ctx: StoreContext, changes: LightSettingChanges): (() => void) | null {
   if (hostState(ctx) === "sleeping") return null;
   const snapshot = ctx.state.session.snapshot;
-  if (changes.model && changes.model !== snapshot?.model) changes = { speed: "standard", ...changes };
   const previous: LightSettingChanges = {
     ...("model" in changes ? { model: snapshot?.model } : {}),
     ...("thinkingLevel" in changes ? { thinkingLevel: snapshot?.thinkingLevel } : {}),
