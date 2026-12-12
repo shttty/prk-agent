@@ -1,7 +1,6 @@
 import "./send/send.css";
 import { memo } from "react";
-import { Text } from "@mantine/core";
-import { Button } from "@mantine/core";
+import { Button, Flex, Text } from "@mantine/core";
 import { IconArrowBackUp } from "@tabler/icons-react";
 import type { ChatActions } from "../thread/chat-actions-types.ts";
 import { useWorkbench } from "../../workbench/subscription/use-workbench.ts";
@@ -25,7 +24,16 @@ export const PendingQueue = memo(function PendingQueue({ actions }: { actions: C
                 {typeof receiving === "string" ? <div data-stage="receiving"><Text className="pi-pending-queue-label" size="xs">已接收 · 正在加入对话</Text><ol><li>{queuePreview(receiving) || "图片消息"}</li></ol></div> : null}
                 {queuedGroups.filter((group) => group.texts.length).map((group) => <div key={group.key}><Text className="pi-pending-queue-label" size="xs">{group.label} · {group.texts.length}</Text><ol>{group.texts.map((text, index) => <li key={index}>{queuePreview(text)}</li>)}</ol></div>)}
               </div>
-              {hasQueuedMessages ? <Button id="restore-queued-messages" type="button" size="compact-xs" variant="subtle" color="gray" leftSection={<IconArrowBackUp size={14} />} disabled={disabled} onClick={() => void actions.executeNativeAction("dequeue", {}, { transcript: false })}>取回全部待发送文本</Button> : null}
+              {hasQueuedMessages && (
+                <Button id="restore-queued-messages" type="button" size="compact-xs" h={44} px={4} variant="subtle" color="var(--pi-ink-2)"
+                  aria-label="取回全部待发送文本" disabled={disabled}
+                  onClick={() => void actions.executeNativeAction("dequeue", {}, { transcript: false })}>
+                  <Flex component="span" direction="column" align="center" gap={3}>
+                    <IconArrowBackUp size={17} aria-hidden="true" />
+                    取回全部
+                  </Flex>
+                </Button>
+              )}
             </section> : null
   );
 });
