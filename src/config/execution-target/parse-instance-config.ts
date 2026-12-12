@@ -14,7 +14,6 @@ import { nonEmptyString } from "./validation/non-empty-string.ts";
 import { normalizeLabel } from "./labels/normalize-label.ts";
 import { normalizeTags } from "./labels/normalize-tags.ts";
 import { isPythonIndexUrl } from "../python-index/is-python-index-url.ts";
-import { isBunRegistry } from "./validation/bun-package-options.ts";
 
 export function parseInstanceConfig(value: unknown, limits: LimitsOptions = DEFAULT_LIMITS_OPTIONS, kernelDefaults: KernelOptions & Partial<KernelExecutionPolicy> = DEFAULT_KERNEL_OPTIONS): ExecutionTarget[] {
   if (!Array.isArray(value)) invalid("instances must be an array");
@@ -57,7 +56,6 @@ export function parseInstanceConfig(value: unknown, limits: LimitsOptions = DEFA
     if (entry.pythonIndexUrl !== undefined && !isPythonIndexUrl(entry.pythonIndexUrl)) {
       invalid(`instance ${index} pythonIndexUrl must be an HTTP(S) URL without credentials, query or fragment`);
     }
-    if (entry.bunPackages !== undefined && !isBunRegistry(entry.bunPackages)) invalid(`instance ${index} bunPackages requires a registry URL and optional scope URLs without credentials`);
     const executionTimeoutMs: unknown = entry.executionTimeoutMs;
     if (executionTimeoutMs !== undefined && !isExecutionTimeoutMs(executionTimeoutMs)) invalid(`instance ${index} has an invalid execution timeout`);
     const tags = normalizeTags(entry.tags, index, limits);
@@ -73,7 +71,6 @@ export function parseInstanceConfig(value: unknown, limits: LimitsOptions = DEFA
       ...(entry.sshCommand === undefined ? {} : { sshCommand: entry.sshCommand }),
       ...(entry.python === undefined ? {} : { python: entry.python }),
       ...(entry.pythonIndexUrl === undefined ? {} : { pythonIndexUrl: entry.pythonIndexUrl }),
-      ...(entry.bunPackages === undefined ? {} : { bunPackages: entry.bunPackages }),
       kernel: {
         target: id,
         kernelOptions: parseKernelOptions(entry.kernel, runnerDefaults, `instances[${index}].kernel`),

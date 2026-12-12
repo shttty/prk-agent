@@ -9,7 +9,6 @@ export function targetConfig(target: ExecutionTarget): ExecutionTargetConfig {
     ...(target.sshCommand === undefined ? {} : { sshCommand: target.sshCommand }),
     ...(target.python === undefined ? {} : { python: target.python }),
     ...(target.pythonIndexUrl === undefined ? {} : { pythonIndexUrl: target.pythonIndexUrl }),
-    ...(target.bunPackages === undefined ? {} : { bunPackages: target.bunPackages }),
     tags: [...target.tags],
     cwd: target.kernel.cwd,
     ...(target.kernel.executionTimeoutMs === undefined ? {} : { executionTimeoutMs: target.kernel.executionTimeoutMs }),

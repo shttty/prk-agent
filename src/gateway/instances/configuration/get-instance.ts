@@ -16,7 +16,6 @@ export function getTarget(ctx: HostContext, id: Parameters<GatewaySessionHost["g
         ...(target.sshCommand === undefined ? {} : { sshCommand: target.sshCommand }),
         ...(target.python === undefined ? {} : { python: target.python }),
         ...(target.pythonIndexUrl === undefined ? {} : { pythonIndexUrl: target.pythonIndexUrl }),
-        ...(target.bunPackages === undefined ? {} : { bunPackages: target.bunPackages }),
         ...(configurationIssue(target) ? { configurationIssue: configurationIssue(target) } : {}),
         cwd: target.kernel.cwd,
         ...(target.kernel.executionTimeoutMs === undefined ? {} : { executionTimeoutMs: target.kernel.executionTimeoutMs }),

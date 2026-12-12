@@ -9,12 +9,15 @@ import { DEFAULT_LIMITS_OPTIONS } from "../../../src/config/limits/limits-option
 import { parseShellCwd } from "../../../src/workspace/model-terminals/output/parse-shell-cwd.ts";
 import { parsePrkConfig } from "../../../src/config/document/parse-prk-config.ts";
 
-test("instance routing identity is id; the legacy name and mixed form are rejected", () => {
+test("instances route by id and reject removed configuration and deployment fields", () => {
   const fields = { local: true, label: "Workbench", cwd: "/work" };
   assert.equal(parseInstanceConfig([{ ...fields, id: "fixture" }])[0].kernel.target, "fixture");
   for (const target of [{ ...fields, name: "fixture" }, { ...fields, id: "fixture", name: "fixture" }]) {
     assert.throws(() => parseInstanceConfig([target]), /replace the removed name field with id/);
   }
+  assert.throws(() => parseInstanceConfig([{ ...fields, id: "fixture", bunPackages: { registry: "https://registry.example/" } }]));
+  assert.throws(() => validateRequest({ v: 1, id: 1, method: "deployTargetEnvironment",
+    params: { target: "fixture", bunPackages: { example: "1.0.0" } } }), { code: "INVALID_REQUEST" });
 });
 
 test("an uploaded attachment alone is a draft, one still uploading is not, and a blank send is invalid", () => {

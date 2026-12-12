@@ -25,7 +25,6 @@ export async function planEnvironment(ctx: HostContext, targetName: string, leas
   add(ctx.host.config.remoteHost.runtime === "bun"
     ? { kind: "tool", name: "bun" }
     : { kind: "binary", artifact: native.node });
-  if (target.bunPackages) add({ kind: "tool", name: "bun" });
   add({ kind: "tar", artifact: native.bundle });
   add({ kind: "tar", artifact: await planShellIntegration(ctx.host.artifactStore, architecture, allowBuild) });
   for (const pkg of ctx.methods.remoteConfiguration(targetName).packages) {

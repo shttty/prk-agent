@@ -1,7 +1,6 @@
 import type { KernelOptions } from "../kernel/kernel-options.ts";
 import type { CustomMetric } from "../custom-metrics/custom-metrics-options.ts";
 import type { CapabilitySwitches } from "../capabilities/capability-types.ts";
-import type { BunRegistry } from "./validation/bun-package-options.ts";
 
 export interface ExecutionTargetConfig {
   /** Stable internal routing identity; never a user-facing environment name. */
@@ -13,7 +12,6 @@ export interface ExecutionTargetConfig {
   readonly sshCommand?: string;
   readonly python?: string;
   readonly pythonIndexUrl?: string;
-  readonly bunPackages?: BunRegistry;
   readonly tags?: readonly string[];
   /** Absolute POSIX path on the instance; required. */
   readonly cwd: string;
@@ -35,7 +33,6 @@ export interface ExecutionTarget {
   readonly sshCommand?: string;
   readonly python?: string;
   readonly pythonIndexUrl?: string;
-  readonly bunPackages?: BunRegistry;
   readonly kernel: {
     readonly target: string;
     readonly cwd: string;

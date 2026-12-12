@@ -1,5 +1,4 @@
 # Existing structure violations of this scope (rules: lines, exports, name). The list only shrinks: fix the file, then delete its line.
-exports src/config/execution-target/validation/bun-package-options.ts
 exports src/gateway/wire/method-parameters/validate-session-params.ts
 exports src/kernel/cell/read-cell.ts
 exports src/kernel/kernel-options.ts

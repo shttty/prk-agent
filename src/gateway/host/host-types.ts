@@ -56,7 +56,6 @@ import { createSessionCollection } from "../../sessions/collection/assemble-coll
 import type { CreateSessionRequest } from "../session-lifecycle/identity/create-session-request.ts";
 import type { CreateProjectRequest, ProjectAssignment, ProjectDefaults, ProjectSnapshot } from "../projects/project-types.ts";
 import type { KernelExecutionSettings } from "../../config/kernel/kernel-options.ts";
-import type { BunPackagePins } from "../../config/execution-target/validation/bun-package-options.ts";
 import type { ToolTitleSettings } from "../../config/session/session-options.ts";
 import type { SoulView } from "../soul/read-soul-settings.ts";
 import type { MetricsSettings } from "../../config/metrics/metrics-options.ts";
@@ -71,7 +70,7 @@ export interface GatewaySessionHost extends Pick<ReturnType<typeof assembleEntri
   modelDefaultsSet(change: ModelDefaultsChange): Promise<ModelDefaultsSettings>;
   reloadTargets(): Promise<WorkbenchSnapshot>;
   getTargetEnvironment(request: { target: string }): TargetEnvironmentSnapshot;
-  deployTargetEnvironment(request: { target: string; bunPackages?: BunPackagePins }): TargetEnvironmentSnapshot;
+  deployTargetEnvironment(request: { target: string }): TargetEnvironmentSnapshot;
   derivationGet(): DerivationSettings;
   derivationSet(request: DerivationChange): Promise<DerivationSettings>;
   mainSpaceGet(): MainSpaceSettings;

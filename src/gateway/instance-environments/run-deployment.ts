@@ -14,10 +14,8 @@ import { transferPythonArtifact } from "./transfer-python-artifact.ts";
 import { ensureVenv } from "../../target-environment/python/ensure-venv.ts";
 import { installUvLauncher } from "../../target-environment/python/install-uv-launcher.ts";
 import type { TargetLease } from "../../target-channel/lease/lease-types.ts";
-import type { BunPackagePins } from "../../config/execution-target/validation/bun-package-options.ts";
-import { prepareBunPackages } from "../../kernel/process/prepare-bun-packages.ts";
 
-export async function runDeployment(ctx: HostContext, record: EnvironmentRecord, pins?: BunPackagePins): Promise<void> {
+export async function runDeployment(ctx: HostContext, record: EnvironmentRecord): Promise<void> {
   const target = ctx.instances.targets.find(({ id }) => id === record.snapshot.target)!;
   let lease: TargetLease | undefined;
   let unsubscribe: (() => void) | undefined;
@@ -63,9 +61,6 @@ export async function runDeployment(ctx: HostContext, record: EnvironmentRecord,
       if (!sent) publishEnvironment(ctx, record, { totalBytes: record.snapshot.totalBytes - transfer.size });
     }
     signal.throwIfAborted();
-    if (pins && target.bunPackages) await prepareBunPackages({ target: target.id, cwd: target.kernel.cwd,
-      bun: { storeDir: plan.context.storeDir, acquire: () => ctx.host.channels.acquire(target.id), packages: { ...target.bunPackages, cacheRoot } },
-    }, environment, pins, signal);
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     outcome = { status: "failed", bytesPerSecond: 0, error: { code: error instanceof Error && "code" in error && typeof error.code === "string" ? error.code : record.abort.signal.aborted ? "TARGET_UNREACHABLE" : "DEPLOYMENT_FAILED", message, ...(error instanceof WireError && error.details ? { details: error.details } : {}) } };

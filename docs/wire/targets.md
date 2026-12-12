@@ -6,7 +6,7 @@
 | Method | Parameters | Result |
 | --- | --- | --- |
 | `reloadTargets` | `{}` | `WorkbenchSnapshot` |
-| `getTarget` | `{target}` | `{id,label,local,tags,sshCommand?,python?,pythonIndexUrl?,bunPackages?,cwd,executionTimeoutMs?,kernel?}` |
+| `getTarget` | `{target}` | `{id,label,local,tags,sshCommand?,python?,pythonIndexUrl?,cwd,executionTimeoutMs?,kernel?}` |
 | `addTarget` | `{target:ExecutionTargetConfig}` | `WorkbenchSnapshot` |
 | `editTarget` | `{target:ExecutionTargetEdit}` | `WorkbenchSnapshot` |
 | `deleteTarget` | `{target,confirm:true}` | `WorkbenchSnapshot` |
@@ -17,7 +17,6 @@
 type ExecutionTargetConfig = {
   id:string; label:string; cwd:string;
   local?:boolean; sshCommand?:string; python?:string; pythonIndexUrl?:string; tags?:string[];
-  bunPackages?:{registry:string;scopes?:Record<string,string>};
   executionTimeoutMs?:number;
   kernel?:{memoryMax?:string;memorySwapMax?:string;telemetryIntervalMs?:number};
 };
@@ -76,8 +75,6 @@ Name fragment 以 `.` 开头时返回 matching dot entries；仅目录名含点�
 `GET /api/targets/:target/environment` → wire `getTargetEnvironment {target}`；只读返回以下快照。
 `POST /api/targets/:target/environment`，body `{}` → wire `deployTargetEnvironment {target}`，HTTP 202立即返回快照，启动或共享该实例在途检查/下发；这是手动入口（实例设置的「下发」/「重试」），失败后重发即重试，不续传半文件。会话启动走同一任务，见下文。
 
-显式 Bun 包维护使用同一 POST 的 `{bunPackages:{"<npm name>":"<exact version>"}}`，wire 为 `deployTargetEnvironment {target,bunPackages}`。包集为完整替换清单，限 64 项；需要实例已配置 registry，维护中再次请求报 `BUSY`，不排队。`ready` 意味着目标已完成冻结安装与真实导入，并原子发布，失败保留上一已发布包集。启动中的 Bun 代只在 ready 前读一次当前发布指针，固定到该版本目录。
-
 ```ts
 type TargetEnvironmentSnapshot = {
   target:string; streamId:string; revision:number;
@@ -96,7 +93,7 @@ type TargetEnvironmentSnapshot = {
 - checking时0/0、percent=0；未压缩制品固定gzip -6并按原内容hash缓存，已有tar.gz/tar.xz不重复压缩。totalBytes为本次实际需传的压缩字节；每块pi-env文件写入ACK后累加transferredBytes并按相邻确认采样速率。目标使用shell/gzip解压、校验原SHA-256并发布，ready时percent=100、速率0。失败保留实传量及原因，不回退旧制品。
 - 托管目标先在同一下发任务传输 SHA 固定的 uv 与 Python 归档，再由 uv 在 `UV_OFFLINE=1` 下从 `file://` 镜像安装 Python。后续宿主制品扫描沿用同一进度，分母在实际需传的宿主字节确定后更新；`ready` 才达 100%。
 - 浏览器/Gateway连接丢失沿既有断线UI将观察中的下发标失败待重连；活Gateway任务不因观察者断开而取消。目标通道失效使任务失败；Gateway重启后的新stream/idle不恢复旧任务；下一次会话启动或手动POST会重新检查并下发。完整已校验制品可命中已有hash缓存，不恢复半文件偏移。
-- SDK/插件归档及固定hash的Node可执行文件位于 `targetCacheRoot/remote-extensions`；Bun、rg、fd 和 uv 位于同一根下的 `bin/<sha256>/`。Python 基础环境、镜像、uv 缓存及实例 venv 都在该根下。
+- `remoteHost.runtime` 决定下发 Bun 还是 Node。SDK/插件归档和 Node 可执行文件位于 `targetCacheRoot/remote-extensions`；Bun、rg、fd 和 uv 位于同一根下的 `bin/<sha256>/`。Python 基础环境、镜像、uv 缓存及实例 venv 都在该根下。
 - 单包解析/打包失败沿既有插件catalog/runtime状态报告`PLUGIN_BUILD_FAILED`，不加入本次可下发闭包，健康包仍可正常加载；已有打包错误只对同一当前内容hash有效，内容变化后下一次会话启动或手动下发重新构建。环境ready不伪称坏包可用；实际传输/解压/校验失败仍为环境failed且不创建会话。
 - assetBegin预创建并登记上传文件及其派生解压暂存名；解压只打开已登记文件，不重新创建。assetAbort/目标关闭同时清理二者，取消后迟启动的exec不能重建暂存；校验成功才原子发布。
 

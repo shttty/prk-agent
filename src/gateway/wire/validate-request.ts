@@ -27,7 +27,6 @@ import { validateProviderAuthParams } from "./method-parameters/validate-provide
 import { validateProjectParams } from "./method-parameters/validate-project-params.ts";
 import { validProjectSelection } from "./validate-project-selection.ts";
 import { isKernelExecutionSettings } from "../../config/kernel/is-kernel-execution-settings.ts";
-import { isBunPackagePins } from "../../config/execution-target/validation/bun-package-options.ts";
 import { isToolTitleSettings } from "../../config/session/is-tool-title-settings.ts";
 import { parseModelDefaults } from "../../config/session/parse-model-defaults.ts";
 import { isMetricsSettings } from "../../config/metrics/is-metrics-settings.ts";
@@ -122,10 +121,7 @@ export function validateRequest(value: unknown, limits: LimitsOptions = DEFAULT_
         || (!(p.main === true && p.target === undefined) && !text(p.target, limits.identityChars))
         || (p.label !== undefined && !optionalLabel(p.label, limits)) || (p.cwd !== undefined && !fieldText(p.cwd, limits.cwdChars))
         || (p.project !== undefined && (p.main === true || !validProjectSelection(p.project, limits, true)))) return invalid();
-    } else if (value.method === "deployTargetEnvironment") {
-      if (!keys(p, ["target", "bunPackages"]) || !routingIdentifier(p.target, limits)
-        || (p.bunPackages !== undefined && !isBunPackagePins(p.bunPackages))) return invalid();
-    } else if (value.method === "getTarget" || value.method === "getTargetEnvironment" || value.method === "unarchive") {
+    } else if (value.method === "getTarget" || value.method === "getTargetEnvironment" || value.method === "deployTargetEnvironment" || value.method === "unarchive") {
       const key = value.method === "unarchive" ? "group" : "target";
       if (!keys(p, [key]) || !routingIdentifier(p[key], limits)) return invalid();
     } else if (value.method === "addTarget") {

@@ -9,9 +9,8 @@ import { label } from "../fields/is-label.ts";
 import { validAbsolutePath } from "./is-absolute-target-path.ts";
 import { tags } from "./tags.ts";
 import { isPythonIndexUrl } from "../../../config/python-index/is-python-index-url.ts";
-import { isBunRegistry } from "../../../config/execution-target/validation/bun-package-options.ts";
 
-const targetFields = ["id", "label", "local", "sshCommand", "python", "pythonIndexUrl", "bunPackages", "tags", "cwd", "executionTimeoutMs", "kernel"] as const;
+const targetFields = ["id", "label", "local", "sshCommand", "python", "pythonIndexUrl", "tags", "cwd", "executionTimeoutMs", "kernel"] as const;
 export function validTarget(value: unknown, creating: boolean, limits: LimitsOptions): boolean {
   try { if (object(value) && value.kernel !== undefined) parseKernelOptions(value.kernel); }
   catch { return false; }
@@ -22,6 +21,5 @@ export function validTarget(value: unknown, creating: boolean, limits: LimitsOpt
     && (creating ? validAbsolutePath(value.cwd, limits) : value.cwd === undefined || validAbsolutePath(value.cwd, limits))
     && (value.python === undefined || (!creating && value.python === "") || validAbsolutePath(value.python, limits))
     && (value.pythonIndexUrl === undefined || (!creating && typeof value.pythonIndexUrl === "string" && !value.pythonIndexUrl.trim()) || isPythonIndexUrl(value.pythonIndexUrl))
-    && (value.bunPackages === undefined || isBunRegistry(value.bunPackages))
     && (value.executionTimeoutMs === undefined || isExecutionTimeoutMs(value.executionTimeoutMs));
 }

@@ -2,7 +2,6 @@ import type { KernelOptions } from "../../config/kernel/kernel-options.ts";
 import type { CustomMetric } from "../../config/custom-metrics/custom-metrics-options.ts";
 import type { ConfigurationIssue } from "../../config/execution-target/configuration-issue.ts";
 import type { TargetEnvironmentSnapshot } from "../instance-environments/environment-types.ts";
-import type { BunRegistry } from "../../config/execution-target/validation/bun-package-options.ts";
 
 export interface PublicExecutionTarget {
   readonly id: string;
@@ -17,7 +16,6 @@ export interface PublicExecutionTarget {
 export interface EditableExecutionTarget extends PublicExecutionTarget {
   readonly sshCommand?: string;
   readonly pythonIndexUrl?: string;
-  readonly bunPackages?: BunRegistry;
   readonly cwd?: string;
   readonly executionTimeoutMs?: number;
   readonly kernel?: KernelOptions;
