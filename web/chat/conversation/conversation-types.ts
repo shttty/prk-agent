@@ -4,6 +4,7 @@ import type { LocalMessage, NativeFeedback, StreamSegment } from "../../workbenc
 import type { ExtensionRender } from "../../workbench/store/extension-ui/extension-render-types.ts";
 import type { MemoryNoticeDetails } from "../memory-notice/MemoryNotice.tsx";
 import type { Payload } from "../payload/is-payload.ts";
+import type { PeerBody } from "../transcript/messages/peer/project-peer-body.ts";
 
 // What the transcript projects out of the workbench state: the shapes assistant-ui carries to MessageView.
 
@@ -37,7 +38,7 @@ export type ExtensionNotification = HostedExtensionUiSnapshot["notifications"][n
 export type MessageCustom = {
   attachments?: Attachment[];
   references?: Reference[];
-  peerMessage?: Omit<PeerMessage, "body">;
+  peerMessage?: Omit<PeerMessage, "body"> & { report: PeerBody };
   copyText?: string;
   rerunText?: string;
   entryId?: string;

@@ -24,7 +24,7 @@ export function collectTranscriptImages(messages: readonly TranscriptMessage[], 
         if (image) images.push({ key: imageKey("attachment", messageId, index), kind: "attachment", messageId, messageNumber: messageIndex + 1, path, label: name });
       }
       if (custom?.peerMessage) {
-        const report = projectPeerBody(custom.copyText);
+        const report = projectPeerBody(custom.copyText, custom.peerMessage.sender);
         for (const [index, { path, image }] of (report.kind === "result" ? report.artifacts : []).entries()) {
           if (image) images.push({ key: imageKey("artifact", messageId, index), kind: "artifact", messageId, path, label: path });
         }

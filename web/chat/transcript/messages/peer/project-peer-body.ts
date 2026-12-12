@@ -3,24 +3,70 @@ import type { Payload } from "../../../payload/is-payload.ts";
 // Bodies written by the Gateway's derivation lifecycle (docs/wire/sessions.md): a one-line tag, then one JSON object.
 const RESULT = /^\[派生会话任务结果 \/ child=([^\s/\]]+) \/ task=([^\s/\]]+) \/ result=([^\s/\]]+)\]\n/;
 const FAILURE = /^\[派生会话运行失败 \/ child=([^\s/\]]+)\]\n/;
+const STATUS = /^\[会话状态变化 \/ target=([^\s/\]]+) \/ event=([^\s/\]]+)( \/ no-result)?\]\n/;
 // Formats the target image route serves.
 const IMAGE = /\.(?:png|jpe?g|gif|webp)$/i;
 
 export type PeerBody =
   | { kind: "text" }
+  | { kind: "status"; child: string; event: string; outcome: string; summary: string; excerptId?: string }
   | { kind: "result"; child: string; taskId: string; resultId: string; summary: string; artifacts: { path: string; image: boolean }[]; patchStats: string; finishedAt: number | null; startedAt: number | null }
   | { kind: "failure"; child: string; status: string; summary: string; detail: string };
 
 const TEXT: PeerBody = { kind: "text" };
+const REPORTS: [RegExp, (tag: RegExpExecArray, data: Payload | null) => PeerBody][] = [
+  [STATUS, projectStatus], [RESULT, projectResult], [FAILURE, projectFailure],
+];
 
-/** Display projection of a peer body: a child's delivered result, its run-failure notice, or plain text. Never changes the body. */
-export function projectPeerBody(body: unknown): PeerBody {
+/** Project only Gateway-shaped notices matching the sender; malformed or quoted bodies stay ordinary messages. */
+export function projectPeerBody(body: unknown, sender?: string): PeerBody {
   if (typeof body !== "string") return TEXT;
-  const result = RESULT.exec(body);
-  if (result) return projectResult(result, readObject(body.slice(result[0].length)));
-  const failure = FAILURE.exec(body);
-  if (failure) return projectFailure(failure, readObject(body.slice(failure[0].length)));
+  for (const [pattern, project] of REPORTS) {
+    const tag = pattern.exec(body);
+    if (!tag) continue;
+    if (sender !== undefined && tag[1] !== sender) return TEXT;
+    return project(tag, readObject(body.slice(tag[0].length)));
+  }
   return TEXT;
+}
+
+function projectStatus([, child = "", event = "", noResult]: RegExpExecArray, data: Payload | null): PeerBody {
+  if (!data || data.sessionId !== child || data.event !== event || Boolean(noResult) !== (data.reason === "idle_without_result")) return TEXT;
+  if (noResult && (event !== "idle" || data.resultSubmitted !== false || data.outcome !== "completed")) return TEXT;
+  let outcome: string;
+  let reason: unknown;
+  switch (event) {
+    case "idle":
+      outcome = noResult ? "已空闲，未交付" : data.outcome === "cancelled" ? "已取消"
+        : data.outcome === "completed" ? "已空闲" : "已空闲，结果未知";
+      break;
+    case "blocked":
+      outcome = data.asking ? "等待回答" : "等待操作";
+      reason = data.waitSummary;
+      break;
+    case "stopped":
+      outcome = "已停止";
+      reason = data.error;
+      break;
+    case "kernel_exited":
+      outcome = "Kernel 已退出";
+      reason = data.reason;
+      break;
+    case "closed": outcome = "已关闭"; break;
+    case "archived": outcome = "已归档"; break;
+    default: return TEXT;
+  }
+  const status: Extract<PeerBody, { kind: "status" }> = { kind: "status", child, event, outcome, summary: "" };
+  if (typeof reason === "string" && reason.trim()) return { ...status, summary: reason };
+  if (typeof data.lastReply === "string" && data.lastReply.trim()) {
+    const excerptId = typeof data.lastReplyEntryId === "string" ? `reply:${data.lastReplyEntryId}` : undefined;
+    return { ...status, summary: data.lastReply, excerptId };
+  }
+  const call = data.lastToolCall;
+  if (isPayload(call) && typeof call.toolName === "string" && typeof call.toolCallId === "string") {
+    return { ...status, summary: `最后调用：${call.toolName}`, excerptId: `tool:${call.toolCallId}` };
+  }
+  return status;
 }
 
 function projectResult([, child = "", taskId = "", resultId = ""]: RegExpExecArray, data: Payload | null): PeerBody {

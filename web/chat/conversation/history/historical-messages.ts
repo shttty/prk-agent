@@ -22,12 +22,20 @@ import { isMemoryNotice } from "../messages/is-memory-notice.ts";
 import { isTerminalEvent } from "../messages/is-terminal-event.ts";
 import type { ConversationState, MessageCustom, MessagePart, ToolRecord, TranscriptMessage } from "../conversation-types.ts";
 import { historyEntries } from "./history-entries.ts";
+import { projectPeerBody } from "../../transcript/messages/peer/project-peer-body.ts";
 export function historicalMessages(state: ConversationState, runs: Map<string, ToolRecord>, sessionId: string) {
   const messages = state.session.snapshot?.messages || [];
   const output: TranscriptMessage[] = [];
   const { entriesByPosition, afterLive } = historyEntries(state);
   const appendEntries = (position: number) => { for (const entry of entriesByPosition.get(position) || []) output.push(entry); };
   const placedTools = new Set<string>();
+  const peerSources = new Set<string>();
+  const repeated = (sender: string, source: string) => {
+    const key = `${sender}:${source}`;
+    if (peerSources.has(key)) return true;
+    peerSources.add(key);
+    return false;
+  };
   const placeTool = (id: string, messageIndex: number) => {
     const key = `${sessionId}:${id}`;
     if (placedTools.has(key)) return;
@@ -53,10 +61,15 @@ export function historicalMessages(state: ConversationState, runs: Map<string, T
         const batchId = addresses.map(({ messageId }) => messageId).join("+");
         for (const [position, address] of addresses.entries()) {
           const peer = peers[position];
-          if (!peer) continue;
+          if (!peer || repeated(address.sender, `message:${address.messageId}`)) continue;
           const { body, batch, ...envelope } = peer;
-          const peerMessage = { ...envelope, ...address, ...(batch ? { batch: { ...batch, id: batchId } } : {}) };
-          output.push(makeTextMessage(trimDisplay(body), `peer-${address.messageId}`, createdAt, "user", {
+          const report = projectPeerBody(body, address.sender);
+          if (report.kind === "result" && repeated(address.sender, `result:${report.resultId}`)) continue;
+          // Different events can quote the same reply. Keep the event and its raw body, not a second preview.
+          const quoted = report.kind === "status" && report.excerptId && repeated(address.sender, report.excerptId);
+          const shown = report.kind === "text" ? body : quoted ? "" : report.summary;
+          const peerMessage = { ...envelope, ...address, report, ...(batch ? { batch: { ...batch, id: batchId } } : {}) };
+          output.push(makeTextMessage(trimDisplay(shown), `peer-${address.messageId}`, createdAt, "user", {
             peerMessage, copyText: body, entryId, entrySessionId: sessionId, ...timing,
           }));
         }

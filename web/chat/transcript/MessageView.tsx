@@ -1,5 +1,5 @@
 import "./messages/messages.css";
-import { useCallback, useContext, useMemo } from "react";
+import { useCallback, useContext } from "react";
 import { Code } from "@mantine/core";
 import { Text } from "@mantine/core";
 import { Box } from "@mantine/core";
@@ -27,12 +27,10 @@ import { PeerMessageHeader } from "./messages/peer/PeerMessageHeader.tsx";
 import { PeerTextPart } from "./messages/peer/PeerTextPart.tsx";
 import { PeerResultReport } from "./messages/peer/PeerResultReport.tsx";
 import { PeerFailureReport } from "./messages/peer/PeerFailureReport.tsx";
-import { projectPeerBody } from "./messages/peer/project-peer-body.ts";
 import type { MessagePart, TranscriptMessage } from "../conversation/conversation-types.ts";
 import { hideOptimisticAssistant } from "../conversation/messages/hide-optimistic-assistant.ts";
 import { SearchMatchContext } from "./search-match-context.ts";
 const HiddenPart = () => null;
-const PEER_OUTCOME: Record<string, string | undefined> = { result: "已交付结果", failure: "运行失败" };
 export function MessageView({ message }: { message: TranscriptMessage }) {
   const presentationContext = useContext(PresentationContext);
   const actions = presentationContext?.actions;
@@ -45,8 +43,7 @@ export function MessageView({ message }: { message: TranscriptMessage }) {
     : message?.role === "assistant" && message.status?.type === "running" ? "正在生成…" : "";
   const display = presentationContext?.transcriptDisplay;
   const { showText, showThinking } = transcriptVisibility(message, display);
-  // Peer reports need the full body; the displayed part may be truncated.
-  const report = useMemo(() => peer ? projectPeerBody(custom.copyText) : null, [peer, custom.copyText]);
+  const report = peer?.report;
   const textComponent = message.role === "user" ? peer ? PeerTextPart : UserMarkdownPart : showText ? MarkdownPart : HiddenPart;
   const streaming = message?.role === "assistant" && message.status?.type === "running";
   const foldMode = display?.turnFoldMode;
@@ -84,11 +81,11 @@ export function MessageView({ message }: { message: TranscriptMessage }) {
       aria-label={custom.nativeFeedback ? "原生操作结果" : peer ? "同伴消息" : message.role === "user" ? "你" : message.role === "assistant" ? "助手" : "系统记录"}
     >
       <Box className="message-body pi-message-body">
-        {peer ? <PeerMessageHeader peer={peer} outcome={PEER_OUTCOME[report?.kind ?? "text"]} /> : null}
+        {peer ? <PeerMessageHeader peer={peer} raw={custom.copyText} /> : null}
         {report?.kind === "result" ? <PeerResultReport report={report} messageId={message.id} /> : null}
         {report?.kind === "failure" ? <PeerFailureReport report={report} /> : null}
         <TurnContext.Provider value={message}>
-          {!custom.extensionNode && !PEER_OUTCOME[report?.kind ?? "text"] ? <MessagePrimitive.Unstable_PartsGrouped groupingFunction={groupParts} components={{ Text: textComponent, Reasoning: showThinking ? ThinkingPart : HiddenPart, tools: { Fallback: ToolPart }, Group: TurnGroup }} /> : null}
+          {!custom.extensionNode && report?.kind !== "result" && report?.kind !== "failure" ? <MessagePrimitive.Unstable_PartsGrouped groupingFunction={groupParts} components={{ Text: textComponent, Reasoning: showThinking ? ThinkingPart : HiddenPart, tools: { Fallback: ToolPart }, Group: TurnGroup }} /> : null}
         </TurnContext.Provider>
         {custom.extensionNode ? <ExtensionNode node={custom.extensionNode} onAction={(args) => { if (presentationContext?.actions?.extensionUiAction) void presentationContext.actions.extensionUiAction("component", args); }} /> : null}
         {!custom.extensionNode ? <>
