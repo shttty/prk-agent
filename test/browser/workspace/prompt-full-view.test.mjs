@@ -8,8 +8,8 @@ import { createPromptCapture } from "../../../src/sessions/prompt-capture/create
 import { listPromptTools } from "../../../src/sessions/prompt-capture/list-prompt-tools.ts";
 import { pagePromptMessages } from "../../../src/sessions/prompt-capture/page-prompt-messages.ts";
 
-test("the panel opens a tool's declaration, follows each new request by itself and downloads the raw request", async (t) => {
-  const endpoint = await startCompletionsEndpoint(t);
+test("debug mode gates the prompt panel, which compares, downloads and follows provider requests", async (t) => {
+  const endpoint = await startCompletionsEndpoint(t, "hint: bravo");
   const f = await browserFixture(t, { endpoint, config: { session: { workerTools: "code" } } });
   const id = await f.create();
   const turn = async (message) => assert.equal((await f.complete(id, await f.send(id, message))).status, "completed");
@@ -19,6 +19,12 @@ test("the panel opens a tool's declaration, follows each new request by itself a
   const panel = await openPromptPanel(f.page);
   const summary = panel.locator('[data-field="summary"]');
   await panel.locator('[data-field="summary"][data-seq="2"]').waitFor();
+
+  const kernel = panel.locator('[data-section-key="kernel"]');
+  await kernel.locator("button").click();
+  assert.match(await kernel.locator("pre").innerText(), /^<kernel>/);
+  assert.equal(await panel.locator('[data-field="messages"] [data-prefix-stable="true"]').count(), 1);
+  assert.equal(await panel.locator("[data-first-change]").count(), 0);
 
   const tool = panel.locator('[data-tool-name="kernel_code"]');
   await tool.locator("button").click();
@@ -31,13 +37,39 @@ test("the panel opens a tool's declaration, follows each new request by itself a
   assert.match(await open.last().innerText(), /Second question/);
   const [download] = await Promise.all([f.page.waitForEvent("download"), panel.locator('[data-action="download-prompt"]').click()]);
   assert.equal(download.suggestedFilename(), "prompt-request-2.json");
-  assert.deepEqual(JSON.parse(await readFile(await download.path(), "utf8")), endpoint.bodies[1]);
+  const second = endpoint.bodies[1];
+  assert.deepEqual(JSON.parse(await readFile(await download.path(), "utf8")), second);
+
+  // Only the report is intercepted. Keep its seq and conversation aligned with the live second request.
+  const capture = createPromptCapture();
+  const relay = { provider: "relay", id: "relay", api: "openai-completions" };
+  const probe = { name: "probe", description: "Probe it.", parameters: { type: "object", properties: {} } };
+  capture.observeRequest({ ...second, messages: second.messages.with(2, { role: "assistant", content: "hint: alpha" }) }, relay);
+  capture.observeRequest({ ...second, tools: [{ type: "function", function: probe }] }, relay);
+  await f.page.route(`**/api/sessions/${id}/prompt`, (route) => route.fulfill({ json: { sessionId: id, ...capture.report() } }), { times: 1 });
+  await panel.locator('[data-action="reload-prompt"]').click();
+  const messages = panel.locator('[data-field="messages"] [data-prefix-stable="false"]');
+  await messages.waitFor();
+  assert.equal(await messages.getAttribute("data-first-change"), "1");
+  assert.match(await messages.locator('[data-side="before"] pre').innerText(), /alpha/);
+  assert.match(await messages.locator('[data-side="after"] pre').innerText(), /bravo/);
+  assert.equal(await panel.locator('[data-tool-name="probe"]').count(), 1);
+  const changed = panel.locator('[data-message-index="1"]');
+  await changed.locator("button").click();
+  assert.match(await changed.locator("pre").innerText(), /bravo/);
 
   await turn("Third question");
   await panel.locator('[data-field="summary"][data-seq="3"]').waitFor();
   assert.match(await summary.innerText(), /第 3 次请求/);
   assert.match(await open.last().innerText(), /Third question/);
   assert.equal(await panel.locator("[data-message-index]").count(), endpoint.bodies[2].messages.length - 1);
+
+  await f.page.locator("#open-settings").click();
+  await f.page.locator("#open-system").click();
+  await f.page.locator('label.pi-settings-title[for="setting-debug-mode"]').click();
+  await f.page.locator("#close-settings").click();
+  await f.page.locator('[data-action="debug-tools"]').waitFor({ state: "detached" });
+  await f.page.locator('[data-panel="prompt"]').waitFor({ state: "detached" });
 });
 
 const model = { provider: "p", id: "claude", api: "anthropic-messages" };

@@ -1,14 +1,11 @@
 import assert from "node:assert/strict";
 import { chmod, lstat, mkdir, readFile, stat, symlink, writeFile } from "node:fs/promises";
-import { dirname, join } from "node:path";
+import { join } from "node:path";
 
 /** Non-empty directory recursive delete, symlink safety, protected roots, and error propagation. */
 export async function verifyDelete(f, base) {
   const headers = { Origin: f.url, "Content-Type": "application/json" };
   const postDelete = (path) => fetch(`${base}/delete`, { method: "POST", headers, body: JSON.stringify({ target: f.target, path }) });
-  const listHome = await fetch(`${base}/list`, { method: "POST", headers, body: JSON.stringify({ target: f.target, path: "~" }) });
-  assert.equal(listHome.status, 200);
-  const homePath = (await listHome.json()).path;
 
   // Non-empty directory with nested files and a symlink to an outside directory.
   const outside = join(f.cwd, "delete-outside");
@@ -49,10 +46,8 @@ export async function verifyDelete(f, base) {
   await assert.rejects(lstat(cwdLink), { code: "ENOENT" });
   assert.equal((await stat(f.cwd)).isDirectory(), true);
 
-  // Dangerous roots, target home, session cwd, and their ancestors are refused.
-  const blocked = ["/", f.cwd, dirname(f.cwd), homePath];
-  if (dirname(homePath) !== "/") blocked.push(dirname(homePath));
-  for (const path of new Set(blocked)) {
+  // Keep real requests inside the fixture. Root and home protection are covered by delete-file.test.mjs.
+  for (const path of [f.cwd, f.root]) {
     const res = await postDelete(path);
     assert.equal(res.status, 400, `${path} should be rejected`);
     assert.equal((await res.json()).code, "INVALID_REQUEST");

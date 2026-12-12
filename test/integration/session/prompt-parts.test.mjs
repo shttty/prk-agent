@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { gatewayFixture } from "../../fixtures/gateway/assemble-gateway.mjs";
 import { startCompletionsEndpoint } from "../../fixtures/models/start-completions-endpoint.mjs";
 
-test("tools, messages and raw are the request the provider received, and each request is announced once", async (t) => {
+test("GET /prompt tracks provider requests, their parts and changes, announcing each request once", async (t) => {
   const endpoint = await startCompletionsEndpoint(t);
   const f = await gatewayFixture(t, { web: true, endpoint, config: { session: { workerTools: "code" } } });
   await f.stageArtifacts();
@@ -15,19 +15,46 @@ test("tools, messages and raw are the request the provider received, and each re
     const response = await fetch(`${f.url}/api/sessions/${id}/prompt${path}`, { headers: { Origin: f.url } });
     return { status: response.status, body: await response.json() };
   };
+  const prompt = async () => {
+    const { status, body } = await get("");
+    assert.equal(status, 200);
+    return body;
+  };
   const turn = async (message) => assert.equal((await f.complete(id, await f.send(id, message))).status, "completed");
 
+  assert.deepEqual(await prompt(), { sessionId: id, latest: null, previousAt: null, diff: null });
   assert.equal((await get("/tools")).status, 404, "nothing is captured before the first request");
   assert.deepEqual([announced, f.state(id).prompt], [[], undefined]);
 
   await turn("First question");
+  const first = await prompt();
+  const firstWire = endpoint.bodies[0];
+  assert.equal(first.latest.shape, "chat");
+  assert.equal(first.latest.provider, "relay");
+  assert.equal(first.latest.system.text, firstWire.messages[0].content);
+  assert.match(first.latest.system.text, /<kernel>\n/);
+  assert.deepEqual(first.latest.system.sections.entries.map(({ key }) => key).filter((key) => key === "kernel" || key === "gateway_calls"), ["kernel", "gateway_calls"]);
+  const kernel = first.latest.system.sections.entries.find(({ key }) => key === "kernel");
+  assert.match(first.latest.system.text.slice(kernel.start, kernel.start + kernel.chars), /^<kernel>\n[\s\S]*<\/kernel>$/);
+  assert.deepEqual(first.latest.tools.map(({ name }) => name), firstWire.tools.map((tool) => tool.function.name));
+  assert(first.latest.tools.some(({ name }) => name === "kernel_code"));
+  assert.deepEqual(first.latest.messages.count, firstWire.messages.length - 1);
+  assert.equal(first.diff, null);
+  const serialized = JSON.stringify(first);
+  assert.doesNotMatch(serialized, new RegExp(`${endpoint.apiKey}|authorization|apiKey`, "i"));
+
   await turn("Second question");
   assert.deepEqual([announced, f.state(id).prompt], [[1, 2], { requests: 2 }]);
   const wire = endpoint.bodies[1];
-  const [report, tools, raw] = await Promise.all([get(""), get("/tools"), get("/raw")]);
-  assert.equal(report.body.latest.seq, 2);
+  const [second, tools, raw] = await Promise.all([prompt(), get("/tools"), get("/raw")]);
+  assert.equal(second.latest.seq, 2);
+  assert.equal(second.previousAt, first.latest.at);
+  assert.equal(second.latest.messages.count, wire.messages.length - 1);
+  assert.deepEqual(second.diff.messages, { before: first.latest.messages.count, after: second.latest.messages.count, commonPrefix: first.latest.messages.count, prefixStable: true, firstChange: null });
+  assert.deepEqual([second.diff.system.changed, second.diff.tools.reordered, second.diff.modelChanged], [false, false, false]);
+  assert.deepEqual([second.diff.tools, second.diff.sections].map((delta) => [delta.added, delta.removed, delta.changed]), [[[], [], []], [[], [], []]]);
 
-  assert.deepEqual(raw.body, { sessionId: id, seq: 2, at: report.body.latest.at, shape: "chat", payload: wire });
+  assert.deepEqual(raw.body, { sessionId: id, seq: 2, at: second.latest.at, shape: "chat", payload: wire });
   assert.deepEqual(tools.body.tools.map(({ declaration }) => declaration), wire.tools);
   assert.equal(tools.body.tools.find(({ name }) => name === "kernel_code").exposure, "model-only");
   const conversation = wire.messages.slice(1);
@@ -46,6 +73,15 @@ test("tools, messages and raw are the request the provider received, and each re
   for (const bad of ["/messages?limit=0", "/messages?limit=201", "/messages?offset=-1", "/messages?offset=1&offset=2", "/tools?offset=1", "/raw?limit=1", "/messages?skip=1"]) assert.equal((await get(bad)).status, 400, bad);
   assert.equal((await get("/unknown")).status, 404);
   assert.deepEqual(announced, [1, 2], "reading announces nothing");
+
+  const switched = await f.request("nativeAction", { sessionId: id, requestId: crypto.randomUUID(), action: "capabilities", args: { changes: [{ id: "tool:kernel_read", enabled: false }] } });
+  assert.equal(switched.status, "completed");
+  await turn("Third question");
+  const { diff } = await prompt();
+  assert.deepEqual(diff.tools.removed.map(({ key }) => key), ["kernel_read"]);
+  assert(diff.sections.changed.some(({ key }) => key === "kernel"));
+  assert.equal(diff.system.changed, true);
+  assert.deepEqual(announced, [1, 2, 3]);
 });
 
 test("provider receives the delegation gates, peer etiquette and self-contained spawn brief", async (t) => {
