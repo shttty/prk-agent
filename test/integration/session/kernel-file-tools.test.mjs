@@ -58,10 +58,13 @@ first = read(path)
 assert first["text"] == "first\r\n" and first["next_offset"] == 2
 long = read(path, offset=first["next_offset"])
 assert long["text"] == long_row and len(str(long)) < 1024 and "[57000 bytes not shown" in str(long)
-assert "lines" not in long and long["truncated"] and long["next_offset"] == 3
+assert long["truncated"] and long["next_offset"] == 3
+omitted, = long["lines"]
+assert omitted["number"] == 2 and omitted["omitted"] and omitted["text"] is None and omitted["bytes"] == 57000
 last = read(path, offset=long["next_offset"])
 assert last["text"] == "last" and last["total_lines"] == 3 and last["next_offset"] is None
 ref = next(line for line in str(long).splitlines() if "│" in line).split("│", 1)[0]
+assert ref == omitted["ref"]
 result = edit(path, ref, "short")
 assert "file hook:edit" in str(result)
 assert p.read_bytes() == b"first\r\nshort\r\nlast"
