@@ -2,7 +2,7 @@ import type { ThemeDocument, ThemeEntry, ThemeImport, ThemeMode, ThemePreview } 
 import type { PageApi } from "../../shell/page/page-types.ts";
 import { toFailure } from "../../shell/page/to-failure.ts";
 import { useThemeLibrary } from "../../design-system/theme/use-theme-library.ts";
-import { Alert, Button, FileButton, Group, Stack, Text, Textarea, useComputedColorScheme, useMantineColorScheme, type MantineColorScheme } from "@mantine/core";
+import { Alert, Button, DownloadTrigger, FileButton, Group, Stack, Text, Textarea, useComputedColorScheme, useMantineColorScheme, type MantineColorScheme } from "@mantine/core";
 import { SettingsSelect } from "../select/SettingsSelect.tsx";
 import { useEffect, useState } from "react";
 import { defaultThemes, resolvedTokens } from "../../../shared/themes.ts";
@@ -51,11 +51,9 @@ export default function ThemeSettings({ api }: { api: PageApi }) {
     setConfirm(false);
     choose(current.mode, defaultThemes[current.mode].id);
   });
-  const download = () => {
-    const { name, mode: themeMode, tokens } = current;
-    const url = URL.createObjectURL(new Blob([`${JSON.stringify({ name, mode: themeMode, tokens }, null, 2)}\n`], { type: "application/json" }));
-    const link = document.createElement("a");
-    link.href = url; link.download = `${name}.json`; link.click(); URL.revokeObjectURL(url);
+  const themeJson = () => {
+    const { name, mode, tokens } = current;
+    return `${JSON.stringify({ name, mode, tokens }, null, 2)}\n`;
   };
   const missing = MODES.some(({ mode: item }) => ids[item] !== chosen[item].id);
   return <section className="settings-section" id="theme-settings" data-section="theme" aria-busy={busy}>
@@ -67,7 +65,9 @@ export default function ThemeSettings({ api }: { api: PageApi }) {
         onChange={(next) => { setConfirm(false); choose(item, next); }}
         options={themes.filter((entry) => entry.mode === item).map((entry) => ({ value: entry.id, label: `${entry.name}${entry.builtin ? " · 内置" : ""}` }))} />)}
       <Group gap="xs" data-theme-target={current.id}>
-        <Button id="theme-export" variant="default" size="compact-sm" onClick={download}>导出「{current.name}」</Button>
+        <DownloadTrigger data={themeJson} fileName={`${current.name}.json`} mimeType="application/json" onError={reportError}>
+          {({ download }) => <Button id="theme-export" variant="default" size="compact-sm" onClick={download}>导出「{current.name}」</Button>}
+        </DownloadTrigger>
         {!current.builtin && <Button id="theme-delete" variant="subtle" color="gray" size="compact-sm" disabled={busy} onClick={() => setConfirm(true)}>删除「{current.name}」</Button>}
       </Group>
       {confirm && <Group id="theme-delete-confirmation" gap="xs"><Text size="sm">删除「{current.name}」？</Text><Button id="theme-confirm-delete" color="red" size="compact-sm" disabled={busy} onClick={remove}>删除</Button><Button id="theme-cancel-delete" variant="default" size="compact-sm" onClick={() => setConfirm(false)}>取消</Button></Group>}

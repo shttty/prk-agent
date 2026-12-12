@@ -1,11 +1,9 @@
-import { Button, Group, Loader, Stack, Text } from "@mantine/core";
+import { Button, DownloadTrigger, Group, Loader, Stack, Text } from "@mantine/core";
 import { IconDownload, IconRefresh } from "@tabler/icons-react";
-import { useState } from "react";
 import type { DockviewPanelApi } from "dockview-react";
 import InlineAlert from "../../design-system/inline-alert/InlineAlert.tsx";
 import { useVisible } from "../editor-dock/use-visible.ts";
 import { useEditorContext } from "../file-editor/use-editor-context.ts";
-import { downloadPrompt } from "./download-prompt.ts";
 import { PromptMessages } from "./PromptMessages.tsx";
 import { PromptSystem } from "./PromptSystem.tsx";
 import { PromptTools } from "./PromptTools.tsx";
@@ -17,19 +15,21 @@ import "./prompt-view.css";
 export function PromptPanel({ api }: { api: DockviewPanelApi }) {
   const { state, reload } = usePromptReport(useVisible(api));
   const { loadPromptPart } = useEditorContext();
-  const [downloading, setDownloading] = useState(false);
   const report = state.status === "ok" ? state.report : null;
   const latest = report?.latest ?? null;
   const summary = latest ? `第 ${latest.seq} 次请求 · ${new Date(latest.at).toLocaleTimeString()} · ${latest.model} · ${latest.payloadChars.toLocaleString()} 字符${report?.diff?.modelChanged ? " · 模型与上次不同" : ""}` : "";
-  const download = () => {
-    if (!latest) return;
-    setDownloading(true);
-    loadPromptPart<{ payload: unknown }>("raw").then((raw) => downloadPrompt(latest.seq, raw.payload)).catch(() => undefined).finally(() => setDownloading(false));
+  const requestJson = async () => {
+    const { payload } = await loadPromptPart<{ payload: unknown }>("raw");
+    return `${JSON.stringify(payload, null, 2)}\n`;
   };
   return <section className="pi-file pi-prompt" data-panel="prompt" data-status={state.status} aria-label="提示词">
     <Group className="pi-prompt-bar" gap={8} wrap="nowrap" px={12} h={34}>
       <Text size="xs" c="dimmed" truncate flex={1} data-field="summary" data-seq={latest?.seq}>{summary}</Text>
-      {latest ? <Button data-action="download-prompt" size="compact-xs" variant="subtle" color="gray" leftSection={<IconDownload size={12} />} loading={downloading} onClick={download}>下载原始请求</Button> : null}
+      <DownloadTrigger data={requestJson} fileName={latest ? `prompt-request-${latest.seq}.json` : undefined} mimeType="application/json"
+        onError={(error) => console.warn(new Date().toISOString(), "原始请求下载失败", error)}>
+        {({ download, loading }) => latest ? <Button data-action="download-prompt" size="compact-xs" variant="subtle" color="gray"
+          leftSection={<IconDownload size={12} />} loading={loading} onClick={download}>下载原始请求</Button> : null}
+      </DownloadTrigger>
       <Button data-action="reload-prompt" size="compact-xs" variant="subtle" color="gray" leftSection={<IconRefresh size={12} />} loading={state.status === "loading"} onClick={reload}>刷新</Button>
     </Group>
     <div className="pi-prompt-body">
