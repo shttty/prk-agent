@@ -1,4 +1,4 @@
-import { memo, useCallback, useMemo, useState } from "react";
+import { memo, useCallback, useMemo, useState, type KeyboardEvent } from "react";
 import { Flex } from "@mantine/core";
 import type { ProjectSnapshot, PublicExecutionTarget } from "../../../src/gateway/wire/web-types.ts";
 import { useWorkbench } from "../../workbench/subscription/use-workbench.js";
@@ -82,13 +82,18 @@ export const Sidebar = memo(function Sidebar({ actions, mobile, compact, collaps
   const dot = <ConnectionDot connection={connection} tooltip={mobile ? "top" : "right"} />;
   const panel = (mobile || panelMounted) && <SidebarPanel mobile={mobile} projectView={projectView} sessions={sessions} targetList={targetList} projects={projects} unreadableSessions={unreadableSessions} service={service}
     statusCounts={statusCounts} broken={connection.broken} rows={rowContext} creating={creating} actions={actions} onOpen={onOpen} onSelected={onSelected} onSessionAction={onSessionAction} onViewUnreadable={setViewingUnreadable} />;
+  const closeCompact = (event: KeyboardEvent<HTMLElement>) => {
+    if (!compact || collapsed || event.key !== "Escape" || event.defaultPrevented || event.nativeEvent.isComposing) return;
+    if (!(event.target instanceof Node) || !event.currentTarget.contains(event.target)) return;
+    event.preventDefault();
+    onClose();
+    document.getElementById("toggle-session-sidebar")?.focus();
+  };
   return (
     <Flex component="aside" direction={mobile ? "column" : "row"} className="management-sidebar" data-collapsed={showList ? undefined : "true"} aria-label="实例与会话列表"
-      onKeyDown={(event) => {
-        if (!compact || collapsed || event.key !== "Escape" || event.defaultPrevented || event.nativeEvent.isComposing) return;
-        if (!(event.target instanceof Node) || !event.currentTarget.contains(event.target)) return;
-        onClose();
-        document.getElementById("toggle-session-sidebar")?.focus();
+      onKeyDown={closeCompact} onKeyDownCapture={(event) => {
+        // The focused row's preview consumes Escape before it can bubble to the sidebar.
+        if (event.target instanceof HTMLElement && event.target.dataset.action === "select-session") closeCompact(event);
       }}>
       {mobile
         ? <><PhoneSidebarTop creating={creating} onCreate={create} onCreateProject={createProject} onAddTarget={addTarget} onClose={onClose} viewSwitch={viewSwitch} />{panel}<PhoneSidebarFoot connection={dot} system={system} /></>
