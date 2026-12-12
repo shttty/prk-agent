@@ -44,10 +44,13 @@ test("returning to a long session renders its loaded pages before the Gateway su
   });
   await page.locator(select(id)).click();
   await page.locator(user).filter({ hasText: `${turn} 51.` }).waitFor();
-  const response = page.waitForResponse((res) => new URL(res.url()).pathname === historyPath);
-  await atTop(page);
-  if (!pageRequests) await pager.evaluate((button) => button.click());
-  const history = await response;
+  // The tail row mounts before scroll restoration finishes. The rail marks a turn active only once scrolling is ready.
+  await page.locator('[data-turn][data-active="true"]').waitFor();
+  // Scrolling to the top loads the page automatically and can unmount the pager before a click.
+  const [history] = await Promise.all([
+    page.waitForResponse((res) => new URL(res.url()).pathname === historyPath),
+    atTop(page),
+  ]);
   assert(history.ok());
   assert.equal(await history.finished(), null);
   await pager.waitFor({ state: "detached" });
