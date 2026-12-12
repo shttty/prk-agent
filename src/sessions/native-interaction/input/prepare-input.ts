@@ -7,6 +7,8 @@ import type { NativeTarget } from "../native-types.ts";
 import { TEXT_TYPES } from "../native-constants.ts";
 import { pathReference } from "../references/path-reference.ts";
 import { sessionSnapshot } from "../references/session-snapshot.ts";
+import { formatTaskInput } from "../../../../shared/task-input/format-task-input.ts";
+import { formatAttachmentReferences } from "../../../../shared/attachment-references/format-attachment-references.ts";
 
 export async function prepareInput(target: NativeTarget, request: ExtendedSendRequest, limits: LimitsOptions, referencesOptions: ReferencesOptions): Promise<{ message: string }> {
   let total = 0;
@@ -17,7 +19,7 @@ export async function prepareInput(target: NativeTarget, request: ExtendedSendRe
     throw new WireError("INVALID_REQUEST", "Session references must be distinct and cannot include the receiving session.");
   }
   const budget = sessions.length <= 4 ? 16_384 : Math.floor(65_536 / sessions.length);
-  for (const reference of [...references.filter((ref) => ref.type !== "session"), ...sessions]) {
+  for (const reference of references) {
     if (reference.type === "session") {
       const { label, manager } = target.readSessionReference(reference.sessionId);
       const snapshot = sessionSnapshot(reference.sessionId, label, manager, budget);
@@ -31,14 +33,16 @@ export async function prepareInput(target: NativeTarget, request: ExtendedSendRe
       if (!pathMatches || !(TEXT_TYPES as readonly string[]).includes(loaded.type) || Buffer.byteLength(loaded.content, "utf8") > referencesOptions.maxBytes) throw new WireError("INVALID_REQUEST", "Target-file reference must resolve to bounded text content at send time.");
       total += Buffer.byteLength(loaded.content, "utf8");
       textParts.push(`[target-file target=${JSON.stringify(target.target)} session=${JSON.stringify(target.sessionId)} path=${JSON.stringify(loaded.path)}]\n${loaded.content}\n[/target-file]`);
-    } else if (reference.type === "text" && reference.source === "user" && reference.text !== undefined) {
+    } else if (reference.type === "browser-upload" && reference.path) {
+      textParts.push(formatAttachmentReferences("", [reference.path]));
+    } else if ((reference.type === "text" || reference.type === "message") && reference.source === "user" && reference.text !== undefined) {
       const bytes = Buffer.byteLength(reference.text, "utf8");
       total += bytes;
       textParts.push(`[reference-text name=${JSON.stringify(reference.name ?? "reference")} bytes=${bytes}]\n${reference.text}\n[/reference-text]`);
     } else throw new WireError("INVALID_REQUEST", "Unsupported input reference.");
     if (total > limits.inputBytes) throw new WireError("INVALID_REQUEST", `Combined reference content exceeds the ${limits.inputBytes} byte input bound.`);
   }
-  const message = [request.message, ...textParts].filter((part) => part.length > 0).join("\n\n");
+  const message = formatTaskInput(request.message, references, textParts);
   const augmentedBytes = Buffer.byteLength(message, "utf8");
   if (augmentedBytes > limits.augmentedMessageBytes) throw new WireError("INVALID_REQUEST", `Augmented message content exceeds the ${limits.augmentedMessageBytes} byte native input bound.`);
   if (augmentedBytes + total > limits.inputBytes) throw new WireError("INVALID_REQUEST", `Combined framed message content exceeds the ${limits.inputBytes} byte Gateway input limit.`);

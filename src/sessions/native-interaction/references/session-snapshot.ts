@@ -1,6 +1,8 @@
 import type { AgentMessage } from "@earendil-works/pi-agent-core";
 import type { ProjectedSessionEntry, SessionEntry, SessionManager } from "@earendil-works/pi-coding-agent";
 
+import { readTaskInput } from "../../../../shared/task-input/read-task-input.ts";
+
 const CLOSE = "[/session-reference]";
 const FOOTER = `\n${CLOSE}`;
 const REFERENCE_MARKER = /\[(\/?)(session-reference|target-file|reference-text)(?:[ \t](?:"(?:\\[^\r\n]|[^"\\\r\n])*"|[^\]"\r\n])*)?\]/gu;
@@ -20,7 +22,7 @@ export function sessionSnapshot(sessionId: string, title: string, manager: Snaps
     const { sourceEntry, messages } = entries[i]!;
     const message = messages.find(({ role }) => role === "user" || role === "assistant" || role === "compactionSummary");
     if (!message) continue;
-    const text = stripReferenceBlocks(message.role === "compactionSummary" ? message.summary : messageText(message));
+    const text = message.role === "user" ? readTaskInput(messageText(message)).text : stripReferenceBlocks(message.role === "compactionSummary" ? message.summary : messageText(message));
     if (!text.trim()) continue;
     const label = message.role === "compactionSummary" ? "Summary" : message.role === "user" ? "User" : "Assistant";
     let part: SnapshotPart = { entryId: sourceEntry.id, label, block: `${label}:\n${text}` };

@@ -3,6 +3,7 @@ import type { NativeMessageRef } from "./native-action-types.ts";
 import { executeNativeAction } from "./execute-native-action.ts";
 import { setDraft } from "../drafts/set-draft.ts";
 import { sendMessage } from "../messages/send-message.ts";
+import { unpackDraft } from "../drafts/unpack-draft.ts";
 
 export async function rerunMessage(ctx: StoreContext, message: NativeMessageRef, { mode, destination }: { mode: "retry" | "edit"; destination?: "new" | "here" }): Promise<boolean> {
   const custom = message.metadata?.custom;
@@ -16,9 +17,10 @@ export async function rerunMessage(ctx: StoreContext, message: NativeMessageRef,
     moved = await executeNativeAction(ctx, "tree", { entryId: custom.entryId }, { transcript: false });
   }
   if (!moved) return false;
+  const { draft, attachments, references } = unpackDraft(custom.rerunText);
   if (mode === "edit") {
-    setDraft(ctx, custom.rerunText);
+    setDraft(ctx, draft, { attachments, references });
     return true;
   }
-  return sendMessage(ctx, custom.rerunText, { attachments: [], references: [] });
+  return sendMessage(ctx, draft, { attachments, references });
 }

@@ -6,6 +6,7 @@ import { projectBranchPage } from "../../../src/sessions/history/project-branch-
 import { projectTurnOutline } from "../../../src/sessions/history/project-turn-outline.ts";
 import { PEER_MESSAGE_CUSTOM_TYPE } from "../../../shared/session-messages/peer-message-constants.ts";
 import { formatPeerMessages } from "../../../shared/session-messages/format-peer-messages.ts";
+import { formatTaskInput } from "../../../shared/task-input/format-task-input.ts";
 
 test("page boundary retains whole turns and a branch pivot drops the abandoned suffix", () => {
   const sessions = SessionManager.inMemory();
@@ -51,7 +52,8 @@ test("projectTurnOutline skips tool results and thinking, caps previews, and cac
   const sessions = SessionManager.inMemory();
   const longPrompt = `${"问".repeat(55)}   tail`;
   const longReply = `${"答".repeat(125)}   tail`;
-  const u1 = sessions.appendMessage({ role: "user", content: `[prk-attachment path="/tmp/a.png"]\n${longPrompt}`, timestamp: 1 });
+  const prompt = formatTaskInput(longPrompt, [{ type: "browser-upload", source: "browser" }], ['[prk-attachment path="/tmp/a.png"]']);
+  const u1 = sessions.appendMessage({ role: "user", content: prompt, timestamp: 1 });
   sessions.appendMessage({ role: "assistant", content: [{ type: "thinking", thinking: "secret thought" }, { type: "text", text: "first step" }, { type: "toolCall", id: "c1", name: "bash", arguments: {} }], api: "openai", provider: "test", model: "m", usage: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, totalTokens: 0, cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 } }, stopReason: "toolUse", timestamp: 2 });
   sessions.appendMessage({ role: "toolResult", toolCallId: "c1", toolName: "bash", content: [{ type: "text", text: "huge tool output" }], isError: false, timestamp: 3 });
   const a1 = sessions.appendMessage(fauxAssistantMessage(longReply));

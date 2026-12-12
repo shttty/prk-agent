@@ -1,11 +1,12 @@
+import type { TaskPart } from "../../../shared/task-input/task-input-types.ts";
 /**
  * A composer file streamed to the session target's upload library. `loaded` counts uploaded bytes; `path` is set once the
  * target stored it, `error` when the upload failed. Only uploaded entries are kept across reloads.
  */
-export type StoredAttachment = { id: string; name: string; type: string; size: number; loaded: number; path?: string; error?: string };
+export type StoredAttachment = { id: string; name: string; type: string; size: number; loaded: number; path?: string; error?: string; offset?: number };
 
-/** One `@` reference of the composer: a target file or session mention, strings only. */
-export type StoredReference = { type: string; source: string; target?: string; targetIdentity?: string; sessionId?: string; path?: string; name?: string; text?: string };
+export type StoredReference = TaskPart & { targetIdentity?: string };
+export type TaskDraft = Pick<SavedSessionState, "draft" | "attachments" | "references">;
 
 /** Where the transcript was scrolled to: the row at the viewport top and the offset into it. */
 export type PresentationAnchor = { key: string; offset: number };

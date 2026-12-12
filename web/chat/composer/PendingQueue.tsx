@@ -6,7 +6,7 @@ import { IconArrowBackUp } from "@tabler/icons-react";
 import type { ChatActions } from "../thread/chat-actions-types.ts";
 import { useWorkbench } from "../../workbench/subscription/use-workbench.ts";
 import { operationPromptRecorded } from "../conversation/messages/operation-prompt-recorded.ts";
-import { splitSessionReferences } from "../conversation/history/split-session-references.ts";
+import { readTaskInput } from "../../../shared/task-input/read-task-input.ts";
 const QUEUE_GROUPS = [["steering", "补充当前任务"], ["followUp", "排到下一轮"]] as const;
 export const PendingQueue = memo(function PendingQueue({ actions }: { actions: ChatActions }) {
   const queuedMessages = useWorkbench((state) => state.session.snapshot?.queuedMessages);
@@ -31,6 +31,6 @@ export const PendingQueue = memo(function PendingQueue({ actions }: { actions: C
 });
 
 function queuePreview(input: string) {
-  const { text, references } = splitSessionReferences(input);
-  return references.length ? `${text} · 会话：${references.map(({ name }) => name).join("、")}` : text;
+  const { text, parts } = readTaskInput(input);
+  return [text, ...parts.map((part) => part.name || part.path?.split("/").pop() || part.type)].filter(Boolean).join(" · ");
 }

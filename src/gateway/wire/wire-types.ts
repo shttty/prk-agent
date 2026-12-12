@@ -8,13 +8,14 @@ import type { methods } from "./method-parameters/method-constants.ts";
 export type RecoveryMode = "new" | "auto";
 export type { SessionManagementRequest } from "../../sessions/derivation/derivation-types.ts";
 export type SendMode = "auto" | "plain";
-export type WireReference = {
+export type WireReference = { readonly offset?: number } & ({
   readonly type: "session";
   readonly source: "user";
   readonly sessionId: string;
   readonly name?: string;
 } | {
-  readonly type: "target-file" | "browser-upload" | "text";
+  readonly type: "target-file" | "browser-upload" | "text" | "message";
+  readonly entryId?: string;
   readonly source: "session-target" | "browser" | "user";
   readonly path?: string;
   readonly text?: string;
@@ -22,7 +23,7 @@ export type WireReference = {
   readonly target?: string;
   readonly sessionId?: string;
   readonly label?: string;
-};
+});
 export interface ExtendedSendRequest {
   readonly sessionId: string;
   readonly requestId: string;

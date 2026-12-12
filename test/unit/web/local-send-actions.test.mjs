@@ -53,8 +53,8 @@ test("known refusal keeps a failed bubble; retry sends a new ID and preserves un
   await resendLocalMessage(ctx, original);
   assert.deepEqual(calls.map(({ kind }) => kind), ["send", "send"]);
   assert.notEqual(calls[1].payload.requestId, original);
-  assert.deepEqual(calls[1].payload.references, [reference]);
-  assert.match(calls[1].payload.message, /uploads\/image\.png/);
+  assert.deepEqual(calls[1].payload.references, [reference, { type: "browser-upload", source: "browser", path: attachment.path }]);
+  assert.equal(calls[1].payload.message, text);
   assert.equal(ctx.state.draft, "Other draft");
   assert(!ctx.state.session.localMessages.has(original));
   assert.equal(ctx.state.session.localMessages.get(calls[1].payload.requestId).status, "accepted");

@@ -7,6 +7,8 @@ import { sessionRequestCurrent } from "../selection/session-request-current.ts";
 import { isRecord } from "../../payloads/is-record.ts";
 import { patch } from "../updates/patch.ts";
 import { setShowImages } from "../set-show-images.ts";
+import { joinDrafts } from "../drafts/join-drafts.ts";
+import { unpackDraft } from "../drafts/unpack-draft.ts";
 import { persistCurrentSession } from "../drafts/persist-current-session.ts";
 import { flushScroll } from "../drafts/flush-scroll.ts";
 import { setNotice } from "../notices/set-notice.ts";
@@ -41,7 +43,7 @@ export async function applyNativeActionResult(ctx: StoreContext, result: unknown
   if (completed && feedback.action === "dequeue") {
     const messages = Array.isArray(data.messages) ? data.messages.map(safeText).filter(Boolean) : [];
     if (!messages.length && typeof data.text === "string") messages.push(data.text);
-    patch(ctx, { draft: [ctx.state.draft, ...messages].filter(Boolean).join("\n\n"), session: { ...ctx.state.session, transcriptRevision: ctx.state.session.transcriptRevision + 1 } });
+    patch(ctx, { ...joinDrafts(ctx.state, ...messages.map(unpackDraft)), session: { ...ctx.state.session, transcriptRevision: ctx.state.session.transcriptRevision + 1 } });
     persistCurrentSession(ctx);
     setNotice(ctx, messages.length ? `已将 ${messages.length} 条排队消息移回输入框。` : "没有排队消息。", "notice");
   }

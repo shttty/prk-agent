@@ -10,8 +10,7 @@ import { messageId } from "../messages/message-id.ts";
 import { sdkTimestamp } from "../messages/sdk-timestamp.ts";
 import { makeTextMessage } from "../messages/make-text-message.ts";
 import { attachmentView } from "../messages/attachment-view.ts";
-import { splitAttachmentReferences } from "../../../../shared/attachment-references/split-attachment-references.ts";
-import { splitSessionReferences } from "./split-session-references.ts";
+import { readTaskInput } from "../../../../shared/task-input/read-task-input.ts";
 import { extensionMessageRenderer } from "../messages/extension-message-renderer.ts";
 import { makeAssistantMessage } from "../messages/make-assistant-message.ts";
 import { toolPart } from "../tools/tool-part.ts";
@@ -92,14 +91,16 @@ export function historicalMessages(state: ConversationState, runs: Map<string, T
       const displayedText = renderer?.node ? "" : typeof renderer?.text === "string" ? renderer.text : text;
       const sdkCustom: MessageCustom = {};
       if (renderer?.node) sdkCustom.extensionNode = renderer.node;
-      const sessionReferences = splitSessionReferences(text);
-      if (sessionReferences.references.length) sdkCustom.references = sessionReferences.references;
-      const shown = splitAttachmentReferences(displayedText === text ? sessionReferences.text : displayedText);
-      if (shown.paths.length) sdkCustom.attachments = shown.paths.map(attachmentView);
+      const input = readTaskInput(text);
+      const references = input.parts.filter((part) => part.type !== "browser-upload");
+      if (references.length) sdkCustom.references = references;
+      const attachments = input.parts.flatMap((part) => part.type === "browser-upload" && part.path ? [{ ...attachmentView(part.path), offset: part.offset }] : []);
+      if (attachments.length) sdkCustom.attachments = attachments;
+      const shown = displayedText === text ? input.text : displayedText;
       if (typeof entryId === "string") {
         Object.assign(sdkCustom, { entryId, entrySessionId: state.session.snapshot?.sessionId, rerunText: text, ...(lastReplyEntryId ? { forkBeforeEntryId: lastReplyEntryId } : {}) });
       }
-      output.push(makeTextMessage(trimDisplay(shown.text), id, dateValue(message.createdAt, index), "user", { ...sdkCustom, copyText: shown.text, ...sdkTimestamp(message) }));
+      output.push(makeTextMessage(trimDisplay(shown), id, dateValue(message.createdAt, index), "user", { ...sdkCustom, copyText: shown, ...sdkTimestamp(message) }));
       continue;
     }
     if (message.role === "custom" && message.customType === "memory-notice") {

@@ -28,8 +28,8 @@ export type MessageStatus = { type: "running" } | { type: "complete"; reason: "s
 export type MessageRole = "user" | "assistant" | "system";
 
 /** A `[prk-attachment path=…]` line of a user message: a file in the target's upload library. */
-export type Attachment = { name: string; path: string; image: boolean };
-export type Reference = { type?: string; target?: string; sessionId?: string; source?: string; name?: string; path?: string; text?: string };
+export type Attachment = { name: string; path: string; image: boolean; offset?: number };
+export type Reference = import("../../../shared/task-input/task-input-types.ts").TaskPart;
 export type TerminalEvent = { kind: string; quiet_ms?: number; result: { name: string; status?: string; exit_code?: number } };
 export type KernelEvent = { kind: string; eventId?: string; cellId: string; toolCallId?: string; step?: number; outcome?: string; sessionId?: string };
 export type ExtensionNotification = HostedExtensionUiSnapshot["notifications"][number];

@@ -23,7 +23,7 @@ import { issueLabel } from "../../../instances/configuration-issue/issue-label.j
 import { confirmUnknownSends } from "./confirm-unknown-sends.ts";
 import { watchSendProgress } from "../session-stream/watch-send-progress.ts";
 import { markLocalSendFailed } from "./mark-local-send-failed.ts";
-import { formatAttachmentReferences } from "../../../../shared/attachment-references/format-attachment-references.ts";
+import { draftObjects } from "../drafts/draft-objects.ts";
 
 const COMPLETED_OR_RUNNING = ["completed", "running"];
 const REJECTED_HEADLINES = { wake: "会话唤醒失败，消息未发送。", runtime: "无法启动会话，消息未发送。", kernel: "无法恢复执行环境，消息未发送。" };
@@ -33,9 +33,9 @@ export async function admitMessage(ctx: StoreContext, message: string, queue: Se
   const name = ctx.state.selectedSessionId;
   if (!name) return false;
   const { attachments, references } = sendOptions;
-  // Attachments travel as path lines of the message; the model reads the files on the target when it needs them.
-  const body = formatAttachmentReferences(message, attachments.flatMap(({ path }) => path === undefined ? [] : [path]));
-  if (body.length > 262144) {
+  const parts = draftObjects(sendOptions).map((object) => "id" in object
+    ? { type: "browser-upload", source: "browser", path: object.path, offset: object.offset } : object);
+  if (message.length > 262144) {
     setNotice(ctx, "超过单次发送上限，请分开发送。", "error");
     return false;
   }
@@ -46,12 +46,12 @@ export async function admitMessage(ctx: StoreContext, message: string, queue: Se
   }
   const id = requestId();
   const busy = Boolean(activeOperation(ctx)) || ["running", "cancel_requested"].includes(hostState(ctx));
-  if (references.length > 32) {
-    setNotice(ctx, "引用最多 32 个。", "error");
+  if (parts.length > 32) {
+    setNotice(ctx, "附件和引用最多 32 个。", "error");
     return false;
   }
   const mode = sendOptions.mode === "plain" ? "plain" : "auto";
-  const payload = { requestId: id, message: body, mode, ...(references.length ? { references } : {}), ...(busy ? { queue: queue === "followUp" ? "followUp" : "steer" } : {}) };
+  const payload = { requestId: id, message, mode, ...(parts.length ? { references: parts } : {}), ...(busy ? { queue: queue === "followUp" ? "followUp" : "steer" } : {}) };
   // The stream this send went out on tells the Gateway whether its record can settle an unknown result.
   const local: LocalMessage = { status: "sending", text: message, streamId: ctx.state.session.streamId, ...(isControlInput(message, mode) ? {} : { optimistic: { sentAt: Date.now(), attachments, references, mode } }) };
   const localMessages = new Map(ctx.state.session.localMessages);

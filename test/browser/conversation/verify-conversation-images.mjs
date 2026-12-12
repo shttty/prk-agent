@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { fauxAssistantMessage } from "@earendil-works/pi-ai";
 import { browserFixture } from "../../fixtures/browser/open-workbench.mjs";
 import { text } from "../../fixtures/gateway/assemble-gateway.mjs";
+import { readTaskInput } from "../../../shared/task-input/read-task-input.ts";
 import { until } from "../../fixtures/until.mjs";
 import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
@@ -62,7 +63,9 @@ async function verifyImages(f, provided, replying, external) {
   const receipt = await (await response).json();
   assert.equal(receipt.accepted, true, JSON.stringify(receipt));
   const received = await until(provided, "provider input");
-  assert.match(text(received), /^\[prk-attachment path="\/[^"]*\/files\/[^"/]+\/pixel\.png"\]$/u);
+  const inputParts = readTaskInput(text(received));
+  assert.equal(inputParts.text, "");
+  assert.match(inputParts.parts[0].path, /^\/[^\n]*\/files\/[^"/]+\/pixel\.png$/u);
   assert(!received.content.some((item) => item.type === "image"), "the model gets the path, not the image");
   // The live SDK user message already carries the image while the reply is still pending.
   await image.waitFor();
