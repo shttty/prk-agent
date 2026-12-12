@@ -22,7 +22,6 @@
 .pi-ask-recommended { margin-left: 6px; color: var(--pi-muted); font-size: 12px; }
 .pi-ask-row[data-selected="true"] .pi-ask-recommended { color: inherit; }
 .pi-ask-option-description { color: var(--pi-muted); font-size: 12.5px; overflow-wrap: anywhere; }
-.pi-ask-custom-text { display: block; margin-top: 1px; color: var(--pi-ink-2); font-size: 12.5px; overflow-wrap: anywhere; }
 .pi-ask-note-button[data-has-note="true"] { color: var(--pi-accent-strong); }
 
 .pi-ask-preview { min-width: 0; max-height: 18rem; overflow: auto; padding: 8px 12px; border: 1px solid var(--pi-line); border-radius: var(--pi-radius-sm); background: var(--pi-surface-2); font-size: 13px; }
@@ -58,6 +57,7 @@
 
 @media (max-width: 48em) {
   .pi-ask { max-height: 66dvh; }
+  .pi-ask [data-ask-field="custom"] textarea { max-height: 25dvh; overflow-y: auto; }
   .pi-ask-preview { max-height: 12rem; }
 }
 

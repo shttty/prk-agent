@@ -18,10 +18,9 @@ export function AskQuestionPanel({ id, position, question, draft, answer, cursor
   const active = question.options[cursor];
   const customOpen = openField?.kind === "custom" && openField.qid === question.id;
   const noteOpen = openField?.kind === "note" && openField.qid === question.id;
-  const customText = answer.custom ? answer.custom.text.trim() : "";
   const multi = question.multi === true;
   const rowProps = { px: 10, py: { base: 9, sm: 7 }, gap: 10, wrap: "nowrap", align: "flex-start", flex: "1 1 auto", miw: 0 } as const;
-  return <Stack className="pi-ask-panel" gap={8} role="tabpanel" data-ask-question={position}>
+  const choices = <Stack className="pi-ask-panel" gap={8}>
     <Text className="pi-ask-question" size="sm" fw={600}>{question.question}</Text>
     <SimpleGrid cols={{ base: 1, sm: active?.preview ? 2 : 1 }} spacing={12}>
       <Stack gap={8} miw={0}>
@@ -44,14 +43,17 @@ export function AskQuestionPanel({ id, position, question, draft, answer, cursor
           <Group gap={2} wrap="nowrap" align="stretch" className="pi-ask-row" role="presentation" data-active={cursor === other ? "true" : "false"} data-selected={answer.custom ? "true" : "false"}>
             <Group id={`${id}-row-${other}`} role="option" className="pi-ask-option" data-ask-option="other" data-selected={answer.custom ? "true" : "false"} aria-selected={Boolean(answer.custom)} onClick={() => onChoose(other)} {...rowProps}>
               <Mark multi={multi} on={Boolean(answer.custom)} />
-              <Stack gap={1} miw={0} fz={13.5} lh={1.45}><span className="pi-ask-option-label">其他…{customText ? <span className="pi-ask-custom-text">{customText}</span> : null}</span></Stack>
+              <Text span className="pi-ask-option-label" fz={13.5} lh={1.45}>其他…</Text>
             </Group>
           </Group>
         </Stack>
         {noteOpen ? <TextField kind="note" value={draft.note} placeholder="备注" update={onNoteText} /> : null}
-        {customOpen ? <TextField kind="custom" value={draft.custom} placeholder="输入回答" update={onCustomText} /> : null}
       </Stack>
       {active?.preview ? <aside className="pi-ask-preview" data-ask-preview={cursor}><StaticMarkdown text={active.preview} /></aside> : null}
     </SimpleGrid>
+  </Stack>;
+  return <Stack gap={8} mih={0} role="tabpanel" data-ask-question={position}>
+    {choices}
+    {customOpen ? <TextField kind="custom" value={draft.custom} placeholder="输入回答" update={onCustomText} /> : null}
   </Stack>;
 }
