@@ -18,6 +18,7 @@ export function SessionRowMarks({ sessionRow, targets, projectView, entryLabels,
   const target = targets.get(sessionRow.target ?? "");
   const remote = projectView && !target?.local;
   return <Flex component="span" align="center" gap={7} miw={0} ml="auto" pl={8} flex="0 1 auto" className="management-session-aside">
+    {sessionRow.asking && !sessionRow.blocked && <Badge component="span" variant="light" color="gray" c="var(--pi-warn)" size="xs" radius="sm">待答</Badge>}
     {pendingOwner ? <Badge component="span" variant="light" color="gray" size="xs" tt="none" radius="sm" className="management-session-pending" data-pending-owner={pendingOwner}>待接收</Badge> : null}
     {stateBelow && <span data-descendant-state={stateBelow.key} role="img" aria-label={`子会话：${stateBelow.label}`} title={`子会话：${stateBelow.label}`}><StatusDot tone={stateBelow.tone} size={6} /></span>}
     <MonitorMarks sessionRow={sessionRow} />

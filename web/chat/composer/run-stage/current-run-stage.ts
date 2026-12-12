@@ -12,7 +12,7 @@ export function currentRunStage(state: WorkbenchState): { stage: string; text: s
     return { stage: "disconnected", text: session.connection === "connecting" ? "网页连接中断，正在重连" : "网页已断连" };
   }
   if (session.snapshot?.state === "cancel_requested") return { stage: "cancelling", text: "正在停止…" };
-  if (row?.asking) return { stage: "asking", text: "等待你回答" };
+  if (row?.asking && row.blocked) return { stage: "asking", text: "等待你回答" };
   if (row?.blocked) return { stage: "blocked", text: "等待你处理" };
   if (!busy) {
     // Ordinary sends have their own bubble; only commands need a pre-admission label.

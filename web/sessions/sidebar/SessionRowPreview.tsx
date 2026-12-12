@@ -57,7 +57,7 @@ function Fact({ label, value, path }: FactProps) {
 }
 
 function statusText(row: SessionRow, state: RowState) {
-  if (row.asking) return "等待回答";
+  if (row.asking) return row.blocked ? "等待回答" : `${state.label} · 有待答提问`;
   if (row.blocked) return "等待用户操作";
   if (row.retryPending) return "重试宽限中";
   if (state.key === "done" || state.key === "delivered" || state.key === "detached") return `${stateLabel(row.state)} · ${state.label}`;

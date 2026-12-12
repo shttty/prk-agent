@@ -57,6 +57,7 @@ export function attachObservers(ctx: CollectionContext, record: SessionRecord, s
           compacting = nextCompacting;
           emit(ctx, "session_running", record, { compacting: nextCompacting });
         }
+        if (attention?.asking && event.details?.state) syncAttention();
       }).unsubscribe;
       syncAttention();
     }

@@ -2,6 +2,7 @@ import type { AgentToolResult } from "@earendil-works/pi-agent-core";
 import type { AgentSession, AutocompleteProviderFactory, ExtensionUIContext, ReadonlyFooterDataProvider, WorkingIndicatorOptions, ToolRenderers, Theme } from "@earendil-works/pi-coding-agent";
 import type { AutocompleteProvider, Component, SelectItem, SettingItem, OverlayOptions, TUI } from "@earendil-works/pi-tui";
 import type { AskOutcome, AskQuestion } from "../../plugins/ask/tools/ask-types.ts";
+import type { KernelCellIdentity } from "../../kernel/kernel-types.ts";
 
 export type UiState = {
   readonly status: Map<string, string>;
@@ -87,6 +88,7 @@ export type HostedExtensionUiSnapshot = {
     readonly hidden?: boolean;
     readonly focused?: boolean;
     readonly questions?: readonly AskQuestion[];
+    readonly createdAt?: number;
     readonly cellId?: string;
     readonly kernelId?: string;
   }[];
@@ -102,7 +104,7 @@ export interface HostedExtensionUI {
   readonly action: (args: Record<string, unknown>) => Promise<unknown>;
   /** Raise an `ask` card and wait; undefined = cancelled (closed, aborted or the turn stopped). A timeout answers by itself. */
   readonly ask: (questions: readonly AskQuestion[], options: { signal?: AbortSignal; timeoutMs: number }) => Promise<AskOutcome | undefined>;
-  readonly userWait: () => UserWait;
+  readonly userWait: (concurrentCells: readonly KernelCellIdentity[]) => UserWait;
   readonly userWaitSummary: () => string | undefined;
   /** Latest observed tool payload until SDK agent_end; persisted messages always take precedence. */
   readonly toolExecution: (toolCallId: string) => ToolExecutionSnapshot | undefined;
@@ -124,7 +126,7 @@ export type Dialog = {
   readonly timer?: NodeJS.Timeout;
   readonly abort?: AbortSignal;
   readonly onAbort: () => void;
-  readonly ask?: { readonly questions: readonly AskQuestion[]; readonly cellId?: string; readonly kernelId?: string };
+  readonly ask?: { readonly questions: readonly AskQuestion[]; readonly createdAt: number; readonly cellId?: string; readonly kernelId?: string };
 };
 
 export type Overlay = {

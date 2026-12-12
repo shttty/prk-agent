@@ -36,6 +36,7 @@ export function BackgroundTasks({ sessionId, actions, onViewTerminal, onRevealKe
   const open = phone?.panel === undefined ? savedOpen : phone.panel === "tasks";
   const tasks = backgroundTasks(cells, terminals);
   const now = useTicker(tasks.some((task) => !task.waitingForAsk));
+  const waiting = tasks.filter((task) => task.waitingForAsk).length;
   if (!tasks.length) return null;
   const toggle = () => {
     saveFoldPreference(sessionId, !open);
@@ -48,9 +49,12 @@ export function BackgroundTasks({ sessionId, actions, onViewTerminal, onRevealKe
     if (task.kind === "terminal") { onViewTerminal(sessionId, task); return; }
     if (!task.waitingForAsk) { onRevealKernel(event, { ...task, sessionId }); return; }
     const ask = askId(task);
-    const card = ask ? document.querySelector(`[data-ask-id="${CSS.escape(ask)}"]`) : null;
-    if (card instanceof HTMLElement) card.focus({ preventScroll: true });
+    if (!ask) return;
+    const id = CSS.escape(ask);
+    const card = document.querySelector<HTMLElement>(`[data-ask-id="${id}"], [data-ask-collapsed="${id}"]`);
     card?.scrollIntoView({ block: "nearest" });
+    if (card?.dataset.askCollapsed) card.click();
+    else card?.focus({ preventScroll: true });
   };
   const interrupt = (task: BackgroundTask) => {
     if (task.kind === "kernel") {
@@ -76,10 +80,10 @@ export function BackgroundTasks({ sessionId, actions, onViewTerminal, onRevealKe
         onView={(event) => view(event, task)} onInterrupt={() => interrupt(task)} />)}
     </ol>}
     <button id="background-tasks-toggle" type="button" className="pi-todo-head" aria-expanded={open} aria-controls={open ? "background-task-list" : undefined} onClick={toggle}>
-      <span className="pi-todo-count">后台 <b>{tasks.length}</b>{!phone && " 个运行中"}</span>
+      <span className="pi-todo-count">后台 <b>{tasks.length}</b>{waiting ? ` · ${waiting} 待答` : !phone && " 个运行中"}</span>
       {!open && <>
         <span aria-hidden="true">·</span>
-        <span className="pi-background-task-name" title={first.displayName}>{first.waitingForAsk ? "等待回答" : first.displayName}</span>
+        <span className="pi-background-task-name" title={first.displayName}>{first.displayName}</span>
         <span aria-hidden="true">·</span>
         <span className="pi-background-task-time" data-elapsed-ms={elapsed(first)}>{formatElapsed(elapsed(first))}</span>
       </>}

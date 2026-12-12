@@ -51,7 +51,7 @@ Native `ui_prompt_start/end` 为 ExtensionRunner events。
 ## Ask
 
 ```ts
-type AskPrompt = {id:string;kind:"ask";questions:AskQuestion[];expiresAt?:number};
+type AskPrompt = {id:string;kind:"ask";questions:AskQuestion[];createdAt:number;expiresAt?:number;kernelId?:string;cellId?:string};
 type AskQuestion = {
   id:string;question:string;header?:string;
   options:{label:string;description?:string;preview?:string}[];
@@ -64,14 +64,17 @@ type AskAnswer = {id:string;selected?:number[];custom?:{text:string};note?:{text
 Direct mode 声明 `ask`；code mode 为 `gateway.ask(questions=[...])`，返回 tool text。
 Dialog answer：`{operation:"dialog",id,answers:AskAnswer[]}`。
 `{id,chat:true}` 返回 discuss-first outcome；`{id,cancel:true}` 返回 cancelled tool outcome。
-Web cancel button 使用普通 operation cancel route。
+`createdAt` 是 Gateway 创建本次提问的 epoch 毫秒；kernel 提问另带 `kernelId`、`cellId`。
+Web「撤销提问」仅向来源会话提交本次 `dialog` 的 UUID 和 `cancel:true`，不提供答案、不中断执行；已失效的 ID 返回 `unavailable`。另设「停止任务」走原停止路径。
 Invalid answer：`unavailable`，dialog 保持 open。
 `session.askTimeoutMs > 0` 时使用 `expiresAt`；自动答案为 recommended option（否则 first），附 auto-selected 标记。
 Browser page 存放 unsubmitted ask drafts。
 
 ## Waiting for user input
 
-会话快照与工作台行在待答 `ask`（direct 或 kernel）、扩展 `confirm` / `select` / `input` / `editor`，或安装了 `blocked` 标记的本机 `custom` 组件活跃时含 `blocked:true`。其他自定义组件、通知、终端及后台工作不计入。`blocked` 不改变执行生命周期 `state`；作答、取消、超时或宿主清理使最后一个等待点消失时，快照省略该字段。
+会话快照与工作台行在直接或前台 `ask`、扩展 `confirm` / `select` / `input` / `editor`，或带 `blocked` 标记的本机 `custom` 组件等待时含 `blocked:true`。其他自定义组件和通知不计入。`blocked` 不改变执行生命周期 `state`；作答、撤销、超时或宿主清理使最后一个等待点消失时，快照省略该字段。
+
+按 `kernelId` 和 `cellId` 命中 `activeCells` 的已 yield 提问，在本会话另有宿主运行、未待答的运行中 cell 或模型终端命令时仅计 `asking`，不计 `blocked`。独立执行结束后若仍有待答，重新发布阻塞边沿。仅子会话活跃不证明本会话在执行。
 
 工作台行另以 `asking:true` 标明存在 PRK `ask`，供提问通知使用。工作台的 [`session_attention_changed`](http.md#independent-web-workbench) 集合事件同时推送等待、重试宽限与出错停止的变化。见 [WEB-51](../contract.md)、[ORD-8](../contract.md)。
 

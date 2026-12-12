@@ -21,7 +21,7 @@ export function BackgroundTaskRow({ task, elapsed, canView, canInterrupt, onView
     data-blocked-step={held?.latest.step} data-blocked-status={held?.latest.status} data-timer-remaining-ms={held?.timerMs}>
     <Icon className="pi-todo-icon" data-status={stopping ? "blocked" : "in_progress"} size={16} aria-hidden="true" />
     <span className="pi-background-task-text">
-      <span className="pi-background-task-name" title={task.displayName}>{task.waitingForAsk ? "等待回答" : task.displayName}</span>
+      <span className="pi-background-task-name" title={task.displayName}>{task.waitingForAsk && "待答 · "}{task.displayName}</span>
       {stopping ? <span className="pi-todo-reason pi-background-task-held" title={held?.steps.map((step) => `${step.step}/${step.status}: ${step.evidence}`).join("\n")}>
         停止中{held ? ` · ${STEP_LABELS[held.latest.step] ?? held.latest.step}` : ""}{held?.timerMs !== undefined ? ` ≤ ${formatElapsed(held.timerMs)}` : ""}
       </span> : null}

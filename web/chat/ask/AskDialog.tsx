@@ -4,7 +4,7 @@ import type { KeyboardEvent } from "react";
 import { useEffect } from "react";
 import { useRef } from "react";
 import { useEffectEvent } from "react";
-import { ActionIcon, Button, Group, Stack, Tabs, Text } from "@mantine/core";
+import { ActionIcon, Button, Group, Stack, Tabs } from "@mantine/core";
 import { IconChevronDown } from "@tabler/icons-react";
 import StatusDot from "../../design-system/status-dot/StatusDot.tsx";
 import { Countdown } from "../extension-ui/Countdown.tsx";
@@ -21,6 +21,7 @@ import { saved } from "./ask-draft-memory.ts";
 import { clamp } from "./clamp.ts";
 import { AskQuestionPanel } from "./AskQuestionPanel.tsx";
 import { AskReview } from "./AskReview.tsx";
+import { AskSource } from "./AskSource.tsx";
 import type { AskPrompt, AskState, Draft, OpenField } from "./ask-types.ts";
 
 type AskDialogProps = {
@@ -151,7 +152,7 @@ export function AskDialog({ prompt, sessionKey, autoFocus = false, canStop = tru
   return <Stack gap={10} className="extension-ui-prompt extension-ui-prompt-ask pi-ask" tabIndex={-1} data-prompt-id={id} data-prompt-kind="ask" data-ask-id={id} data-ask-tab={reviewing ? "review" : String(tab)} data-submitting={submitting ? "true" : undefined} onKeyDown={onDialogKeyDown}>
     <Group justify="space-between" wrap="nowrap" gap={10} miw={0}>
       {direct
-        ? <Group gap={6} wrap="nowrap" miw={0}><StatusDot tone="warn" size={6} /><Text span size="xs" fw={600} c="dimmed">等待回答</Text></Group>
+        ? <AskSource prompt={prompt} />
         : <Tabs value={reviewing ? "review" : String(tab)} onChange={(value) => go(value === "review" ? questions.length : Number(value))} variant="pills" radius="xl" color="accent" miw={0} styles={{ tab: { padding: "4px 11px", fontSize: "var(--mantine-font-size-xs)", maxWidth: "14rem" } }}>
           <Tabs.List ref={tabsRef} className="pi-ask-tabs">
             {questions.map((item, position) => {
@@ -166,6 +167,7 @@ export function AskDialog({ prompt, sessionKey, autoFocus = false, canStop = tru
         <ActionIcon type="button" size="sm" variant="subtle" color="gray" data-action="ask-collapse" aria-label="收起提问" title="收起弹窗（保留草稿 · Esc）" onClick={onCollapse}><IconChevronDown size={16} stroke={1.8} /></ActionIcon>
       </Group>
     </Group>
+    {!direct && <AskSource prompt={prompt} />}
 
     {question && answer
       ? <AskQuestionPanel id={id} position={tab} question={question} draft={draft} answer={answer} cursor={cursor} openField={openField} listRef={listRef}
@@ -175,9 +177,10 @@ export function AskDialog({ prompt, sessionKey, autoFocus = false, canStop = tru
       : <AskReview questions={questions} answers={answers} unanswered={unanswered} onOpen={go} />}
 
     <Group justify="space-between" gap={8} wrap="nowrap">
-      <Group gap={6} wrap="nowrap">
+      <Group gap={4}>
         <Button size="compact-sm" variant="subtle" color="gray" data-action="ask-chat" disabled={submitting} onClick={() => void send({ chat: true })}>先聊聊</Button>
-        <Button size="compact-sm" variant="subtle" color="red" data-action="ask-cancel" disabled={submitting} title={canStop ? "停止当前任务并取消提问" : "取消提问"} onClick={() => void cancel()}>{canStop ? "停止任务" : "取消提问"}</Button>
+        <Button size="compact-sm" variant="subtle" color="gray" data-action="ask-withdraw" disabled={submitting} title="仅撤销这次提问，不作答、不停止任务" onClick={() => void send({ cancel: true })}>撤销提问</Button>
+        {canStop && <Button size="compact-sm" variant="subtle" color="red" data-action="ask-cancel" disabled={submitting} title="停止任务并取消提问" onClick={() => void cancel()}>停止任务</Button>}
       </Group>
       {question && !direct
         ? <Button size="compact-sm" data-action="ask-next" onClick={() => step(1)}>下一步</Button>
