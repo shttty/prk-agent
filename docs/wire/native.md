@@ -47,7 +47,7 @@ type ProviderPolicyError = {
 
 `action:"name",args:{name}` → `data:{name}`，返回 trim 后的名称；HTTP 与 socket 入站各校验非空、长度及控制字符，并拒绝额外参数。执行复用 Gateway `renameSession`；忙碌与无活动运行时的受管会话均可改名，集合事件与结果顺序见 [WEB-46](../contract.md)。
 
-`send` 的 HTTP／wire 入站只收到 `message`，尚没有 label。Gateway 按自身 `defaultSendMode` 经现有 slash parser 和真实 SDK 命令归属分派；只有确认内建 `/name` 后，才在文本转 label 的输入解析边界校验一次。扩展覆盖 `/name` 与 plain 文本不受 label 规则约束；引用仍先按控制输入规则拒绝；附件只是正文里的路径行（见 [附件引用](sessions.md#附件引用)），随正文一起解析。非法内建名称保留 `status:"failed",data:{executed:false}`；直接 nativeAction 的非法参数在进程入口拒绝。见 [WEB-47](../contract.md)。
+`send` 的 HTTP／wire 入站只有 `message` 用来解析命令，尚没有 label。Gateway 按自身 `defaultSendMode` 经现有 slash parser 和真实 SDK 命令归属分派；只有确认内建 `/name` 后，才在文本转 label 的输入解析边界校验一次。扩展覆盖 `/name` 与 plain 文本不受 label 规则约束；引用仍先按控制输入规则拒绝；上传路径引用与命令互斥（见 [附件引用](sessions.md#附件引用)）。非法内建名称保留 `status:"failed",data:{executed:false}`；直接 nativeAction 的非法参数在进程入口拒绝。见 [WEB-47](../contract.md)。
 
 ## Model, thinking and speed
 
@@ -216,11 +216,11 @@ Unsupported capability limits 见 [design notes](../design-notes.md#未开放的
 - 回复分支必须校验已持久化助手回复并保留来源叶节点。
 - 克隆和回复分支不得继承任务责任或 `Python` 内存。
 - 取出排队内容必须用 `SDK.clearQueue` 返回整个待处理队列的引导及后续文本。
-- 取出队列不得由序号、文本或时序重建附件和请求来源。
+- 只按返回消息的[显式引用目录](sessions.md#编辑器引用)恢复对象。不得用文本相等、序号或时序猜附件或请求来源。
 - 队列状态必须以 `SDK` 为准，不得按文本猜请求或来源身份、模拟逐项删除、重排后重新入队或按文本匹配复原状态。
 - 取出的排队文本必须追加到最新草稿。
 - 取出队列不得取消当前执行。
-- 附件不得承诺与 `SDK` 会话记录永久关联来源。
+- 上传附件的路径随本次 SDK 消息落账；文件生命周期由上传库管理。
 - 会话树读取、复制、筛选、折叠和浏览器展示状态不得写会话或追加命令及输入回执。
 - 实际会话树、标签和压缩操作必须保留 `SDK` 效果。
 - 已有自身主体绑定的管理器必须仅以原生会话自身的任务、绑定、回执、归档及结束元数据授予管理权。

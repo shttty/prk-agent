@@ -122,21 +122,28 @@ Gateway 进程在内存里按会话记下每个 send `requestId` 的去向：在
 
 References：`{type,source,target,sessionId,path,...}`。Target-file reference 的 Python MIME 为 `text/x-python`，JavaScript MIME 为 `application/javascript`；正文加 reference 展开受 `limits.augmentedMessageBytes`（320 KiB）限制，encoded request/framing 受 1 MiB 限制。
 
+### 编辑器引用
+
+`send.message` 只含用户正文。Web 的 `@` 选目标文件，`@@` 选会话，引用和上传路径按编辑顺序放在 `references`。`offset` 从零起，文本按 UTF-16 码元计，每个先前对象占一位；省略表示追加到末尾。不得越界、倒序或切开代理对。正文、引用与附件沿用同一份会话草稿和发送回执。
+
+整条和划词引用均为 `{type:"message",source:"user",text,name?,sessionId?,entryId?,offset?}`；`text` 是用户提交的内容，没有修改前副本。`sessionId` 和 `entryId` 同时出现，定位源会话的原生条目；尚无持久条目时只保留引文，不提供回跳。定位只读当前分支，不改变来源会话的叶节点。
+
+Gateway 将引用依次展开为独立块，块间两个 LF。末尾 `[prk-parts …]` 记录正文长度、各块长度、类型、位置与来源（长度按 UTF-16 码元），同本次消息进入模型和 SDK 会话记录。普通文本不带目录；正文含保留分隔符时加一层空目录。Web 只解一层，未标记或边界不完整时显示 SDK 实际原文。队列取回只恢复 SDK 返回的内容，无法撤销插件对输入的改写。再次发送按当时的文件和会话状态重新展开。
 ### 会话引用
 
-`send.references[]` 接受 `{type:"session",source:"user",sessionId,name?}`。外层 `sessionId` 仍是收件会话，引用 ID 指向同一 Gateway 管理的另一未归档会话；缺失、失效、自引、重复或自动模式下的斜线命令均拒绝。`name` 只供显示，不能指定快照标题或内容。Web 的 `@` 候选和拖放复用会话列表，不另查历史；正文仍不能为空。
+`send.references[]` 接受 `{type:"session",source:"user",sessionId,name?,offset?}`。外层 `sessionId` 仍是收件会话，引用 ID 指向同一 Gateway 管理的另一未归档会话；缺失、失效、自引、重复或自动模式下的斜线命令均拒绝。`name` 只供显示，不能指定快照标题或内容。Web 候选和拖放复用会话列表，不另查历史。
 
-Gateway 准备本轮输入时只读源当前分支，不唤醒源。将源 ID、当前标题、最新压缩摘要和 SDK 当前投影中的 user/assistant 纯文本（含压缩保留段，遵循上下文编辑）放在 `[session-reference …]` 块中（按选择顺序排在其他引用之后，块间两个 LF），排除工具、思考及嵌套引用。含头尾每块最多 16,384 个 UTF-16 码元，所有会话块平分 65,536 个码元的总预算，优先保留最近对话；截断时头部给出 `session_expand` 定位。快照随本轮用户消息一次落账，重放历史不重新解析引用，不改系统提示。
+Gateway 准备本轮输入时只读源当前分支，不唤醒源。将源 ID、当前标题、最新压缩摘要和 SDK 当前投影中的 user/assistant 纯文本（含压缩保留段，遵循上下文编辑）放在 `[session-reference …]` 块中，排除工具、思考及嵌套引用。含头尾每块最多 16,384 个 UTF-16 码元，所有会话块平分 65,536 个码元的总预算，优先保留最近对话；截断时头部给出 `session_expand` 定位。快照随本轮用户消息一次落账，重放历史不重新解析引用，不改系统提示。
 
 ### 附件引用
 
-`send` 没有附件字段，正文不能为空。输入框附件先经 [上传库](workspace.md#上传库) 存到会话所在目标机，发送时正文只带路径引用：每个附件独立一行
+输入框附件先经 [上传库](workspace.md#上传库) 存到会话所在目标机，`send.references[]` 只传 `{type:"browser-upload",source:"browser",path,offset?}`。有已上传附件时允许空正文。Gateway 为每个附件写入单独的路径行：
 
 ```
 [prk-attachment path="/home/u/.cache/prk/uploads/files/<uploadId>/<文件名>"]
 ```
 
-`path` 是 `JSON.stringify` 编码的绝对路径，行首尾没有其他字符。Web 把正文追加一个空行后逐行写入这些标记；模型需要时自己 `read(path)`。Web 只把整行完全符合该格式（含 JSON 解析成功、绝对路径）的 user 消息行识别为附件：扩展名为 png/jpeg/jpg/gif/webp 的显示缩略图，经 `files/image` 读取并在灯箱里打开；其他显示文件名徽章。不按文本内容猜测其他路径。格式定义在 `shared/attachment-references/`，Gateway 不解析这些行。
+`path` 是 `JSON.stringify` 编码的绝对路径。模型需要时自己 `read(path)`。Web 仅将目录中的上传块显示为附件，png/jpeg/jpg/gif/webp 通过 `files/image` 展示缩略图，其余显示文件名徽章。取回时可恢复上传路径和文件名，不保存二进制，不重新上传。
 
 ## Recovery and runtime
 
