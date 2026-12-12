@@ -4,7 +4,7 @@ import { join } from "node:path";
 import test from "node:test";
 import { fauxAssistantMessage, getCurrentSystemMessage } from "@earendil-works/pi-ai";
 import { parse } from "smol-toml";
-import { gatewayFixture } from "../../fixtures/gateway/assemble-gateway.mjs";
+import { gatewayFixture, text } from "../../fixtures/gateway/assemble-gateway.mjs";
 import { until } from "../../fixtures/until.mjs";
 
 test("/api/derivation reads, validates, saves and applies the global delegation level", async (t) => {
@@ -105,4 +105,34 @@ test("an unconfigured historical delegation falls back without blocking a sleepi
   await turn("After deletion");
   assert.match(prompts.at(-1), /^Delegation policy: always\./m);
   assert.doesNotMatch(prompts.at(-1), /Custom short policy/);
+});
+
+test("small and research inherit global code/direct toolMode unless explicitly overridden", async (t) => {
+  const f = await gatewayFixture(t, { config: { session: { workerTools: "code" } } });
+  await f.stageArtifacts();
+  const owner = await f.create("Owner");
+  assert.equal((await f.request("nativeAction", { sessionId: owner, requestId: crypto.randomUUID(), action: "tool-mode", args: { mode: "direct" } })).status, "completed");
+  const spawnModes = async (tag) => {
+    const tasks = [{ task: `${tag}-small`, label: `${tag}-small`, role: "small" }, { task: `${tag}-research`, label: `${tag}-research`, role: "research" }];
+    assert.equal((await f.complete(owner, await f.send(owner, `TOOL ${JSON.stringify({ name: "session_spawn", args: { context: tag, tasks } })}`))).status, "completed");
+    const toolResult = f.state(owner).messages.findLast((m) => m.role === "toolResult" && m.toolName === "session_spawn");
+    const { children, errors } = JSON.parse(text(toolResult));
+    assert.deepEqual(errors, []);
+    const modes = [];
+    for (const { sessionId } of children) {
+      await until(() => f.state(sessionId).toolMode && !f.state(sessionId).operation, `${tag} child idle`);
+      modes.push(f.state(sessionId).toolMode);
+    }
+    return modes;
+  };
+
+  assert.deepEqual(await spawnModes("host-code"), ["code", "code"]);
+  await f.request("derivationSet", { delegation: "eager", derivation: { defaultToolMode: "direct", roles: { small: {}, research: {} } } });
+  assert.deepEqual(await spawnModes("global-direct"), ["direct", "direct"]);
+  await f.request("derivationSet", { delegation: "eager", derivation: { defaultToolMode: "direct", roles: { small: { toolMode: "code" }, research: { toolMode: "code" } } } });
+  assert.deepEqual(await spawnModes("explicit-code"), ["code", "code"]);
+  await f.request("derivationSet", { delegation: "eager", derivation: { defaultToolMode: "code", roles: { small: { toolMode: "direct" }, research: { toolMode: "direct" } } } });
+  assert.deepEqual(await spawnModes("explicit-direct"), ["direct", "direct"]);
+  await f.request("derivationSet", { delegation: "eager", derivation: { defaultToolMode: "code", roles: { small: {}, research: {} } } });
+  assert.deepEqual(await spawnModes("cleared-back-to-code"), ["code", "code"]);
 });

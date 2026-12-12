@@ -28,7 +28,7 @@ The native-tools master remains `session.localTools`; derivation defaults and ro
 Omitted `session_spawn.tasks[].role` selects `task`. By default, `task` can spawn `small` and `task` until `maxDepth`, and `small` cannot spawn. Both roles appear in settings and `space_status`; configured fields override the built-in fields. The Web editor allows editing built-in roles; only custom roles can be renamed or deleted.
 
 - `task`: `A slice of work: done directly, or split into independent parts across child sessions, then integrated and verified.` Its instructions are `Split off only independent parts that each need more than a handful of calls; keep small or coupled work. Give each child its own branch, then integrate, run the checks and submit one result.`
-- `small`: `Strictly mechanical edits or data collection, low reasoning. Brief it with explicit steps and a concrete done check.` Its instructions are `Do exactly what the assignment specifies; report anything that needs judgment.` Uses `toolMode:"direct"` by default.
+- `small`: `Strictly mechanical edits or data collection, low reasoning. Brief it with explicit steps and a concrete done check.` Its instructions are `Do exactly what the assignment specifies; report anything that needs judgment.`
 
 Neither role sets a model or thinking override by default.
 

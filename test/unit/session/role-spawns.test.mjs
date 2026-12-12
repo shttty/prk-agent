@@ -20,7 +20,8 @@ test("role spawns keep their meaning: omitted is unrestricted, empty is none", (
   assert.equal(roles.worker.spawns, undefined);
   assert.deepEqual(roles.task.spawns, ["small", "task"]);
   assert.deepEqual(roles.small.spawns, []);
-  assert.equal(roles.small.toolMode, "direct");
+  assert.equal(roles.small.toolMode, undefined);
+  assert.equal(roles.research.toolMode, undefined);
 });
 
 test("role spawns accept only configured role names in a list", () => {
@@ -56,6 +57,19 @@ test("an empty spawns list says the role cannot spawn and a session without sess
 test("saving roles from the settings page keeps spawns, including the empty list", () => {
   const { roles } = buildDerivationPayload(defaultsDraft, { lead: { spawns: ["task"] }, leaf: { spawns: [], instructions: "" }, open: {} }, {});
   assert.deepEqual(roles, { lead: { spawns: ["task"] }, leaf: { spawns: [], instructions: "" }, open: {} });
+});
+
+test("built-in small and research inherit default toolMode unless explicitly overridden", () => {
+  const inherited = parseDerivationConfig({
+    derivation: buildDerivationPayload(defaultsDraft, { small: { spawns: [] }, research: { isolated: false, spawns: [] } }, {}),
+  });
+  assert.equal(inherited.roles.small.toolMode, undefined);
+  assert.equal(inherited.roles.research.toolMode, undefined);
+  const overridden = parseDerivationConfig({
+    derivation: buildDerivationPayload(defaultsDraft, { small: { toolMode: "direct" }, research: { toolMode: "code" } }, {}),
+  });
+  assert.equal(overridden.roles.small.toolMode, "direct");
+  assert.equal(overridden.roles.research.toolMode, "code");
 });
 
 test("derivation default capabilities use the same switch validation as role capabilities", () => {
