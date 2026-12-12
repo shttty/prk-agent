@@ -4,6 +4,7 @@ import type { LimitsOptions } from "../../config/limits/limits-options.ts";
 import type { ToolMode } from "../../config/session/session-options.ts";
 import type { CapabilitySwitches } from "../../config/capabilities/capability-types.ts";
 import type { DelegationLevel } from "../../config/session/delegation-levels.ts";
+import type { SpeedLevel } from "../session-settings/speed-level.ts";
 
 export type PersistedThinkingLevel = "off" | "minimal" | "low" | "medium" | "high" | "xhigh" | "max";
 
@@ -67,6 +68,7 @@ export interface SessionRetarget {
 export interface NativeSessionState {
   readonly model?: string;
   readonly thinkingLevel?: PersistedThinkingLevel;
+  readonly speed?: { readonly model: string; readonly level: SpeedLevel };
   readonly autoCompaction?: boolean;
   readonly autoRetry?: boolean;
   readonly scopedModels?: readonly string[];

@@ -17,12 +17,12 @@ export async function nativeAction(ctx: HostContext, sessionId: string, request:
      if (!current.readOnly && current.state !== "sleeping") await ctx.methods.ensureRuntime(sessionId);
    }
    // Reuse lifecycle admission so no history write overlaps runtime construction or disposal.
-   const settings = ["model", "thinking", "tool-mode", "kernel-language", "delegation", "local-tools", "capabilities", "scoped-models"].includes(request.action);
+   const settings = ["model", "thinking", "speed", "tool-mode", "kernel-language", "delegation", "local-tools", "capabilities", "scoped-models"].includes(request.action);
    const result = settings
      ? await ctx.methods.changeSessionRuntime(sessionId, () => ctx.native.nativeInteractions.action(ctx.methods.nativeTarget(sessionId), request))
      : await ctx.methods.admitInput(sessionId, () => ctx.native.nativeInteractions.action(ctx.methods.nativeTarget(sessionId), request), wakesSleepingSession(request.action));
    // Runtime setters publish their own changes; native thinking/scope and tree need a pushed snapshot.
-   if (result.status === "completed" && ["tree", "thinking", "scoped-models", "kernel-language"].includes(request.action)) {
+   if (result.status === "completed" && ["tree", "thinking", "speed", "scoped-models", "kernel-language"].includes(request.action)) {
      ctx.sessionHosts.hostBindings.get(sessionId)?.refresh(true);
    }
    return result;

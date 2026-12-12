@@ -9,10 +9,20 @@ import type { ConversationContext, RuntimeContext } from "../runtime-state.ts";
 import { localEnabled } from "../configuration/read-native-tools.ts";
 import { capabilityEnabled } from "../capabilities/is-capability-enabled.ts";
 import { toolDeclarations } from "../tools/project-declarations.ts";
+import { readNativeSettings } from "../../history/read-native-settings.ts";
+import { selectedSpeed } from "../../session-settings/selected-speed.ts";
+import { SERVICE_TIERS } from "../../session-settings/speed-level.ts";
+import { supportsSpeed } from "../../session-settings/supports-speed.ts";
 
 export function bindSessionHooks(ctx: RuntimeContext, conversation: ConversationContext, pi: ExtensionAPI): void {
   pi.on("turn_end", (event) => conversation.host?.preparePeerSteering(event));
   pi.on("context", () => { conversation.host?.confirmPeerStart(); });
+  pi.on("before_provider_request", ({ payload }, { model }) => {
+    if (!model || !supportsSpeed(model) || !payload || typeof payload !== "object" || !("model" in payload) || payload.model !== model.id) return;
+    const settings = readNativeSettings(ctx.sessionManager, ctx.dependencies.limits);
+    const tier = SERVICE_TIERS[selectedSpeed(settings, `${model.provider}/${model.id}`)];
+    if (tier) return { ...payload, service_tier: tier };
+  });
   pi.on("tool_call", (event) => {
     if (!toolEnabled(ctx, event.toolName) && !(ctx.python.isFileCallback(event.toolName) && !localEnabled(ctx) && capabilityEnabled(ctx, `tool:${event.toolName}`))) {
       return { block: true, reason: `${event.toolName} 在本会话已关闭` };

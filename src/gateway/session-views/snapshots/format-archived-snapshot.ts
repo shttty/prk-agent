@@ -3,6 +3,7 @@ import type { HostContext } from "../../host/host-state.ts";
 import type { StoredSession } from "../../../sessions/history/history-types.ts";
 import type { SessionHostSnapshot } from "../../../sessions/host/host-types.ts";
 import { readNativeSessionState } from "../../../sessions/history/read-native-session-state.ts";
+import { selectedSpeed } from "../../../sessions/session-settings/selected-speed.ts";
 import { projectHistoryPage } from "../history/project-history-page.ts";
 import { listCellDeliveries } from "../../../sessions/history/kernel-cells/read-deliveries.ts";
 
@@ -18,6 +19,7 @@ export function archivedSnapshot(ctx: HostContext, entry: StoredSession, include
    ...(ctx.models.modelFallbacks.get(entry.sessionId) ? { modelFallback: ctx.models.modelFallbacks.get(entry.sessionId) } : {}),
    ...(nativeState.model === undefined ? {} : { model: nativeState.model }),
    ...(nativeState.thinkingLevel === undefined ? {} : { thinkingLevel: nativeState.thinkingLevel }),
+   speed: selectedSpeed(nativeState, nativeState.model),
    toolMode: nativeState.toolMode ?? ctx.host.config.session.workerTools,
    kernelLanguage: nativeState.kernelLanguage ?? "python",
    delegation: resolveDelegationLevel(nativeState.delegation, ctx.methods.isMainSession(entry.sessionId) ? ctx.host.config.main.delegation : ctx.host.config.session.delegation, ctx.derivation.derivationConfig.delegationPolicies),

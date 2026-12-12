@@ -6,6 +6,7 @@ export interface ModelCatalog {
   readonly label: string;
   readonly provider: string;
   readonly thinkingLevels: readonly string[];
+  readonly supportsSpeed?: boolean;
   readonly contextWindow: number;
  }[];
  readonly defaultModel?: string;

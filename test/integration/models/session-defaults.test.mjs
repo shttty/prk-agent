@@ -42,6 +42,8 @@ test("manual selections become the next session's defaults; role choices stay in
   assert.equal((await select(f, id, "thinking", { level: "low" })).thinkingLevel, "low");
   const path = join(f.root, "agent", "settings.json");
   const beforeSpawn = await readFile(path, "utf8");
+  const speed = await f.request("nativeAction", { sessionId: id, requestId: crypto.randomUUID(), action: "speed", args: { model: normal, level: "fast" } });
+  assert.equal(speed.status, "failed", "a non-Responses model cannot opt into a paid tier");
   const { defaultProvider, defaultModel, defaultThinkingLevel, compaction } = JSON.parse(beforeSpawn);
   assert.deepEqual({ defaultProvider, defaultModel, defaultThinkingLevel }, { defaultProvider: "verification", defaultModel: "faux", defaultThinkingLevel: "low" });
   assert.equal(compaction.enabled, false);

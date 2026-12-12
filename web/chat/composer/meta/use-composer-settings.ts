@@ -9,6 +9,7 @@ export function useComposerSettings() {
   const modelCatalog = useWorkbench((state) => state.modelCatalog);
   const snapshotModel = useWorkbench((state) => transcriptSnapshot(state)?.model);
   const thinkingLevel = useWorkbench((state) => transcriptSnapshot(state)?.thinkingLevel);
+  const speed = useWorkbench((state) => transcriptSnapshot(state)?.speed ?? "standard");
   const toolMode = useWorkbench((state) => transcriptSnapshot(state)?.toolMode);
   const catalog = useWorkbench((state) => state.session.nativeCatalog?.value);
   const models = modelCatalog.value?.models ?? [];
@@ -20,6 +21,7 @@ export function useComposerSettings() {
   const toolModeAction = catalog?.actions?.find((action) => action.name === "tool-mode");
   return {
     modelCatalog, models, modelValue, selectedModel, thinkingLevel, thinkingLevels, toolMode,
+    speed, speedDisabled: settingsDisabled || !selectedModel?.supportsSpeed || catalog?.target.readOnly === true,
     modelDisabled: settingsDisabled || !enabled("model") || !models.length,
     thinkingDisabled: settingsDisabled || !enabled("thinking") || !thinkingLevels.length,
     toolModeDisabled: !selectedSessionId || !connected || nativePending || !toolModeAction || toolModeAction.enabled === false,

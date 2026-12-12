@@ -1,6 +1,6 @@
 import type { LightSettingChanges } from "./native-action-types.ts";
 
-const FIELDS = ["model", "thinkingLevel", "toolMode", "delegation"] as const;
+const FIELDS = ["model", "thinkingLevel", "speed", "toolMode", "delegation"] as const;
 
 /**
  * The light settings an action's data or arguments carry. The Gateway validated the values (model ids, thinking

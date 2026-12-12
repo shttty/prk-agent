@@ -1,13 +1,29 @@
 import { Menu } from "@mantine/core";
 import { IconCheck } from "@tabler/icons-react";
 import type { ChatActions } from "../../thread/chat-actions-types.ts";
+import type { SessionHostSnapshot } from "../../../../src/gateway/wire/web-types.ts";
 import { useComposerSettings } from "./use-composer-settings.ts";
 export const TOOL_MODES = ["code", "direct"];
-export type SettingKind = "thinking" | "toolMode";
+export type SettingKind = "thinking" | "toolMode" | "speed";
+export const SPEED_LABELS: Record<NonNullable<SessionHostSnapshot["speed"]>, string> = {
+  standard: "标准", fast: "Fast", ultrafast: "Ultra Fast",
+};
 const check = (on: boolean) => <span className="pi-setting-check">{on ? <IconCheck size={14} stroke={2} /> : null}</span>;
-/** Thinking-level or tool-mode values as menu items (raw SDK values, current one checked), for the model menu. */
 export function SettingChoices({ kind, actions }: { kind: SettingKind; actions: ChatActions }) {
-  const { thinkingLevel, thinkingLevels, thinkingDisabled, thinkingPlaceholder, toolMode, toolModeDisabled } = useComposerSettings();
+  const { modelValue, selectedModel, speed, speedDisabled, thinkingLevel, thinkingLevels, thinkingDisabled, thinkingPlaceholder, toolMode, toolModeDisabled } = useComposerSettings();
+  if (kind === "speed") {
+    if (!selectedModel?.supportsSpeed) return null;
+    const choose = (level: string) => { if (level !== speed) void actions.executeNativeAction("speed", { model: modelValue, level }, { transcript: false }); };
+    return (
+      <div id="chat-speed-menu" data-setting-value={speed}>
+        {Object.entries(SPEED_LABELS).map(([level, label]) => (
+          <Menu.Item key={level} role="menuitemradio" aria-checked={level === speed} data-speed-option={level} disabled={speedDisabled} leftSection={check(level === speed)} onClick={() => choose(level)}>{label}</Menu.Item>
+        ))}
+        <Menu.Divider />
+        <Menu.Label>加速需上游支持，可能额外消耗额度。</Menu.Label>
+      </div>
+    );
+  }
   if (kind === "thinking") {
     const choose = (level: string) => { if (level !== thinkingLevel) void actions.executeNativeAction("thinking", { level }, { transcript: false }); };
     return (

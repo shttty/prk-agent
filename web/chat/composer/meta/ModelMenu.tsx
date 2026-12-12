@@ -10,9 +10,10 @@ import type { ComposerTier } from "./composer-tier.ts";
 import type { SettingKind } from "./SettingChoices.tsx";
 import { ModelList } from "./ModelList.tsx";
 import { ModelCatalogRefreshItem } from "./ModelCatalogRefreshItem.tsx";
-import { SettingChoices } from "./SettingChoices.tsx";
+import { SettingChoices, SPEED_LABELS } from "./SettingChoices.tsx";
 import { useComposerSettings } from "./use-composer-settings.ts";
-const TITLES: Record<SettingKind, string> = { thinking: "思考等级", toolMode: "工具模式" };
+const TITLES: Record<SettingKind, string> = { thinking: "思考等级", toolMode: "工具模式", speed: "速度" };
+const OPEN: Record<SettingKind, string> = { thinking: "open-thinking-levels", toolMode: "open-tool-modes", speed: "open-speed" };
 /**
  * The model pill and its menu: models by provider, a catalog refresh outside the scrolling list, then entries for the settings that have no pill of their own
  * (`folded`). On the phone those entries switch the same dropdown to their values (with a way back); on the desktop
@@ -23,16 +24,18 @@ type ModelMenuProps = { actions: ChatActions; tier: ComposerTier; folded: Settin
 export function ModelMenu({ actions, tier, folded }: ModelMenuProps) {
   const settings = useComposerSettings();
   const { modelCatalog, modelValue, selectedModel } = settings;
-  const [panel, setPanel] = useState<SettingKind | null>(null);
+  const [selectedPanel, setPanel] = useState<SettingKind | null>(null);
+  const panel = selectedPanel === "speed" && !selectedModel?.supportsSpeed ? null : selectedPanel;
+  const entries: SettingKind[] = selectedModel?.supportsSpeed ? ["speed", ...folded] : folded;
   const phone = tier === "phone";
-  const current: Record<SettingKind, string | undefined> = { thinking: settings.thinkingLevel, toolMode: settings.toolMode };
-  const disabled = settings.modelDisabled && folded.every((kind) => (kind === "thinking" ? settings.thinkingDisabled : settings.toolModeDisabled));
+  const current: Record<SettingKind, string | undefined> = { thinking: settings.thinkingLevel, toolMode: settings.toolMode, speed: SPEED_LABELS[settings.speed] };
+  const disabled = settings.modelDisabled && entries.every((kind) => settings[`${kind}Disabled`]);
   const label = selectedModel ? selectedModel.label : modelValue || (modelCatalog.error ? "模型目录不可用" : modelCatalog.value ? "无可用模型" : "正在读取模型…");
   const entryLabel = (kind: SettingKind) => <span className="pi-setting-entry"><span>{TITLES[kind]}</span><span className="pi-setting-entry-value">{current[kind] || "未知"}</span></span>;
   const entry = (kind: SettingKind) => phone
-    ? <Menu.Item key={kind} data-action={`open-${kind === "thinking" ? "thinking-levels" : "tool-modes"}`} closeMenuOnClick={false} rightSection={<IconChevronRight size={14} stroke={1.8} />} onClick={() => setPanel(kind)}>{entryLabel(kind)}</Menu.Item>
+    ? <Menu.Item key={kind} data-action={OPEN[kind]} closeMenuOnClick={false} rightSection={<IconChevronRight size={14} stroke={1.8} />} onClick={() => setPanel(kind)}>{entryLabel(kind)}</Menu.Item>
     : <Menu.Sub key={kind} position="right-end" offset={4}>
-      <Menu.Sub.Target><Menu.Sub.Item data-action={`open-${kind === "thinking" ? "thinking-levels" : "tool-modes"}`}>{entryLabel(kind)}</Menu.Sub.Item></Menu.Sub.Target>
+      <Menu.Sub.Target><Menu.Sub.Item data-action={OPEN[kind]}>{entryLabel(kind)}</Menu.Sub.Item></Menu.Sub.Target>
       <Menu.Sub.Dropdown className="pi-model-menu"><SettingChoices kind={kind} actions={actions} /></Menu.Sub.Dropdown>
     </Menu.Sub>;
   return (
@@ -53,8 +56,8 @@ export function ModelMenu({ actions, tier, folded }: ModelMenuProps) {
           <ModelList actions={actions} />
           <Menu.Divider />
           <ModelCatalogRefreshItem actions={actions} />
-          {folded.length ? <Menu.Divider /> : null}
-          {folded.map(entry)}
+          {entries.length ? <Menu.Divider /> : null}
+          {entries.map(entry)}
         </>}
       </Menu.Dropdown>
     </Menu>

@@ -8,6 +8,7 @@ import { result } from "./format-action-result.ts";
 import { actionFailure } from "./action-failure.ts";
 import { operationKey } from "./identify-request.ts";
 import { setToolMode } from "../settings/set-tool-mode.ts";
+import { setSpeed } from "../settings/set-speed.ts";
 import { setKernelLanguage } from "../settings/set-kernel-language.ts";
 import { setDelegation } from "../settings/set-delegation.ts";
 import { setLocalTools } from "../settings/set-local-tools.ts";
@@ -39,6 +40,7 @@ export async function action(ctx: NativeContext, target: NativeTarget, request: 
   const { activeRequests, running } = ctx;
   if (request.sessionId !== target.sessionId) return { requestId: request.requestId, action: request.action, status: "failed", message: "Native action routing identity does not match the selected Gateway session.", data: { executed: false, streamId: target.streamId } };
   if (request.action === "tool-mode") return setToolMode(ctx, target, request);
+  if (request.action === "speed") return setSpeed(ctx, target, request);
   if (request.action === "kernel-language") return setKernelLanguage(target, request);
   if (request.action === "delegation") return setDelegation(ctx, target, request);
   if (request.action === "local-tools") return setLocalTools(ctx, target, request);
