@@ -59,7 +59,7 @@
 
 - Bun／Node、宿主 bundle、rg/fd 沿用已有制品清单、SHA-256 分块分发与目标缓存；Bun 来自 `tools.bun` 的目标架构条目，Node 仍取 Gateway 版本的不可变制品。无插件的核心 bundle 从 Gateway 已安装的依赖构建，不在目标运行 npm。
 - 原生宿主启动前将分发后的 tool_bin 所在目录加入 PATH，强制 `PI_OFFLINE=1`；Pi `ensureTool` 使用缓存或 PATH，不允许目标自行下载。缺少制品明确报错，不切到 Gateway 或系统二进制伪装成功。fd 与 rg 均使用既有通用制品导入，不另建接口。
-- 无 target 插件的宿主只加载 Pi 1.4.0 的内部 tools 与 event-bus 模块；版本不符明确失败，不回退包根。含 target 插件时仍加载整包。此内部布局接缝登记在 [Pi SDK](../pi-sdk/README.md)，bundle 保留完整锁定依赖及所需内部文件。
+- 无 target 插件的宿主只加载项目精确锁定的 Pi 内部 tools 与 event-bus 模块；版本不符明确失败，不回退包根。含 target 插件时仍加载整包。此内部布局接缝登记在 [Pi SDK](../pi-sdk/README.md)，bundle 保留完整锁定依赖及所需内部文件。
 - 宿主里的 Pi 原生工具不加任何包装或前置检查（用户定：只要在远端完全真实地使用 Pi 原生文件工具）。vim/emacs 活锁拒写只属于 PRK 自己的文件工具那一侧。
 
 ### 切换生效与代价

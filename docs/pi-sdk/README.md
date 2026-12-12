@@ -34,6 +34,16 @@
 
 逐条对照新版本的 `dist/modes/rpc/rpc-types.d.ts`、`rpc-mode.js` 和 PRK 的实际分派：有对应能力就标 `mapped` 并指向现有 Gateway 方法；不承载就标 `excluded` 并写明原因。键不变也要复核参数、结果和副作用，类型检查只验证覆盖，不验证行为等价。这张表不参与运行时分派。
 
+## Pi 1.10.0 核对（2026-12-13）
+
+对照 npm 安装的 1.9.0 与 1.10.0 声明和 JS。根目录直接依赖的 `chord`、`pi-agent-core`、`pi-ai`、`pi-codemode`、`pi-coding-agent`、`pi-env` 均精确锁定 1.10.0。
+
+- `rpc-types.d.ts` 与 `rpc-mode.js` 未变，[穷举表](../../src/sessions/native-interaction/catalog/pi-rpc-command-coverage.ts)仍覆盖 33 项。`SessionManager` 的追加式历史、`getEntryCount()` 和 `getLeafId()` 不变。
+- [原有补丁](patches.md)在安装时应用成功。`config.js` 仍读取 `piConfig`；扩展加载器新增待连接命名空间和真实路径去重，未改变两种 provider 注册与注销路径。`keybindings`、远程 `tools/index` 与 `event-bus` 的 JS 和声明未变，托管组件所用字段保留。
+- `AgentSession` 的结构化提示新增 `<model>`，随模型切换更新，`before_agent_start` 也能读到新模型。PRK 的 `context_with_system` 保留该节；`skillsOverride` 和 `formatSkillsForPrompt(..., "indirect")` 用法不变。Anthropic 新增可选 `claudeCodeToolNames`，默认行为、`fetch` 和 `onPayload` 接口及系统、工具、消息字段位置未变。
+- 与本地转载的 [Extensions](extensions.md) 不同，原生 JS `codemode.reachesTools` 现返回 `[]`，由 `getPendingNamespaces()` 取得待连接命名空间。PRK 的 `kernel_code` 不运行该扩展；目录对照测试提供空列表。`pi-codemode/dist/discovery.js` 的预算选择仍为私有 `selectDeclarations`，公开的 `searchCatalog` 和 `resolveSchemaRef` 调用不变。
+- `pi-env` 仍用 v1 和 `process`。上游默认部署目录改变，PRK 继续按[自有缓存路径](../design-notes/target-environment.md#登录命令与部署)部署并核对精确版本。`openTerminal` 新增可选 `keep`，PRK 不启用，`onData` 只取首参字节。Chord 的构建变更不涉及所用的 `chord/context`。
+
 ## Pi 1.9.0 核对（2026-12-10）
 
 来源：npm 上 `@earendil-works/{chord,pi-agent-core,pi-ai,pi-codemode,pi-coding-agent,pi-env}@1.9.0` 的 changelog、声明和 JS。根锁内 6 个 `@earendil-works/*` 包同版锁定在 `1.9.0`。

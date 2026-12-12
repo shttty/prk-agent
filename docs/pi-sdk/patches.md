@@ -5,10 +5,10 @@
 - 改什么：`scripts/patch-pi.mjs` 在 `@earendil-works/pi-coding-agent/package.json` 写入 `piConfig = {name:"prk", configDir:".prk"}`。脚本由 `postinstall` 在安装时执行；配置已一致时不写入，可重复执行。
 - 为什么改：Pi 的项目目录名 `CONFIG_DIR_NAME` 和环境变量名 `ENV_AGENT_DIR` 在模块加载时从 Pi 自己的 `package.json` 读出，SDK 没有参数可以传。不改的话，PRK 会话会读到项目里给用户自用 Pi 准备的 `.pi/` 配置；PRK 子进程会带上 `PI_CODING_AGENT_DIR`，在 PRK 终端里运行 `pi` 会用错 agent 目录。改后分别为 `.prk` 和 `PRK_CODING_AGENT_DIR`。这个钩子是 Pi 文档 `docs/cli-integration.md`「Fork and rebrand Pi」写给源码 fork 的用法。
 - 怎么检查：`src/application/sdk-brand/assert-brand.ts` 在 Gateway 启动时校验 `CONFIG_DIR_NAME === ".prk"`，不相等就拒绝启动。
-- 适用版本：Pi **1.9.0**；其发布产物 `dist/config.js` 的 `piConfig` 机制未变，继续只改原有 `piConfig` metadata。升级时复核该改动。
+- 适用版本：Pi **1.10.0**；其发布产物 `dist/config.js` 的 `piConfig` 机制未变，继续只改原有 `piConfig` metadata。升级时复核该改动。
 ## PRK provider 所有权策略（2026-11-17 批准）
 
-- 改什么：仅由 `scripts/patch-pi.mjs` 修改 Pi **1.9.0** 的 extension loader、resource loader、runner 与对应声明，增加 `providerPolicy` 与 `providerOnly`；不修改 ModelRuntime、模型请求或凭据实现。
+- 改什么：仅由 `scripts/patch-pi.mjs` 修改 Pi **1.10.0** 的 extension loader、resource loader、runner 与对应声明，增加 `providerPolicy` 与 `providerOnly`；不修改 ModelRuntime、模型请求或凭据实现。
 - 公开接口缺口：原 `extensionsOverride` 在工厂执行后才到达，无法观察加载期注销；抛错会整体丢弃插件。新策略在工厂提交时处理 registerProvider 两个重载及 unregisterProvider，运行期仍逐次处理。true 执行、false 确认但不执行、字符串拒绝并报告结构化 `PROVIDER_POLICY` 错误；拒绝不打断其他工具、hook、命令注册。
 - 工厂成功才提交 provider 变更；providerOnly 在普通 runtime 变更与 flag 提交前，丢弃没有允许注册 provider 的实例及其 SDK 总线订阅。不承诺回滚插件自己的 JS、timer 或文件副作用。所有权与手写优先规则属于 PRK，见 [模型配置](../configuration.md)。
 - 包来源来自 Pi 资源元数据，非 package 来源使用扩展路径作为身份；不以源码文本猜测 provider。策略错误同时保存在资源错误与运行期 runner 错误事件中。

@@ -34,10 +34,10 @@ export async function load(ctx, data) {
   let eventBus;
   let jiti;
   if (data.packages.length === 0 && projectExtensions.length === 0) {
-    // Approved Pi 1.9.0 seam: resolve the package without executing its root entry.
+    // Approved Pi 1.10.0 seam: resolve the package without executing its root entry.
     const sdkDir = fileURLToPath(new URL("../", import.meta.resolve("@earendil-works/pi-coding-agent")));
     const { version } = JSON.parse(await readFile(join(sdkDir, "package.json"), "utf8"));
-    if (version !== "1.9.0") throw new Error(`Remote tools-only host requires Pi 1.9.0; found ${version}. Reverify the internal tools/event-bus seam before upgrading.`);
+    if (version !== "1.10.0") throw new Error(`Remote tools-only host requires Pi 1.10.0; found ${version}. Reverify the internal tools/event-bus seam before upgrading.`);
     [sdk, eventBus] = await Promise.all([
       import(pathToFileURL(join(sdkDir, "dist/core/tools/index.js")).href),
       import(pathToFileURL(join(sdkDir, "dist/core/event-bus.js")).href),

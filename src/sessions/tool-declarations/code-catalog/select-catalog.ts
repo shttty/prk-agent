@@ -1,5 +1,5 @@
 // Ported from @earendil-works/pi-coding-agent 1.6.0 dist/extensions/codemode/tool.js (selectCatalog); the package does not export it.
-// On every Pi upgrade, diff it against that file; test/unit/session/code-catalog.test.mjs runs both on the same costs.
+// On Pi upgrades compare with pi-codemode/dist/discovery.js (selectDeclarations); test/unit/session/code-catalog.test.mjs uses the same costs.
 export interface CatalogEntry {
   readonly name: string;
   /** Estimated tokens the entry takes in the prompt. */

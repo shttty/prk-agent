@@ -22,7 +22,7 @@ export async function loadProjectExtensions(ctx, owner, sdk, paths) {
       ? sdk.createExtensionRuntime({ providerPolicy: providerPolicyProbe, providerOnly: true }) : undefined;
     if (runtimeProbe?.providerPolicy !== providerPolicyProbe || runtimeProbe.providerOnly !== true ||
         !Array.isArray(runtimeProbe.providerPolicyErrors)) {
-      throw new Error("Remote project extensions require the PRK Pi 1.9.0 provider-policy patch; rebuild the remote extension bundle with the current Gateway before loading project extensions.");
+      throw new Error("Remote project extensions require the PRK Pi 1.10.0 provider-policy patch; rebuild the remote extension bundle with the current Gateway before loading project extensions.");
     }
     // Explicit-only loading avoids executing anything outside the target's discovered entries.
     // The project settings snapshot supplies Pi's own project source metadata instead of CLI scope.

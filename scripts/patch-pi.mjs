@@ -18,7 +18,7 @@ if (JSON.stringify(pkg.piConfig) !== JSON.stringify(PRK_PI_CONFIG)) {
 }
 
 // Approved PRK provider policy seam; reverify every anchor when upgrading Pi.
-if (pkg.version !== "1.9.0") throw new Error(`Provider policy patch requires Pi 1.9.0; found ${pkg.version}`);
+if (pkg.version !== "1.10.0") throw new Error(`Provider policy patch requires Pi 1.10.0; found ${pkg.version}`);
 const sdk = join(dirname(path), "dist", "core");
 function patchProviderFile(relative, edits) {
   const target = join(sdk, relative);
@@ -31,7 +31,7 @@ function patchProviderFile(relative, edits) {
   if (source !== readFileSync(target, "utf8")) writeFileSync(target, source);
 }
 const policyType = '(request: { providerId: string; extensionPath: string; source: string; operation: "register" | "unregister" }) => boolean | string';
-patchProviderFile("resource-loader.d.ts", [["    extensionFactories?: InlineExtension[];", `    extensionFactories?: InlineExtension[];\n    /** PRK Pi 1.9.0 seam: true allows, false acknowledges, string reports a policy error. */\n    providerPolicy?: ${policyType};\n    providerOnly?: boolean;`]]);
+patchProviderFile("resource-loader.d.ts", [["    extensionFactories?: InlineExtension[];", `    extensionFactories?: InlineExtension[];\n    /** PRK Pi 1.10.0 seam: true allows, false acknowledges, string reports a policy error. */\n    providerPolicy?: ${policyType};\n    providerOnly?: boolean;`]]);
 patchProviderFile("extensions/loader.d.ts", [["createExtensionRuntime(): ExtensionRuntime;", `createExtensionRuntime(options?: { providerPolicy?: ${policyType}; providerOnly?: boolean }): ExtensionRuntime;`], ["Promise<Extension>;", "Promise<Extension | null>;"]]);
 patchProviderFile("extensions/types.d.ts", [["export interface ExtensionRuntimeState {", `export interface ExtensionRuntimeState {\n    providerPolicy?: ${policyType};\n    providerOnly?: boolean;\n    providerPolicyErrors: Array<{ path: string; error: string; code: "PROVIDER_POLICY"; providerId: string; operation: "register" | "unregister" }>;\n    reportProviderPolicyError?: (error: ExtensionError) => void;`], ["        error: string;\n    }>;\n    warnings?", '        error: string;\n        code?: "PROVIDER_POLICY";\n        providerId?: string;\n        operation?: "register" | "unregister";\n    }>;\n    warnings?']]);
 const checkPolicy = `    const pendingProviderChanges = [];
@@ -84,4 +84,4 @@ patchProviderFile("resource-loader.js", [
         this.extensionsResult = this.extensionsOverride ? this.extensionsOverride(extensionsResult) : extensionsResult;`],
 ]);
 patchProviderFile("extensions/runner.js", [["    bindCore(actions, contextActions, providerActions) {", '    bindCore(actions, contextActions, providerActions) {\n        this.runtime.reportProviderPolicyError = (error) => this.emitError(error);']]);
-console.log("Pi 1.9.0 provider policy seam applied");
+console.log("Pi 1.10.0 provider policy seam applied");

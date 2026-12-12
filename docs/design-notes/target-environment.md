@@ -4,7 +4,7 @@
 `createTargetEnvironments({resolve,onEvent?,onLog?})`。`resolve(instanceId)` 只返回
 `{local:true}` 或 `{local:false,command}`，不是第二份实例配置模型。本机目标同样由 Gateway 按需拥有的 local pi-env daemon 执行；远程目标使用实例保存的连接命令。
 
-**D3 已批准并实现 PRK process 消费窗口。** pi-env 1.9.0 自身仍无消费背压；
+**D3 已批准并实现 PRK process 消费窗口。** pi-env 1.10.0 自身仍无消费背压；
 PRK 在自己的消息协议内限制在途请求数和未消费字节，满窗口立即以类型化 `BUSY` 拒绝，
 不建立等待队列。`process-window/assemble-window.ts` 是 target runtime 与 kernel REPL
 共用的唯一实现；没有修改 pi-env。此前 G2 的静态证据保留在当时的任务记录（未随仓库发布），当前方案由 D3 取代其阻塞结论。
@@ -27,15 +27,15 @@ profile 不得吞 stdin 或在 daemon token 后异步写 stdout。
 wrapper 从启动起暂存 hello/ping，最多 1 MiB；目标 stdout 原样 pipe 给 Connection，
 只读副本解析随机 BEGIN/END 与真实 `PI-ENV <token>\n`，不删除 profile 前缀或伪造 daemon 回应。
 确认真实 token 后依序释放原版字节，直通阶段遵循 Node pipe/write 的背压。
-Gateway 拒绝 daemon 版本非 1.9.0、protocol 非 1 或未声明 `process` 能力的 hello。
+Gateway 拒绝 daemon 版本非 1.10.0、protocol 非 1 或未声明 `process` 能力的 hello。
 这只覆盖 wrapper 自己的 pipe，不修补上游 Connection 或 daemon 内部队列。
 
 目标探测 uname、HOME、UID、shell 和所需工具；平台制品位置调用上游 `packagedDaemon`，
 本机调用 `localDaemon`。远程目标需要 base64 -d、sha256sum、mkdir、mv、chmod、rm、tar、gzip、getconf、mktemp 及 uname/id。
-部署目录为 `<targetCacheRoot>/pi-env/1.9.0/<完整SHA-256>/pi-env`；完整摘要匹配才复用。
+部署目录为 `<targetCacheRoot>/pi-env/1.10.0/<完整SHA-256>/pi-env`；完整摘要匹配才复用。
 冷部署发送 quoted heredoc + Base64，随机结束符含 `_`，解码到随机暂存路径，完整 SHA-256
 比较后才 chmod/rename 并确认。失败 trap 删除暂存；不下载目标文件到 Gateway。
-唯一整文件传输为包内 daemon 制品（Linux x64 1.9.0 为 6575304 bytes），Base64 用于一次冷部署；
+唯一整文件传输为包内 daemon 制品（Linux x64 1.10.0 为 7029960 bytes），Base64 用于一次冷部署；
 不以这条路径搬运业务文件。成功缓存保留供后续明确连接复用。
 
 wrapper 的探测/缓存检查各 10 s、上传 30 s、exec-token 8 s，总启动预算 50 s；目标 process runtime 的启动另受 `targetConnection.startTimeoutMs` 约束（默认 15000 ms），请求期限 `targetConnection.requestTimeoutMs` 默认 10000 ms。

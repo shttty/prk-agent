@@ -22,6 +22,7 @@ function piSection(tools, namespaces, inlineBudget) {
     getSettings: () => ({}),
     getActiveTools: () => ["codemode"],
     getAllTools: () => allTools,
+    getPendingNamespaces: () => [],
   });
   const sections = {};
   onBeforeAgentStart({ systemPromptOptions: { sections } });
