@@ -5,7 +5,9 @@ import { DEFAULT_RECENT_ROWS, MAX_RECENT_CHARS, MAX_RECENT_ROWS } from "../sessi
 import { SESSION_MESSAGE_TOOL_METADATA } from "../message-metadata.ts";
 import { response } from "./format-response.ts";
 
-export function createMessagingTools(gateway: Pick<SessionsGateway, "schemas" | "sessionOptions" | "list" | "send">): ToolDefinition[] {
+export type MessagingSchemas = ReturnType<typeof messagingSchemas>;
+
+function messagingSchemas(gateway: Pick<SessionsGateway, "schemas" | "sessionOptions">) {
   const identity = gateway.schemas.identity;
   const fields = { sessionId: identity, sessionName: Type.String(), state: Type.String(), parentSessionId: Type.Union([identity, Type.Null()]), main: Type.Optional(Type.Literal(true)), subscribed: Type.Optional(Type.Literal(true)) };
   const row = Type.Object({
@@ -25,28 +27,37 @@ export function createMessagingTools(gateway: Pick<SessionsGateway, "schemas" | 
       truncated: Type.Optional(Type.Literal(true)), status: Type.Optional(Type.Literal("running")),
     }, { additionalProperties: false }), { maxItems: MAX_RECENT_ROWS }),
   }, { additionalProperties: false });
+  return {
+    row, observation,
+    list: Type.Object({
+      sessionId: Type.Optional(Type.String({ minLength: 1, maxLength: gateway.schemas.limits.identityChars })),
+      limit: Type.Optional(Type.Integer({ minimum: 1, maximum: MAX_RECENT_ROWS, default: DEFAULT_RECENT_ROWS, description: "Target row count; an entry can contain several rows." })),
+      beforeEntryId: Type.Optional(Type.String({ minLength: 1, maxLength: gateway.schemas.limits.identityChars, description: "Use nextBeforeEntryId to read an earlier page." })),
+    }, { additionalProperties: false }),
+    send: Type.Object({
+      to: Type.String({ minLength: 1, maxLength: gateway.schemas.limits.identityChars }),
+      message: Type.String({ minLength: 1, maxLength: gateway.sessionOptions.maxMessageChars }),
+      delivery: Type.Optional(Type.Union([Type.Literal("steer"), Type.Literal("followUp"), Type.Literal("abort")], { description: "Defaults to followUp toward a strict superior; steer otherwise." })),
+      replyTo: Type.Optional(Type.String({ minLength: 1, maxLength: gateway.schemas.limits.identityChars })),
+      expectReply: Type.Optional(Type.Boolean({ description: `Default: ${gateway.sessionOptions.expectReplyForNewMessages} for new messages, ${gateway.sessionOptions.expectReplyForReplies} for replies` })),
+    }, { additionalProperties: false }),
+  };
+}
+
+export function createMessagingTools(gateway: Pick<SessionsGateway, "schemas" | "sessionOptions" | "list" | "send">): ToolDefinition[] {
+  const { row, observation, list, send } = messagingSchemas(gateway);
   return [
     defineTool({
       ...SESSION_MESSAGE_TOOL_METADATA.session_list,
       label: "列出会话",
-      parameters: Type.Object({
-        sessionId: Type.Optional(Type.String({ minLength: 1, maxLength: gateway.schemas.limits.identityChars })),
-        limit: Type.Optional(Type.Integer({ minimum: 1, maximum: MAX_RECENT_ROWS, default: DEFAULT_RECENT_ROWS, description: "Target row count; an entry can contain several rows." })),
-        beforeEntryId: Type.Optional(Type.String({ minLength: 1, maxLength: gateway.schemas.limits.identityChars, description: "Use nextBeforeEntryId to read an earlier page." })),
-      }, { additionalProperties: false }),
+      parameters: list,
       outputSchema: Type.Union([Type.Array(row), observation]),
       async execute(_id, params) { return response(await gateway.list(params)); },
     }),
     defineTool({
       ...SESSION_MESSAGE_TOOL_METADATA.session_send,
       label: "发送同伴消息",
-      parameters: Type.Object({
-        to: Type.String({ minLength: 1, maxLength: gateway.schemas.limits.identityChars }),
-        message: Type.String({ minLength: 1, maxLength: gateway.sessionOptions.maxMessageChars }),
-        delivery: Type.Optional(Type.Union([Type.Literal("steer"), Type.Literal("followUp"), Type.Literal("abort")], { description: "Defaults to followUp toward a strict superior; steer otherwise." })),
-        replyTo: Type.Optional(Type.String({ minLength: 1, maxLength: gateway.schemas.limits.identityChars })),
-        expectReply: Type.Optional(Type.Boolean({ description: `Default: ${gateway.sessionOptions.expectReplyForNewMessages} for new messages, ${gateway.sessionOptions.expectReplyForReplies} for replies` })),
-      }, { additionalProperties: false }),
+      parameters: send,
       outputSchema: Type.Object({ id: Type.String(), to: Type.String(), accepted: Type.Literal(true), pending: Type.Integer({ minimum: 0 }), delivery: Type.Union([Type.Literal("delivered"), Type.Literal("queued")]), expectReply: Type.Boolean() }, { additionalProperties: false }),
       async execute(_id, params) { return response(await gateway.send(params)); },
     }),

@@ -4,14 +4,12 @@ import { Type } from "typebox";
 import { MODEL_IMAGE_LIMIT } from "../../../gateway/tool-content/page-model-content.ts";
 import type { SessionsGateway } from "../gateway-types.ts";
 
-export function createReadTool(gateway: Pick<SessionsGateway, "schemas" | "readTool">) {
+export type ReadToolSchemas = ReturnType<typeof readToolSchemas>;
+
+function readToolSchemas(gateway: Pick<SessionsGateway, "schemas">) {
   const part = Type.Union([Type.Literal("both"), Type.Literal("args"), Type.Literal("result")]);
   const byteCount = Type.Optional(Type.Integer({ minimum: 0, description: "UTF-8 bytes in this section's formatted text, before paging." }));
-  return defineTool({
-    name: "session_read_tool",
-    label: "查看工具调用",
-    description: "Read a controlled session's tool arguments and result (including live partial output) without waking the session. Get toolCallId from session_list or a status notification.",
-    annotations: { readOnlyHint: true },
+  return {
     parameters: Type.Object({
       sessionId: gateway.schemas.identity,
       toolCallId: Type.String({ minLength: 1 }),
@@ -36,6 +34,16 @@ export function createReadTool(gateway: Pick<SessionsGateway, "schemas" | "readT
       })),
       imagesOmitted: Type.Optional(Type.Integer({ minimum: 1 })),
     }, { additionalProperties: false }),
+  };
+}
+
+export function createReadTool(gateway: Pick<SessionsGateway, "schemas" | "readTool">) {
+  return defineTool({
+    name: "session_read_tool",
+    label: "查看工具调用",
+    description: "Read a controlled session's tool arguments and result (including live partial output) without waking the session. Get toolCallId from session_list or a status notification.",
+    annotations: { readOnlyHint: true },
+    ...readToolSchemas(gateway),
     async execute(_id, params) {
       const observation = gateway.readTool(params);
       const { sessionId, toolCallId, toolName, status, part, text, nextOffset, images, imagesOmitted } = observation;

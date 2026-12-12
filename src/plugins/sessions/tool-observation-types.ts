@@ -1,27 +1,6 @@
-import type { ImageContent } from "@earendil-works/pi-ai";
+import type { Static } from "typebox";
+import type { ReadToolSchemas } from "./tools/read-tool.ts";
 
-export type ToolObservationPart = "both" | "args" | "result";
-
-export type ReadToolRequest = {
-  readonly sessionId: string;
-  readonly toolCallId: string;
-  readonly part?: ToolObservationPart;
-  readonly offset?: number;
-};
-
-export type ToolObservation = {
-  readonly sessionId: string;
-  readonly toolCallId: string;
-  readonly toolName?: string;
-  readonly status: "running" | "completed" | "error";
-  readonly isError?: boolean;
-  readonly hasArgumentsError?: true;
-  readonly part: ToolObservationPart;
-  readonly text: string;
-  readonly nextOffset?: number;
-  readonly totalChars: number;
-  readonly argsBytes?: number;
-  readonly resultBytes?: number;
-  readonly images?: Pick<ImageContent, "type" | "mimeType" | "data">[];
-  readonly imagesOmitted?: number;
-};
+export type ReadToolRequest = Readonly<Static<ReadToolSchemas["parameters"]>>;
+export type ToolObservation = Readonly<Static<ReadToolSchemas["outputSchema"]>>;
+export type ToolObservationPart = ToolObservation["part"];
