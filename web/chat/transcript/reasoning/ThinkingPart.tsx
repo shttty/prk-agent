@@ -26,7 +26,7 @@ export function ThinkingPart({ text, status }: ReasoningMessagePartProps) {
       <summary onClick={(event) => { event.preventDefault(); context?.preserveDisclosure?.(event.currentTarget); setOpen(!open); }}>
         <span className="pi-tool-state" aria-hidden="true"><IconBrain size={14} stroke={1.8} /></span>
         <span className="pi-tool-title"><strong className="tool-name">思考</strong>{preview ? <span className="pi-thinking-preview">{preview}</span> : null}</span>
-        <IconChevronRight className="pi-tool-caret" size={14} stroke={1.8} aria-hidden="true" />
+        <IconChevronRight className="pi-tool-caret" size={16} stroke={2.2} aria-hidden="true" />
       </summary>
       {open ? <StaticMarkdown className="pi-thinking-body" text={text} /> : null}
     </details>

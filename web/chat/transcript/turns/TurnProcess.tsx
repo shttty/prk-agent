@@ -14,15 +14,18 @@ import { readDisclosure } from "../presentation/read-disclosure.ts";
 import { saveDisclosure } from "../presentation/save-disclosure.ts";
 import { TurnContext } from "./turn-context.ts";
 import { formatWorkTime } from "./format-work-time.ts";
+import { isSingleTool } from "./is-single-tool.ts";
 export function TurnProcess({ groupKey, indices, children }: { groupKey: string; indices: number[]; children?: ReactNode }) {
   const message = useContext(TurnContext);
   const context = useContext(PresentationContext);
   const parts = message?.content ?? [];
+  const single = isSingleTool(indices, parts);
   const tools = indices.map((index) => parts[index]).filter((part) => part?.type === "tool-call");
   const whole = groupKey === "process";
   const interim = groupKey.startsWith("interim:");
   const sessionId = context?.sessionId;
-  const state = useWorkbench<ReturnType<typeof toolState>>((store) => {
+  const state = useWorkbench<ReturnType<typeof toolState> | null>((store) => {
+    if (single) return null;
     const states = tools.map((part) => {
       if (part.toolName !== "kernel_code") return toolState(part);
       const { toolCallId } = part;
@@ -39,6 +42,8 @@ export function TurnProcess({ groupKey, indices, children }: { groupKey: string;
     if (states.includes("interrupted")) return "interrupted";
     return states.includes("pending") ? "pending" : "done";
   });
+  // Keep the same parents when a second call streams in: remounting loses focus and the input/output folds.
+  if (state === null) return <details open><summary hidden /><div>{children}</div></details>;
   const running = state === "running";
   const custom = message?.metadata.custom ?? {};
   const workMs = Number(custom.answerAt) - Number(custom.turnStartedAt);
@@ -58,7 +63,8 @@ export function TurnProcess({ groupKey, indices, children }: { groupKey: string;
   return (
     <details className="pi-turn-process" open={open} onToggle={(event) => { if (event.target === event.currentTarget) setOpened(event.currentTarget.open); }} data-turn-fold={whole ? "whole" : interim ? "interim" : "segmented"} data-state={state}>
       <summary className="pi-turn-summary" onClick={(event) => { event.preventDefault(); context?.preserveDisclosure?.(event.currentTarget); setOpened(!open); }}>
-        {running ? <StatusDot tone="run" size={7} /> : <IconChevronRight className="pi-turn-caret" size={14} stroke={1.8} aria-hidden="true" />}
+        <IconChevronRight className="pi-turn-caret" size={16} stroke={2.2} aria-hidden="true" />
+        {running ? <StatusDot tone="run" size={7} /> : null}
         <span className="pi-turn-label">{label}</span>
       </summary>
       <div className="pi-turn-steps">{children}</div>

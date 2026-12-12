@@ -128,7 +128,7 @@ export function ToolRow(props: ToolRowProps) {
         <span className="tool-status" data-state={toolState}>{label}</span>
         {running ? (Number.isFinite(startedAt) ? <span className="tool-elapsed" title="已运行时长">{formatElapsed(elapsedMs ?? now - startedAt)}</span> : null)
           : <span className="tool-duration" data-duration-state={durationMs === null ? "unavailable" : "available"} {...(durationMs === null ? {} : { "data-duration-ms": String(durationMs) })}>{durationMs === null ? <VisuallyHidden>{toolDuration(null)}</VisuallyHidden> : toolDuration(durationMs)}</span>}
-        <IconChevronRight className="pi-tool-caret" size={14} stroke={1.8} aria-hidden="true" />
+        <IconChevronRight className="pi-tool-caret" size={16} stroke={2.2} aria-hidden="true" />
       </summary>
       <Stack gap="xs" className="pi-tool-body">
         <ToolBody

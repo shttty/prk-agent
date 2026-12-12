@@ -2,6 +2,7 @@ import type { TranscriptMessage } from "../conversation/conversation-types.ts";
 import type { TranscriptDisplay } from "./presentation-types.ts";
 import { transcriptVisibility } from "./transcript-visibility.ts";
 import { turnGrouping } from "./turns/turn-grouping.ts";
+import { isSingleTool } from "./turns/is-single-tool.ts";
 import { toolState } from "./tool-calls/tool-state.ts";
 
 const LINE_HEIGHT = 27;
@@ -32,6 +33,7 @@ export function estimateMessageHeight(message: TranscriptMessage | undefined, wi
   const foldHeight = (groups ?? []).reduce((height, { groupKey, indices }) => {
     if (!groupKey) return height;
     if (groupKey.startsWith("interim:")) return height + 38;
+    if (isSingleTool(indices, content)) return height + 32;
     const tools = indices.map((index) => content[index]).filter((part) => part?.type === "tool-call");
     const open = groupKey === "process" ? processOpen : display?.expandTools || tools.some((part) => toolState(part) !== "done");
     return height + 38 + (open ? tools.length * 33 + 8 : 0);

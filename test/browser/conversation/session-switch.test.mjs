@@ -56,8 +56,6 @@ test("returning to a long session renders its loaded pages before the Gateway su
   await pager.waitFor({ state: "detached" });
   await atTop(page);
   await oldest.waitFor();
-  const toolTurn = page.locator(".pi-turn-process").filter({ has: tool });
-  await toolTurn.locator(":scope > summary").click();
   await tool.locator(":scope > summary").click();
   assert.equal(await tool.getAttribute("data-content-state"), "preview", await tool.locator(".pi-tool-body").innerText());
   await tool.locator('[data-action="expand-lines"][data-total-bytes]').click();

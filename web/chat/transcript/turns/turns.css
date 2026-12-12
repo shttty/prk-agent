@@ -26,7 +26,7 @@
 
 .pi-turn-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-variant-numeric: tabular-nums; }
 
-.pi-turn-caret { flex: 0 0 auto; color: var(--pi-faint); transition: transform var(--pi-motion-slow) var(--pi-motion-ease-spring); }
+.pi-turn-caret { flex: 0 0 auto; transition: transform var(--pi-motion-slow) var(--pi-motion-ease-spring); }
 
 .pi-turn-process[open] > .pi-turn-summary .pi-turn-caret { transform: rotate(90deg); }
 

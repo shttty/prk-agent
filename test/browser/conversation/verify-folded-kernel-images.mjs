@@ -19,21 +19,19 @@ export async function verifyFoldedKernelImages(f, id) {
 
   const gallery = page.locator('[data-kind="kernel-image-gallery"][data-cell-id]');
   const images = gallery.locator('img');
-  const assertFolded = async (mode) => {
-    const fold = page.locator(`details[data-turn-fold="${mode}"]:has(+ [data-kind="kernel-image-gallery"][data-cell-id])`);
-    await fold.waitFor();
-    if (await fold.evaluate((node) => node.open)) await fold.locator(":scope > summary").click();
-    assert.equal(await fold.getAttribute("open"), null);
+  await gallery.waitFor();
+  const tool = page.locator(`details[data-kind="kernel-cell"][data-cell-id="${await gallery.getAttribute("data-cell-id")}"]`);
+  const assertFolded = async () => {
+    await tool.waitFor();
+    if (await tool.evaluate((node) => node.open)) await tool.locator(":scope > summary").click();
+    assert.equal(await tool.getAttribute("open"), null);
     await images.nth(1).waitFor();
     assert.equal(await images.count(), 2);
     await page.waitForFunction(() => [...document.querySelectorAll('[data-kind="kernel-image-gallery"][data-cell-id] img')].every((img) => img.naturalWidth > 0));
-    return fold;
   };
 
-  const segment = await assertFolded("segmented");
+  await assertFolded();
   assert.equal(requests.length, 2, "one transfer per image");
-  await segment.locator(":scope > summary").click();
-  const tool = segment.locator('[data-kind="kernel-cell"]');
   await tool.locator(":scope > summary").click();
   await tool.locator('[data-kind="kernel-images"][data-count="2"]').waitFor();
   await images.nth(1).waitFor();
@@ -60,9 +58,9 @@ export async function verifyFoldedKernelImages(f, id) {
   await page.locator("#open-appearance").click();
   await pickSettingsOption(page, page.locator("#setting-turn-fold-mode"), "whole");
   await page.locator("#close-settings").click();
-  const whole = await assertFolded("whole");
+  await assertFolded();
   assert.equal(requests.length, 2, "changing fold mode reuses the session image data");
-  await whole.evaluate((fold) => new Promise((resolve) => {
+  await tool.evaluate((fold) => new Promise((resolve) => {
     function check() {
       if (getComputedStyle(fold, "::details-content").contentVisibility === "hidden") resolve();
       else requestAnimationFrame(check);

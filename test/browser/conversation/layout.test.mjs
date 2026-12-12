@@ -109,7 +109,7 @@ test("composer and viewport stay put through send, wait, thinking, output, tool 
     assert.equal(await buffered.locator(".pi-markdown").count(), 0);
     await f.page.locator(stage("tool")).waitFor();
     await unchanged("tool");
-    await buffered.locator('.pi-turn-process[open][data-state="running"] [data-tool-name="kernel_code"][data-state="running"]:not([open]) > summary').waitFor();
+    await buffered.locator('[data-tool-name="kernel_code"][data-state="running"]:not([open]) > summary').waitFor();
     await f.page.locator(idle).waitFor();
     await unchanged("settled");
     await f.page.getByText("Settled.", { exact: true }).waitFor();
@@ -132,13 +132,13 @@ test("composer and viewport stay put through send, wait, thinking, output, tool 
     const after = f.page.getByText("Fold final.", { exact: true });
     await after.waitFor();
     const turn = f.page.locator(".pi-message-assistant").filter({ has: after });
-    const segmented = turn.locator('.pi-turn-process[data-turn-fold="segmented"][data-state="done"]');
-    const tool = turn.locator('[data-tool-name="kernel_code"] > summary');
+    const tool = turn.locator('[data-tool-name="kernel_code"][data-state="done"] > summary');
     await before.waitFor();
-    await segmented.waitFor();
-    await tool.waitFor({ state: "hidden" });
-    await segmented.locator("summary.pi-turn-summary").click();
     await tool.waitFor();
+    assert.equal(await turn.locator('[data-turn-fold="segmented"]').count(), 0);
+    await tool.press("Enter");
+    await turn.locator('[data-section="output"]').waitFor();
+    await tool.press("Space");
 
     await f.page.locator("#open-settings").click();
     await f.page.locator("#open-appearance").click();

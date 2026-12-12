@@ -135,16 +135,10 @@
 
 .pi-tool-caret {
   flex: 0 0 auto;
-  color: var(--pi-faint);
-  opacity: 0;
-  transition: transform var(--pi-motion-slow) var(--pi-motion-ease-spring), opacity var(--pi-motion-fast) ease;
+  transition: transform var(--pi-motion-slow) var(--pi-motion-ease-spring);
 }
 
-:is(.pi-tool, .pi-thinking) > summary:hover .pi-tool-caret,
-:is(.pi-tool, .pi-thinking) > summary:focus-visible .pi-tool-caret,
-:is(.pi-tool, .pi-thinking)[open] .pi-tool-caret { opacity: 1; }
-
-:is(.pi-tool, .pi-thinking)[open] .pi-tool-caret { transform: rotate(90deg); }
+:is(.pi-tool, .pi-thinking)[open] > summary > .pi-tool-caret { transform: rotate(90deg); }
 
 /* Secondary code text (comments, line numbers, Output label, notes) and the hairlines around them: one step brighter than --pi-faint / --pi-line-strong. */
 
@@ -159,9 +153,4 @@
   :is(.pi-tool, .pi-thinking) > summary { gap: .45rem; }
   .pi-tool-title:has(.pi-tool-call-title) { flex-direction: column; align-items: stretch; gap: 0; }
   .pi-tool .tool-name { overflow: hidden; text-overflow: ellipsis; }
-  .pi-tool-caret { opacity: 1; }
-}
-
-@media (hover: none), (pointer: coarse) {
-  .pi-tool-caret { opacity: 1; }
 }
