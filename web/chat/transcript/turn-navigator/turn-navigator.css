@@ -129,6 +129,11 @@
     opacity 0.075s var(--pi-motion-ease-out);
 }
 
+/* Scrubbing already interpolates the arc between turns; a second tween trails the finger. */
+.pi-turn-nav.is-scrubbing .pi-turn-nav-bar {
+  transition: none;
+}
+
 .pi-turn-nav-mark.is-busy .pi-turn-nav-bar {
   animation: pi-turn-pulse var(--pi-motion-pulse) ease-in-out infinite;
 }
@@ -211,6 +216,11 @@
   .pi-turn-nav-preview {
     max-width: calc(100cqi - 76px);
   }
+}
+
+@media (hover: none), (pointer: coarse) {
+  /* Stay inside the 40px gutter so the message menu beside the rail remains tappable. */
+  .pi-turn-nav-mark { width: 34px; }
 }
 
 /* Phone / coarse touch: preserve outer right safe inset for system edge-back while keeping wide idle touch strip. */
