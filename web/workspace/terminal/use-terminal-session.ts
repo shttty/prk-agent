@@ -1,15 +1,12 @@
 import type { SearchAddon } from "@xterm/addon-search";
 import type { PageApi } from "../../shell/page/page-types.ts";
 import type { TerminalAction } from "./terminal-types.ts";
-import { useRef } from "react";
-import { useState } from "react";
-import { useEffect } from "react";
-import { useEffectEvent } from "react";
-import { useCallback } from "react";
+import type { TerminalControl, TerminalEvent, TerminalSnapshot } from "../../../src/gateway/wire/web-types.ts";
+import { useRef, useState, useEffect, useEffectEvent, useCallback } from "react";
 import { css } from "./read-css.ts";
 import { themeFrom } from "./theme-from.ts";
 import { fitTerminal } from "./fit-terminal.ts";
-import { measurable } from "./measurable.ts";
+import { watchTerminalSize } from "./watch-terminal-size.ts";
 import { Terminal } from "@xterm/xterm";
 import { FitAddon } from "@xterm/addon-fit";
 import { TERMINAL_SOCKET_FINAL } from "./terminal-constants.ts";
@@ -29,7 +26,7 @@ type TerminalSessionOptions = {
 };
 
 /** What the server's terminal socket sends. */
-type TerminalFrame = { type: string; data?: string; generation?: string; cleanup?: string; replay?: string; connectionStatus?: string; message?: string };
+type TerminalFrame = TerminalEvent | ({ type: "snapshot" } & TerminalSnapshot) | { type: "error"; message: string } | { type: "pong" };
 
 /** `generation`: the server's generation of this shell when its tab was made from the terminal list (read once, at mount);
  * absent for a tab the user just opened, whose first connection carries none and takes the generation from the snapshot
@@ -41,6 +38,9 @@ export function useTerminalSession({ api, sessionId, name, active, generation: k
   const fit = useRef<FitAddon | null>(null);
   const [status, setStatus] = useState("connecting");
   const [error, setError] = useState("");
+  type Access = TerminalControl | "human" | null;
+  const [control, setControl] = useState<Access>(null);
+  const controlRef = useRef<((take: boolean) => void) | null>(null);
   const closedRef = useRef(onClosed);
   closedRef.current = onClosed;
   const generationRef = useRef(onGeneration);
@@ -83,7 +83,7 @@ export function useTerminalSession({ api, sessionId, name, active, generation: k
     const stack = css(element, "--pi-font-mono");
     // kittyKeyboard: a program that asks for the Kitty keyboard protocol (CSI > flags u) gets it, e.g. Shift+Enter as
     // CSI 13;2u; PRK's own keys (Ctrl+Shift+C/V/A/F, zoom) are taken before xterm encodes anything (onKey).
-    const terminal = new Terminal({ fontFamily: stack, ...initialAppearance(), allowProposedApi: true, vtExtensions: { kittyKeyboard: true }, scrollback: 5000, scrollOnEraseInDisplay: true, theme: themeFrom(element) });
+    const terminal = new Terminal({ disableStdin: true, fontFamily: stack, ...initialAppearance(), allowProposedApi: true, vtExtensions: { kittyKeyboard: true }, scrollback: 5000, scrollOnEraseInDisplay: true, theme: themeFrom(element) });
     terminal.parser.registerCsiHandler({ final: "J" }, (params) => params[0] === 3);
     const fitter = new FitAddon();
     terminal.loadAddon(fitter);
@@ -98,63 +98,68 @@ export function useTerminalSession({ api, sessionId, name, active, generation: k
     let generation: string | null = initialGeneration.current || null; // null: an explicit new open, which may create the shell
     let finished = false; // closed / final error: nothing reconnects until the user reopens the shell
     let socket: WebSocket | null = null;
-    let attached = false; // the Gateway snapshot arrived on this socket: input may flow
+    let attached: Access = null;
     let retries = 0;
     let retryTimer = 0;
     let offlineTimer = 0;
     let pongTimer = 0;
     let errorTimer = 0;
-    const send = (frame: object) => { if (attached && socket?.readyState === WebSocket.OPEN) socket.send(JSON.stringify(frame)); };
+    const report = (message: string) => {
+      setError(message);
+      window.clearTimeout(errorTimer);
+      errorTimer = window.setTimeout(() => setError(""), 5000);
+    };
+    const attach = (next: Access) => {
+      if (!next && attached === "mine" && !finished) report("接管连接已断开，请核对最后的输入。");
+      attached = next;
+      terminal.options.disableStdin = next !== "human" && next !== "mine";
+      setControl(next);
+      if (next === "mine") terminal.focus();
+    };
+    const send = (frame: object) => {
+      if (!attached || socket?.readyState !== WebSocket.OPEN) return false;
+      socket.send(JSON.stringify(frame));
+      return true;
+    };
+    controlRef.current = (take) => { if (!send({ type: "control", take })) report("终端未连接，操作未发送。"); };
 
     // Keystrokes leave the moment xterm produces them; the socket keeps their order. While detached they are dropped, never queued.
-    const input = terminal.onData((data) => send({ type: "input", data }));
+    const input = terminal.onData((data) => { if (!send({ type: "input", data })) report("终端未连接，输入未发送。"); });
     // Legacy mouse reports (?1000h without SGR ?1006h) arrive as bytes. The input channel is UTF-8 text, so a byte above
     // 127 (column or row past 95) would reach the program as two bytes: such an event is dropped whole, never sent wrong.
     const binary = terminal.onBinary((data) => { if (!/[\x80-\xff]/u.test(data)) send({ type: "input", data }); });
 
-    let sized = "";
-    let resizeTimer = 0;
-    const sendSize = () => {
-      resizeTimer = 0;
-      const key = `${terminal.rows}x${terminal.cols}`;
-      if (!attached || key === sized || !terminal.rows || !terminal.cols || !measurable(element)) return;
-      sized = key;
-      send({ type: "resize", rows: terminal.rows, cols: terminal.cols });
-    };
-    const resize = terminal.onResize(() => { if (!resizeTimer) resizeTimer = window.setTimeout(sendSize, 120); });
+    const resize = watchTerminalSize(terminal, element, send);
 
     const connect = () => {
       retryTimer = 0;
       const current = new WebSocket(terminalSocketUrl(api, sessionId, name, generation, readShells()));
       socket = current;
       current.onmessage = (event) => {
+        if (disposed || current !== socket) return;
         const frame: TerminalFrame = JSON.parse(event.data);
-        if (frame.type === "stdout") terminal.write(frame.data ?? "");
+        if (frame.type === "stdout") terminal.write(frame.data);
+        else if (frame.type === "control") attach(frame.control);
         else if (frame.type === "snapshot") {
           if (typeof frame.generation === "string" && frame.generation) { generation = frame.generation; generationRef.current?.(generation, frame.cleanup); }
           // In band, after anything still queued from the old socket: CAN ends a control string the old stream broke
           // off (an image cut mid-Base64 would otherwise swallow the replay), RIS resets screen, modes and images.
           // Terminal.reset() would do neither: it runs at once and leaves xterm's parser state.
           terminal.write(`\x18\x1bc${frame.replay || ""}`);
-          attached = true;
+          attach(frame.owner === "model" ? frame.control ?? "model" : "human");
           retries = 0;
           window.clearTimeout(offlineTimer);
           offlineTimer = 0;
           setStatus(frame.connectionStatus || "connected");
-          setError("");
           fitTerminal(element, fitter);
-          sized = "";
-          sendSize();
+          resize.sync();
         } else if (frame.type === "closed") { finished = true; setStatus("closed"); closedRef.current?.(name); }
-        else if (frame.type === "error") {
-          setError(frame.message ?? "");
-          window.clearTimeout(errorTimer);
-          errorTimer = window.setTimeout(() => setError(""), 5000);
-        } else if (frame.type === "pong") window.clearTimeout(pongTimer);
+        else if (frame.type === "error") report(frame.message);
+        else if (frame.type === "pong") window.clearTimeout(pongTimer);
       };
       current.onclose = (event) => {
         if (disposed || current !== socket) return;
-        attached = false;
+        attach(null);
         window.clearTimeout(pongTimer);
         if (finished || event.code === TERMINAL_SOCKET_FINAL) {
           finished = true;
@@ -171,7 +176,7 @@ export function useTerminalSession({ api, sessionId, name, active, generation: k
       window.clearTimeout(retryTimer);
       const stale = socket;
       socket = null;
-      attached = false;
+      attach(null);
       stale?.close();
       connect();
     };
@@ -206,7 +211,8 @@ export function useTerminalSession({ api, sessionId, name, active, generation: k
       document.removeEventListener("visibilitychange", wake);
       window.removeEventListener("online", wake);
       window.removeEventListener("pageshow", wake);
-      for (const timer of [resizeTimer, retryTimer, offlineTimer, pongTimer, errorTimer]) window.clearTimeout(timer);
+      controlRef.current = null;
+      for (const timer of [retryTimer, offlineTimer, pongTimer, errorTimer]) window.clearTimeout(timer);
       input.dispose();
       binary.dispose();
       resize.dispose();
@@ -216,5 +222,6 @@ export function useTerminalSession({ api, sessionId, name, active, generation: k
   }, [api, sessionId, name]);
   useTerminalAppearance({ host, term, fit, active, fontSize, cursorBlink });
   const reopen = useCallback(() => reopenRef.current?.(), []);
-  return { host, term, status, error, clipboard, act, reopen, search: searching ? { addon: search, close: () => setSearching(false) } : null };
+  return { host, term, status, error, control, changeControl: (take: boolean) => controlRef.current?.(take), clipboard, act, reopen,
+    search: searching ? { addon: search, close: () => setSearching(false) } : null };
 }

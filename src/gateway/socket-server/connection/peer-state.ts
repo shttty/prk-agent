@@ -1,4 +1,5 @@
 import type { FileDownload, FileUpload } from "../../../workspace/target-files/files-types.ts";
+import type { Listener } from "../../../workspace/terminals/terminals-types.ts";
 import type { Socket } from "node:net";
 import type { ListenerContext } from "../listener-state.ts";
 
@@ -7,7 +8,7 @@ export interface PeerContext {
   readonly socket: Socket;
   unsubscribeHost: (() => void) | undefined;
   unsubscribeSessions: (() => void) | undefined;
-  unsubscribeTerminal: (() => void) | undefined;
+  terminal?: { listener: Listener; unsubscribe(): void };
   subscribedSessionId: string | undefined;
   unsubscribeRoutes: (() => void) | undefined;
   releaseEntry?: () => void;

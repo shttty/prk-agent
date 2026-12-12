@@ -7,5 +7,5 @@ export async function dispatchWorkspace(ctx: PeerContext, respond: Respond, requ
   const { id, method, params } = request;
   if (method.startsWith("filesDownload") || method.startsWith("filesUpload")) return dispatchFileTransfer(ctx, respond, request);
   const { host } = ctx.listener;
-  respond(id, await host.workspace(method as WorkspaceMethod, params.sessionId as string, params)); return;
+  respond(id, await host.workspace(method as WorkspaceMethod, params.sessionId as string, params, ctx.terminal?.listener));
 }

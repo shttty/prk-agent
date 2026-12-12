@@ -7,6 +7,7 @@ export function snapshotTerminal(entry: PtyEntry): TerminalSnapshot {
     cleanup: entry.cleanup,
     connectionStatus: entry.closed ? "disconnected" : entry.terminal ? "connected" : "connecting",
     ...(entry.startup ? { owner: entry.startup.owner, label: entry.startup.label } : {}),
+    control: entry.startup ? (entry.controller ? "other" : "model") : undefined,
     rows: entry.rows, cols: entry.cols, replay: entry.replay.snapshot(),
   };
 }

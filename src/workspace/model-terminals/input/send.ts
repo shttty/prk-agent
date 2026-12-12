@@ -29,24 +29,24 @@ export async function send(ctx: ModelTerminalsContext, input: TerminalSend, sign
       if (entry.integration === "unavailable") {
         if (timeoutMs > 0) throw new WireError("UNAVAILABLE", "Hard timeout requires command-level shell tracking; no input was sent.");
         const bytes = textBytes(input.text, entry.terminal.modes.bracketedPasteMode, false);
-        ctx.terminals.input(ctx.sessionId, name, bytes);
+        ctx.terminals.input(ctx.sessionId, name, bytes, { source: "model", generation: entry.generation });
         await entry.parsed;
         return result(ctx, entry);
       }
       let command = entry.current;
       const atPrompt = !command || command.status !== "running";
       const bytes = textBytes(input.text, entry.terminal.modes.bracketedPasteMode, atPrompt);
+      // Synchronous PTY admission must succeed before tracking a command or arming its timeout.
+      ctx.terminals.input(ctx.sessionId, name, bytes, { source: "model", generation: entry.generation });
       if (atPrompt) {
         if (!input.text.trim()) {
           if (!entry.quietNotify && entry.current) clearTimeout(entry.current.quietTimer);
-          ctx.terminals.input(ctx.sessionId, name, bytes);
           return result(ctx, entry);
         }
         command = begin(ctx, entry, input.text, true);
         hardTimeout(ctx, entry, command, timeoutMs);
       }
       resetQuiet(ctx, entry);
-      ctx.terminals.input(ctx.sessionId, name, bytes);
       await foreground(ctx, entry, command, signal);
       await ctx.restartTasks.get(name);
       return withSshGuidance(result(ctx, entry, command), entry.owner);

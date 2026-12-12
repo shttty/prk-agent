@@ -13,7 +13,8 @@ export function receiveFrame(ctx: ClientContext, lose: () => void, value: unknow
     if (!object(value) || value.v !== 1) { lose(); return; }
     if ("terminal" in value) {
       if (!keys(value, ["v", "sessionId", "name", "terminal"]) || !object(value.terminal) || typeof value.sessionId !== "string" || typeof value.name !== "string"
-        || !["stdout", "closed", "resize"].includes(String(value.terminal.type))
+        || !["stdout", "closed", "resize", "control"].includes(String(value.terminal.type))
+        || (value.terminal.type === "control" && !["model", "mine", "other"].includes(String(value.terminal.control)))
         || (value.terminal.type === "stdout" && typeof value.terminal.data !== "string")
         || (value.terminal.type === "resize" && (!Number.isInteger(value.terminal.rows) || !Number.isInteger(value.terminal.cols)))) { lose(); return; }
       const event = value.terminal as unknown as TerminalEvent;

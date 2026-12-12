@@ -6,7 +6,7 @@ import { acquireStream } from "../gateway-connection/acquire-stream.ts";
 import type { TerminalSessionContext } from "./terminal-session-state.ts";
 import { releaseTerminal } from "./connection/release.ts";
 import { sendTerminalInput } from "./input/send-terminal-input.ts";
-import { resizeTerminal } from "./input/resize-terminal.ts";
+import { queueTerminalAction } from "./input/queue-terminal-action.ts";
 import { closeTerminalSession } from "./connection/close-terminal-session.ts";
 import { WireError } from "../../gateway/wire/create-error.ts";
 
@@ -40,7 +40,10 @@ export async function openTerminalSession(owner: ClientContext, sessionId: strin
     }
     ctx.inFlightMax = Math.max(1, ctx.owner.gateway.pendingMax - 1);
 
-
-    ;
-    return { input: (data) => sendTerminalInput(ctx, data), resize: (rows, cols) => resizeTerminal(ctx, rows, cols), close: () => closeTerminalSession(ctx) };
+    return {
+      input: (data) => sendTerminalInput(ctx, data),
+      control: (take) => queueTerminalAction(ctx, { method: "terminalControl", take }),
+      resize: (rows, cols) => queueTerminalAction(ctx, { method: "terminalResize", rows, cols }),
+      close: () => closeTerminalSession(ctx),
+    };
   }

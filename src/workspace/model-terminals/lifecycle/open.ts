@@ -40,7 +40,7 @@ export async function open(ctx: ModelTerminalsContext, name: string, replacing =
       const ready = Promise.withResolvers<void>();
       const terminal = new xterm.Terminal({ cols: snapshot.cols, rows: snapshot.rows,
         scrollback: ctx.options.scrollbackLines, scrollOnEraseInDisplay: true, allowProposedApi: true, logLevel: "off" });
-      const entry: ModelTerminal = { name, owner, integration, terminal, cwd: ctx.context.cwd, quietNotify: ctx.options.quietNotifyDefault,
+      const entry: ModelTerminal = { name, owner, generation: snapshot.generation, integration, terminal, cwd: ctx.context.cwd, quietNotify: ctx.options.quietNotifyDefault,
         outputBrake: ctx.options.outputBrakeDefault, pendingOutput: "", promptColumn: 0, ready: ready.promise,
         resolveReady: () => { entry.integration = "ready"; clearTimeout(entry.readyTimer); ready.resolve(); },
         rejectReady: (error) => { clearTimeout(entry.readyTimer); ready.reject(error); },
@@ -60,7 +60,9 @@ export async function open(ctx: ModelTerminalsContext, name: string, replacing =
       });
       terminal.onLineFeed(() => preserveScrollback(ctx, entry));
       // Public terminal device replies (DA/DSR, etc.) go back to this PTY only.
-      terminal.onData((data) => { if (!entry.closed && !entry.replaying && !ctx.stopped) ctx.terminals.input(ctx.sessionId, name, data); });
+      terminal.onData((data) => {
+        if (!entry.closed && !entry.replaying && !ctx.stopped) ctx.terminals.input(ctx.sessionId, name, data, { source: "system", generation: entry.generation });
+      });
       const subscription = ctx.terminals.subscribe(ctx.sessionId, name, (event) => enqueue(ctx, entry, event));
       entry.unsubscribe = subscription.unsubscribe;
       enqueue(ctx, entry, { type: "stdout", data: subscription.snapshot.replay });

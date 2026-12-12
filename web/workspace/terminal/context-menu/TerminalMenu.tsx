@@ -8,13 +8,13 @@ import { IconQuote } from "@tabler/icons-react";
 
 import type { TerminalAction, TerminalMenuState } from "../terminal-types.ts";
 
-type TerminalMenuProps = { shell: string; menu: TerminalMenuState | null; onClose: () => void; onAction: (action: TerminalAction) => void; quotable: boolean };
+type TerminalMenuProps = { shell: string; menu: TerminalMenuState | null; onClose: () => void; onAction: (action: TerminalAction) => void; quotable: boolean; writable: boolean };
 
 const keys = (combo: string) => <kbd className="pi-term-menu-keys">{combo}</kbd>;
 
 /** The terminal's right-click menu at the pointer (Konsole's copy / paste / select all / find, plus quoting the selection
  * into the session's composer when `quotable`). Mounted only while open, so every right click gets a fresh Menu. */
-export function TerminalMenu({ shell, menu, onClose, onAction, quotable }: TerminalMenuProps) {
+export function TerminalMenu({ shell, menu, onClose, onAction, quotable, writable }: TerminalMenuProps) {
   if (!menu) return null;
   // Reading the clipboard needs a secure context; on plain http only the browser's own paste (Ctrl+Shift+V) works.
   const readable = window.isSecureContext && typeof navigator.clipboard?.readText === "function";
@@ -26,7 +26,7 @@ export function TerminalMenu({ shell, menu, onClose, onAction, quotable }: Termi
     <Menu.Dropdown className="pi-term-menu" data-shell={shell} aria-label="终端操作">
       <Menu.Item data-action="copy" disabled={!menu.selection} leftSection={<IconCopy size={15} stroke={1.6} />} rightSection={keys("Ctrl+Shift+C")} onClick={() => onAction("copy")}>复制</Menu.Item>
       {quotable ? <Menu.Item data-action="quote" disabled={!menu.selection} leftSection={<IconQuote size={15} stroke={1.6} />} onClick={() => onAction("quote")}>引用到输入框</Menu.Item> : null}
-      <Menu.Item data-action="paste" disabled={!readable} leftSection={<IconClipboard size={15} stroke={1.6} />} rightSection={keys("Ctrl+Shift+V")} onClick={() => onAction("paste")}>
+      <Menu.Item data-action="paste" disabled={!readable || !writable} leftSection={<IconClipboard size={15} stroke={1.6} />} rightSection={keys("Ctrl+Shift+V")} onClick={() => onAction("paste")}>
         粘贴{readable ? null : <Text size="xs" c="dimmed" className="pi-term-menu-note">http 下浏览器不允许网页读取剪贴板，请用 Ctrl+Shift+V</Text>}
       </Menu.Item>
       <Menu.Divider />

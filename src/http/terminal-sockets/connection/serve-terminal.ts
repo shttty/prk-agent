@@ -31,7 +31,8 @@ export async function serveTerminal(owner: SocketContext, socket: WebSocket, ses
       const message = parse(raw, binary);
       if (!message) { ctx.socket.close(1008, "Invalid terminal message."); return; }
       if (message.type === "ping") send(ctx, { type: "pong" });
-      else if (!ctx.session) return;
+      else if (!ctx.session) terminalFailure(ctx, new WireError("UNAVAILABLE", "终端尚未连接，操作未发送。"));
+      else if (message.type === "control") ctx.session.control(message.take);
       else if (message.type === "input") ctx.session.input(message.data);
       else ctx.session.resize(message.rows, message.cols);
     });

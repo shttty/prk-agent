@@ -18,10 +18,12 @@ type WorkspaceFileMetadata = {
 type TerminalSnapshot = {
   name: string; generation: string; connectionStatus: "connecting" | "connected" | "disconnected";
   owner?: "model"; label?: string; rows: number; cols: number;
+  control?: "model" | "other"; // only on model terminals; new subscriptions are observers
   cleanup?: "linux-pdeathsig" | "normal-close-only";
   replay: string; // recent raw stdout, including terminal control sequences
 };
-type TerminalEvent = {type:"stdout", data:string} | {type:"closed"} | {type:"resize", rows:number, cols:number};
+type TerminalEvent = {type:"stdout", data:string} | {type:"closed"} | {type:"resize", rows:number, cols:number}
+  | {type:"control", control:"model" | "mine" | "other"};
 ```
 
 File paths 是规范化目标绝对 POSIX 路径；root listing 用 `path:"/"`，空串不是根。
@@ -63,6 +65,7 @@ Every `files*` request except `filesDownloadNext`, `filesUploadChunk` and `files
 | `terminalOpen` | `{sessionId,name,shell?:string,fallbackShell?:string}` | `TerminalSnapshot` |
 | `terminalInterrupt` | `{sessionId,name,generation,commandId}` | `{requested:boolean}` |
 | `terminalInput` | `{sessionId,name,data:string}` | `{sent:true}` |
+| `terminalControl` | `{sessionId,name,take:boolean}` | `{changed:true}`；仅限当前连接所订阅的模型终端 |
 | `terminalResize` | `{sessionId,name,rows,cols}` | `{resized:true}` |
 | `terminalClose` | `{sessionId,name}` | `{closed:true}` |
 | `subscribeTerminal` | `{sessionId,name}` | `TerminalSnapshot`, then terminal frames |
@@ -186,7 +189,7 @@ Web row hook：`.pi-terminal-event[data-kind]`。
 | `GET /api/sessions/:sessionId/terminals` | none | `terminalsList` |
 | `POST /api/sessions/:sessionId/terminals/interrupt` | `{name,generation,commandId}` | `terminalInterrupt` |
 | `POST /api/sessions/:sessionId/terminals/close` | `{name}` | `terminalClose` |
-| `GET /api/sessions/:sessionId/terminals/:terminal/ws` (WebSocket upgrade) | frames below | `terminalOpen` + `subscribeTerminal` + `terminalInput`/`terminalResize` |
+| `GET /api/sessions/:sessionId/terminals/:terminal/ws` (WebSocket upgrade) | frames below | `terminalOpen` + `subscribeTerminal` + `terminalInput`/`terminalControl`/`terminalResize` |
 
 JSON success：HTTP 200，result 与对应 wire method 一致。
 Error：`{error:string,code?:string,details?:object}`。
@@ -201,9 +204,11 @@ Route：`GET /api/sessions/:sessionId/terminals/:terminal/ws`，可选 query 为
 | Direction | Frame |
 | --- | --- |
 | Up | `{type:"input",data}`（nonempty） |
+| Up | `{type:"control",take:boolean}`（接管 `true`，交还 `false`） |
 | Up | `{type:"resize",rows,cols}` |
 | Up | `{type:"ping"}` |
-| Down first | `{type:"snapshot",name,generation,connectionStatus,replay,rows,cols,owner?,label?}` |
+| Down first | `{type:"snapshot",name,generation,connectionStatus,replay,rows,cols,owner?,label?,control?}` |
+| Down | `{type:"control",control}` |
 | Down | `{type:"stdout",data}` |
 | Down | `{type:"closed"}` |
 | Down | `{type:"error",code,message}` |
@@ -211,7 +216,9 @@ Route：`GET /api/sessions/:sessionId/terminals/:terminal/ws`，可选 query 为
 
 Invalid frame close code：1008。
 Final close / error code：4000；Gateway connection loss：1012；network loss 可为 1006。
-Input/resize rejection 的 `error` frame 本身可保持 socket open。
+输入、尺寸或接管请求被拒时返回 `error`，连接可继续使用。
+
+`owner:"model"` 的终端默认实时旁观。接管和输入共用有序通道；Gateway 以本代 PTY 的当前订阅为准，不接受客户端指定写入者。`control:"model"` 可申请接管；成功后仅接管连接收到 `mine` 并可输入，其他连接收到 `other`，不能抢写或代为交还。仅该订阅显式交还、被替换、取消或断开时恢复 `model`；重连重新旁观，不恢复接管、不补发输入。接管不换 owner、PTY 或命令；模型可读，但发送文本、按键、关闭或重启均拒绝。系统中断、超时、输出刹车、设备回复及会话清理照常。人工终端没有 `control`，输入方式不变。
 宿主变尺寸或恢复可见时按实际组内空间fit，再向当前generation发送resize；裁剪不得替代正确rows/cols。
 HTTP结束回执与WS closed可先后重复到达，客户端必须幂等关闭对应代次视图，旧代终态不得删除新代视图。
 Heartbeat interval：`http.heartbeatMs`。

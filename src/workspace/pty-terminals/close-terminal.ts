@@ -1,12 +1,14 @@
 import { WireError } from "../../gateway/wire/create-error.ts";
 import type { PtyContext } from "./terminal-state.ts";
 import { retireTerminal } from "./retire-terminal.ts";
+import { requireTerminalWrite } from "./require-terminal-write.ts";
 
 const hangup = "import os,signal,sys\ntry: os.kill(int(sys.argv[1]), signal.SIGHUP)\nexcept ProcessLookupError: pass\n";
 
-export function closeTerminal(ctx: PtyContext, sessionId: string, name: string): Promise<{ closed: true }> {
+export function closeTerminal(ctx: PtyContext, sessionId: string, name: string, modelGeneration?: string): Promise<{ closed: true }> {
   const entry = ctx.sessions.get(sessionId)?.get(name);
   if (!entry) return Promise.reject(new WireError("NOT_FOUND", "Terminal is no longer owned; cleanup is not confirmed."));
+  if (modelGeneration !== undefined) requireTerminalWrite(entry, { source: "model", generation: modelGeneration });
   return entry.closing ??= (async () => {
     const abort = new AbortController();
     const deadline = Promise.withResolvers<never>();

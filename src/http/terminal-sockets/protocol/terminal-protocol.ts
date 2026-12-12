@@ -6,4 +6,5 @@
  */
 export const TERMINAL_SOCKET_FINAL = 4000;
 
-export type Message = { type: "ping" } | { type: "input"; data: string } | { type: "resize"; rows: number; cols: number };
+export type Message = { type: "ping" } | { type: "input"; data: string } | { type: "resize"; rows: number; cols: number }
+  | { type: "control"; take: boolean };

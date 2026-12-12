@@ -21,5 +21,6 @@ export function validateWorkspaceRequest(method: string, p: Record<string, unkno
   if (method === "terminalInterrupt") return keys(p, ["sessionId", "name", "generation", "commandId"])
     && identifier(p.generation, limits.identityChars) && identifier(p.commandId, limits.identityChars);
   if (method === "terminalInput") return keys(p, ["sessionId", "name", "data"]) && typeof p.data === "string";
+  if (method === "terminalControl") return keys(p, ["sessionId", "name", "take"]) && typeof p.take === "boolean";
   return method === "terminalResize" && keys(p, ["sessionId", "name", "rows", "cols"]) && positive(p.rows) && positive(p.cols);
 }

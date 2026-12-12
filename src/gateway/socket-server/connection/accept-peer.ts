@@ -19,7 +19,6 @@ export function acceptPeer(listener: ListenerContext, socket: Socket): void {
     listener, socket,
     unsubscribeHost: undefined,
     unsubscribeSessions: undefined,
-    unsubscribeTerminal: undefined,
     subscribedSessionId: undefined,
     unsubscribeRoutes: undefined,
     lastId: 0,

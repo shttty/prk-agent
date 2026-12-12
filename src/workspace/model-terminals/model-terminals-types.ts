@@ -83,6 +83,7 @@ export interface Command {
 }
 export interface ModelTerminal {
   name: string;
+  generation: string;
   terminal: HeadlessTerminal;
   owner: "model" | "human";
   integration: ShellIntegrationStatus;

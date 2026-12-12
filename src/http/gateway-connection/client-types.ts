@@ -25,6 +25,7 @@ export interface WebTerminalSink extends WebObserverSink {
 /** Ordered, pipelined input path of one open terminal. */
 export interface WebTerminalSession {
   input(data: string): void;
+  control(take: boolean): void;
   resize(rows: number, cols: number): void;
   close(): void;
 }

@@ -43,8 +43,7 @@ import type { NativeActionResult } from "../wire/wire-types.ts";
 import type { ExtendedSendRequest } from "../wire/wire-types.ts";
 import type { SendStatus } from "../native-interactions/send-records/send-record-types.ts";
 import type { WorkspaceMethod } from "../../workspace/requests/requests-types.ts";
-import type { TerminalEvent } from "../../workspace/terminals/terminals-types.ts";
-import type { TerminalSnapshot } from "../../workspace/terminals/terminals-types.ts";
+import type { Listener, TerminalSnapshot } from "../../workspace/terminals/terminals-types.ts";
 import type { GatewayCollectionEvent, TargetEnvironmentSnapshot } from "../instance-environments/environment-types.ts";
 import type { PrkConfig } from "../../config/document/document-types.ts";
 import type { ExecutionTarget } from "../../config/execution-target/target-types.ts";
@@ -166,8 +165,8 @@ export interface GatewaySessionHost extends Pick<ReturnType<typeof assembleEntri
   nativeSend(sessionId: string, request: ExtendedSendRequest): Promise<unknown>;
   /** What became of a send requestId; an unseen one is withdrawn (docs/wire/sessions.md#send-status). */
   sendStatus(sessionId: string, request: { readonly requestId: string; readonly streamId: string }): Promise<SendStatus>;
-  workspace(method: WorkspaceMethod, sessionId: string, params: Record<string, unknown>): Promise<unknown>;
-  subscribeTerminal(sessionId: string, terminal: string, listener: (event: TerminalEvent) => void): { snapshot: TerminalSnapshot; unsubscribe(): void };
+  workspace(method: WorkspaceMethod, sessionId: string, params: Record<string, unknown>, subscriber?: Listener): Promise<unknown>;
+  subscribeTerminal(sessionId: string, terminal: string, listener: Listener): { snapshot: TerminalSnapshot; unsubscribe(): void };
   closeSession(sessionId: string): Promise<void>;
   subscribeSessions(listener: (event: GatewayCollectionEvent) => void): () => void;
   close(): Promise<void>;

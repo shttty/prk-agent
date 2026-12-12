@@ -2,15 +2,16 @@ import type { HostContext } from "../host/host-state.ts";
 import type { GatewaySessionHost } from "../host/host-types.ts";
 import { WireError } from "../wire/create-error.ts";
 
-export function workspace(ctx: HostContext, method: Parameters<GatewaySessionHost["workspace"]>[0], sessionId: Parameters<GatewaySessionHost["workspace"]>[1], p: Parameters<GatewaySessionHost["workspace"]>[2]): ReturnType<GatewaySessionHost["workspace"]> {
+export function workspace(ctx: HostContext, ...[method, sessionId, p, subscriber]: Parameters<GatewaySessionHost["workspace"]>): ReturnType<GatewaySessionHost["workspace"]> {
       // Gateway owns PTYs independently of SDK runtime transitions.
       // Listing, typing, interrupting, resizing and closing use their existing in-memory handles.
-      if (method === "terminalsList" || method === "terminalInput" || method === "terminalInterrupt" || method === "terminalResize" || method === "terminalClose") {
+      if (method === "terminalsList" || method === "terminalInput" || method === "terminalControl" || method === "terminalInterrupt" || method === "terminalResize" || method === "terminalClose") {
         ctx.methods.storedSession(sessionId);
         return ctx.methods.runtimeChange(async () => {
           switch (method) {
             case "terminalsList": return { terminals: ctx.workspace.modelTerminals.get(sessionId)?.getSnapshot() ?? ctx.workspace.terminals.list(sessionId).terminals };
-            case "terminalInput": return ctx.workspace.terminals.input(sessionId, p.name as string, p.data as string);
+            case "terminalControl": return ctx.workspace.terminals.control(sessionId, p.name as string, p.take as boolean, subscriber);
+            case "terminalInput": return ctx.workspace.terminals.input(sessionId, p.name as string, p.data as string, { source: "web", subscriber });
             case "terminalInterrupt": return ctx.workspace.modelTerminals.get(sessionId)?.interrupt(p.name as string, p.generation as string, p.commandId as string) ?? { requested: false };
             case "terminalResize": return ctx.workspace.terminals.resize(sessionId, p.name as string, p.rows as number, p.cols as number);
             default: return ctx.workspace.terminals.close(sessionId, p.name as string);

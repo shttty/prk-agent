@@ -66,6 +66,15 @@ test("model terminal foreground command settles with exit status, output and man
   const switched = f.state(id).messages.findLast((message) => message.role === "toolResult");
   assert.equal(switched.isError, false, text(switched));
   assert.deepEqual(JSON.parse(text(switched)), { name: "main", quiet_notify: false, output_brake: false });
+  const channel = { sessionId: id, name: "main" };
+  await f.request("subscribeTerminal", channel);
+  const clearLine = { ...channel, data: "\x15" };
+  await assert.rejects(f.request("terminalInput", clearLine), { code: "BUSY" });
+  await f.request("terminalControl", { ...channel, take: true });
+  await f.request("terminalInput", clearLine);
+  await f.complete(id, await call(f, id, "terminal_keysend", { keys: "C-u" }));
+  assert.equal(f.state(id).messages.findLast((message) => message.role === "toolResult" && message.toolName === "terminal_keysend")?.isError, true);
+  await f.request("unsubscribeTerminal", {});
   const receipt = await call(f, id, "terminal_textsend", { text: "printf 'verification-output\\n'; false" });
   assert.equal((await f.complete(id, receipt)).status, "completed");
   const result = f.state(id).messages.findLast((message) => message.role === "toolResult");

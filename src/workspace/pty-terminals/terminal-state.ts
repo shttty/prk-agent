@@ -1,7 +1,7 @@
 import type { RemoteTerminal } from "@earendil-works/pi-env";
 import type { TargetEnvironmentLease } from "../../target-environment/connection/connection-types.ts";
 import type { WorkspaceOptions } from "../../config/workspace/workspace-options.ts";
-import type { TerminalEvent, ModelTerminalStartup, ShellIntegrationStatus } from "../terminals/terminals-types.ts";
+import type { Listener, ModelTerminalStartup, ShellIntegrationStatus } from "../terminals/terminals-types.ts";
 import type { TerminalReplay } from "../terminal-replay/create-replay.ts";
 import type { PythonRuntime } from "../../target-environment/python/resolve-python-runtime.ts";
 
@@ -23,7 +23,8 @@ export interface PtyEntry {
   rows: number;
   cols: number;
   replay: TerminalReplay;
-  listeners: Set<(event: TerminalEvent) => void>;
+  listeners: Set<Listener>;
+  controller?: Listener;
   integration: ShellIntegrationStatus;
   integrationReady: Promise<void>;
   finishIntegration(): void;

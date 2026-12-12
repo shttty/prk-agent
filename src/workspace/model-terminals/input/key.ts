@@ -15,13 +15,12 @@ export async function key(ctx: ModelTerminalsContext, input: TerminalKey, signal
       const entry = await existing(ctx, input.name ?? "main");
       if (!entry || entry.closed) throw new WireError("NOT_FOUND", "No running terminal exists; use terminal_textsend to open one.");
       checkSignal(signal);
+      ctx.terminals.input(ctx.sessionId, entry.name, bytes, { source: "model", generation: entry.generation });
       if (entry.integration === "unavailable") {
-        ctx.terminals.input(ctx.sessionId, entry.name, bytes);
         await entry.parsed;
         return result(ctx, entry);
       }
       resetQuiet(ctx, entry);
-      ctx.terminals.input(ctx.sessionId, entry.name, bytes);
       await foreground(ctx, entry, entry.current, signal);
       return result(ctx, entry);
     }

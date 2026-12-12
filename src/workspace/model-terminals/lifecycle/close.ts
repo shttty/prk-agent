@@ -7,7 +7,7 @@ export async function close(ctx: ModelTerminalsContext, name: string, replacing 
     const pending = ctx.openings.get(name);
     if (pending) await pending.catch(() => undefined);
     const entry = ctx.entries.get(name);
-    if (binding) await ctx.terminals.close(ctx.sessionId, name);
+    if (binding) await ctx.terminals.close(ctx.sessionId, name, ctx.stopped ? undefined : binding.generation);
     if (entry) { dispose(ctx, entry); ctx.entries.delete(name); }
     ctx.restartErrors.delete(name);
     return { closed: true };

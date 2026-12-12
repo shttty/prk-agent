@@ -9,6 +9,7 @@ import type { ModelTerminalsContext } from "../terminal-state.ts";
 import { writeTerminalOutput } from "./write-terminal-output.ts";
 
 export function enqueue(ctx: ModelTerminalsContext, entry: ModelTerminal, event: TerminalEvent): void {
+    if (event.type === "control") return;
     entry.parsed = entry.parsed.then(async () => {
       if (entry.closed) return;
       if (event.type === "resize") { entry.terminal.resize(event.cols, event.rows); return; }
