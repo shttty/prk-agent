@@ -1,36 +1,29 @@
 import { safeText } from "../../workbench/payloads/safe-text.js";
-import type { ChatActions } from "../thread/chat-actions-types.ts";
-import type { StoredReference, ReferenceCandidateView, Setter } from "./composer-types.ts";
-import { replaceReferenceToken } from "./references/replace-reference-token.ts";
+import type { StoredReference, ReferenceCandidateView } from "./composer-types.ts";
 import { referenceAvailable } from "./references/reference-available.ts";
-import { attachSessionReference } from "./references/attach-session-reference.ts";
 
 type SelectReference = {
-  referenceBase: string; setComposerText: (text: string) => void; composerText: string; setPopupDismissed: Setter<boolean>; rowTarget: string | undefined;
-  rowSessionId: string | undefined; snapshotSessionId: string | undefined; attachedReferences: StoredReference[]; actions: ChatActions;
+  referenceBase: string; rowTarget?: string; rowSessionId?: string; snapshotSessionId?: string;
+  attachedReferences: StoredReference[];
 };
 
-export function selectReference({ referenceBase, setComposerText, composerText, setPopupDismissed, rowTarget, rowSessionId, snapshotSessionId, attachedReferences, actions }: SelectReference, reference: ReferenceCandidateView | undefined) {
-    if (reference?.type === "session" && reference.sessionId) {
-      attachSessionReference(actions, attachedReferences, reference.sessionId, reference.name, replaceReferenceToken(composerText, ""));
-      setPopupDismissed(true);
-      return;
-    }
-    const path = safeText(reference?.path);
-    const name = safeText(reference?.name) || path.split("/").pop();
-    if (!reference || !name || !referenceAvailable(reference)) return;
-    // Inserted as the user writes it (relative or /abs); the reference itself keeps the candidate's absolute target path.
-    const shown = `${referenceBase}${name}`;
-    if (reference.navigable === true) {
-      setComposerText(replaceReferenceToken(composerText, `@${shown}/`));
-      setPopupDismissed(false);
-      return;
-    }
-    const target = safeText(reference.target) || safeText(rowTarget);
-    const sessionId = safeText(reference.sessionId) || safeText(snapshotSessionId) || safeText(rowSessionId);
-    if (!path || !target || !sessionId) return;
-    const value: StoredReference = { type: "target-file", source: "session-target", target, sessionId, path, name: shown };
-    const existing = attachedReferences.findIndex((entry) => entry.path === path && entry.target === target && entry.sessionId === sessionId);
-    actions.setReferences(existing >= 0 ? attachedReferences : [...attachedReferences, value], replaceReferenceToken(composerText, ""));
-    setPopupDismissed(false);
+/** A directory keeps browsing, a duplicate consumes the token, a file or session becomes an object. */
+export function selectReference({ referenceBase, rowTarget, rowSessionId, snapshotSessionId, attachedReferences }: SelectReference,
+  reference?: ReferenceCandidateView): StoredReference | string | undefined {
+  if (!reference || !referenceAvailable(reference)) return;
+  if (reference.type === "session" && reference.sessionId) {
+    const { sessionId, name } = reference;
+    if (attachedReferences.some((entry) => entry.type === "session" && entry.sessionId === sessionId)) return "";
+    return { type: "session", source: "user", sessionId, ...(name ? { name } : {}) };
   }
+  const path = safeText(reference.path);
+  const name = safeText(reference.name) || path.split("/").pop();
+  if (!name) return;
+  const shown = `${referenceBase}${name}`;
+  if (reference.navigable) return `@${shown}/`;
+  const target = safeText(reference.target) || safeText(rowTarget);
+  const sessionId = safeText(reference.sessionId) || safeText(snapshotSessionId) || safeText(rowSessionId);
+  if (!path || !target || !sessionId) return;
+  if (attachedReferences.some((entry) => entry.path === path && entry.target === target && entry.sessionId === sessionId)) return "";
+  return { type: "target-file", source: "session-target", target, sessionId, path, name: shown };
+}

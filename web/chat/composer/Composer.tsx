@@ -134,8 +134,9 @@ export function Composer({ actions, model }: { actions: ChatActions; model: Comp
                     <Menu.Item id="upload-attachment" leftSection={<IconPaperclip size={16} stroke={1.7} />} onClick={() => attach.open()}>添加图片或文件</Menu.Item>
                     <Menu.Item leftSection={<IconSlash size={16} stroke={1.7} />} onClick={() => { setComposerValue("/"); window.setTimeout(() => document.getElementById("composer")?.focus(), 0); }}>命令</Menu.Item>
                     <Menu.Item id="reference-session" leftSection={<IconMessages size={16} stroke={1.7} />} disabled={submitting} onClick={() => {
-                      setComposerValue(`${composerText}${composerText && !/\s$/.test(composerText) ? " " : ""}@@`);
-                      window.setTimeout(() => document.getElementById("composer")?.focus(), 0);
+                      const next = `${composerText}${composerText && !/\s$/.test(composerText) ? " " : ""}@@`;
+                      model.nextCursor.current = next.length;
+                      setComposerValue(next);
                     }}>引用会话</Menu.Item>
                     <Menu.Item id="find-current-page" leftSection={<IconSearch size={16} stroke={1.7} />} onClick={findCurrentPage}>查找当前页</Menu.Item>
                     <Menu.Item id="open-shortcuts" leftSection={<IconKeyboard size={16} stroke={1.7} />} onClick={() => setShortcutsOpen(true)}>快捷键</Menu.Item>

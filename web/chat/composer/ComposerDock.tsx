@@ -87,6 +87,8 @@ export const ComposerDock = memo(function ComposerDock({ actions, onFindInPage, 
   const [extensionCompletion, setExtensionCompletion] = useState<ExtensionCompletion | null>(null);
   const [extensionCursor, setExtensionCursor] = useState(composerText.length);
   const nextCursor = useRef<number | undefined>(undefined);
+  const [trigger, setTrigger] = useState("");
+  const completeReference = useRef<ComposerModel["completeReference"]["current"]>(null);
   const [extensionIndex, setExtensionIndex] = useState(0);
   const extensionListRef = useRef<HTMLDivElement>(null);
   useEffect(() => { return resetExtensionIndexBody({ setExtensionIndex }); }, [extensionCompletion]);
@@ -94,7 +96,7 @@ export const ComposerDock = memo(function ComposerDock({ actions, onFindInPage, 
   const completionRequest = useRef(0);
   const setComposerText = actions.setDraft;
   const { normalizedComposerText, candidateOptions, activeCommand, commandElsewhere, commandMenuOpen } = useCommandMenu({ composerText, commands: catalog?.commands, popupDismissed });
-  const { referenceQuery, sessionQuery, references: fileReferences, referenceMenuOpen, referenceBase } = referenceState({ composerText, candidates: referenceCandidates.value, popupDismissed });
+  const { referenceQuery, sessionQuery, references: fileReferences, referenceMenuOpen, referenceBase } = referenceState({ composerText: trigger, candidates: referenceCandidates.value, popupDismissed });
   const sessionRows = useWorkbench((state) => sessionQuery !== null ? state.sessions : undefined);
   const references = useMemo(() => sessionRows && sessionQuery !== null
     ? searchSessionReferences(sessionRows, selectedSessionId, sessionQuery)
@@ -120,7 +122,10 @@ export const ComposerDock = memo(function ComposerDock({ actions, onFindInPage, 
   }, [actions, composerText, extensionCompletion?.prefix, extensionCursor, setComposerText]);
   const selectCandidate = useCallback((candidate: ComposerCommand | undefined) => { return selectCandidateBody({ setComposerText, setCandidateIndex, setPopupDismissed, onOpenSettings }, candidate); }, [setComposerText, onOpenSettings]);
   /** A directory keeps browsing; a file replaces the token with an object. */
-  const selectReference = useCallback((reference: ReferenceCandidateView | undefined) => { return selectReferenceBody({ referenceBase, setComposerText, composerText, setPopupDismissed, rowTarget, rowSessionId, snapshotSessionId, attachedReferences, actions }, reference); }, [actions, composerText, referenceBase, setComposerText, attachedReferences, snapshotSessionId, rowTarget, rowSessionId]);
+  const selectReference = useCallback((reference: ReferenceCandidateView | undefined) => {
+    const value = selectReferenceBody({ referenceBase, rowTarget, rowSessionId, snapshotSessionId, attachedReferences }, reference);
+    if (value !== undefined) completeReference.current?.(value);
+  }, [referenceBase, attachedReferences, snapshotSessionId, rowTarget, rowSessionId]);
   const sendDraft = useCallback((sendQueue: QueueMode = queueMode) => { return sendDraftBody({ composerText, composingRef, compositionEndAtRef, selectedSessionId, submitting, uiLoading, compacting, onSend: sendFolds, actions, plainMode, attachments, attachedReferences, setPlainMode, setHistoryCursor, setComposerText, onOpenSettings }, sendQueue); }, [actions, compacting, composerText, plainMode, queueMode, selectedSessionId, submitting, uiLoading, sendFolds, attachments, attachedReferences, setComposerText, onOpenSettings]);
   const submitDraft = useCallback((event: FormEvent) => { return submitDraftBody({ sendDraft }, event); }, [sendDraft]);
   const { promptHistory } = usePromptHistory({ messages });
@@ -142,7 +147,7 @@ export const ComposerDock = memo(function ComposerDock({ actions, onFindInPage, 
     setHistoryCursor(null);
     setPopupDismissed(false);
   };
-  const model: ComposerModel = { busy, cancelling, compacting, autoCompacting, referenceMenuOpen, sessionSearch: sessionQuery !== null, referenceListRef, references, referenceCandidates, referenceIndex, setReferenceIndex, selectReference, submitDraft, popupDismissed, extensionCompletion, extensionListRef, extensionIndex, setExtensionIndex, applyExtensionCompletion, commandMenuOpen, candidateOptions, candidateIndex, selectCandidate, setCandidateIndex, setHelpCommand, plainSuggested, commandElsewhere, unknownControl, normalizedComposerText, plainMode, setPlainMode, nextCursor, attach, attachments, attachedReferences, status, connected, queueMode, composerText, inputChanged, setExtensionCursor, composingRef, compositionEndAtRef, setComposition, uploadFiles: attach.add, resumable, sleeping, selectedSessionId, uiLoading, handleInputKeyDown, setComposerValue, findCurrentPage: onFindInPage, setShortcutsOpen, hasDraft, submitting, otherQueue, expanded, setExpanded };
+  const model: ComposerModel = { busy, cancelling, compacting, autoCompacting, referenceMenuOpen, sessionSearch: sessionQuery !== null, referenceListRef, references, referenceCandidates, referenceIndex, setReferenceIndex, selectReference, submitDraft, popupDismissed, extensionCompletion, extensionListRef, extensionIndex, setExtensionIndex, applyExtensionCompletion, commandMenuOpen, candidateOptions, candidateIndex, selectCandidate, setCandidateIndex, setHelpCommand, plainSuggested, commandElsewhere, unknownControl, normalizedComposerText, plainMode, setPlainMode, nextCursor, completeReference, setTrigger, attach, attachments, attachedReferences, status, connected, queueMode, composerText, inputChanged, setExtensionCursor, composingRef, compositionEndAtRef, setComposition, uploadFiles: attach.add, resumable, sleeping, selectedSessionId, uiLoading, handleInputKeyDown, setComposerValue, findCurrentPage: onFindInPage, setShortcutsOpen, hasDraft, submitting, otherQueue, expanded, setExpanded };
   return <>
     <Composer actions={actions} model={model} />
     <ShortcutsModal opened={shortcutsOpen} onClose={() => setShortcutsOpen(false)} />

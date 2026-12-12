@@ -17,6 +17,8 @@ export type ComposerModel = {
   setCandidateIndex: Setter<number>; setHelpCommand: Setter<ComposerCommand | null>;
   plainSuggested: boolean; commandElsewhere: string | null; unknownControl: boolean; normalizedComposerText: string; plainMode: boolean; setPlainMode: Setter<boolean>;
   nextCursor: RefObject<number | undefined>;
+  completeReference: RefObject<((value: StoredReference | string) => void) | null>;
+  setTrigger: Setter<string>;
   attach: ReturnType<typeof useAttachmentInput>; attachments: StoredAttachment[]; attachedReferences: StoredReference[];
   status: string | undefined; connected: boolean; queueMode: QueueMode; composerText: string;
   inputChanged: (draft: TaskDraft) => void; setExtensionCursor: Setter<number>; composingRef: RefObject<boolean>; compositionEndAtRef: RefObject<number>; setComposition: Setter<boolean>;
