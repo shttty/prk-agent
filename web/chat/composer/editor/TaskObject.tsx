@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { useReferenceLabel } from "../../references/use-reference-label.ts";
 import { ActionIcon, Button, Group, Modal, Stack, Textarea, UnstyledButton } from "@mantine/core";
 import { IconFile, IconMessages, IconQuote, IconX } from "@tabler/icons-react";
 import { $createTextNode, $getNodeByKey, HISTORY_PUSH_TAG, type NodeKey } from "lexical";
@@ -12,6 +13,8 @@ type TaskObjectProps = { value: StoredAttachment | StoredReference; nodeKey: Nod
 export function TaskObject({ value, nodeKey }: TaskObjectProps) {
   const [editor] = useLexicalComposerContext();
   const [editing, setEditing] = useState(false);
+  const input = useRef<HTMLTextAreaElement>(null);
+  const label = useReferenceLabel("id" in value ? undefined : value);
   const change = (action: (node: TaskObjectNode) => void) => {
     editor.update(() => {
       const node = $getNodeByKey(nodeKey);
@@ -22,7 +25,6 @@ export function TaskObject({ value, nodeKey }: TaskObjectProps) {
   if ("id" in value) return <AttachmentChips attachments={[value]} onRemove={remove} />;
   const quote = value.text !== undefined;
   const session = value.type === "session";
-  const label = value.name || value.path || value.sessionId || "引用";
   const Icon = quote ? IconQuote : session ? IconMessages : IconFile;
   const edit = () => {
     if (quote) setEditing(true);
@@ -38,13 +40,12 @@ export function TaskObject({ value, nodeKey }: TaskObjectProps) {
     </span>
     {editing && <Modal opened title={`编辑引用 · ${label}`} onClose={() => setEditing(false)} centered returnFocus={false}>
       <Stack gap="sm" onKeyDown={(event) => event.stopPropagation()}>
-        <Textarea data-autofocus id="quote-content" aria-label="引用内容" defaultValue={value.text} autosize minRows={3} maxRows={12} />
+        <Textarea ref={input} data-autofocus id="quote-content" aria-label="引用内容" defaultValue={value.text} autosize minRows={3} maxRows={12} />
         <Group justify="flex-end">
           <Button type="button" variant="subtle" onClick={() => setEditing(false)}>取消</Button>
           <Button type="button" data-action="save-quote" onClick={() => {
-            const input = document.getElementById("quote-content");
-            if (!(input instanceof HTMLTextAreaElement)) return;
-            const text = input.value;
+            if (!input.current) return;
+            const text = input.current.value;
             change((node) => text.trim() ? node.replace(TaskObjectNode.create({ ...value, text })) : node.remove());
             setEditing(false);
           }}>完成</Button>
