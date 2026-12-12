@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState, type ElementType, type Keyboa
 import { HighlightedCode } from "../../code/HighlightedCode.tsx";
 import { useVisualTheme } from "../visual/use-visual-theme.ts";
 import { VisualBlockToolbar } from "../visual/VisualBlockToolbar.tsx";
+import { VisualSource } from "../visual/VisualSource.tsx";
 import { VisualCornerMenu } from "../visual/VisualCornerMenu.tsx";
 import { MermaidLightbox } from "./MermaidLightbox.tsx";
 import { renderMermaid, type MermaidRenderOutput } from "./render-mermaid.ts";
@@ -95,7 +96,7 @@ export function MermaidBlock({ code, language = "mermaid", fenceOpen = false, Pr
           <VisualCornerMenu code={code} onViewSource={() => setShowSource(true)} />
         </div>
       ) : (
-        <>
+        <VisualSource pending={fenceOpen} rendering={visualState === "rendering"} label="正在生成图表…">
           <VisualBlockToolbar
             language={language || "mermaid"}
             code={code}
@@ -105,7 +106,7 @@ export function MermaidBlock({ code, language = "mermaid", fenceOpen = false, Pr
             onShowPreview={() => setShowSource(false)}
           />
           <Pre><HighlightedCode component={Code} className="language-mermaid">{code}</HighlightedCode></Pre>
-        </>
+        </VisualSource>
       )}
       {lightboxOpen && output ? <MermaidLightbox svgId={output.id} svg={output.svg} close={closeLightbox} /> : null}
     </div>

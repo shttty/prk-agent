@@ -1,0 +1,27 @@
+.pi-visual-pending {
+  color: var(--pi-muted);
+  background: var(--pi-surface);
+  border-radius: var(--pi-radius);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .pi-visual-pending > svg > path {
+    stroke-dasharray: 75;
+    animation: pi-visual-draw 2s ease-in-out infinite;
+  }
+
+  .pi-visual-pending [role="status"] {
+    animation: pi-visual-breathe 2s ease-in-out infinite;
+  }
+}
+
+@keyframes pi-visual-draw {
+  from { stroke-dashoffset: 75; }
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes pi-visual-breathe {
+  0%, 100% { opacity: .55; }
+  50% { opacity: 1; }
+}

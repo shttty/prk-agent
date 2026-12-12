@@ -8,6 +8,7 @@ import { SafeImage } from "../../markdown/SafeImage.tsx";
 import { MarkdownSyntaxHighlighter } from "../../markdown/MarkdownSyntaxHighlighter.tsx";
 import { settledBlocksPlugin } from "../../markdown/settled-blocks-plugin.ts";
 import { annotateVisualFences } from "../../markdown/visual/annotate-visual-fences.ts";
+import { MarkdownRunning } from "../../markdown/visual/markdown-running.ts";
 import { visualMarkdownLanguages } from "../../markdown/visual/visual-markdown-languages.ts";
 import { markdownPlugins } from "./markdown-plugins.ts";
 import { CodeHeader } from "./CodeHeader.tsx";
@@ -16,14 +17,16 @@ export function MarkdownPart({ status, allowImages = true }: Pick<TextMessagePar
   // One parser cache per text part: while it streams, only its last block is parsed again.
   const [plugins] = useState(() => [...markdownPlugins, settledBlocksPlugin(), annotateVisualFences]);
   return (
-    <MarkdownTextPrimitive
-      className="pi-markdown markdown"
-      smooth={status.type === "running"}
-      urlTransform={transformUrl}
-      remarkPlugins={plugins}
-      components={{ span: FormulaSpan, a: SafeLink, img: allowImages ? SafeImage : HiddenImage, CodeHeader, SyntaxHighlighter: MarkdownSyntaxHighlighter }}
-      componentsByLanguage={visualMarkdownLanguages}
-    />
+    <MarkdownRunning value={status.type === "running"}>
+      <MarkdownTextPrimitive
+        className="pi-markdown markdown"
+        smooth={status.type === "running"}
+        urlTransform={transformUrl}
+        remarkPlugins={plugins}
+        components={{ span: FormulaSpan, a: SafeLink, img: allowImages ? SafeImage : HiddenImage, CodeHeader, SyntaxHighlighter: MarkdownSyntaxHighlighter }}
+        componentsByLanguage={visualMarkdownLanguages}
+      />
+    </MarkdownRunning>
   );
 }
 

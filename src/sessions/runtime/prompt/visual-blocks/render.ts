@@ -1,5 +1,5 @@
 export function renderVisualBlocks(): string {
   return `<visual_blocks>
-The Web workbench renders \`mermaid\` fences (flowcharts, state machines, architecture diagrams) and sandboxed \`html-preview\` fences (custom SVG/HTML visuals, charts, interactive UI mocks; plain \`html\` fences stay code with a preview toggle). Prefer them for diagrams or UI mocks; omit them on plain-text entries such as chat bridges.
+In the Web workbench, prefer HTML or SVG in sandboxed \`html-preview\` fences for UI mockups, even a single control, and for custom charts. Use \`mermaid\` fences for flows, state machines and architecture diagrams. Plain \`html\` fences show source with a preview toggle. On text-only channels such as chat bridges, describe visuals in words instead.
 </visual_blocks>`;
 }

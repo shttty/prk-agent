@@ -16,6 +16,7 @@ import { useBackToClose } from "../../../design-system/overlay/use-back-to-close
 import { HighlightedCode } from "../../code/HighlightedCode.tsx";
 import { useVisualTheme } from "../visual/use-visual-theme.ts";
 import { VisualBlockToolbar } from "../visual/VisualBlockToolbar.tsx";
+import { VisualSource } from "../visual/VisualSource.tsx";
 import { VisualCornerMenu } from "../visual/VisualCornerMenu.tsx";
 import { HtmlPreviewFrame } from "./HtmlPreviewFrame.tsx";
 import { HTML_PREVIEW_DEFAULT_HEIGHT } from "./html-preview-constants.ts";
@@ -167,7 +168,7 @@ export function HtmlPreviewBlock({
         </div>
       ) : null}
       {!showingPreview ? (
-        <>
+        <VisualSource pending={autoPreview && fenceOpen} label="正在绘制…">
           <VisualBlockToolbar
             language={language}
             code={code}
@@ -176,7 +177,7 @@ export function HtmlPreviewBlock({
             onShowPreview={showPreview}
           />
           <Pre><HighlightedCode component={Code} className="language-html">{code}</HighlightedCode></Pre>
-        </>
+        </VisualSource>
       ) : null}
     </div>
   );
