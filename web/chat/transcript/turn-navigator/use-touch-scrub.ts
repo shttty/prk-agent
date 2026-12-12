@@ -2,7 +2,8 @@ import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPoi
 import type { ViewportRef } from "../scroll-types.ts";
 import { stepTouchScrub } from "./step-touch-scrub.ts";
 import { TOUCH_CLICK_SUPPRESS_MS, TOUCH_HOLD_MS } from "./touch-scrub-constants.ts";
-import type { TouchScrubEdge, TouchScrubState } from "./touch-scrub-types.ts";
+import type { TouchScrubState } from "./touch-scrub-types.ts";
+import { triggerTurnHaptic } from "./trigger-turn-haptic.ts";
 import type { TurnRailItem } from "./turn-navigator-types.ts";
 
 const INITIAL_STATE: TouchScrubState = {
@@ -29,13 +30,13 @@ type UseTouchScrubInput = {
 type ScrubView = {
   readonly scrubbing: boolean;
   readonly index: number | null;
+  readonly ratio: number;
   readonly offsetY: number;
-  readonly edge: TouchScrubEdge;
 };
 
-const EMPTY_VIEW: ScrubView = { scrubbing: false, index: null, offsetY: 0, edge: undefined };
+const EMPTY_VIEW: ScrubView = { scrubbing: false, index: null, ratio: 0, offsetY: 0 };
 
-/** Touch-only hold-and-slide turn scrubbing with proportional long-list reach, left-swipe cancel, and scroll passthrough. */
+/** Touch-only hold-and-slide turn scrubbing with proportional long-list reach, haptics, left-swipe cancel, and scroll passthrough. */
 export function useTouchScrub({
   items, navRef, viewportRef, insetPx, sessionId, streamId, setFollowing, onCommit,
 }: UseTouchScrubInput) {
@@ -43,6 +44,7 @@ export function useTouchScrub({
   const stateRef = useRef<TouchScrubState>(INITIAL_STATE);
   const holdTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const suppressClickUntilRef = useRef(0);
+  const lastPulseRef = useRef(0);
   const itemsRef = useRef(items);
   itemsRef.current = items;
 
@@ -63,11 +65,8 @@ export function useTouchScrub({
       setView(EMPTY_VIEW);
       return;
     }
-    const height = bounds.height;
-    const usable = Math.max(1, height - insetPx * 2);
-    const offsetY = insetPx + next.ratio * usable;
-    const edge: TouchScrubEdge = height >= 160 && offsetY < 36 ? "top" : height >= 160 && offsetY > height - 36 ? "bottom" : undefined;
-    setView({ scrubbing: true, index: next.targetIndex, offsetY, edge });
+    const usable = Math.max(1, bounds.height - insetPx * 2);
+    setView({ scrubbing: true, index: next.targetIndex, ratio: next.ratio, offsetY: insetPx + next.ratio * usable });
   }, [insetPx]);
 
   const releaseCapture = useCallback((pointerId: number | null) => {
@@ -75,6 +74,12 @@ export function useTouchScrub({
     const nav = navRef.current;
     if (nav && nav.hasPointerCapture(pointerId)) {
       try { nav.releasePointerCapture(pointerId); } catch { /* already released */ }
+    }
+  }, [navRef]);
+
+  const blurOwnedFocus = useCallback(() => {
+    if (document.activeElement instanceof HTMLElement && navRef.current?.contains(document.activeElement)) {
+      document.activeElement.blur();
     }
   }, [navRef]);
 
@@ -130,12 +135,17 @@ export function useTouchScrub({
       if (held.capture) {
         try { navRef.current?.setPointerCapture(pointerId); } catch { /* synthetic or ended pointer */ }
       }
+      if (held.state.phase === "scrubbing" && held.state.targetIndex !== null) {
+        const turn = itemsRef.current[held.state.targetIndex]?.turn ?? held.state.targetIndex + 1;
+        triggerTurnHaptic(turn, lastPulseRef, { force: true });
+      }
       syncView(held.state, bounds);
     }, TOUCH_HOLD_MS);
   }, [clearHoldTimer, insetPx, navRef, readBounds, syncView]);
 
   const onPointerMove = useCallback((event: ReactPointerEvent<HTMLElement>) => {
     if (event.pointerType === "mouse" || stateRef.current.pointerId !== event.pointerId) return;
+    const prevTarget = stateRef.current.targetIndex;
     const bounds = readBounds();
     const result = stepTouchScrub(stateRef.current, {
       type: "move",
@@ -153,46 +163,37 @@ export function useTouchScrub({
       if (result.scrollDeltaY > 0) setFollowing(false);
       viewportRef.current.scrollTop -= result.scrollDeltaY;
     }
+    if (result.state.phase === "scrubbing" && result.state.targetIndex !== null && result.state.targetIndex !== prevTarget) {
+      const turn = itemsRef.current[result.state.targetIndex]?.turn ?? result.state.targetIndex + 1;
+      triggerTurnHaptic(turn, lastPulseRef);
+    }
     syncView(result.state, bounds);
   }, [clearHoldTimer, insetPx, readBounds, releaseCapture, setFollowing, syncView, viewportRef]);
 
-  const onPointerUp = useCallback((event: ReactPointerEvent<HTMLElement>) => {
+  const finishTouch = useCallback((event: ReactPointerEvent<HTMLElement>, type: "up" | "cancel") => {
     if (event.pointerType === "mouse" || stateRef.current.pointerId !== event.pointerId) return;
     suppressClickUntilRef.current = performance.now() + TOUCH_CLICK_SUPPRESS_MS;
     clearHoldTimer();
-    const result = stepTouchScrub(stateRef.current, { type: "up", pointerId: event.pointerId });
+    const result = stepTouchScrub(stateRef.current, { type, pointerId: event.pointerId });
     stateRef.current = result.state;
     if (result.release) releaseCapture(event.pointerId);
     setView(EMPTY_VIEW);
-    if (document.activeElement instanceof HTMLElement && navRef.current?.contains(document.activeElement)) {
-      document.activeElement.blur();
-    }
-    if (result.commitIndex !== undefined) {
+    blurOwnedFocus();
+    if (type === "up" && result.commitIndex !== undefined) {
       const target = itemsRef.current[result.commitIndex];
       if (target) onCommit(target);
     }
-  }, [clearHoldTimer, navRef, onCommit, releaseCapture]);
+  }, [blurOwnedFocus, clearHoldTimer, onCommit, releaseCapture]);
 
-  const onPointerCancel = useCallback((event: ReactPointerEvent<HTMLElement>) => {
-    if (event.pointerType === "mouse" || stateRef.current.pointerId !== event.pointerId) return;
-    suppressClickUntilRef.current = performance.now() + TOUCH_CLICK_SUPPRESS_MS;
-    clearHoldTimer();
-    const result = stepTouchScrub(stateRef.current, { type: "cancel", pointerId: event.pointerId });
-    stateRef.current = result.state;
-    if (result.release) releaseCapture(event.pointerId);
-    setView(EMPTY_VIEW);
-    if (document.activeElement instanceof HTMLElement && navRef.current?.contains(document.activeElement)) {
-      document.activeElement.blur();
-    }
-  }, [clearHoldTimer, navRef, releaseCapture]);
-
+  const onPointerUp = useCallback((event: ReactPointerEvent<HTMLElement>) => finishTouch(event, "up"), [finishTouch]);
+  const onPointerCancel = useCallback((event: ReactPointerEvent<HTMLElement>) => finishTouch(event, "cancel"), [finishTouch]);
   const isTouchClickSuppressed = useCallback(() => performance.now() < suppressClickUntilRef.current, []);
 
   return {
     scrubbing: view.scrubbing,
     scrubIndex: view.index,
+    scrubRatio: view.ratio,
     scrubOffsetY: view.offsetY,
-    scrubEdge: view.edge,
     isTouchClickSuppressed,
     handlers: { onPointerDown, onPointerMove, onPointerUp, onPointerCancel },
   };

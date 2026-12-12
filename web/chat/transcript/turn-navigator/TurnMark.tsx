@@ -4,25 +4,30 @@ import type { TurnRailItem } from "./turn-navigator-types.ts";
 type TurnMarkProps = {
   readonly item: TurnRailItem;
   readonly index: number;
-  readonly start: number;
+  readonly top: number;
+  readonly height: number;
+  readonly barWidth: number;
+  readonly barHeight: number;
+  readonly barOpacity: number;
   readonly active: boolean;
+  readonly focal: boolean;
   readonly busy: boolean;
   readonly previewId: string | undefined;
   readonly onNavigate: (item: TurnRailItem) => void;
-  readonly onHover: (turn: number | null) => void;
-  readonly onFocusTurn: (turn: number | null) => void;
+  readonly onFocusIndex: (index: number | null) => void;
   readonly onKeyNavigate: (index: number, event: KeyboardEvent<HTMLButtonElement>) => void;
   readonly isTouchClickSuppressed: () => boolean;
 };
 
-/** Single virtualized tick mark on the right-edge turn navigator rail. */
+/** Single virtualized fisheye tick mark whose DOM hit box matches its visual slot identically. */
 export const TurnMark = memo(function TurnMark({
-  item, index, start, active, busy, previewId, onNavigate, onHover, onFocusTurn, onKeyNavigate, isTouchClickSuppressed,
+  item, index, top, height, barWidth, barHeight, barOpacity, active, focal, busy, previewId,
+  onNavigate, onFocusIndex, onKeyNavigate, isTouchClickSuppressed,
 }: TurnMarkProps) {
   const classes = ["pi-turn-nav-mark"];
   if (!item.loaded) classes.push("is-unloaded");
   if (active) classes.push("is-active");
-  if (previewId !== undefined) classes.push("is-preview");
+  if (focal) classes.push("is-focal");
   if (busy) classes.push("is-busy");
   const label = item.loaded ? `跳到第 ${item.turn} 轮` : `加载并跳到第 ${item.turn} 轮`;
   return (
@@ -33,18 +38,25 @@ export const TurnMark = memo(function TurnMark({
       data-entry-id={item.entryId ?? undefined}
       data-loaded={item.loaded ? "true" : "false"}
       data-active={active ? "true" : undefined}
+      data-focal={focal ? "true" : undefined}
       data-busy={busy ? "true" : undefined}
       aria-label={label}
       aria-current={active ? "true" : undefined}
       aria-busy={busy ? "true" : undefined}
       aria-describedby={previewId}
-      /* Virtual list row positioning from @tanstack/react-virtual (allowed exception). */
-      style={{ transform: `translateY(${start}px)` }}
-      onPointerMove={(event) => { if (event.pointerType === "mouse") onHover(item.turn); }}
+      /* Virtual list row positioning + real fisheye vertical hit slot (allowed exception). */
+      style={{ transform: `translateY(${top}px)`, height: `${height}px` }}
       onClick={(event) => { if (event.detail === 0 || !isTouchClickSuppressed()) onNavigate(item); }}
-      onFocus={() => { if (!isTouchClickSuppressed()) onFocusTurn(item.turn); }}
-      onBlur={() => onFocusTurn(null)}
+      onFocus={() => { if (!isTouchClickSuppressed()) onFocusIndex(index); }}
+      onBlur={() => onFocusIndex(null)}
       onKeyDown={(event) => onKeyNavigate(index, event)}
-    />
+    >
+      {/* Dynamic fisheye arc bar profile driven by computeFisheyeLayout (allowed exception). */}
+      <span
+        className="pi-turn-nav-bar"
+        aria-hidden="true"
+        style={{ width: `${barWidth}px`, height: `${barHeight}px`, opacity: barOpacity }}
+      />
+    </button>
   );
 });

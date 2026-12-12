@@ -31,5 +31,3 @@ export type TouchScrubTransition = {
   readonly capture?: boolean;
   readonly release?: boolean;
 };
-
-export type TouchScrubEdge = "top" | "bottom" | undefined;

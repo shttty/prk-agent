@@ -5,6 +5,8 @@ import { turnGrouping } from "../../../web/chat/transcript/turns/turn-grouping.j
 import { estimateMessageHeight } from "../../../web/chat/transcript/estimate-message-height.js";
 import { buildTurnRailItems } from "../../../web/chat/transcript/turn-navigator/build-turn-rail-items.ts";
 import { stepTouchScrub } from "../../../web/chat/transcript/turn-navigator/step-touch-scrub.ts";
+import { computeFisheyeLayout } from "../../../web/chat/transcript/turn-navigator/compute-fisheye-layout.ts";
+import { triggerTurnHaptic } from "../../../web/chat/transcript/turn-navigator/trigger-turn-haptic.ts";
 
 const text = (value) => ({ type: "text", text: value });
 const tool = (id) => ({ type: "tool-call", toolCallId: id });
@@ -117,4 +119,36 @@ test("stepTouchScrub previews continuously across long sessions, commits once on
   edge = stepTouchScrub(edge.state, { type: "move", pointerId: 5, clientX: 368, clientY: 251, bounds, count: 50, inset: 6 });
   assert.equal(edge.state.phase, "cancelled");
   assert.equal(stepTouchScrub(edge.state, { type: "up", pointerId: 5 }).commitIndex, undefined);
+});
+
+test("computeFisheyeLayout aligns rendered slots with pointer hit-testing and scales smoothly around focus", () => {
+  const layout = computeFisheyeLayout(80, 30);
+  assert.equal(layout.itemHeight(30), 25);
+  assert.equal(layout.barWidth(30), 43);
+  assert.equal(layout.barWidth(30) > layout.barWidth(29) && layout.barWidth(29) > layout.barWidth(28), true);
+  assert.equal(layout.itemHeight(26), 12);
+  assert.equal(layout.itemHeight(34), 12);
+  for (let i = 0; i < 80; i++) {
+    const top = layout.itemTop(i);
+    const height = layout.itemHeight(i);
+    assert.equal(layout.hitIndex(top + 0.1), i);
+    assert.equal(layout.hitIndex(top + height / 2), i);
+    assert.equal(layout.hitIndex(top + height - 0.1), i);
+  }
+  assert.equal(layout.hitIndex(0), 0);
+  assert.equal(layout.hitIndex(layout.totalSize + 50), 79);
+  assert.equal(layout.visibleIndexes(0, 360, 6).at(0), 0);
+  assert.equal(layout.visibleIndexes(layout.totalSize - 360, 360, 6).at(-1), 79);
+});
+
+test("triggerTurnHaptic pulses lightly on steps, firmer on multiples of 10, throttles fast slides, and ignores unsupported envs", () => {
+  const calls = [];
+  const last = { current: 0 };
+  const vibrate = (ms) => { calls.push(ms); return true; };
+  assert.equal(triggerTurnHaptic(9, last, { now: 100, vibrate }), 8);
+  assert.equal(triggerTurnHaptic(11, last, { now: 115, vibrate }), null, "fast regular step throttled");
+  assert.equal(triggerTurnHaptic(10, last, { now: 125, vibrate }), 18, "decade landmark slightly firmer");
+  assert.equal(triggerTurnHaptic(12, last, { now: 180, vibrate }), 8);
+  assert.deepEqual(calls, [8, 18, 8]);
+  assert.equal(triggerTurnHaptic(20, { current: 0 }, { now: 200, vibrate: () => { throw new Error("blocked"); } }), null);
 });
