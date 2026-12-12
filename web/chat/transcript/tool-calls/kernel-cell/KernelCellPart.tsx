@@ -4,19 +4,16 @@ import { useWorkbench } from "../../../../workbench/subscription/use-workbench.t
 import { PresentationContext } from "../../presentation-context.ts";
 import type { ToolRowProps } from "../tool-row-types.ts";
 import { kernelCellPresentation } from "./kernel-cell-presentation.ts";
-import { selectKernelEvent } from "./select-kernel-event.ts";
+import { kernelCellSelectors } from "./kernel-cell-selectors.ts";
 
 export function KernelCellPart({ Row, ...props }: ToolRowProps & { Row: ComponentType<ToolRowProps> }) {
   const context = useContext(PresentationContext);
   const sessionId = context?.sessionId;
-  const delivery = useWorkbench((state) => state.session.snapshot?.sessionId === sessionId
-    ? state.session.snapshot?.kernelCells?.find((cell) => cell.toolCallId === props.toolCallId) : null);
-  const active = useWorkbench((state) => state.session.snapshot?.sessionId === sessionId
-    ? state.session.snapshot?.kernel?.activeCells?.find((cell) => cell.toolCallId === props.toolCallId) ?? null : null);
-  const checkpoint = useWorkbench(({ session: { snapshot } }) => snapshot && sessionId && snapshot.sessionId === sessionId
-    ? selectKernelEvent(snapshot.messages, sessionId, props.toolCallId, "checkpoint", delivery || active) : undefined);
-  const finished = useWorkbench(({ session: { snapshot } }) => snapshot && sessionId && snapshot.sessionId === sessionId
-    ? selectKernelEvent(snapshot.messages, sessionId, props.toolCallId, "finished", delivery || active) : undefined);
+  const select = kernelCellSelectors(sessionId, props.toolCallId);
+  const delivery = useWorkbench(select.delivery);
+  const active = useWorkbench(select.active);
+  const checkpoint = useWorkbench((state) => select.event(state, "checkpoint", delivery ?? active));
+  const finished = useWorkbench((state) => select.event(state, "finished", delivery ?? active));
   const cell = kernelCellPresentation({ sessionId, toolCallId: props.toolCallId, delivery, active, checkpoint, finished });
   return <Row {...props} kernelCell={cell} />;
 }

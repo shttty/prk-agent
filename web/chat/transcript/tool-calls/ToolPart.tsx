@@ -9,9 +9,9 @@ import type { ToolRowProps } from "./tool-row-types.ts";
 type ToolPartProps = ToolCallMessagePartProps & Partial<Pick<ToolCallPart, "title" | "metadata">>;
 
 export function ToolPart(props: ToolPartProps) {
-  const { toolCallId, toolName, title, argsText, isError, status, timing } = props;
+  const { toolCallId, toolName, title, argsText, isError, timing } = props;
   const artifact = isPayload(props.artifact) && typeof props.artifact.output === "string"
     ? { output: props.artifact.output, running: props.artifact.running === true, unknown: props.artifact.unknown === true } : undefined;
-  const row: ToolRowProps = { toolCallId, toolName, title, argsText, isError, status, timing, artifact, metadata: props.metadata ?? {}, result: isPayload(props.result) ? props.result : undefined };
+  const row: ToolRowProps = { toolCallId, toolName, title, argsText, isError, timing, artifact, metadata: props.metadata ?? {}, result: isPayload(props.result) ? props.result : undefined };
   return toolName === "kernel_code" ? <KernelCellPart {...row} Row={ToolRow} /> : <ToolRow {...row} />;
 }

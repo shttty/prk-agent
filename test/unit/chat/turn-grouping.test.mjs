@@ -16,8 +16,8 @@ const group = (groupKey, ...indices) => ({ groupKey, indices });
 test("segment folding leaves every non-process part in place", () => {
   const parts = [text("Before"), tool("first"), thought, text("After"), { type: "image" }, thought, tool("second"), text("Finally")];
   assert.deepEqual(turnGrouping(parts, true), [
-    group(undefined, 0), group("tool:first", 1, 2), group(undefined, 3, 4),
-    group("reasoning:5", 5, 6), group(undefined, 7),
+    group(undefined, 0), group("tool:first", 1), group(undefined, 2, 3, 4, 5),
+    group("tool:second", 6), group(undefined, 7),
   ]);
 });
 
@@ -26,9 +26,9 @@ test("unwritten text does not interrupt a segment or add an empty line", () => {
   assert.deepEqual(turnGrouping(parts, true), [group(undefined, 0), group("tool:first", 1, 3)]);
 });
 
-test("a running thought keeps the same group identity when a tool appends", () => {
-  assert.deepEqual(turnGrouping([text("Working"), thought], false), [group(undefined, 0), group("reasoning:1", 1)]);
-  assert.deepEqual(turnGrouping([text("Working"), thought, tool("next"), text("")], false), [group(undefined, 0), group("reasoning:1", 1, 2)]);
+test("a running thought stays outside the tool group when a call appends", () => {
+  assert.deepEqual(turnGrouping([text("Working"), thought], false), [group(undefined, 0, 1)]);
+  assert.deepEqual(turnGrouping([text("Working"), thought, tool("next"), text("")], false), [group(undefined, 0, 1), group("tool:next", 2)]);
 });
 
 test("whole process folding keeps earlier text inside and preserves the housekeeping exception", () => {
@@ -44,7 +44,7 @@ test("disabled thinking and buffered text do not leave empty folds while running
   const display = { showThinking: false, streamOutput: false };
   assert.deepEqual(turnGrouping(content, false, "segmented", { showThinking: false, showText: false }), [group("tool:work", 2)]);
   assert.deepEqual(turnGrouping(content, true, "segmented", { showThinking: false, showText: true }), [group(undefined, 1), group("tool:work", 2)]);
-  assert.deepEqual(turnGrouping([thought, tool("work")], true, "segmented", { showThinking: false, showText: true }), [group("reasoning:0", 0, 1)]);
+  assert.deepEqual(turnGrouping([thought, tool("work")], true, "segmented", { showThinking: false, showText: true }), [group("tool:work", 1)]);
   const message = { role: "assistant", content };
   const live = estimateMessageHeight({ ...message, status: { type: "running" } }, 720, display);
   const settled = estimateMessageHeight({ ...message, status: { type: "complete" } }, 720, display);

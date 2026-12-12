@@ -1,7 +1,7 @@
 import type { Icon } from "@tabler/icons-react";
 import { IconBrain, IconChevronDown, IconTextCaption, IconTool } from "@tabler/icons-react";
 import { PrkSwitch } from "../../design-system/switch/PrkSwitch.tsx";
-import { useTranscriptEffects } from "../../chat/transcript/use-transcript-effects.js";
+import type { useTranscriptEffects } from "../../chat/transcript/use-transcript-effects.js";
 
 const properties: { key: "showThinking" | "expandTools" | "expandThinking" | "streamOutput"; id: string; label: string; Icon: Icon }[] = [
   { key: "showThinking", id: "setting-show-thinking", label: "显示思考", Icon: IconBrain },
@@ -10,8 +10,8 @@ const properties: { key: "showThinking" | "expandTools" | "expandThinking" | "st
   { key: "streamOutput", id: "setting-stream-output", label: "流式输出", Icon: IconTextCaption },
 ];
 
-export function TranscriptEffectsSettings() {
-  const preferences = useTranscriptEffects();
+type TranscriptEffectsSettingsProps = { preferences: ReturnType<typeof useTranscriptEffects> };
+export function TranscriptEffectsSettings({ preferences }: TranscriptEffectsSettingsProps) {
   return properties.map(({ key, id, label, Icon }) => {
     const [enabled, setEnabled] = preferences[key];
     return <div key={id} className="pi-settings-row is-static">

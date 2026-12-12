@@ -32,8 +32,8 @@
 
 .pi-tool[data-state="running"] .pi-tool-state svg { animation: pi-spin var(--pi-motion-loop) linear infinite; }
 
-.pi-tool[data-state="error"] .pi-tool-state,
-.pi-tool[data-state="unknown"] .pi-tool-state { color: var(--pi-danger); }
+.pi-tool[data-state="error"] :is(.pi-tool-state, .tool-status, .pi-tool-observation) { color: var(--pi-danger); }
+.pi-tool[data-state="unknown"] :is(.pi-tool-state, .tool-status, .pi-tool-observation) { color: var(--pi-warn); }
 
 .pi-tool-title {
   flex: 1 1 auto;
@@ -109,25 +109,15 @@
   animation: pi-pulse var(--pi-motion-pulse) ease-in-out infinite;
 }
 
-/* Status words stay in the DOM for assistive tech; only problems are shown. */
-
 .pi-tool .tool-status {
   flex: 0 0 auto;
-  color: var(--pi-danger);
+  color: var(--pi-muted);
   font-size: .74rem;
   white-space: nowrap;
 }
 
-.pi-tool .tool-status:is([data-state="done"], [data-state="running"]) {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
-}
-
-.pi-tool .tool-status:is([data-state="pending"], [data-state="interrupted"]) { color: var(--pi-muted); }
+.pi-tool[data-state="running"] .tool-status { color: var(--pi-accent-strong); }
+.pi-tool-observation { color: var(--pi-muted); }
 
 .pi-tool .tool-duration,
 .pi-tool .tool-elapsed {
@@ -165,6 +155,8 @@
 
 @media (max-width: 700px) {
   :is(.pi-tool, .pi-thinking) > summary { gap: .45rem; }
+  .pi-tool-title:has(.pi-tool-call-title) { flex-direction: column; align-items: stretch; gap: 0; }
+  .pi-tool .tool-name { overflow: hidden; text-overflow: ellipsis; }
   .pi-tool-caret { opacity: 1; }
 }
 

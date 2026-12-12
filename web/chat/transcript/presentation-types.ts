@@ -4,7 +4,7 @@ import type { ExtensionRender } from "../../workbench/store/extension-ui/extensi
 import type { KernelImageLoader } from "./tool-calls/kernel-cell/kernel-image-types.ts";
 
 export type TurnFoldMode = "segmented" | "whole";
-export type TranscriptDisplay = { turnFoldMode: TurnFoldMode; showThinking: boolean; streamOutput: boolean; showImages: boolean };
+export type TranscriptDisplay = { turnFoldMode: TurnFoldMode; showThinking: boolean; streamOutput: boolean; showImages: boolean; expandTools: boolean; expandThinking: boolean };
 
 /** What transcript components read from the workbench through PresentationContext. */
 export type PresentationValue = {

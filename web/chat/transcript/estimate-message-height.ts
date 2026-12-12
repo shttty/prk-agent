@@ -2,6 +2,7 @@ import type { TranscriptMessage } from "../conversation/conversation-types.ts";
 import type { TranscriptDisplay } from "./presentation-types.ts";
 import { transcriptVisibility } from "./transcript-visibility.ts";
 import { turnGrouping } from "./turns/turn-grouping.ts";
+import { toolState } from "./tool-calls/tool-state.ts";
 
 const LINE_HEIGHT = 27;
 
@@ -18,18 +19,26 @@ export function estimateMessageHeight(message: TranscriptMessage | undefined, wi
   const groups = user ? null : turnGrouping(content, message.status?.type !== "running", display?.turnFoldMode, visibility);
   const visible = groups ? groups.flatMap((group) => group.groupKey === undefined ? group.indices.flatMap((index) => content[index] ?? []) : []) : content;
   const text = visibility.showText ? visible.filter((part) => part.type === "text").map((part) => part.text).join("\n") : "";
-  const lines = text.split("\n").reduce((count, line) => count + Math.max(1, Math.ceil(line.replace(/[^\x00-\x7f]/g, "ww").length / columns)), 0);
-  const textHeight = text ? lines * LINE_HEIGHT : 0;
+  const lines = (value: string) => value.split("\n").reduce((count, line) => count + Math.max(1, Math.ceil(line.replace(/[^\x00-\x7f]/g, "ww").length / columns)), 0);
+  const textHeight = text ? lines(text) * LINE_HEIGHT : 0;
   if (user) {
     const attachments = custom?.attachments?.some(({ image }) => image) ? 160 : custom?.attachments?.length ? 30 : 0;
     return 54 + Math.min(textHeight, custom?.peerMessage ? 76 : 240) + attachments + (custom?.references?.length ? 26 : 0);
   }
-  const foldHeight = (groups ?? []).filter(({ groupKey }) => groupKey !== undefined).length * 38;
+  const thinkingHeight = visibility.showThinking ? visible.reduce((height, part) => part.type === "reasoning"
+    ? height + 32 + (display?.expandThinking ? lines(part.text) * 21 : 0) : height, 0) : 0;
+  const foldHeight = (groups ?? []).reduce((height, { groupKey, indices }) => {
+    if (!groupKey) return height;
+    const tools = indices.map((index) => content[index]).filter((part) => part?.type === "tool-call");
+    const open = display?.expandTools || (groupKey === "process" ? message.status?.type === "running" || indices.length === content.length
+      : tools.some((part) => toolState(part) !== "done"));
+    return height + 38 + (open ? tools.length * 33 + 8 : 0);
+  }, 0);
   // Thumbnail grid: 176px wide, 112px high, 8px row/column gap, 12px bottom margin.
   const perRow = Math.max(1, Math.floor((width + 8) / 184));
   const imageHeight = display?.showImages === false ? 0 : content.reduce((height, part) => {
     const count = part.type === "tool-call" && part.toolName === "kernel_code" && (imageCounts?.get(part.toolCallId) || part.metadata?.outputPreview?.imageCount);
     return count ? height + Math.ceil(count / perRow) * 120 + 4 : height;
   }, 0);
-  return Math.max(24, foldHeight + imageHeight + textHeight + (text ? 36 : 0) + (visibility.showText ? 0 : 24));
+  return Math.max(24, thinkingHeight + foldHeight + imageHeight + textHeight + (text ? 36 : 0) + (visibility.showText ? 0 : 24));
 }

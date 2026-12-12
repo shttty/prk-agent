@@ -34,6 +34,8 @@
 
 .pi-turn-process[data-state="error"] > .pi-turn-summary .pi-turn-label { color: var(--pi-danger); }
 
+.pi-turn-process[data-state="unknown"] > .pi-turn-summary .pi-turn-label { color: var(--pi-warn); }
+
 .pi-turn-steps {
   display: flex;
   flex-direction: column;

@@ -106,7 +106,7 @@ test("composer and viewport stay put through send, wait, thinking, output, tool 
     assert.equal(await buffered.locator(".pi-markdown").count(), 0);
     await f.page.locator(stage("tool")).waitFor();
     await unchanged("tool");
-    await buffered.locator('.pi-turn-process[open][data-state="running"] [data-tool-name="kernel_code"][data-state="running"] > summary').waitFor();
+    await buffered.locator('.pi-turn-process[open][data-state="running"] [data-tool-name="kernel_code"][data-state="running"]:not([open]) > summary').waitFor();
     await f.page.locator(idle).waitFor();
     await unchanged("settled");
     await f.page.getByText("Settled.", { exact: true }).waitFor();
@@ -143,6 +143,7 @@ test("composer and viewport stay put through send, wait, thinking, output, tool 
     const visualControls = "#setting-turn-fold-mode, #setting-no-animation, #setting-terminal-cursor-blink, #setting-show-message-images";
     for (const selector of visualControls.split(", ")) await f.page.locator(selector).waitFor();
     await pickSettingsOption(f.page, f.page.locator("#setting-turn-fold-mode"), "whole");
+    assert.equal(await f.page.locator("#setting-expand-thinking").isChecked(), false);
     await f.page.locator("#close-settings").click();
     await turn.locator('.pi-turn-process[data-turn-fold="whole"]:not([open])').waitFor();
     await before.waitFor({ state: "hidden" });

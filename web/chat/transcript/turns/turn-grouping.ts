@@ -20,8 +20,8 @@ function segmentedGrouping(parts: readonly MessagePart[]): PartGroup[] {
   const groups: PartGroup[] = [];
   for (const [index, part] of parts.entries()) {
     if (part.type === "text" && !hasText(part)) continue;
-    const groupKey = part.type === "tool-call" ? `tool:${part.toolCallId}`
-      : part.type === "reasoning" ? `reasoning:${index}` : undefined;
+    // ThinkingPart has its own disclosure; only adjacent calls share a process fold.
+    const groupKey = part.type === "tool-call" ? `tool:${part.toolCallId}` : undefined;
     const previous = groups.at(-1);
     if (previous && Boolean(previous.groupKey) === Boolean(groupKey)) previous.indices.push(index);
     else groups.push({ groupKey, indices: [index] });
