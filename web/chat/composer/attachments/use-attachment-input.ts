@@ -28,10 +28,10 @@ export function useAttachmentInput({ actions, sessionId, target }: AttachmentInp
     await Promise.all(uploads.map(async ({ file, attachment: { id } }) => {
       const url = `${actions.api.root}/sessions/${encodeURIComponent(sessionId)}/files/upload?${new URLSearchParams({ target, attachment: file.name })}`;
       try {
-        const reply = await uploadFile(url, file, (loaded) => actions.updateAttachment(id, { loaded }));
+        const reply = await uploadFile(url, file, (loaded) => actions.updateAttachment(sessionId, id, { loaded }));
         if (!isRecord(reply) || typeof reply.path !== "string") throw new Error("上传没有返回文件路径。");
-        actions.updateAttachment(id, { loaded: file.size, path: reply.path });
-      } catch (cause) { actions.updateAttachment(id, { loaded: 0, error: cause instanceof Error ? cause.message : "上传失败。" }); }
+        actions.updateAttachment(sessionId, id, { loaded: file.size, path: reply.path });
+      } catch (cause) { actions.updateAttachment(sessionId, id, { loaded: 0, error: cause instanceof Error ? cause.message : "上传失败。" }); }
     }));
   }, [actions, sessionId, target]);
   const open = () => inputRef.current?.click();

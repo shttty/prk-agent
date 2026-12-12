@@ -70,6 +70,20 @@ test("send, observe streamed output, stop, then retry and edit from the original
   await f.page.locator(idle).waitFor();
   await until(() => calls === 3, "edited prompt reached faux provider");
   assert.equal(text(f.state(id).messages.findLast((item) => item.role === "user")), "Revised question");
+  const reply = f.page.locator("#messages .pi-message-assistant").last();
+  await reply.hover();
+  await reply.locator('[data-action="message-menu"]').click();
+  await f.page.locator('[data-action="quote-message"]').click();
+  await composer.locator('[data-action="edit-reference"]').click();
+  await f.page.locator("#quote-content").fill("Edited excerpt");
+  await f.page.locator('[data-action="save-quote"]').click();
+  await composer.press("Control+End");
+  await f.page.keyboard.insertText("Follow up");
+  await f.page.locator(send).click();
+  await f.page.locator('#messages [data-action="jump-reference"]').filter({ hasText: "Edited excerpt" }).waitFor();
+  const followUp = text(f.state(id).messages.findLast((item) => item.role === "user"));
+  assert.match(followUp, /Edited excerpt/);
+  assert.doesNotMatch(followUp, /Ready again/);
 });
 
 test("send an image with no text and see it in the real conversation", verifyConversationImages);

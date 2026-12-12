@@ -141,6 +141,8 @@
 }
 
 .pi-composer-input p { margin: 0; }
+.pi-composer-input:focus-visible { outline: none; }
+.pi-composer:not([data-expanded]) .pi-composer-input:has(.pi-task-object) { max-height: min(14rem, 32dvh); }
 .pi-composer-input[data-sending] { color: var(--pi-muted); }
 .pi-composer[data-expanded] .pi-composer-input { height: 65dvh; max-height: none; }
 /* The placeholder shares the empty first line so it never adds a row or captures a tap. */

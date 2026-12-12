@@ -3,7 +3,6 @@ import { sessionState } from "./session-state.ts";
 import { normalizePresentation } from "./sanitizing/normalize-presentation.ts";
 import { storageWrite } from "./storage-access/storage-write.ts";
 import { sessionStorageKey } from "./storage-access/session-storage-key.ts";
-import { sanitizeAttachments } from "./sanitizing/sanitize-attachments.ts";
 import { sanitizeReferences } from "./sanitizing/sanitize-references.ts";
 import { normalizeRestoredQueueCounts } from "./sanitizing/normalize-restored-queue-counts.ts";
 import { normalizeSendReceipts } from "./sanitizing/normalize-send-receipts.ts";
@@ -16,10 +15,13 @@ export function persistSession(ctx: StorageContext, sessionId: string, changes: 
     draft: typeof changes.draft === "string" ? changes.draft : previous.draft,
     scrollTop: presentation.scrollTop,
     presentation,
-    attachments: sanitizeAttachments(changes.attachments || previous.attachments),
+    attachments: changes.attachments ? [...changes.attachments] : previous.attachments,
     references: sanitizeReferences(changes.references || previous.references),
     restoredQueueCounts: normalizeRestoredQueueCounts(changes.restoredQueueCounts ?? previous.restoredQueueCounts),
     sendReceipts: normalizeSendReceipts(changes.sendReceipts ?? previous.sendReceipts),
   };
-  storageWrite(ctx, sessionStorageKey(ctx, sessionId), saved);
+  // A transfer can finish while another session is selected, but cannot outlive the page.
+  const persisted = saved.attachments.some((item) => !item.path)
+    ? { ...saved, attachments: saved.attachments.filter((item) => item.path) } : saved;
+  storageWrite(ctx, sessionStorageKey(ctx, sessionId), saved, persisted);
 }

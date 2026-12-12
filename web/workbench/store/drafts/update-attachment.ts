@@ -3,19 +3,24 @@ import type { StoredAttachment } from "../../session-storage/session-storage-typ
 import { patch } from "../updates/patch.ts";
 import { persistCurrentSession } from "./persist-current-session.ts";
 
-/** Upload progress or outcome of one composer attachment; ignored once it was removed or the session changed. */
-export function updateAttachment(ctx: StoreContext, id: string, changes: Pick<StoredAttachment, "loaded"> & Partial<Pick<StoredAttachment, "path" | "error">>) {
-  if (!ctx.state.attachments.some((attachment) => attachment.id === id)) return;
-  const attachments = ctx.state.attachments.map((attachment) => attachment.id === id ? { ...attachment, ...changes } : attachment);
+/** A switched-away session receives just the final outcome, not each progress tick. */
+export function updateAttachment(ctx: StoreContext, sessionId: string, id: string, changes: Pick<StoredAttachment, "loaded"> & Partial<Pick<StoredAttachment, "path" | "error">>) {
+  const selected = sessionId === ctx.state.selectedSessionId;
+  const final = changes.path !== undefined || changes.error !== undefined;
+  if (!selected && !final) return;
+  const owner = selected ? ctx.state : ctx.storage.sessionState(sessionId);
+  if (!owner.attachments.some((attachment) => attachment.id === id)) return;
+  const attachments = owner.attachments.map((attachment) => attachment.id === id ? { ...attachment, ...changes } : attachment);
   // Keep a multiple-file pick in picker order, irrespective of transfer completion order.
   if (changes.path && attachments.every((item) => item.path || item.error)) {
-    let offset = ctx.state.draft.length + ctx.state.references.length;
+    let offset = owner.draft.length + owner.references.length;
     for (const [index, item] of attachments.entries()) {
       if (!item.path) continue;
       if (item.offset === undefined) attachments[index] = { ...item, offset };
       offset++;
     }
   }
+  if (!selected) return ctx.storage.persistSession(sessionId, { attachments });
   patch(ctx, { attachments });
-  if (changes.path !== undefined || changes.error !== undefined) persistCurrentSession(ctx);
+  if (final) persistCurrentSession(ctx);
 }

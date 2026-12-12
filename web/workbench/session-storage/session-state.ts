@@ -17,7 +17,7 @@ export function sessionState(ctx: StorageContext, sessionId: string): SavedSessi
     draft: typeof stored.draft === "string" ? stored.draft : "",
     scrollTop: presentation.scrollTop,
     presentation,
-    attachments: sanitizeAttachments(stored.attachments),
+    attachments: sanitizeAttachments(stored.attachments, true),
     references: sanitizeReferences(stored.references),
     restoredQueueCounts: normalizeRestoredQueueCounts(stored.restoredQueueCounts),
     sendReceipts: normalizeSendReceipts(stored.sendReceipts),
