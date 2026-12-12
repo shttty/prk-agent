@@ -1,10 +1,22 @@
+import { kernelResults } from "../../../shared/kernel-results.ts";
 import type { CapturedOutput } from "./captured-types.ts";
 
-export function addOutput(state: CapturedOutput, value: string, options: { maxOutputChars: number }): void {
+export function addOutput(state: CapturedOutput, value: string, options: { maxOutputChars: number }, shape?: unknown): void {
   if (!value) return;
   const limit = options.maxOutputChars;
   if (!state.truncated && state.text.length + value.length <= limit) {
     state.text += value;
+    if (shape && value.endsWith("\n") && (state.results?.length ?? 0) < 64) {
+      const end = state.text.length - 1;
+      const part = kernelResults(state.text, [{ start: state.text.length - value.length, end, shape }])?.[0];
+      if (part) {
+        const bytes = (state.resultBytes ?? 1) + Buffer.byteLength(JSON.stringify(part)) + 1;
+        if (bytes <= 8192) {
+          (state.results ??= []).push(part);
+          state.resultBytes = bytes;
+        }
+      }
+    }
     return;
   }
   const combined = (state.truncated ? state.tail : state.text) + value;

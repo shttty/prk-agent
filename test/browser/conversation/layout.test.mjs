@@ -19,7 +19,9 @@ test("composer and viewport stay put through send, wait, thinking, output, tool 
       return fauxAssistantMessage(text(lastUser) === "Check folds" ? "Fold final." : "Settled.");
     }
     if (text(context.messages.at(-1)) === "Check folds") return fauxAssistantMessage([
-      fauxText("Before tool, always visible."), fauxToolCall("kernel_code", { code: "print(42)" }),
+      fauxText("Before tool, always visible."), fauxToolCall("kernel_code", {
+        code: "print('🧭')\n[(43, 'first'), (71, 'second')]\nprint('\\n'.join(map(str, range(45))))\n[(72, 'last')]",
+      }),
     ], { stopReason: "toolUse" });
     await release.promise;
     return fauxAssistantMessage([
@@ -138,6 +140,10 @@ test("composer and viewport stay put through send, wait, thinking, output, tool 
     assert.equal(await turn.locator('[data-turn-fold="segmented"]').count(), 0);
     await tool.press("Enter");
     await turn.locator('[data-section="output"]').waitFor();
+    const output = turn.locator('[data-section="output"]');
+    await output.getByRole("cell", { name: "first", exact: true }).waitFor();
+    await output.locator('[data-action="expand-lines"][data-total-bytes]').click();
+    await output.getByRole("cell", { name: "last", exact: true }).waitFor();
     await tool.press("Space");
 
     await f.page.locator("#open-settings").click();

@@ -44,9 +44,9 @@ def _isolated_callback(ctx, transport, frame):
 
 def _forward_isolated_output(ctx, cell, frame):
     kind = frame["kind"]
-    if (kind == "stream" and frame.keys() == {"kind", "stream", "text"}
+    if (kind == "stream" and frame.keys() in ({"kind", "stream", "text"}, {"kind", "stream", "text", "shape"})
             and frame["stream"] in ("stdout", "stderr", "result") and isinstance(frame["text"], str)):
-        emit_stream(ctx, frame["stream"], frame["text"], cell.id)
+        emit_stream(ctx, frame["stream"], frame["text"], cell.id, frame.get("shape"))
     elif kind == "image_omitted" and frame.keys() == {"kind"}:
         emit_message(ctx, kind)
     elif (kind == "image" and frame.keys() == {"kind", "imageId", "mimeType", "data", "final"}

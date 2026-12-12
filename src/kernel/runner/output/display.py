@@ -1,4 +1,5 @@
 import base64
+import math
 import pprint
 import sys
 
@@ -17,6 +18,7 @@ def display_value(ctx, value, raw=False, metadata=None):
         else:
             emit_stream(ctx, "stdout", repr(value))
         return
+    shape = {}
     if raw:
         data = value
     else:
@@ -30,7 +32,7 @@ def display_value(ctx, value, raw=False, metadata=None):
         if isinstance(image, bytes) and len(image) > ctx.options["maxImageBytes"] - cell.image_bytes:
             emit_message(ctx, "image_omitted")
             return
-        data = {"image/png": base64.b64encode(image).decode("ascii")} if isinstance(image, bytes) else {"text/plain": _plain_text(value)}
+        data = {"image/png": base64.b64encode(image).decode("ascii")} if isinstance(image, bytes) else {"text/plain": _plain_text(value, shape)}
     if any(mime.startswith("application/x-prk-") for mime in data):
         emit_message(ctx, "display", data=data, metadata=metadata or {})
         return
@@ -52,15 +54,56 @@ def display_value(ctx, value, raw=False, metadata=None):
                 emit_message(ctx, "image", imageId=cell.image_count, mimeType=mime,
                              data=content[offset:offset + chunk], final=offset + chunk >= len(content))
         elif mime == "text/plain":
-            emit_stream(ctx, "result", content if not content or content.endswith("\n") else content + "\n", cell.id)
+            text = content if not content or content.endswith("\n") else content + "\n"
+            emit_stream(ctx, "result", text, cell.id, shape if "kind" in shape else None)
         else:
             emit_message(ctx, "display", data={mime: content}, metadata=metadata or {})
 
 
-def _plain_text(value):
+def _plain_text(value, shape):
     """Multi-line text shows as itself; plain containers fold into lines that stay under the long-line cut. Other objects keep their own repr."""
     if isinstance(value, str) and "\n" in value:
         return value
     if type(value) in (dict, list, tuple):
+        # Format the exact small snapshot we send. Arbitrary objects only go through pprint.
+        try:
+            value = _plain_snapshot(value)
+        except (ValueError, RuntimeError):
+            pass
+        else:
+            shape.update(kind="value", value=value)
         return pprint.pformat(value, width=120, sort_dicts=False)
+    if type(type(value)) is type and issubclass(type(value), dict):
+        methods = vars(type(value))
+        render = methods.get("_prk_render")
+        if render is not None and render is methods.get("__repr__"):
+            text = render(value, shape)
+            if "rows" in shape:
+                del shape["rows"][256:]
+            return text
     return repr(value)
+
+
+def _plain_snapshot(value):
+    left, chars = 128, 4096
+
+    def visit(item, depth):
+        nonlocal left, chars
+        left -= 1
+        if left < 0 or depth > 6:
+            raise ValueError
+        kind = type(item)
+        if item is None or kind is bool or (kind is int and item.bit_length() <= 53) or (kind is float and math.isfinite(item)):
+            return item
+        if kind is str:
+            chars -= len(item)
+            if chars < 0:
+                raise ValueError
+            return item
+        if kind is list or kind is tuple:
+            return kind(visit(child, depth + 1) for child in item)
+        if kind is dict and len(item) <= left and all(type(key) is str for key in item):
+            return {visit(key, depth + 1): visit(child, depth + 1) for key, child in item.items()}
+        raise ValueError
+
+    return visit(value, 0)

@@ -4,15 +4,18 @@ from .read_search_records import search_records
 
 
 class _Summary(dict):
-    def __str__(self):
-        lines = [_summary_line(row) for row in self["files"]] or ["[No matches returned.]"]
+    def __str__(self, shape=None):
+        rows = [] if shape is not None else None
+        lines = [_summary_line(row, rows) for row in self["files"]] or ["[No matches returned.]"]
+        if shape is not None:
+            shape.update(kind="grep", rows=rows)
         if self["truncated"]:
             lines.append("[Search output limited; narrow the search.]")
         if "warning" in self:
             lines.append(f"[Search incomplete: {self['warning']}]")
         return "\n".join(lines)
 
-    __repr__ = __str__
+    __repr__ = _prk_render = __str__
 
     def _repr_pretty_(self, printer, cycle):
         printer.text(str(self))
@@ -37,5 +40,8 @@ def summarize_search(stream, includes, limit, counts):
     return result
 
 
-def _summary_line(row):
-    return repr(row) if isinstance(row, str) else f"{row['count']:>7}  {row['path']!r}"
+def _summary_line(row, rows=None):
+    count = "" if isinstance(row, str) else f"{row['count']:>7}  "
+    if rows is not None:
+        rows.append(("count", len(count)) if count else ("path",))
+    return count + repr(row["path"] if count else row)

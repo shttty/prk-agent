@@ -113,7 +113,7 @@ function dispatchEvent(ctx: KernelContext, process: KernelProcess, message: Runn
     }
     case "callback_chunk": receiveCallbackChunk(ctx, process, cell, message); break;
     case "stream":
-      addOutput(cell.output, message.text, ctx.options);
+      addOutput(cell.output, message.text, ctx.options, message.stream === "result" ? message.shape : undefined);
       publishProgress(ctx, cell, "stream");
       break;
     case "error": addOutput(cell.output, `${message.name}: ${message.message}\n${message.traceback.join("")}\n`, ctx.options); break;

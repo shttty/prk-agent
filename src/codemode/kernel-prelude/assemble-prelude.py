@@ -14,13 +14,13 @@ from types import MethodType as _MethodType, SimpleNamespace as _SimpleNamespace
 
 class _FindResult(dict):
     __str__ = _find_result_string
-    __repr__ = __str__
+    __repr__ = _prk_render = __str__
     _repr_pretty_ = _find_result_pretty
 
 
 class _BashResult(dict):
     __str__ = _bash_result_string
-    __repr__ = __str__
+    __repr__ = _prk_render = __str__
     _repr_pretty_ = _bash_result_pretty
 
 

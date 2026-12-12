@@ -15,7 +15,9 @@ export function projectMessage<T>(value: T, options: Options): T {
       ? { content: value.content.filter((part) => !object(part) || part.type !== "image") } : {}) };
     const descriptor = toolOutputPreview(message, options);
     if (!descriptor) return message as T;
-    const text = previewCellOutput(message, descriptor, options);
+    const { text, results } = previewCellOutput(message, descriptor, options);
+    if (results) details.kernelResults = results;
+    else delete details.kernelResults;
     return { ...message, content: [{ type: "text", text }], outputPreview: descriptor } as T;
   }
   if (value.role === "system") {

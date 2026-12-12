@@ -95,6 +95,7 @@ Python 的唯一控制 reader 接受 `initialize/execute/clear/delete/library/ca
 - `cell_admitted: {kind:"cell_admitted",generation,cellId,re,mode?}`。Python 必须报告实际 `thread|async|isolated`，Bun 不带 mode。首个匹配 execute 的帧启动前台等待和执行计时，不释放窗口额度。准入前只占位，不 yield、不写 open；先收到拒绝或终帧则直接结算。
 - `cell_end` 可带 `printHint:true`。Python 共享 REPL 顶层表达式直接调用内置 `print`，且仅有一个普通位置实参时，每个 cell 最多提醒一次；按终帧顺序跳过同代接下来 15 个共享 REPL cell。标记随结果保留，只有模型请求中的原始工具结果或后台 finished 通知附加提醒，读回、Web 输出和标准流不变。
 - `cell_state: {kind:"cell_state",generation,cellId,state:"running"|"stopping",blockedAt?,observedAt?}`。状态与有主输出只按 `generation/cellId` 路由到所属 cell，不猜测归属；仅下述确证的纯定时等待可改变停止截止，不改变执行时钟。
+- `stream: {kind:"stream",generation,cellId,stream:"stdout"|"stderr"|"result",text,shape?}`。仅完整单帧的 `result` 可附 `shape`。每 cell 最多 8 KiB 标注，超限或分帧只送原文。`print`、console 和普通字符串无标注；不从文本、命令或 trace 反推来源。
 - `diagnostic: {kind:"diagnostic",generation,stream:"stdout"|"stderr",text}`，无 `cellId`。无主诊断不归给任何 cell，只进入内核详情的代级 `diagnostics:{stdout,stderr,truncated}`。每个流独立受 `maxOutputChars` 限额，任一流发生省略即 `truncated:true`。进程物理 stderr 也进入同代同一诊断缓冲，退休代的迟到字节被丢弃。诊断正文不混入错误、cell 输出、预览或结果。
 Python cell 自带的 `print`、显式 display 和回调由当前执行上下文持有。库直接写标准流、裸 fd 1/2、直接继承它们的子进程，以及无执行上下文的线程写入仅进诊断，不按最近活项猜测。
 
@@ -143,6 +144,14 @@ isolated 正文在子进程内以一次性 async 函数运行，显式 `return` 
 不同于 compact text 时，`details.rawOutput` 给出 bounded ANSI-bearing text 与同一 metadata suffix，供 Web 展示。
 有附注时，formatter 在 `details.kernelFooter` 按 UTF-16 码元记各段长度：`rawBody`（原文正文）、`compactBody`（精简正文），后接两者共有的 `variables`、`notices`（退休原因和执行建议）、`metadata`（重启回执、环境和内存）。`kernel-event` 的 finished 消息沿用同一字段，长度不计首个通知块。
 Web 仅在对应长度之和匹配完整文本时展示正文和 `notices`；缺少边界或长度不符时按原样展示，不从输出内容猜分界。延迟预览在 Gateway 裁剪前分段，加载后按原文分段。查看原文和复制全文保留所有附注。
+
+`details.kernelResults?: {start,end,shape}[]` 按接收次序标注原文，最多 64 段、合计 8 KiB。`[start,end)` 是含 ANSI 的 raw 正文 UTF-16 区间，从行首到末行换行符之前；未覆盖处仍为原文。capture 出现缺口则不带标注。后台 finished 仅在 compact 与 raw 相同时附带，`kernelResult` 取全和前台结果走 raw。进度、checkpoint、模型正文和原文复制不拼入标注。
+
+- `shape.kind=value`：Python 内置容器或 Bun 普通对象、数组的有界 JSON 纯值 `value`，最多 128 个节点、4096 字符；元组作为位置数组。遇自定义对象、访问器、非有限数或超出既有展示深度则用原文。
+- `read/grep/edit/sub/find`：`rows` 依次描述最多 256 行。`["file",path]` 开始文件，单文件改动可直接带 `shape.path`。`[标记,前缀宽,行号]` 的标记为 `line`、`>` 命中或 `+/-/空格` 差异，前缀含锚及分隔符；`count` 后接计数宽，`find` 后接类型、大小、时间三列的宽度。`path` 为路径行，`text` 和未标注行按原文显示。宽度按 UTF-16 码元计。
+- `bash`：`code`、`timedOut` 和可选 `stderr`、`exit`（相对起始行，从 0 起，含各自标签），此前为 stdout。
+
+Gateway 在原文裁剪前定位，预览只带窗口内完整段或完整文件行的标注，标注最多 2 KiB 且与正文共用 `toolContent.maxBytes`。截断的值、错误尾、缺失或无效的标注按原文显示。
 typed `image` 支持 `image/{png,jpeg,gif,webp,bmp}`（[KER-23](../contract.md)）。每代只有一个 `maxImageBytes` 原始字节预算（默认 20971520，即 20 MiB），由所有活跃及冻结中的 cell 共享，未完成图片的原始块也计入。超限仍排水，不保留超限图片并计为省略；冻结完成释放该 cell 占用的原始字节。`maxImages` 仍按 cell 限制（默认 8）。Gateway 将 BMP 转 PNG 并经 `resizeImage` 缩放后追加 ImageContent。PRK read 通过 runner 公开显示接缝发布图片，不依赖 IPython。
 
 Target Python `bash(command, timeout=None)` → `{exit_code,stdout,stderr,duration_ms,timed_out,truncated}`。

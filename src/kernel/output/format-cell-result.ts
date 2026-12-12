@@ -21,7 +21,7 @@ export function result(ctx: { target: string; hooks: PythonToolHooks; cellDetail
   images: readonly ImageContent[] = [],
   background = false,
   retirement?: KernelRetirementDetails,
-  extras?: Pick<PythonToolDetails, "suggestedMode" | "reset">,
+  extras?: Pick<PythonToolDetails, "suggestedMode" | "reset" | "kernelResults">,
 ): { content: (TextContent | ImageContent)[]; details: PythonToolDetails; isError?: boolean } {
   const location = `[target ${ctx.target}${kernelId ? `, kernel ${kernelId}` : ""}]`;
   const rawOutput = gap ? `${text.slice(0, gap.at)}\n${outputOmission(gap.chars)}\n${text.slice(gap.at)}` : text;
@@ -60,6 +60,7 @@ export function result(ctx: { target: string; hooks: PythonToolHooks; cellDetail
     content: [{ type: "text", text: text + suffix }, ...images],
     details: { target: ctx.target, outcome, truncated, ...(kernelId ? { kernelId } : {}), ...ctx.cellDetails, ...retirement,
       ...(suffix && { kernelFooter }),
+      ...(!gap && extras?.kernelResults && { kernelResults: extras.kernelResults }),
       ...(extras?.suggestedMode && { suggestedMode: extras.suggestedMode }), ...(extras?.reset && { reset: extras.reset }),
       ...(changed ? { rawOutput: rawOutput + suffix } : {}), ...(signal?.aborted ? { interrupted: true } : {}) },
     ...(outcome === "ok" ? {} : { isError: true }),

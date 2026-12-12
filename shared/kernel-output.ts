@@ -1,7 +1,9 @@
+import type { KernelResult } from "./kernel-results.ts";
 export const KERNEL_FAILURE_LINES = 5;
 export interface KernelOutputDetails {
   rawOutput?: string;
   kernelFooter?: KernelFooter;
+  kernelResults?: KernelResult[];
 }
 type KernelFooter = {
   rawBody: number;

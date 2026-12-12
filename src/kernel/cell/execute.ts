@@ -131,7 +131,8 @@ export async function execute(ctx: KernelContext, foregroundOnly: boolean, owner
         text || (outcome === "ok" ? "Execution completed." : "Kernel execution did not complete."), outcome,
         cell.output.truncated, generation, cell.memory,
         cell.output.truncated ? { at: cell.output.text.length, chars: cell.output.omittedChars } : undefined,
-        normalized.images, cell.yielded, cell.retirement, { reset: cell.reset, suggestedMode: cell.suggestedMode });
+        normalized.images, cell.yielded, cell.retirement,
+        { reset: cell.reset, suggestedMode: cell.suggestedMode, kernelResults: cell.output.results });
       value.details.language = process.language;
       if (cell.mode !== undefined) value.details.mode = cell.mode;
       ctx.namespaceAfterCompaction = view.namespaceAfterCompaction;

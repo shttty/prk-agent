@@ -1,5 +1,6 @@
 import "./code.css";
 import { Component, useMemo, useRef, type ComponentPropsWithoutRef, type ContextType, type RefObject } from "react";
+import type { ReactNode } from "react";
 import { PresentationContext } from "../transcript/presentation-context.ts";
 import { isAtTranscriptEnd } from "../transcript/is-at-transcript-end.ts";
 import { TOOL_FOLD_LINES } from "../tool-text/tool-text-constants.ts";
@@ -19,6 +20,7 @@ type CodeBlockProps = Omit<ComponentPropsWithoutRef<"pre">, "children"> & {
   code: string; query?: HighlightQuery | null; mode?: "numbers" | "prompt" | "plain"; start?: number; output?: boolean;
   active?: boolean; limit?: number; tail?: boolean; deferred?: DeferredContent; loadContent?: () => Promise<unknown>;
   kernelBody?: "preview" | "full";
+  renderOutput?: (rows: ReactNode[]) => ReactNode;
 };
 /**
  * mode "numbers": dark line-number gutter starting at `start`; "prompt": `$` before the first line; "plain": text only.
@@ -26,7 +28,7 @@ type CodeBlockProps = Omit<ComponentPropsWithoutRef<"pre">, "children"> & {
  * and a FoldMore; `active` false (collapsed tool row) defers syntax highlighting. `output` marks result text
  * (`.output-block`) as opposed to input (`.code-block`).
  */
-export function CodeBlock({ code, query, mode = "plain", start = 1, output = false, className = "", active = true, limit = TOOL_FOLD_LINES, tail = false, kernelBody, deferred, loadContent, ...rest }: CodeBlockProps) {
+export function CodeBlock({ code, query, mode = "plain", start = 1, output = false, className = "", active = true, limit = TOOL_FOLD_LINES, tail = false, kernelBody, deferred, loadContent, renderOutput, ...rest }: CodeBlockProps) {
   const block = useRef<HTMLPreElement>(null);
   const ansi = useMemo(() => output && /[\u001B\u009B]/.test(code) ? ansiLines(code) : null, [code, output]);
   const source = ansi ? stripAnsi(code) : code;
@@ -38,20 +40,24 @@ export function CodeBlock({ code, query, mode = "plain", start = 1, output = fal
   // Gateway trims the error tail before bounding it. Original line counts include the footer.
   const end = tail ? rows.findLastIndex((row) => row.trim() !== "") : 0;
   const width = String(start + rows.length - 1).length;
+  const visible = rows.slice(from, from + fold.shown).map((row, offset) => {
+    const index = from + offset;
+    return <span key={index - end} className="pi-cl">{ansi ? ansi[index] : <Segments segments={lines?.[index]} text={row} />}{index < rows.length - 1 || trailing ? "\n" : ""}</span>;
+  });
   return (
     <>
-      <pre ref={block}
+      {renderOutput && !tail && (!ansi || splitRows(code).rows.length === rows.length) ? <div className="pi-output-block output-block pi-cl-plain pi-kernel-results"
+        data-total-bytes={deferred?.bytes} data-total-lines={deferred?.lines}>
+        {renderOutput(visible)}
+      </div> : <pre ref={block}
         className={`${output ? "pi-output-block output-block" : "pi-code-block code-block"} pi-cl-${mode}${className ? ` ${className}` : ""}`}
         style={mode === "numbers" ? numberStyle(start + from, width) : undefined}
         data-total-bytes={deferred?.bytes}
         data-total-lines={deferred?.lines}
         {...rest}
       >
-        {rows.slice(from, from + fold.shown).map((row, offset) => {
-          const index = from + offset;
-          return <span key={index - end} className="pi-cl">{ansi ? ansi[index] : <Segments segments={lines?.[index]} text={row} />}{index < rows.length - 1 || trailing ? "\n" : ""}</span>;
-        })}
-      </pre>
+        {visible}
+      </pre>}
       {tail ? <TailAnchor block={block} rows={rows} from={from} end={end} kernelBody={kernelBody} /> : null}
       {deferred ? <FoldMore key={deferred.version} lines={Math.max(0, deferred.lines - rows.length)} totalLines={deferred.lines} bytes={deferred.bytes} rest={loadContent} onExpand={fold.expand} />
         : fold.hidden ? <FoldMore lines={fold.hidden} label={from ? `显示前 ${from} 行` : undefined} onExpand={fold.expand} /> : null}

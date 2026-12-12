@@ -5,6 +5,7 @@ import { isPayload } from "../../../payload/is-payload.ts";
 import type { Payload } from "../../../payload/is-payload.ts";
 import { PresentationContext } from "../../presentation-context.ts";
 import { CodeBlock } from "../../../code/CodeBlock.tsx";
+import { KernelResults } from "./KernelResults.tsx";
 import { FoldMore } from "../../../code/FoldMore.tsx";
 import { formatElapsed } from "../format-elapsed.ts";
 import { contentText } from "../../../../workbench/payloads/content-text.ts";
@@ -12,9 +13,9 @@ import { loadKernelResult } from "./load-kernel-result.ts";
 import { ToolSectionContent } from "../body/ToolSectionContent.tsx";
 import { toolFailureReason } from "../tool-failure-reason.ts";
 
-type KernelCellBodyProps = { cell: KernelCellView };
+type KernelCellBodyProps = { cell: KernelCellView; active: boolean };
 
-export function KernelCellBody({ cell }: KernelCellBodyProps) {
+export function KernelCellBody({ cell, active }: KernelCellBodyProps) {
   const context = useContext(PresentationContext);
   const [result, setResult] = useState<Payload | null>(null);
   const terminal = cell.status !== "running";
@@ -25,10 +26,13 @@ export function KernelCellBody({ cell }: KernelCellBodyProps) {
   const placeholder = !terminal ? "正在等待执行结果…" : cell.status === "unknown" ? "执行结果未知。" : result && !cell.imageCount ? "（暂无输出）" : "";
   const label = !terminal ? "运行日志" : cell.status === "error" ? "错误输出" : "执行结果";
   const reason = cell.reason || (cell.status === "error" && toolFailureReason(result));
-  return <ToolSectionContent label={label} text={original} preview={!result} formatted={Boolean(result && output !== original)}
+  const shapes = cell.status !== "ok" ? undefined : !result ? cell.kernelResults
+    : !details?.kernelFooter || output !== original ? details?.kernelResults : undefined;
+  return <ToolSectionContent label={label} text={original} preview={!result} formatted={Boolean(shapes || (result && output !== original))}
     detail={cell.imageCount ? <span data-kind="kernel-images" data-count={cell.imageCount}>{cell.imageCount} 张图片</span> : null}>
     {reason ? <div className="pi-io-reason" data-kind="kernel-reason">{reason}</div> : null}
     {output || placeholder ? <CodeBlock output code={output || placeholder} tail={cell.status === "error"}
+      renderOutput={shapes && active ? rows => <KernelResults text={output} shapes={shapes} plain={rows} /> : undefined}
       kernelBody={cell.tailPreview && !result ? "preview" : result && output !== original ? "full" : undefined}
       limit={result ? Infinity : cell.status === "error" && cell.originalOutput !== undefined ? KERNEL_FAILURE_LINES : undefined} /> : null}
     {terminal && !result && cell.delivery !== "unknown" ? <FoldMore action="load-kernel-result" label="加载最终结果" rest={() => context ? loadKernelResult(context.actions.api, cell) : Promise.reject(new Error("执行结果暂不可用。"))} onExpand={(value) => setResult(isPayload(value) ? value : null)} /> : null}

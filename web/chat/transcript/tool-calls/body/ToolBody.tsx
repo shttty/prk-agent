@@ -8,6 +8,7 @@ import { isPayload } from "../../../payload/is-payload.ts";
 import { toolFailureReason } from "../tool-failure-reason.ts";
 import { FoldMore } from "../../../code/FoldMore.tsx";
 import { KernelCellBody } from "../kernel-cell/KernelCellBody.tsx";
+import { KernelResults } from "../kernel-cell/KernelResults.tsx";
 import type { KernelCellView } from "../kernel-cell/kernel-cell-presentation.ts";
 import { ExtensionNode } from "../../../extension-ui/ExtensionNode.tsx";
 import { CodeBlock } from "../../../code/CodeBlock.tsx";
@@ -56,7 +57,9 @@ export function ToolBody({ kind, toolCallId, showResultImages, args, code, outpu
   const details = isPayload(result?.details) ? result.details : undefined;
   const kernel = kind === "kernel_code";
   const kernelFailure = kernel && details?.outcome === "error";
+  const shapes = kernel && toolState === "done" && (!details?.kernelFooter || cleaned) ? details?.kernelResults : undefined;
   const plainOutput = <CodeBlock output code={outputText} tail={toolState === "error"}
+    renderOutput={shapes && active ? rows => <KernelResults text={outputText} shapes={shapes} plain={rows} /> : undefined}
     kernelBody={kernelFailure && outputDeferred ? "preview" : kernelFailure && cleaned ? "full" : undefined}
     limit={toolState === "error" && cleaned ? KERNEL_FAILURE_LINES : undefined} {...outputOptions} />;
 
@@ -87,10 +90,10 @@ export function ToolBody({ kind, toolCallId, showResultImages, args, code, outpu
   const error = toolState === "error";
   const reason = error && !kernelCell ? toolFailureReason(result) : "";
   let outputNode: ReactNode = plainOutput;
-  let formatted = cleaned;
+  let formatted = cleaned || Boolean(shapes);
   let count: number | undefined;
   if (kernelCell) {
-    outputNode = <KernelCellBody key={`${context?.streamId}:${kernelCell.kernelId}:${kernelCell.cellId}:${toolCallId}`} cell={kernelCell} />;
+    outputNode = <KernelCellBody key={`${context?.streamId}:${kernelCell.kernelId}:${kernelCell.cellId}:${toolCallId}`} cell={kernelCell} active={active} />;
   } else if (imageCount && !output) {
     outputNode = outputDeferred && context?.showImages !== false
       ? <FoldMore key={outputDeferred.version} bytes={outputDeferred.bytes} label="加载图片" rest={loadContent} /> : null;
