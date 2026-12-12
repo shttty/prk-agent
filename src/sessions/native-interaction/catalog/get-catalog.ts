@@ -5,6 +5,7 @@ import { dynamicResources } from "./read-sdk-resources.ts";
 import { staticCommands, replyForkAction } from "./command-metadata.ts";
 import { commandAvailability } from "./command-availability.ts";
 import { readNativeSessionState } from "../../history/read-native-session-state.ts";
+import { supportsSpeed } from "../../session-settings/supports-speed.ts";
 
 export function catalog(ctx: NativeContext, target: NativeTarget): NativeCatalog {
   const { limits } = ctx;
@@ -45,6 +46,7 @@ export function catalog(ctx: NativeContext, target: NativeTarget): NativeCatalog
     { name: "dequeue", effect: "context", risk: "low", enabled: !!target.host, ...(target.host ? {} : { reason: "No active SDK host." }) },
     { name: "cancel-native", effect: "context", risk: "low", enabled: !!target.session, ...(target.session ? {} : { reason: "No active SDK session." }) },
     { name: "tool-mode", effect: "session", risk: "low", enabled: !!target.setToolMode && !target.readOnly },
+    { name: "speed", effect: "session", risk: "model", enabled: !target.readOnly && supportsSpeed(activeModel) },
     { name: "kernel-language", effect: "session", risk: "low", enabled: !!target.setKernelLanguage && !target.readOnly && !target.kernelBusy && target.state === "idle" },
     { name: "delegation", effect: "session", risk: "low", enabled: !!target.setDelegation && !target.readOnly },
     { name: "local-tools", effect: "session", risk: "low", enabled: !!target.setLocalTools && !target.readOnly },

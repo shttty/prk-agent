@@ -2,6 +2,7 @@ import type { SessionAttention } from "./attention/read-attention.ts";
 import type { AgentSession, BoundaryResult, ContextUsage, TurnEndEvent } from "@earendil-works/pi-coding-agent";
 import type { KernelLanguage, KernelObservationSource, KernelSnapshot, PythonToolClient } from "../../kernel/kernel-types.ts";
 import type { BranchHistoryPage, PersistedThinkingLevel } from "../history/history-types.ts";
+import type { SpeedLevel } from "../session-settings/speed-level.ts";
 import type { SessionOptions, ToolMode } from "../../config/session/session-options.ts";
 import type { DelegationLevel } from "../../config/session/delegation-levels.ts";
 import type { HostedExtensionUI, HostedExtensionUiSnapshot } from "../extension-ui/ui-types.ts";
@@ -25,6 +26,7 @@ export interface SessionHostSnapshot extends SessionAttention {
   readonly state: HostState;
   readonly model?: string;
   readonly thinkingLevel?: PersistedThinkingLevel;
+  readonly speed?: SpeedLevel;
   /** Effective tool mode and child-session level: the snapshot is the page's one source for light settings. */
   readonly toolMode?: ToolMode;
   readonly kernelLanguage?: KernelLanguage;

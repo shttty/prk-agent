@@ -7,6 +7,7 @@ import { hostState } from "../selection/host-state.ts";
 export const LIGHT_SETTINGS: Record<string, { field: string; arg: string }> = {
   model: { field: "model", arg: "model" },
   thinking: { field: "thinkingLevel", arg: "level" },
+  speed: { field: "speed", arg: "level" },
   "tool-mode": { field: "toolMode", arg: "mode" },
   delegation: { field: "delegation", arg: "level" },
 };
@@ -15,9 +16,11 @@ export const LIGHT_SETTINGS: Record<string, { field: string; arg: string }> = {
 export function updateLightSetting(ctx: StoreContext, changes: LightSettingChanges): (() => void) | null {
   if (hostState(ctx) === "sleeping") return null;
   const snapshot = ctx.state.session.snapshot;
+  if (changes.model && changes.model !== snapshot?.model) changes = { speed: "standard", ...changes };
   const previous: LightSettingChanges = {
     ...("model" in changes ? { model: snapshot?.model } : {}),
     ...("thinkingLevel" in changes ? { thinkingLevel: snapshot?.thinkingLevel } : {}),
+    ...("speed" in changes ? { speed: snapshot?.speed } : {}),
     ...("toolMode" in changes ? { toolMode: snapshot?.toolMode } : {}),
     ...("delegation" in changes ? { delegation: snapshot?.delegation } : {}),
     ...("kernelLanguage" in changes ? { kernelLanguage: snapshot?.kernelLanguage } : {}),

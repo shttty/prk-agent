@@ -7,7 +7,7 @@
 - `nativeAction {sessionId,requestId,action,args}` → transient native result，`status:completed|running|cancelled|failed|unavailable|unknown`。
 
 `new` 返回独立新会话的 `session`、`snapshot` 与 `selected:true`；来源会话保留，项目归属沿用。准入与发送规则见 [WEB-48](../contract.md)。
-关闭会话保留可用的只读动作；休眠会话另可修改模型、思考档、工具档、委派、本机工具、capabilities 和 scoped models。disabled controls 附 `reason`。
+关闭会话保留可用的只读动作；休眠会话另可修改模型、思考档、速度、工具档、委派、本机工具、capabilities 和 scoped models。disabled controls 附 `reason`。
 Gateway 不发布 `resume` 动作，已有会话直接通过其路由选择。
 
 `cancel-native` 使用 `args.requestId` 指原操作；ack data 为 `{acknowledged:true,outcomePending:true}`。
@@ -49,17 +49,22 @@ type ProviderPolicyError = {
 
 `send` 的 HTTP／wire 入站只收到 `message`，尚没有 label。Gateway 按自身 `defaultSendMode` 经现有 slash parser 和真实 SDK 命令归属分派；只有确认内建 `/name` 后，才在文本转 label 的输入解析边界校验一次。扩展覆盖 `/name` 与 plain 文本不受 label 规则约束；引用仍先按控制输入规则拒绝；附件只是正文里的路径行（见 [附件引用](sessions.md#附件引用)），随正文一起解析。非法内建名称保留 `status:"failed",data:{executed:false}`；直接 nativeAction 的非法参数在进程入口拒绝。见 [WEB-47](../contract.md)。
 
-## Model and thinking
+## Model, thinking and speed
 
 规则：[模块约定](native.md#约定)。
 - `action:"model",args:{model:"PROVIDER/MODEL"}` → `data:{model,thinkingLevel}`，包含切换模型后 SDK 实际采用的思考级别。
 - `action:"thinking",args:{level}` → `data:{thinkingLevel}`。
+- `action:"speed",args:{model:"PROVIDER/MODEL",level:"standard"|"fast"|"ultrafast"}` → `data:{speed}`。只接受当前模型；不注册斜线命令。
+
+`modelCatalog.models[].supportsSpeed:true` 只标记 ID 以 `gpt-` 开头且 API 为 `openai-responses` 或 `openai-codex-responses` 的模型。网页在模型菜单内显示快照 `speed`（缺省 `standard`）。标准档不改请求，Fast 和 Ultra Fast 经 Pi `before_provider_request` 分别设置 `service_tier: "priority"` 和 `"ultrafast"`。上游是否接受、如何计量取决于提供方。
+
+速度写入 `gateway-native-session-state`，绑定当前会话与模型。换模型（含回退）重置为标准；重载、休眠唤醒保留同模型选择。速度不改思考档或全局默认，不传给派生、克隆或回复分支会话。
 
 内建 `/model` 的 `model` 参数不带 `candidates`。客户端在会话醒着或休眠时都通过 Gateway 的 `modelCatalog`（`GET /api/models`）取得可用模型与各自的 `thinkingLevels`，不依赖会话或 kernel。原生目录仍为 `/thinking` 列出当前模型的思考档，为 `/scoped-models` 列出可用模型。
-醒着时四项轻量设置（model / thinking / tool-mode / delegation）只乐观更新会话快照的同名字段（网页的唯一来源，[WEB-54](../contract.md)），不占用 nativeActionPending；以 POST completed data 确认，失败或非 completed 回滚对应字段。休眠时不写乐观值或 POST 完成值，只接收服务端推送快照。
-设置类操作（四项轻量设置与 local-tools / capabilities / dequeue / tree / reload）完成后，网页不串行 GET 完整会话或目录：开关与能力由 Gateway 推送的会话快照和 `session_capabilities_changed` 触发的一次目录刷新更新；dequeue 的队列由 `queue_update` 更新；tree 完成后与 reload 后 Gateway 各推送一次轻量 `snapshot` host event，reload 换流时即新流快照；网页切换流，历史锚点变更时主动读取对应历史页。
+醒着时轻量设置（model / thinking / speed / tool-mode / delegation）只乐观更新会话快照（网页的唯一来源，[WEB-54](../contract.md)），不占用 nativeActionPending；以 POST completed data 确认，失败或非 completed 回滚对应字段。休眠时不写乐观值或 POST 完成值，只接收服务端推送快照。
+设置类操作（轻量设置与 local-tools / capabilities / dequeue / tree / reload）完成后，网页不串行 GET 完整会话或目录：开关与能力由 Gateway 推送的会话快照和 `session_capabilities_changed` 触发的一次目录刷新更新；dequeue 的队列由 `queue_update` 更新；tree 完成后与 reload 后 Gateway 各推送一次轻量 `snapshot` host event，reload 换流时即新流快照；网页切换流，历史锚点变更时主动读取对应历史页。
 
-休眠设置保存后不创建 SDK 会话或 kernel；Gateway 推送的新会话快照提供当前 model、thinkingLevel、toolMode、delegation、localTools、scopedModels。模型与范围必须来自当前可用模型清单，思考档必须由所选模型支持；非法值不追加条目。
+休眠设置保存后不创建 SDK 会话或 kernel；Gateway 推送的新会话快照提供当前 model、thinkingLevel、speed、toolMode、delegation、localTools、scopedModels。模型与范围必须来自当前可用模型清单，思考档与速度必须由所选模型支持；非法值不追加条目。
 
 休眠时只换模型且未另选思考档，保留已保存的 thinkingLevel，并用公开 `clampThinkingLevel` 按新模型能力裁剪；不连接目标机读取偏好。醒着时仍由 Pi `setModel` 选择目标模型偏好、SDK 全局默认或当前值；两条路径不强求相同偏好选择。
 
@@ -200,8 +205,8 @@ Unsupported capability limits 见 [design notes](../design-notes.md#未开放的
 - 当前活动会话的模型和思考级别必须用公开 `setModel`、`setThinkingLevel` 修改，不得重建运行时或重排记录。
 - 休眠时只有 Gateway history manager 写会话；活动时沿用原 SDK/runtime manager。设置准入复用 transitions，与 sleep/wake/close 交接串行，不按瞬间 sleeping 标记在过渡窗口选写入方。
 - 两种状态共用模型可用性、思考档与能力批次校验。休眠的模型与思考档使用公开 appendModelChange / appendThinkingLevelChange；其它设置使用同一 gateway-native-session-state 形状，唤醒仍走原读回路径。
-- 会话模型变更不得改变全局默认。
-- 模型、思考级别与 code/direct 设置变更必须保留执行中提供方请求的旧值，并让后续助手请求使用新值。
+- 速度只改当前会话；用户手动选择模型与思考档仍按 [WEB-44](../contract.md) 保存默认。
+- 模型、思考级别、速度与 code/direct 设置变更必须保留执行中提供方请求的旧值，并让后续助手请求使用新值。
 - `localTools` 必须保存为会话设置，立即切互斥工具权限并在下一请求更新声明；不得为开关重建 SDK、启动冷 kernel、重启已有 kernel 或删除变量。
 - 网关本机原生工具必须仅在显式本机实例启用。
 - 工具模式不得改变内核执行位置或将 `local` 当作第三种模式。
