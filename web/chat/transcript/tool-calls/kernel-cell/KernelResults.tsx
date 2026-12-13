@@ -54,6 +54,11 @@ function FileOutput({ shape, source, lines, origin }: FileOutputProps) {
   if (lines.some(line => /[\u001B\u009B]/.test(line))) return source;
   const { rows } = shape;
   const hidden = lines.length - source.length;
+  // Discontinuous hits and diff hunks still share a single gutter.
+  const width = Math.max(...rows.map(row => {
+    if (row[0] === "count") return row[1];
+    return row[0] !== "find" && row[2] !== undefined ? String(row[2]).length : 0;
+  }));
   const nodes: ReactNode[] = [];
   let path = shape.path;
   for (let i = 0; i < rows.length; i++) {
@@ -85,9 +90,10 @@ function FileOutput({ shape, source, lines, origin }: FileOutputProps) {
           next = mark[2] + 1;
         }
         const raw = lines[i++] ?? "";
-        code.push({ tag: mark[0], number: mark[2], prefix: raw.slice(0, mark[1]), text: raw.slice(mark[1]) });
+        const count = mark[0] === "count" ? raw.slice(0, mark[1]) : undefined;
+        code.push({ tag: mark[0], number: mark[2], count, text: raw.slice(mark[1]) });
       }
-      if (i > hidden) nodes.push(<FileLines key={`lines-${begin}`} code={code} path={path}
+      if (i > hidden) nodes.push(<FileLines key={`lines-${begin}`} code={code} path={path} width={width}
         origin={origin + begin} hidden={Math.max(0, hidden - begin)} />);
       i--;
     }
@@ -95,11 +101,10 @@ function FileOutput({ shape, source, lines, origin }: FileOutputProps) {
   return <>{nodes}{source.slice(rows.length - hidden)}</>;
 }
 
-type FileLine = { tag: string; number?: number; prefix: string; text: string };
-type FileLinesProps = { code: FileLine[]; path?: string; origin: number; hidden: number };
+type FileLine = { tag: string; number?: number; count?: string; text: string };
+type FileLinesProps = { code: FileLine[]; path?: string; origin: number; hidden: number; width: number };
 
-function FileLines({ code, path, origin, hidden }: FileLinesProps) {
-  const width = Math.max(...code.map(row => row.prefix.length));
+function FileLines({ code, path, origin, hidden, width }: FileLinesProps) {
   const current = code.filter(row => row.tag !== "-");
   const query = path ? { filename: path } : null;
   const { lines, style } = useHighlightedLines(current.map(row => row.text).join("\n"), query, true, false);
@@ -122,7 +127,7 @@ function FileLines({ code, path, origin, hidden }: FileLinesProps) {
   return <div style={style}>{result}</div>;
 }
 
-function DeletedLines({ code, path, origin, hidden, width }: FileLinesProps & { width: number }) {
+function DeletedLines({ code, path, origin, hidden, width }: FileLinesProps) {
   const { lines, style } = useHighlightedLines(code.map(row => row.text).join("\n"), path ? { filename: path } : null, true, false);
   return <div style={style}>{code.map((row, i) => i < hidden ? null
     : <FileRow key={i} row={row} index={origin + i} width={width} segments={lines?.[i]} />)}</div>;
@@ -130,9 +135,9 @@ function DeletedLines({ code, path, origin, hidden, width }: FileLinesProps & { 
 
 type FileRowProps = { row: FileLine; index: number; width: number; segments?: HighlightedLine };
 
-function FileRow({ row: { tag, number, prefix, text }, index, width, segments }: FileRowProps) {
+function FileRow({ row: { tag, number, count, text }, index, width, segments }: FileRowProps) {
   return <Flex data-fold-row={index} data-mark={tag} data-n={number} className="pi-kernel-line">
-    <Flex component="span" w={`${width}ch`} justify="flex-end" flex="none">{prefix}</Flex>
+    <Flex component="span" w={`${width}ch`} justify="flex-end" flex="none">{number ?? count}</Flex>
     <span className="pi-cl"><Segments segments={segments} text={text} />{"\n"}</span>
   </Flex>;
 }

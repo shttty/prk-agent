@@ -1,3 +1,8 @@
+/* The idle turn marks reach 34px past the safe inset. Count the existing
+   margin of the centered reading column before reserving room for the corner. */
+.pi-transcript-stage:has(> .pi-turn-nav) .pi-markdown .pi-visual-block {
+  margin-inline-end: max(0px, 34px + max(6px, env(safe-area-inset-right)) - (100cqi - 100%) / 2);
+}
 #new-messages.pi-new-messages {
   position: absolute;
   right: 0;

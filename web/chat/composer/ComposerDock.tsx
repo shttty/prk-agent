@@ -120,7 +120,15 @@ export const ComposerDock = memo(function ComposerDock({ actions, onFindInPage, 
         setPopupDismissed(true);
       } }, item);
   }, [actions, composerText, extensionCompletion?.prefix, extensionCursor, setComposerText]);
-  const selectCandidate = useCallback((candidate: ComposerCommand | undefined) => { return selectCandidateBody({ setComposerText, setCandidateIndex, setPopupDismissed, onOpenSettings }, candidate); }, [setComposerText, onOpenSettings]);
+  const selectCandidate = useCallback((candidate: ComposerCommand | undefined) => {
+    if (candidate && composingRef.current) {
+      // Replacing the composing node first can leave Chromium without a compositionend event.
+      const input = document.getElementById("composer");
+      input?.blur();
+      input?.focus({ preventScroll: true });
+    }
+    selectCandidateBody({ setComposerText, setCandidateIndex, setPopupDismissed, onOpenSettings }, candidate);
+  }, [setComposerText, onOpenSettings]);
   /** A directory keeps browsing; a file replaces the token with an object. */
   const selectReference = useCallback((reference: ReferenceCandidateView | undefined) => {
     const value = selectReferenceBody({ referenceBase, rowTarget, rowSessionId, snapshotSessionId, attachedReferences }, reference);

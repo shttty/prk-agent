@@ -71,8 +71,20 @@
 .pi-kernel-results [data-stream="stderr"], .pi-kernel-entry > span:not(:last-child),
 .pi-kernel-line > span:first-child { color: var(--pi-code-dim); }
 .pi-kernel-line > span:first-child { white-space: pre; }
-.pi-kernel-results [data-failed="true"], .pi-kernel-line[data-mark="-"] > span:first-child { color: var(--pi-danger); }
-.pi-kernel-line[data-mark="+"] > span:first-child { color: var(--pi-ok); }
+.pi-kernel-line[data-n] > span:first-child {
+  box-sizing: content-box;
+  padding-inline: .5rem;
+  border-right: 1px solid var(--pi-code-line);
+  margin-right: .7rem;
+  background: color-mix(in srgb, var(--pi-code-ink) 6%, transparent);
+  user-select: none;
+}
+.pi-kernel-line[data-n]::before { flex: 0 0 1ch; white-space: pre; user-select: none; }
+.pi-kernel-line[data-n]:not([data-mark="line"])::before { content: attr(data-mark); }
+[data-result="grep"] .pi-kernel-line[data-mark="line"]::before { content: " "; }
+.pi-kernel-results [data-failed="true"], .pi-kernel-line[data-mark="-"]::before { color: var(--pi-danger); }
+.pi-kernel-line[data-mark="+"]::before { color: var(--pi-ok); }
+.pi-kernel-line[data-mark=">"]::before { color: var(--pi-accent-strong); }
 .pi-kernel-line[data-mark="+"] { background: color-mix(in srgb, var(--pi-ok) 10%, transparent); }
 .pi-kernel-line[data-mark="-"] { background: color-mix(in srgb, var(--pi-danger) 10%, transparent); }
 .pi-kernel-line[data-mark=">"] { background: var(--pi-accent-soft); }
