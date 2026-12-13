@@ -31,6 +31,7 @@ export interface HostContext {
   memoryTelemetry: { stop(publishFinal?: boolean): void } | undefined;
   connected: boolean;
   socket: Socket | undefined;
+  socketDirectory: string | undefined;
   lines: Interface | undefined;
   sourceDirectory: string;
   sourceUrl: string;

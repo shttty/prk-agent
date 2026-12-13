@@ -1,7 +1,5 @@
-def _write(path, command):
+def _write(path, command, check_active):
     metadata = _metadata(path, missing=True)
-    _editable(metadata)
-    # Missing parents are created only after every payload/result admission check.
     if os.path.isdir(os.path.dirname(path)):
         _check_editors(path)
     content = command["content"]
@@ -26,12 +24,12 @@ def _write(path, command):
         data = bom + _normalize(content).replace("\n", ending).encode("utf-8")
     else:
         data = content.encode("utf-8")
-    if len(data) > MAX_FILE_BYTES:
-        raise ValueError("Written file exceeds 200 MiB; nothing written")
     details = {"hash": hashlib.sha256(data).hexdigest(), "path": path}
     result = _result("Successfully wrote " + str(len(data)) + " bytes to " + path + ".", details)
+    if check_active is not None:
+        check_active()
     os.makedirs(os.path.dirname(path), exist_ok=True)
-    _atomic(path, data, metadata)
+    _atomic(path, data, metadata, check_active)
     return result
 
 

@@ -36,6 +36,8 @@ def serve(modules, outgoing, readiness, started, stopping):
                     raise ValueError("unknown runtime operation: " + str(op))
                 send(outgoing, {"re": command["id"]})
                 return
+            except queue.Full:
+                send(outgoing, {"re": command["id"], "error": name + " request queue is full"})
             except Exception as error:
                 if isinstance(command, dict) and "id" in command:
                     send(outgoing, {"re": command["id"], "error": error_text(error)})

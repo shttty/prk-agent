@@ -31,36 +31,37 @@
 
 ## 已实施设计：kernel 文件写入对插件可见
 
-状态：PRK-FILEOUTLET，2026-10-29；跨边界规则见 [KER-13～16、TGT-20～22](../contract.md)，模块输入与结果见 [文件工具](../wire/file-tools.md#原生出口与插件)。
+状态：PRK-FILE-LOCALITY 开发候选，取代旧同名 Gateway 出口。见 [通信契约](../contract.md) 和 [文件工具](../wire/file-tools.md#原生出口与插件)。
 
 ### 原则与公开接入
 
-PRK 文件模式用同名 registerTool 注册 read/edit/write，执行在目标通道；原生模式则排除这些出口，见 [Pi 原生工具](extensions.md#已实施设计pi-原生工具装在远程宿主)。Pi 1.4.0 公开 executeTool 的声明和真实 SDK 路径均确认：嵌套调用 id 为 `<parent>/<n>`、经过原生校验、tool_call/tool_result 和权限链，结果只进父工具的 nestedCalls，不另造历史。
+Gateway 保留唯一的 AgentSession。嵌套调度用 `workspace_read/edit/write`，权限照原操作判定。Workspace 才派发原生文件事件：需要完整参数、诊断、改参或阻止写入的插件放在 `host`。不为两端建立跨机钩子顺序，不让 Gateway 的预览器以目标路径读取本机同名文件。
 
-插件兼容面只包括工具名、输入 read `{path,offset?,limit?}`／edit `{path,edits:[{oldText,newText}]}`／write `{path,content}`、isError/content、edit 字符串 diff/patch 与 firstChangedLine。描述、提示片段、渲染器由 PRK 编写，不展开内置定义，不复刻 prepareArguments。自己注册同名文件工具的插件仍与 PRK 出口冲突，二选一。
+Pi 1.10.0 的压缩与分支摘要按原生名称和路径提取文件清单，尚不能识别这些调度名。此缺口与文件正文无关，需要单独处理。
 
 ### 执行位置与数据流
 
-- src/kernel-tools/hashline 只负责读取、展示、校验、定位与刷新；files 注入 host.file_call，通过所属 cell 的 typed callback 调用 SDK executeTool。result:file 返回钩子后的 content/details/isError 及最终输入 path。
+- `host.file_call` 交给 Gateway 的 SDK 调用只含元数据。Kernel 的原始 edit/write 参数通过目标机一次性 Unix socket 交给宿主或 files，不把正文塞进会话事件或历史。
 - 目标通道 files 模块一次完成本机读取、去 BOM／CRLF 归一、顺序替换、还原第一换行风格和 BOM、同目录临时文件 fsync＋replace。edit/write 返回写后原始 bytes 的 SHA-256 和解析后 path；edit 另有 Pi 形状的 diff/patch/firstChangedLine。文件全文不经过 Gateway。
-- 不使用 createEditTool(cwd,{operations}) 或 withFileMutationQueue：它们会使远程 access/read/write 分成多次往返，整文件双向传送，并在 Gateway realpath 目标路径。现有 TargetChannels 的共享租约、模块调度和远程宿主保持原职责，没有增加队列或并发机制。
-- 模型直接 read 读取目标页（2000 行／50 KiB）。kernel read 的原生嵌套 execute 根据公开 `<parent>/<n>` 语义只返回一行说明，不获取租约、不读文件。tool_call 的 path/offset/limit 对应 kernel 实际展示页；追加诊断合并到 kernel 输出。若钩子整体替换 content，仍只追加到真实页并记录日志，不接管 kernel 文件展示。
+- files 线程串行写入。没有文件钩子且没有已加载的项目扩展时，直接连接 Kernel，跳过原生 diff/patch 构造。否则宿主先通过原 UI 通道完成钩子确认，再把交付地址交给 files 排队。
+- 每次交接只用一个临时数据连接，files 出队后才接收参数。宿主侧的临时连接同时返回结果，避免共享收发队列积压完整参数或差异。
+- `read` 在 kernel 本地分页，只将页范围交给钩子。追加诊断不替换真实页。
 
 ### 匹配、写后格式化与状态
 
 - PRK edit 采用顺序、唯一精确 oldText 匹配，匹配前去前导 BOM、CRLF→LF，裸 CR 为内容；空 oldText 只对空文件有效。模糊匹配不在兼容面。无变化 edit 成功并返回空 diff/patch。kernel 从后向前生成片段，必要时扩大有界未变上下文消除重复文本，不降级为 whole write。
-- 钩子改参按实际参数写入；匹配失败就失败。executeTool 返回后 kernel 在目标机本地重读文件，对比写后 SHA-256 和预期内容，使用实际改动更新 diff 与新引用；未变展示行按实际位移保留。插件写后的格式化无需 PRK 实现或传回全文。
+- Pi 校验时克隆参数，`outcome.toolCall.arguments.path` 不随输入钩子改参。结果钩子也能替换 `details`。所以先独立保留执行器给出的真实路径和写后哈希，等钩子结束才让 kernel 按实际路径重读、识别格式化并刷新引用。
 - 原 kernel flock、lock_timeout 配置及写文件实现已删除。活 Vim／Emacs 的相邻交换／锁文件检测迁到目标通道；无权限／属主检查。远程 read→write 窗口不保证多进程串行，外部变化只由引用校验与 oldText 匹配尽力发现。
 
 ### 模型直接工具与插件位置
 
 唯一 localTools 开关沿用现有保存格式；本机显示「本机工具」、远程显示「原生工具」，均选择 Pi 七工具或 PRK 文件权限。新远程会话默认关；此节描述关闭时的专用 PRK 文件出口，下一请求声明／即时权限规则见 [切换生效与代价](extensions.md#切换生效与代价)。没有第二个开关，也没有远程 Gateway 命令工具。
 
-包未声明位置时，Gateway 打包扫描包自身 JS/TS：字面 tool_call/tool_result 注册或 fs/child_process 导入默认 target，否则 local，结果写入既有记录。显式 pi.location、用户 extensions.locations 优先；辅助文件在扫描范围，依赖／声明／symlink 不在。文本启发式可能匹配注释和字符串，也识别不了计算出的名称，用户覆盖是明确修正入口；没有执行插件来猜位置。
+插件按显式包位置加载，见[插件设置](../wire/plugin-config.md)。不会通过扫描文件内容或插件名猜测它是否需要正文。
 
 ### 大小与兼容范围
 
-回调／目标请求上限 1 MiB UTF-8 JSON；原生结果含 diff/patch 上限 256 KiB；目标 edit/write 文件上限 200 MiB。目标模块先计算、检查有界结果再替换。结果钩子追加到超限时磁盘可能已经写过，按错误返回，不重放。
+文件工具不设整文件、原始写入请求或原生结果的总字节上限。完整插件参数与差异仍占用目标内存。回到 Gateway 的诊断和回执走已有控制帧与进程消息预算；失败时磁盘可能已写入，不重放。
 
 open、bash 重定向与子进程写入不经过文件出口；管理 code 档的插件应拦 kernel_code。读内容依赖型插件在远程嵌套 read 中得不到原生页正文，需在 target 自行读盘；只对齐元数据与追加诊断，不宣传全插件透明兼容。插件主动将全文写入诊断不在 PRK 无整文件传输保证内。
 

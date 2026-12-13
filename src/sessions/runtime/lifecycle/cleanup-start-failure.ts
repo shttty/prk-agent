@@ -5,7 +5,6 @@ export async function cleanupStartFailure(ctx: RuntimeContext, error: unknown) :
     ctx.terminalEvents?.dispose();
     await ctx.python.close();
     await ctx.skillLease?.release();
-    await ctx.fileLease?.release();
     await ctx.remoteLoad?.close();
     throw error;
   }

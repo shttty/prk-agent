@@ -17,7 +17,8 @@ import type { RuntimeContext } from "../runtime-state.ts";
 import type { ConversationContext } from "../runtime-state.ts";
 import { createResourceOptions } from "../resources/create-resource-options.ts";
 import { projectTrusted } from "../resources/project-trusted.ts";
-import { dispatchNativeTool } from "../tools/dispatch-native-tool.ts";
+import { workspaceFileName, workspaceTools } from "../../../codemode/kernel-protocol/workspace-file.ts";
+import { authorizedWorkspaceFile } from "../kernel/authorize-workspace-file.ts";
 import { readIsolationEnvironment } from "../../derivation/read-isolation-environment.ts";
 import { ArtifactStore } from "../../../artifacts/store/assemble-store.ts";
 import { KERNEL_CELL_TOOLS } from "../../../plugins/kernel/register-cell-tools.ts";
@@ -41,7 +42,7 @@ export async function createSDKSession(ctx: RuntimeContext, conversation: Conver
         binChunkBytes: ctx.codemodeOptions.binChunkBytes,
         providerOwnerIds: [...(ctx.dependencies.modelProviders?.owners.keys() ?? [])],
         nativeTools: true, projectTrusted: projectTrusted.bind(undefined, settingsManager),
-        mapNativeTool: (tool) => dispatchNativeTool(ctx, tool),
+        workspaceFile: authorizedWorkspaceFile.bind(undefined, ctx),
         projectExtensions: ctx.targetResources?.extensions,
         env: readIsolationEnvironment(ctx.sessionManager),
       });
@@ -64,8 +65,11 @@ export async function createSDKSession(ctx: RuntimeContext, conversation: Conver
       const toolNames = [
         ctx.python.tool.name,
         ...Object.keys(KERNEL_CELL_TOOLS),
-        ...selectExtensionToolNames(services.resourceLoader.getExtensions().extensions, ctx.dependencies.extensionFilter, true, discoveredExtensions.map((entry) => entry.name)),
+        ...selectExtensionToolNames(extensions.extensions, ctx.dependencies.extensionFilter, true, discoveredExtensions.map((entry) => entry.name))
+          .filter((name) => !workspaceFileName(name)),
       ];
+      // The SDK allowlist admits a private callback only under its original file permission.
+      for (const [name, callback] of Object.entries(workspaceTools)) if (toolNames.includes(name)) toolNames.push(callback);
       if (ctx.dependencies.toolLibrary) toolNames.push(LIBRARY_TOOL_PATTERN, "prk_library_save", "prk_library_access", "prk_library_used", "prk_library_available");
       const result = await createAgentSessionFromServices({
         services: filteredServices,

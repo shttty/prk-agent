@@ -3,12 +3,11 @@ import { object } from "../wire/is-record.ts";
 import { DEFAULT_LIMITS_OPTIONS } from "../../config/limits/limits-options.ts";
 import { recordSerialization } from "../../metrics/timing/record-serialization.ts";
 import { describeFrame } from "./describe-frame.ts";
+import { EncodedFrame } from "../wire/encoded-frame.ts";
 
-export function writeFrame(socket: Socket, value: unknown, maxBytes = DEFAULT_LIMITS_OPTIONS.outputBytes, maxBufferedBytes = DEFAULT_LIMITS_OPTIONS.outputBytes): boolean {
+export function writeFrame(socket: Socket, data: unknown, maxBytes = DEFAULT_LIMITS_OPTIONS.outputBytes, maxBufferedBytes = DEFAULT_LIMITS_OPTIONS.outputBytes): boolean {
   if (socket.destroyed || socket.writableEnded) return false;
-  const started = performance.now();
-  const frame = JSON.stringify(value) + "\n";
-  const size = Buffer.byteLength(frame);
+  const { value, started, text, size } = data instanceof EncodedFrame ? data : new EncodedFrame(data);
   const { kind, sessionId: frameSession } = describeFrame(value);
   recordSerialization(kind, started, size, () => frameSession);
   const buffered = socket.writableLength;
@@ -23,6 +22,6 @@ export function writeFrame(socket: Socket, value: unknown, maxBytes = DEFAULT_LI
     console.error(`[${new Date().toISOString()}] Gateway ${reason}; closing peer`, JSON.stringify({ type, sessionId: sessionId ?? null, size, buffered, maxBytes, maxBufferedBytes }));
     socket.destroy(); return false;
   }
-  socket.write(frame);
+  socket.write(text);
   return true;
 }

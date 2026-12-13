@@ -6,6 +6,7 @@ import type { TargetLease } from "../../target-channel/lease/lease-types.ts";
 import type { TargetChannels, TargetEvent } from "../../target-channel/channels/channel-types.ts";
 import type { RemoteExtensionArtifactSource } from "../deployment/deployment-types.ts";
 import type { KernelMemory } from "../../codemode/kernel-protocol/kernel-protocol-types.ts";
+import type { WorkspaceFile } from "../../kernel/kernel-types.ts";
 import type { ProviderPolicyError } from "../../sessions/model-providers/provider-types.ts";
 export interface RemoteExtensionOptions {
   channels: TargetChannels;
@@ -29,8 +30,7 @@ export interface RemoteExtensionOptions {
   onProviderError?: () => void;
   /** Track the transport lease even when the native-only executor has not started. */
   onCreated?: (host: RemoteExtensionGeneration) => void;
-  /** Project-owned native/file dispatch; receives the target execute stub, never a local executor. */
-  mapNativeTool?: (tool: ToolDefinition) => ToolDefinition;
+  workspaceFile?: (name: WorkspaceFile["name"]) => WorkspaceFile | undefined;
   onError?: (error: Error) => void;
   onFrozen?: (host: RemoteExtensionGeneration) => Promise<void>;
 }

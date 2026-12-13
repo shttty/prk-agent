@@ -1,9 +1,11 @@
+import hashlib
 from types import SimpleNamespace
 from .assemble_edit import assemble_edit
 from .build_native_edits import _native_edits
 from .reject_edit import refuse
 from ..alignment.align_references import align_references
 from ..assemble_error import HashlineError
+from ..hashline_limits import _CHUNK
 from ..content.load_edit_file import _load
 from ..content.split_lines import _split
 from ..content.strip_line_ending import _logical
@@ -15,7 +17,8 @@ def plan_edit(ctx, path, parsed, search_refs=None, *, replacements=0):
     previous = published if search_refs is None else search_refs
     if not previous:
         raise HashlineError("No displayed references for this file; read it first")
-    _, bom, lines, _ = _load(path, ctx.max_edit_bytes)
+    with open(path, "rb") as stream:
+        bom, lines = _load(stream)
 
     edit_ctx = assemble_edit(ctx, path, lines, previous)
 
@@ -91,15 +94,15 @@ def plan_edit(ctx, path, parsed, search_refs=None, *, replacements=0):
                 first_trailing = next(i for i, (_, _, start, _) in enumerate(spans) if start == len(updated))
                 start, end, new_start, new_end = spans[first_trailing]
                 spans[first_trailing] = (start - 1, end, new_start - 1, new_end)
-    after = bom + "".join(updated).encode("utf-8")
+    digest = hashlib.sha256(bom)
+    for line in updated:
+        for start in range(0, len(line), _CHUNK):
+            digest.update(line[start:start + _CHUNK].encode("utf-8"))
     changes = [span for span in spans if lines[span[0]:span[1]] != updated[span[2]:span[3]]]
     try:
-        edits, before_text, after_text = _native_edits(lines, updated, spans, changes, final_newline,
-                                                      join_adjacent=search_refs is not None)
+        edits = _native_edits(lines, updated, spans, changes, final_newline, join_adjacent=search_refs is not None)
     except HashlineError as error:
         raise HashlineError(f"{path!r}: {error}") from error
     args = {"path": path, "edits": edits}
-    if ctx.check_native_edit is not None:
-        ctx.check_native_edit(path, edits, before_text, after_text)
-    return SimpleNamespace(path=path, before=lines, after=updated, data=after, changes=changes,
+    return SimpleNamespace(path=path, before=lines, after=updated, digest=digest.hexdigest(), changes=changes,
                            translated=translated, args=args, replacements=replacements)

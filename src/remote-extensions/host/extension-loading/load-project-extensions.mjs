@@ -73,6 +73,7 @@ export async function loadProjectExtensions(ctx, owner, sdk, paths) {
         for (const { definition } of extension.tools.values()) api.registerTool(definition);
         for (const [event, handlers] of extension.handlers) for (const handler of handlers) api.on(event, handler);
         for (const { name, ...command } of extension.commands.values()) api.registerCommand(name, command);
+        pkg.projectExtension = extension;
       } catch (error) { rejectPackage(ctx, owner, pkg, error); }
     }
   } catch (error) {

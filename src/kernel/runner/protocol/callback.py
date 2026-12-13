@@ -8,8 +8,8 @@ def request_callback(ctx, channel, payload):
     cell = current_cell(ctx)
     if cell is None:
         raise RuntimeError("Callbacks require the owning active SDK cell")
-    with protect_runner_call(ctx, cell):
-        with _stage_callback(ctx, cell, channel, payload), ctx.condition:
+    with protect_runner_call(ctx, cell), offer_file_arguments(channel, payload) as request:
+        with _stage_callback(ctx, cell, channel, request), ctx.condition:
             ctx.condition.wait_for(lambda: cell.callback_reply is not None or cell.cancelled or ctx.eof)
             if cell.cancelled or ctx.eof:
                 _record_callback_interrupt(ctx, cell)

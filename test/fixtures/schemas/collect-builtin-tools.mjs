@@ -22,7 +22,7 @@ export function collectBuiltinTools() {
   const pi = { registerTool: (definition) => tools.push(definition), on: () => () => {}, registerCommand: () => {} };
   for (const { factory } of assembleCatalogPlugins({ input }, { getSessionId: () => "fixture" })) factory(pi);
   registerCellTools(pi, {}, () => undefined);
-  tools.push(...createTargetFileTools(() => undefined, directory));
+  tools.push(...createTargetFileTools(() => undefined));
   tools.push(...createSkillReviewTools(skillLibrary, true, () => {}), createToolReviewTool(toolLibrary, () => [], () => {}));
   return tools.map(({ name, description, parameters, outputSchema }) => JSON.parse(JSON.stringify({ name, description, parameters, outputSchema })));
 }

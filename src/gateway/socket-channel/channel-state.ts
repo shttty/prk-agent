@@ -6,7 +6,8 @@ export interface ChannelContext {
   readonly maxBytes: number;
   readonly receive: (value: unknown) => void;
   readonly invalid: (error: WireError) => void;
-  buffered: Buffer;
+  readonly parts: Buffer[];
+  bufferedBytes: number;
   failed: boolean;
   readonly decoder: TextDecoder;
 }

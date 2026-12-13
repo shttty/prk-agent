@@ -33,7 +33,7 @@ export interface RemoteExtensionLoadInput extends RemoteExtensionObservers {
   binChunkBytes?: number;
   env?: RemoteExtensionOptions["env"];
   onFrozen?: RemoteExtensionOptions["onFrozen"];
-  mapNativeTool?: RemoteExtensionOptions["mapNativeTool"];
+  workspaceFile?: RemoteExtensionOptions["workspaceFile"];
   telemetryIntervalMs?: number;
   onMonitor?: RemoteExtensionOptions["onMonitor"];
   onStatus?(status: RemoteExtensionStatus[]): void;

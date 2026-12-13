@@ -12,9 +12,10 @@ export async function request(ctx, frame) {
     const data = decode(frame.payload);
     switch (frame.method) {
       case "load": return await load(ctx, data);
-      case "execute": return await callback(ctx, frame.id, data, true);
-      case "event": return await callback(ctx, frame.id, data, false);
-      case "command": return await callback(ctx, frame.id, data, false, true);
+      case "execute":
+      case "event":
+      case "command":
+      case "workspace": return await callback(ctx, frame.id, data, frame.method);
       case "snapshot": return snapshot(ctx, ctx.generation, data);
       case "shutdown": return await shutdown(ctx, data?.reason);
       default: return unsupported(`request ${frame.method}`);

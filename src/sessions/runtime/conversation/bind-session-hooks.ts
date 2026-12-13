@@ -6,8 +6,8 @@ import { renderReplyImages } from "../prompt/reply-images/render.ts";
 import { renderVisualBlocks } from "../prompt/visual-blocks/render.ts";
 import { renderSkills } from "../prompt/skills/render.ts";
 import type { ConversationContext, RuntimeContext } from "../runtime-state.ts";
-import { localEnabled } from "../configuration/read-native-tools.ts";
-import { capabilityEnabled } from "../capabilities/is-capability-enabled.ts";
+import { workspaceFileName } from "../../../codemode/kernel-protocol/workspace-file.ts";
+import { authorizedWorkspaceFile } from "../kernel/authorize-workspace-file.ts";
 import { toolDeclarations } from "../tools/project-declarations.ts";
 import { readNativeSettings } from "../../history/read-native-settings.ts";
 import { selectedSpeed } from "../../session-settings/selected-speed.ts";
@@ -24,8 +24,11 @@ export function bindSessionHooks(ctx: RuntimeContext, conversation: Conversation
     if (tier) return { ...payload, service_tier: tier };
   });
   pi.on("tool_call", (event) => {
-    if (!toolEnabled(ctx, event.toolName) && !(ctx.python.isFileCallback(event.toolName) && !localEnabled(ctx) && capabilityEnabled(ctx, `tool:${event.toolName}`))) {
-      return { block: true, reason: `${event.toolName} 在本会话已关闭` };
+    const file = workspaceFileName(event.toolName);
+    const allowed = file ? event.parentToolCallId && event.parentToolCallId === authorizedWorkspaceFile(ctx, file)?.parentToolCallId
+      : toolEnabled(ctx, event.toolName);
+    if (!allowed) {
+      return { block: true, reason: `${file ?? event.toolName} 在本会话已关闭` };
     }
   });
   // Public per-request projection keeps PRK instructions current even between two calls in one run.

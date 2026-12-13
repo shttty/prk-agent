@@ -1,8 +1,7 @@
 import type { AgentSession } from "@earendil-works/pi-coding-agent";
 import { toolLazy } from "../../../config/capabilities/resolve-tool-lazy.ts";
-import { isLibraryCallback } from "../../../codemode/kernel-protocol/is-library-callback.ts";
 import type { DeclarationTool } from "../../tool-declarations/declaration-types.ts";
-import { META_TOOL_NAMES } from "../../tool-declarations/meta-tool-names.ts";
+import { isCatalogTool } from "../../tool-declarations/is-catalog-tool.ts";
 import { toolSource } from "../capabilities/classify-tool.ts";
 import { toolEnabled } from "../capabilities/is-tool-enabled.ts";
 import { lazyLayers } from "../capabilities/read-lazy-layers.ts";
@@ -28,7 +27,7 @@ const BUILTIN_GROUPS = new Set([KERNEL_PLUGIN_GROUP, SESSIONS_PLUGIN_GROUP, ASK_
 export function declarationTools(ctx: RuntimeContext, session: AgentSession | undefined = ctx.callbackSession): DeclarationTool[] {
   const layers = lazyLayers(ctx);
   return orderTools(session?.getAllTools() ?? ctx.toolInventory)
-    .filter((tool) => !isLibraryCallback(tool.name) && !Object.hasOwn(META_TOOL_NAMES, tool.name) && (!ctx.nativeNames.has(tool.name) || localEnabled(ctx)))
+    .filter((tool) => isCatalogTool(tool) && (!ctx.nativeNames.has(tool.name) || localEnabled(ctx)))
     .map((tool) => {
       const enabled = toolEnabled(ctx, tool.name) && (!Object.hasOwn(KERNEL_CELL_TOOLS, tool.name) || ctx.python.asyncExecution());
       const group = toolSource(ctx, tool).group;

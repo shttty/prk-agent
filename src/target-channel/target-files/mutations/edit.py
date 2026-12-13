@@ -1,15 +1,14 @@
-def _edit(path, command):
+def _edit(path, command, include_diff, check_active):
     metadata = _metadata(path)
-    _editable(metadata)
     _check_editors(path)
     with open(path, "rb") as source:
-        raw = source.read(MAX_FILE_BYTES + 1)
-    if len(raw) > MAX_FILE_BYTES:
-        raise ValueError("Editable file exceeds 200 MiB; nothing written")
+        raw = source.read()
     original = raw.decode("utf-8")
     if "\0" in original:
         raise ValueError("UTF-8 text required; binary/NUL is unsupported")
+    ending = _ending(original)
     before = _normalize(original)
+    del original
     after = before
     for index, edit in enumerate(command["edits"]):
         old, new = _normalize(edit["oldText"]), _normalize(edit["newText"])
@@ -20,15 +19,22 @@ def _edit(path, command):
             raise ValueError("edits[" + str(index) + "].oldText did not match; nothing written")
         if after.find(old, position + 1) >= 0:
             raise ValueError("edits[" + str(index) + "].oldText is ambiguous; nothing written")
-        after = after[:position] + new + after[position + len(old):]
+        after = after.replace(old, new, 1)
+    details = {"path": path}
     if before == after:
-        return _edit_result(path, before, after, len(command["edits"]), hashlib.sha256(raw).hexdigest())
+        details["hash"] = hashlib.sha256(raw).hexdigest()
+        if include_diff:
+            details.update(diff="", patch="")
+        return _result("No changes made to " + path + ".", details)
     bom = _BOM if raw.startswith(_BOM) else b""
-    data = bom + after.replace("\n", _ending(original)).encode("utf-8")
-    if len(data) > MAX_FILE_BYTES:
-        raise ValueError("Edited file exceeds 200 MiB; nothing written")
-    result = _edit_result(path, before, after, len(command["edits"]), hashlib.sha256(data).hexdigest())
-    _atomic(path, data, metadata)
+    del raw
+    if include_diff:
+        details.update(_diff(path, before, after))
+    del before
+    data = bom + after.replace("\n", ending).encode("utf-8")
+    details["hash"] = hashlib.sha256(data).hexdigest()
+    result = _result("Successfully replaced " + str(len(command["edits"])) + " block(s) in " + path + ".", details)
+    _atomic(path, data, metadata, check_active)
     return result
 
 

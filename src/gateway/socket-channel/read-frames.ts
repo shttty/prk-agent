@@ -7,7 +7,8 @@ import { receiveChunk } from "./framing/receive-chunk.ts";
 export function readFrames(socket: Socket, maxBytes: number, receive: (value: unknown) => void, invalid: (error: WireError) => void): void {
   const ctx: ChannelContext = {
     socket, maxBytes, receive, invalid,
-    buffered: Buffer.alloc(0),
+    parts: [],
+    bufferedBytes: 0,
     failed: false,
     decoder: new TextDecoder("utf-8", { fatal: true }),
   };

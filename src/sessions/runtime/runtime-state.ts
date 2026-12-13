@@ -1,7 +1,6 @@
 import type { TargetEnvironments } from "../../target-environment/connection/connection-types.ts";
 import type { AgentSession } from "@earendil-works/pi-coding-agent";
 import type { ResourceLoader } from "@earendil-works/pi-coding-agent";
-import type { ToolDefinition } from "@earendil-works/pi-coding-agent";
 import type { ToolInfo } from "@earendil-works/pi-coding-agent";
 import { SessionManager } from "@earendil-works/pi-coding-agent";
 import type { PythonToolClient } from "../../kernel/kernel-types.ts";
@@ -61,8 +60,6 @@ export interface RuntimeContext {
   targetSkills: TargetSkills;
   targetResources: TargetResources | undefined;
   skillLease: TargetLease | undefined;
-  fileLease: TargetLease | undefined;
-  fileTools: ToolDefinition[];
   sharedPaths: Set<string>;
   remoteLoad: RemoteExtensionLoad | undefined;
   loadedRemote: string;

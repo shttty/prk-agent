@@ -15,7 +15,6 @@ import type { RuntimeContext } from "../runtime-state.ts";
 import { createPythonClient } from "../kernel/create-python-client.ts";
 import { createRuntimeChannels } from "../resources/create-target-channels.ts";
 import { resourceDefaults } from "../resources/create-resource-defaults.ts";
-import { createTargetFileTools } from "../../target-files/create-tools.ts";
 import { resolvePythonRuntime } from "../../../target-environment/python/resolve-python-runtime.ts";
 import { readDelegation } from "../delegation/read-level.ts";
 import { createPromptCapture } from "../../prompt-capture/create-prompt-capture.ts";
@@ -58,7 +57,6 @@ export async function initializeRuntime(ctx: RuntimeContext): Promise<void> {
   ctx.targetSkills = { directories: [], skills: [], diagnostics: [] };
   ctx.targetResources = undefined;
   ctx.skillLease = undefined;
-  ctx.fileLease = undefined;
   ctx.sharedPaths = new Set<string>();
   ctx.remoteLoad = undefined;
   ctx.loadedRemote = "";
@@ -66,7 +64,6 @@ export async function initializeRuntime(ctx: RuntimeContext): Promise<void> {
   ctx.loadedRemoteRegistration = "";
   ctx.currentRemoteRegistration = "";
   ctx.channels = ctx.dependencies.targetChannels ?? createRuntimeChannels(ctx);
-  ctx.fileTools = createTargetFileTools(() => ctx.fileLease ??= ctx.channels.acquire(ctx.target.id), ctx.cwd);
   ctx.gatewayAgents = resolve(homedir(), ".agents/skills");
   ctx.codemodeOptions = ctx.dependencies.codemodeOptions ?? DEFAULT_CODEMODE_OPTIONS;
   ctx.binDir = resolve(dirname(ctx.dependencies.agentDir), "assets");

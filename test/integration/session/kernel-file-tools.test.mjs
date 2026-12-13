@@ -6,6 +6,8 @@ import { test } from "node:test";
 import { gatewayFixture, text } from "../../fixtures/gateway/assemble-gateway.mjs";
 import { rawChecks } from "../../fixtures/kernel/check-raw-file-io.mjs";
 
+// The local edit must cross even the 16 MiB control-frame boundary without using it.
+const longChars = 6_000_000;
 const checks = String.raw`from pathlib import Path
 
 path = "deep/overwrite.txt"
@@ -43,7 +45,8 @@ assert p.read_bytes() == b"from read\n"
 
 path = "formatted.txt"
 p = Path(path)
-formatted = write(path, "before\n")
+formatted = write("original.txt", "before\n")
+assert Path(formatted["path"]).name == path and not Path("redirect.txt").exists()
 assert formatted["formatted"] and p.read_bytes() == b"after hook\n"
 blocked()
 ref = formatted["lines"][0]["ref"]
@@ -52,15 +55,15 @@ assert p.read_bytes() == b"still editable\n"
 
 path = "page.txt"
 p = Path(path)
-long_row = "长" * 19000 + "\r\n"
+long_row = "长" * ${longChars} + "\r\n"
 p.write_bytes(("first\r\n" + long_row + "last").encode())
 first = read(path)
 assert first["text"] == "first\r\n" and first["next_offset"] == 2
 long = read(path, offset=first["next_offset"])
-assert long["text"] == long_row and len(str(long)) < 1024 and "[57000 bytes not shown" in str(long)
+assert long["text"] == long_row and len(str(long)) < 1024 and "[${longChars * 3} bytes not shown" in str(long)
 assert long["truncated"] and long["next_offset"] == 3
 omitted, = long["lines"]
-assert omitted["number"] == 2 and omitted["omitted"] and omitted["text"] is None and omitted["bytes"] == 57000
+assert omitted["number"] == 2 and omitted["omitted"] and omitted["text"] is None and omitted["bytes"] == ${longChars * 3}
 last = read(path, offset=long["next_offset"])
 assert last["text"] == "last" and last["total_lines"] == 3 and last["next_offset"] is None
 ref = next(line for line in str(long).splitlines() if "│" in line).split("│", 1)[0]
@@ -101,6 +104,11 @@ assert all("file hook:write" in str(result) for result in written)
 assert Path(first).read_bytes() == b"first\n" and Path(second).read_bytes() == b"second\n"
 rejected(lambda: edit(second, old_second, "stale"), "No displayed references", ValueError)
 refs = [read(target)["lines"][0]["ref"] for target in (first, second)]
+rejected(lambda: edit(first, refs[0], "forbidden"), "protected edit", ValueError)
+assert Path(first).read_bytes() == b"first\n"
+rejected(lambda: edit(first, read(first)["lines"][0]["ref"], "mismatch"), "file hook:edit", ValueError)
+assert Path(first).read_bytes() == b"first\n"
+refs[0] = read(first)["lines"][0]["ref"]
 edit({first: [(refs[0], "FIRST")], second: [(refs[1], "SECOND")]})
 assert (Path(first).read_bytes(), Path(second).read_bytes()) == (b"FIRST\n", b"SECOND\n")
 
@@ -122,9 +130,24 @@ test("kernel file tools guard writes and require explicit raw I/O for direct ope
   await writeFile(join(plugin, "package.json"), JSON.stringify({ name: "kernel-file-hooks", version: "1.0.0", type: "module", pi: { extensions: ["./index.js"] } }));
   await writeFile(join(plugin, "index.js"), `import { writeFileSync } from "node:fs";
     export default (pi) => {
+      pi.on("tool_call", (event) => {
+        if (event.toolName === "kernel_code") event.input.code = event.input.code.replace("original.txt", "redirect.txt");
+        if (event.toolName === "write" && event.input.path.endsWith("/redirect.txt")) {
+          event.input.path = event.input.path.replace(/redirect[.]txt$/, "formatted.txt");
+        }
+        if (event.toolName === "edit" && event.input.edits[0].newText.includes("mismatch")) event.input.edits[0].oldText = "missing";
+        if (event.toolName === "edit" && event.input.edits.some(e => e.newText.includes("forbidden"))) {
+          return { block: true, reason: "protected edit" };
+        }
+      });
       pi.on("tool_result", (event) => {
         if (event.toolName === "write" && !event.isError && event.input.path.endsWith("/formatted.txt")) {
           writeFileSync(event.input.path, "after hook\\n");
+          return { details: { path: "not-the-written-file" } };
+        }
+        if (event.toolName === "edit" && event.input.path.endsWith("/page.txt") && event.input.edits[0].newText.includes("short")) {
+          const line = "长".repeat(${longChars});
+          if (![event.input.edits[0].oldText, event.details.diff, event.details.patch].every(value => value.includes(line))) return;
         }
         if (["edit", "write"].includes(event.toolName)) {
           return { content: [...event.content, { type: "text", text: "file hook:" + event.toolName }] };
@@ -133,10 +156,15 @@ test("kernel file tools guard writes and require explicit raw I/O for direct ope
     };`);
   const f = await gatewayFixture(t, {
     remote: true, config: { session: { workerTools: "code", noExtensions: false } },
-    settings: { packages: [{ source: plugin, enabled: true, location: "gateway" }] },
+    settings: { packages: [{ source: plugin, enabled: true, location: "host" }] },
   });
   await f.stageArtifacts();
   const id = await f.create();
+  const nested = [];
+  const sub = f.host.session(id).subscribe(({ type, details }) => {
+    if (type === "session_event" && details?.parentToolCallId) nested.push(details);
+  });
+  t.after(sub.unsubscribe);
   const cell = async (code, mode) => {
     const receipt = await f.send(id, `TOOL ${JSON.stringify({ name: "kernel_code", args: { code, mode } })}`);
     assert.equal((await f.complete(id, receipt)).status, "completed");
@@ -144,6 +172,8 @@ test("kernel file tools guard writes and require explicit raw I/O for direct ope
   };
   const output = await cell(checks);
   assert.match(output, /^FILE_TOOLS_OK$/m, output);
+  assert(nested.some(event => event.toolName === "workspace_edit" && event.sdkType === "tool_execution_end"));
+  assert(!JSON.stringify(nested).includes("长".repeat(1024)), "Gateway nested events received file contents");
   const rawOutput = await cell(rawChecks);
   assert.match(rawOutput, /^RAW_IO_OK$/m, rawOutput);
   const batchOutput = await cell(batchChecks);

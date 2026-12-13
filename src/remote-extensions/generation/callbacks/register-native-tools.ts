@@ -19,7 +19,7 @@ export function registerNativeTools(ctx: GenerationContext, pi: ExtensionAPI): v
         return executeTool(ctx, pi, target.toolId, toolCallId, args, signal, update, sdkContext);
       },
     };
-    pi.registerTool(ctx.options.mapNativeTool?.(tool) ?? tool);
+    pi.registerTool(tool);
   }
   registerLifecycle(ctx, pi);
 }

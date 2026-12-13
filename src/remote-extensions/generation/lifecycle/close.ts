@@ -6,7 +6,9 @@ export function close(ctx: GenerationContext, reason = "quit"): Promise<void> {
     const failed = ctx.failure !== undefined;
     ctx.closing = (async () => {
       const started = ctx.live;
-      for (const pending of [...ctx.pending.values()]) if (pending.method === "event") pending.abort(new Error("Remote extension generation is closing."));
+      for (const pending of [...ctx.pending.values()]) {
+        if (pending.method === "event" || pending.method === "workspace") pending.abort(new Error("Remote extension generation is closing."));
+      }
       for (const controller of ctx.reverse.values()) controller.abort(new Error("Remote extension generation is closing."));
       try {
         if (ctx.live && !ctx.failure) await request(ctx, "shutdown", { reason });

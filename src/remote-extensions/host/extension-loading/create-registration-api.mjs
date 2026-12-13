@@ -10,7 +10,7 @@ export function registrationApi(ctx, owner, pkg, path = pkg.name) {
   return ctx.facade(owner, "pi", {
     events: owner.events,
     registerTool: registerTool.bind(undefined, ctx, owner, pkg),
-    on: on.bind(undefined, ctx, owner, pkg),
+    on: on.bind(undefined, ctx, owner, pkg, path),
     registerCommand: registerCommand.bind(undefined, ctx, owner, pkg),
     registerProvider: (providerId) => { applyProviderPolicy(ctx, owner, pkg, path, "register", providerId); },
     unregisterProvider: (providerId) => { applyProviderPolicy(ctx, owner, pkg, path, "unregister", providerId); },

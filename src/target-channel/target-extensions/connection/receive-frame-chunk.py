@@ -21,8 +21,13 @@ def receive_frame_chunk(ctx, command):
         current["offset"] += len(data)
         if last:
             ctx.frame_input = None
-            frame = json.loads(current["buffer"].decode("utf-8"))
-            send_frame(ctx, frame)
+            data = current["buffer"]
+            frame = json.loads(data.decode("utf-8"))
+            if not isinstance(frame, dict) or b"\n" in data or b"\r" in data:
+                raise ValueError("remote extension frame must be a single JSON object line")
+            if frame.get("kind") in ("workspaceFile", "workspaceResult"):
+                raise ValueError("workspace file frames are local to the target")
+            send_frame(ctx, data)
         return {}
     except BaseException:
         ctx.frame_input = None

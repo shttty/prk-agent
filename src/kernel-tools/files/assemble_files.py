@@ -7,4 +7,4 @@ def assemble_files(ctx):
     def execute(name, args):
         return host.file_call(name, **args)
 
-    ctx._session = Session(execute=execute, check_native_edit=host.check_native_edit, trace=host.trace, **ctx._options)
+    ctx._session = Session(execute=execute, trace=host.trace, **ctx._options)

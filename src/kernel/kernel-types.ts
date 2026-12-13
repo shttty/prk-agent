@@ -3,6 +3,7 @@ import type { ToolDefinition } from "@earendil-works/pi-coding-agent";
 import type { AgentTool, AgentToolResult } from "@earendil-works/pi-agent-core";
 import type { KernelCodeDetails, KernelMemory, KernelTelemetry, NamespaceSummary } from "../codemode/kernel-protocol/kernel-protocol-types.ts";
 import type { KernelHelper } from "../codemode/module-catalog/catalog-types.ts";
+import type { WorkspaceFileName } from "../codemode/kernel-protocol/workspace-file.ts";
 import type { TerminalOptions } from "../config/terminal/terminal-options.ts";
 import type { TargetEnvironmentLease } from "../target-environment/connection/connection-types.ts";
 import type { ProcessWindowLimits } from "../target-environment/process-window/window-state.ts";
@@ -10,6 +11,15 @@ import type { pythonParameters } from "./declaration/kernel-tool-schema.ts";
 import type { CellMode, KernelExecutionPolicy } from "./kernel-options.ts";
 import type { RunnerCellState } from "./protocol/event-schema.ts";
 
+export interface WorkspaceFile {
+  readonly name: WorkspaceFileName;
+  readonly args: Record<string, unknown>;
+  readonly socket?: string;
+  readonly parentToolCallId: string;
+  readonly active: () => boolean;
+  /** Kept separate from mutable result hooks so refresh uses the file actually written. */
+  receipt?: { path: string; hash?: string };
+}
 export type PythonOutcome = "ok" | "error" | "aborted" | "unknown";
 export interface KernelCellIdentity { readonly kernelId: string; readonly cellId: string }
 export type KernelRetirementCause = "close" | "handoff" | "replace" | "reset" | "interrupt-now" | "interrupt-timeout";
@@ -147,7 +157,7 @@ export interface PythonToolClient {
   ensure(): Promise<void>;
   clear(): Promise<KernelSnapshot>;
   refreshCapabilities(): Promise<void>;
-  isFileCallback(name: string): boolean;
+  workspaceFile(name: string): WorkspaceFile | undefined;
   restart(): Promise<KernelSnapshot>;
   getSnapshot(): KernelSnapshot;
   processRoot(): { pid: number; infrastructurePid?: number } | undefined;
@@ -167,7 +177,6 @@ export interface PythonToolHooks {
   readonly allowGatewayTool?: (name: string) => boolean;
   /** Answers gateway.describe()/describe(name)/search(query) for the callable tools; the Gateway owns how a tool is presented to the model. */
   readonly describeGatewayTools?: (tools: readonly AgentTool[], request: { readonly name?: string | null; readonly query?: string; readonly limit?: number }) => unknown;
-  readonly fileReadNotice?: string;
   readonly kernelCapabilities?: (name: string) => boolean;
   readonly outputOptions?: TerminalOptions;
   readonly executionPolicy?: () => KernelExecutionPolicy;

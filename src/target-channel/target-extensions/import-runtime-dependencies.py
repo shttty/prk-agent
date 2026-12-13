@@ -7,6 +7,7 @@ import os
 import platform
 import queue
 import re
+import select
 import shutil
 import signal
 import socket

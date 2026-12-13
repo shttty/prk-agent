@@ -88,6 +88,13 @@ Gateway 向远程加载器注入同一个 `TargetChannels`；每会话每目标�
 目标通道在`XDG_RUNTIME_DIR`（缺失用`/tmp`）用短`mkdtemp(prefix="prk-")`目录监听一次Unix socket；Node/Bun使用公开`net.connect({path})`，不继承socket或根状态pipe。Python根校验所属scope和内存上限后fork Node/Bun，自己保留且不加载插件。宿主握手发送`{pid,rootPid,scope}`；runtime核对rootPid对应自己的Popen根、宿主是其直接子进程且同PGID，scope模式另核对所属scope路径。保持原启动/握手期限，只accept一次，随后unlink并关闭listener；退出或启动失败删除本次目录，不新增残留扫描。stdin仍为`/dev/null`。
 宿主通过双向socket传换行JSON，stdout/stderr作为日志；`load`含`{generation,nativeTools,telemetryIntervalMs,providerOwnerIds?,packages:[{name,extensions:[absolutePath]}],snapshot}`，返回pid/rootPid、有效tools/commands及按包error/errorCode/errorDetails/providerErrors。Gateway核对load身份与start应答一致。providerOwnerIds只含Gateway所有者ID，不含凭据、配置或流函数，入口要求唯一非空字符串；工具、事件和反向SDK/UI调用仍用各自请求id，不承载网页流序号。
 Gateway与目标runtime用`{generation,offset,total,last,data}`分块传输完整宿主帧，data为Base64；逻辑帧限16MiB，块按本代processWindow及真实封套预算计算。每方向仅重组一帧，严格检查offset/total/last，失效丢弃不重放。Gateway逐块等消费应答；新请求忙时立即BUSY，既有调用的reply/abort等待当前单帧完成，不能交错或另建队列。Unix socket队列和原装事件总线不变，观测只发布完整逻辑frame。
+普通 `event` 回调只返回处理器结果（含 `undefined`）。`tool_call` 返回 `{result,input}`，Gateway 原地更新输入，后续处理器可见改动。其余事件不回传原事件副本。
+
+PRK 文件模式在宿主有文件钩子或成功加载项目扩展时，复用当前会话宿主。`workspace` 请求携元数据、SDK 父子调用 ID 和写入交付地址。目标端把实际操作映射为 `tool_call`/`tool_result`，由 Pi Runner 按序派发，沿用宿主确认 UI。项目扩展可在启动后注册，派发时取当前处理器。
+
+Gateway 的 `workspace_*` 不再转发给同一组处理器。授予写入后，宿主先在本代临时目录监听一次性 Unix socket，再经既有控制连接发送 `{kind:"workspaceFile",id,op,cwd,socket}`。`op` 为 `edit` 或 `write`。files 只排这份元数据；排队失败或建立连接前出错，通过控制连接返回 `{kind:"workspaceResult",id,error}`。
+
+files 出队后连接该地址。宿主停监听，在数据连接上发送一行改后参数 `args`；files 收到换行就处理，无须等 EOF。结果只在同一数据连接上返回一行 `{result}` 或 `{error}`，随后关闭。双向使用 UTF-8 JSON + LF。写入按 socket 背压推进，完整内容不占用控制帧或共享队列。结果缺失或损坏按未确认处理，不重放。取消、拒绝、结束或宿主换代时清理临时连接和路径。
 制品按配置`codemode.binChunkBytes`分块经pi-env `writeFile/appendFile`确认后计进度，压缩、目标解压及原SHA-256校验见[实例环境下发](targets.md#实例环境下发p6)；宿主控制帧仍独立遵守原processWindow与16MiB预算。
 通道丢失或子进程退出后的待处理调用以副作用未知错误拒绝；恢复通道不会重建旧进程或重放旧请求。
 Linux scope与无scope模式的Python根均设置`PR_SET_PDEATHSIG(SIGHUP)`，并在设置后核对真实父PID以覆盖启动竞态；父死、宿主退出或正常关闭时，由根停止自己的systemd scope，或仅TERM/KILL自己的进程组，再退出。根不运行插件，故Pi同步卡死不阻塞该路径；非Linux明确记录父死清理能力降级，不保证断链清理。scope包含host的setsid/nohup后代；无scope只承诺本PGID，不能套用人工终端主动脱离保留语义或伤及其他kernel/scope。

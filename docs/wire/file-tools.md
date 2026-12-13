@@ -1,6 +1,6 @@
 # Target 文件与目录工具
 
-这些 helper 是原生工具关闭时 `kernel_code` 中的常驻 `prk_tools.files`；PRK read/edit/write 出口共用 Pi 事件链。原生工具打开时在IO前拒绝files调用，但不卸载模块、重启kernel或丢弃hashline展示表。
+原生工具关闭时，`kernel_code` 的常驻文件模块在目标机操作文件。打开原生工具后，文件 helper 在 IO 前拒绝调用，不卸载模块、重启 kernel 或丢弃 hashline 引用。
 Standalone `prk_tools.hashline` 使用 caller-owned `Session(execute=...)`；写入由注入的原生工具执行者负责。
 
 ## Salted hashlines
@@ -58,19 +58,26 @@ Whole write 的 payload 决定 EOF newline，新文件保留 payload bytes。常
 
 `write({path: content, ...})` 接收非空字典。它先校验全部路径、正文和覆盖授权，再按输入顺序逐个调用原生 `write`；目标路径不得重复，也不能同时是另一个目标的父路径。预检失败不会写入任何文件。开始写入后，后续钩子或 I/O 失败不会回滚已完成的写入。
 
-Defaults：`kernelTools.files:{align_window:2000,max_edit_bytes:209715200}`；旧 lock_timeout 和协作 flock 已删除。
+默认 `kernelTools.files.align_window=2000`。
 远程 edit 在目标机单次请求中按顺序执行唯一精确 oldText 替换，匹配时去 BOM、CRLF→LF；空 oldText 只接受空文件，无模糊匹配。kernel 按从后往前的定位生成 edits；重复文本需要时只扩大有界不变上下文以保持唯一，不降级成 whole write。
-请求 JSON cap 1 MiB、结果（含 diff/patch）cap 256 KiB；直接 read cap 2000 行／50 KiB，目标 edit/write cap 200 MiB。原生工具在写入前拒绝超限结果；kernel 回调不对钩子后的回执重复限额，不重放失败写入。
+文件大小、目标内写入参数和完整差异不设总字节上限。read 仍按 2000 行／50 KiB 展示预算分页。跨机控制帧和进程资源限制仍生效。
 目标模块检查相邻 Vim `.swp` 至 `.saa` 与 Emacs `.#name` 的本机活 PID；不检查权限／属主，不加锁、队列或外部写入协调。路径相对 session cwd；write 创建缺失父目录。上述只约束 PRK 文件模式；Pi 原生模式不加编辑器检测。
 
 ## 原生出口与插件
 
 工具输入：`read {path,offset?,limit?}`、`edit {path,edits:[{oldText,newText}]}`、`write {path,content}`。远程 edit details 为 `{diff:string,patch:string,firstChangedLine?,hash,path}`；hash 是原始写后 bytes 的 SHA-256。
-远程模型直接 read 返回页内容；公开嵌套 id `<parent>/<n>` 的 read 不取目标通道租约、不读文件，只产生一行说明。kernel 页内容仍经 kernel_code 给模型；read 钩子看到精确实际页范围。追加结果并入 helper，整体替换 content 也只作为追加，Gateway 记日志。
-文件回调使用typed `gateway` channel，专用`result:"file"`返回钩子后的content/details/isError与实际path，仅接受read/edit/write。生产者以所属kernel的`isFileCallback(name)`瞬态上下文进入现有SDK executeTool；消费者仍用同一目标files出口，不新增file协议。回调请求 1 MiB；原生结果 256 KiB 在目标写入前校验，不在回执阶段再次拒绝。
-批量预检在目标 kernel 完成，沿用原请求信封与原生 diff/result 构造校验 1 MiB 请求、256 KiB 结果，不为整批新增回调或协议。写阶段仅逐文件调用原生 `edit`；出错时停止，报告已确认写入的路径、当前失败或未确认路径，以及未尝试的路径，不回滚。预览不调用原生 `edit`。
-写后 hash 在 kernel 本地比对；插件改参或格式化后重读实际文件、刷新实际 diff 和新引用，未变展示行平移保留。插件错误和拦截不自动重试。
-`localTools` 沿用一个开关和现有持久化。文件模块始终加载、引用状态保留；关闭原生时可调用 PRK files 与其专用出口，单工具 capability 禁用仍会拒绝。打开原生后立即拒绝 files 调用，下一请求只声明七个 Pi 原生工具；不重载 SDK、不重启 kernel。本机原生在 Gateway、远程原生在目标宿主执行；远程从不执行 Gateway 命令工具。专用文件回调以所属 kernel 的瞬态上下文关联，普通 gateway／元工具／插件不得借该通道绕过原生开关。跨边界规则见 [通信契约](../contract.md)。
+`gateway` 回调的 `result:"file"` 仅允许 `read/edit/write`。`args` 是元数据：`path`，read 可带 `offset/limit`，edit 另带整数 `edits`（替换数）。edit/write 还在信封中带目标机一次性 Unix `socket` 路径；连接只交付一行 UTF-8 JSON 原始工具参数，正文不经过 Gateway。读页已经在 kernel 完成，read 只通知实际范围并合并追加诊断，不再次读盘。
+
+Gateway 以所属 cell 的 `ctx.executeTool` 调用 `workspace_read`、`workspace_edit` 或 `workspace_write`。这些工具沿用文件开关和原操作权限，须匹配当前回调及 SDK 父调用 ID。普通 gateway 调用、元工具和插件不能直接发起。socket 路径不传给 SDK。
+
+有文件钩子或成功加载的项目扩展时，宿主按原文件名派发 `tool_call` 和 `tool_result`；两者都没有时直达目标 files。Gateway 插件只看到调度工具。
+
+两条路径共用同一个 files 线程。共享队列只存操作元数据，出队后才连接参数提供方。直达时从 Kernel 取原始参数，跳过插件差异构造。经宿主时从宿主取改后参数，完整差异在同一条临时连接返回，见[宿主通信](plugin-config.md)。
+
+Kernel 收到 `content`、`isError` 和执行凭据。写入成功时 `path` 是目标执行器解析后的实际路径，`details` 只带该路径与 `hash`，不从 SDK 原调用参数或插件可替换的 `details` 反推。原生 diff/patch 供目标结果钩子使用，hashline 自行生成展示差异。
+批量 edit 在目标 kernel 完成全部引用、精确替换和预期内容的预检，不为估算字节数预生成插件差异。逐文件写入，首败即停，报告已确认、失败或未确认、未尝试的路径，不回滚或重放。预览不调用原生 `edit`。
+kernel 在钩子完成后按执行凭据重读，核对写后哈希，按实际差异刷新引用。失败不重试，无法确认写入时不重放。
+`localTools` 仍是唯一开关。打开后立即拒绝 files 调用，下一请求声明 Pi 七工具；原生工具在所属实例宿主运行。跨边界规则见 [通信契约](../contract.md)。
 
 ## Hashline grep
 
@@ -125,11 +132,11 @@ find("*", path="src", hidden=True, gitignore=False, include_dirs=True, max_depth
 
 ## 约定
 
-- PRK 文件出口预算只定义在 `target-channel/target-files/file-limits.json`；Gateway schema／结果边界直接读取，部署时由同一数据生成 Python 常量前缀后与源码拼接，不在目标机读取或写入该 JSON。
+- 目标 read 参数的行数范围来自 `target-channel/target-files/file-limits.json`，由宿主 schema 和目标 Python 入口共用。
 - 显式锚点必须来自当前 `Session` 展示表，并核对完整 64 位加盐哈希，不得仅凭 12 位后缀或重启前引用写入。搜索替换使用完整命中行的临时哈希，逐行核对实际坐标，不写进展示表。
 - 逐行编辑必须验证替换区间每一行。
 - kernel whole write 默认只接受同版本从第一行到 EOF 的完整 `read()` 覆盖，写前流式核对已读页原字节摘要（含 BOM、行尾）。这不是与原生写入合并的原子比较交换。非空 `reason` 显式放行整份替换；新建不需要引用。
-- 必须先完整校验整批路径、引用、替换内容和原生请求、结果预算，再按文件各执行一次原生 edit；目标机仍检查存活编辑器锁和精确匹配后原子替换单文件。
+- 必须先校验整批路径、引用、替换内容和预期改动，再逐文件执行一次原生 edit；目标检查存活编辑器锁和精确匹配后原子替换。
 - 重定位歧义、区间冲突或校验失败时不得部分写入。
 - `grep` 必须由目标 `tool_bin` 的真实 `rg` 执行。
 - `grep` 只授权实际返回的完整 `UTF-8` 命中和上下文行；搜索替换消费同一搜索管道的全部 `UTF-8` 命中，不受 `grep` 展示限额限制。

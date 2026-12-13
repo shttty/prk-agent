@@ -15,8 +15,7 @@ def edit(path: Union[str, dict[str, list[tuple[str, str]]]],
     Copy refs from read() or grep(); range endpoints
     are inclusive and every replaced line must still match.
     Batch preflight is all-or-nothing; later native failures stop without undoing writes.
-    BOM/CRLF and EOF newline state are preserved. Native requests cap at 1 MiB,
-    results at 256 KiB; there is no cooperative file lock.
+    BOM/CRLF and EOF newline state are preserved. There is no cooperative file lock.
     """
     if text is _MISSING:
         return _ctx._session.edit(path, target)

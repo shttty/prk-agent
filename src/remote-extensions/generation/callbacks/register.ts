@@ -1,5 +1,6 @@
 import type { ExtensionAPI, ExtensionContext, ToolDefinition } from "@earendil-works/pi-coding-agent";
 import { createNativeToolDefinitions } from "../../../sessions/native-coding/create-native-tool-definitions.ts";
+import { workspaceFileName } from "../../../codemode/kernel-protocol/workspace-file.ts";
 import type { GenerationContext, Registration } from "../generation-types.ts";
 import { executeTool } from "./execute-tool.ts";
 import { request } from "../requests/request.ts";
@@ -14,7 +15,7 @@ export function register(ctx: GenerationContext, pi: ExtensionAPI, registration:
       // Only public native definitions supply local argument preparation/rendering.
       // Execute is always the target stub, never the definition's local executor.
       const tool = { ...native, ...metadata, execute: async (toolCallId, args, signal, update, sdkContext) => executeTool(ctx, pi, toolId, toolCallId, args, signal, update, sdkContext) } satisfies ToolDefinition;
-      pi.registerTool(native && ctx.options.mapNativeTool ? ctx.options.mapNativeTool(tool) : tool);
+      pi.registerTool(tool);
     }
     for (const command of registration.commands) {
       pi.registerCommand(command.name, {
@@ -29,16 +30,20 @@ export function register(ctx: GenerationContext, pi: ExtensionAPI, registration:
       // Registration names were validated by the remote capability table. Pi owns handler ordering/results.
       const on = pi.on as unknown as (name: string, handler: (event: Record<string, unknown>, sdkContext: ExtensionContext) => Promise<unknown>) => () => void;
       on(event, async (input, sdkContext) => {
+        if ((event === "tool_call" || event === "tool_result") && typeof input.toolName === "string" && workspaceFileName(input.toolName)) return;
         const { signal, ...eventData } = input;
         const callbackSignal = (signal as AbortSignal | undefined) ?? sdkContext.signal;
-        const result = await request(ctx, "event", { handlerId, event: eventData, snapshot: snapshot(ctx, pi, sdkContext), hasSignal: callbackSignal !== undefined, aborted: callbackSignal?.aborted }, { signal: callbackSignal }) as { result: unknown; event: Record<string, unknown> };
-        // Only tool_call input is mutable in this supported event set.
-        if (event === "tool_call") {
-          const original = input.input as Record<string, unknown>;
-          for (const key of Object.keys(original)) delete original[key];
-          Object.assign(original, result.event.input);
-        }
-        return result.result;
+        const reply = await request(ctx, "event", {
+          handlerId, event: eventData, snapshot: snapshot(ctx, pi, sdkContext),
+          hasSignal: callbackSignal !== undefined, aborted: callbackSignal?.aborted,
+        }, { signal: callbackSignal });
+        if (event !== "tool_call") return reply;
+        // Preserve the input object shared with Pi and subsequent tool_call handlers.
+        const { result, input: updated } = reply as { result: unknown; input: Record<string, unknown> };
+        const original = input.input as Record<string, unknown>;
+        for (const key of Object.keys(original)) delete original[key];
+        Object.assign(original, updated);
+        return result;
       });
     }
     registerLifecycle(ctx, pi);

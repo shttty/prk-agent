@@ -4,15 +4,13 @@ def main():
     closers = []
     writer = threading.Thread(target=write_output, args=(outgoing, stopping), daemon=True)
     writer.start()
-    modules = {}
+    modules = {name: queue.Queue(maxsize=PROCESS_LIMITS["maxRequests"]) for name in MODULE_SOURCES}
     readiness = []
     started = threading.Event()
     for name, source in MODULE_SOURCES.items():
-        incoming = queue.Queue(maxsize=PROCESS_LIMITS["maxRequests"])
-        modules[name] = incoming
         ready = threading.Event()
         readiness.append(ready)
-        threading.Thread(target=run_module, args=(name, source, incoming, outgoing, ready, started, closers), daemon=True).start()
+        threading.Thread(target=run_module, args=(name, source, modules, outgoing, ready, started, closers), daemon=True).start()
     try:
         serve(modules, outgoing, readiness, started, stopping)
     finally:

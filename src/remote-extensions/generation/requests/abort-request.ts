@@ -28,5 +28,5 @@ export function abortRequest(ctx: RequestContext, reason: Error): void {
   }
   void send(owner, { kind: "abort", id: ctx.id, reason: encode(reason) }).catch((error) => fail(owner, errorOf(error)));
   // Pi owns the error policy: block tool_call, retain tool_result, report other handler errors.
-  if (ctx.method === "event") settleRequest(ctx, reason);
+  if (ctx.method === "event" || ctx.method === "workspace") settleRequest(ctx, reason);
 }

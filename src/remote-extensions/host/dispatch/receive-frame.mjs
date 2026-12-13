@@ -9,10 +9,18 @@ export function receive(ctx, frame) {
   if (!frame || typeof frame !== "object" || Array.isArray(frame) || typeof frame.id !== "string" || !frame.id) throw new TypeError("Invalid remote extension frame");
   if (frame.kind === "request") {
     void respond(ctx, frame).catch(ctx.disconnect);
-  } else if (frame.kind === "reply") {
+  } else if (frame.kind === "reply" || frame.kind === "workspaceResult") {
     const pending = ctx.reverse.get(frame.id);
     if (!pending) return;
     assertLive(ctx, pending.owner);
+    if (frame.kind === "workspaceResult") {
+      if (!pending.workspace || pending.workspace.stream || typeof frame.error !== "string" || Object.keys(frame).length !== 3) {
+        throw new TypeError("Expected only a workspace error before connection");
+      }
+      pending.finish(undefined, { error: frame.error });
+      return;
+    }
+    if (pending.workspace) throw new TypeError("Remote reply kind mismatch");
     if (Object.hasOwn(frame, "result") === Object.hasOwn(frame, "error")) throw new TypeError("Remote reply requires exactly one result or error");
     if (Object.hasOwn(frame, "error")) {
       const error = decode(frame.error);
@@ -25,6 +33,7 @@ export function receive(ctx, frame) {
     const pending = ctx.reverse.get(frame.id);
     if (!pending) return;
     assertLive(ctx, pending.owner);
+    if (pending.workspace) throw new TypeError("Unexpected workspace update");
     try { pending.onUpdate?.(decode(frame.payload)); } catch (error) {
       send(ctx, { kind: "abort", id: frame.id, reason: encode(asError(error)) });
       pending.finish(asError(error));

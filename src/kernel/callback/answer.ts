@@ -1,4 +1,7 @@
 import { Value } from "typebox/value";
+import { workspaceFileName, workspaceTools } from "../../codemode/kernel-protocol/workspace-file.ts";
+import { KERNEL_READ_NOTICE } from "../../target-channel/target-files/file-protocol.ts";
+import type { WorkspaceFile } from "../kernel-types.ts";
 import type { KernelCell, KernelContext, KernelProcess } from "../kernel-state.ts";
 import { gatewayRequest, describeRequest } from "./cell-callback-schema.ts";
 import { kernelCapabilityRequest } from "./kernel-capability-schema.ts";
@@ -60,14 +63,17 @@ async function call(ctx: KernelContext, process: KernelProcess, cell: KernelCell
       } else if (channel === "describe") {
         if (!Value.Check(describeRequest, payload)) throw new Error("Invalid Gateway describe request.");
         if (!ctx.hooks.describeGatewayTools) throw new Error("Gateway tool descriptions are not configured for this kernel.");
-        const tools = sdk.tools.filter((tool) => !isLibraryCallback(tool.name) && ctx.hooks.allowGatewayTool?.(tool.name) !== false);
+        const tools = sdk.tools.filter((tool) => !isLibraryCallback(tool.name) && !workspaceFileName(tool.name) && ctx.hooks.allowGatewayTool?.(tool.name) !== false);
         reply = { ok: true, value: ctx.hooks.describeGatewayTools(tools, payload) };
       } else {
         if (!Value.Check(gatewayRequest, payload)) throw new Error("Invalid Gateway callback request.");
         if (isLibraryCallback(payload.name) !== (channel === "library")) throw new Error("Library callbacks are prelude-only.");
         if (channel !== "gateway" && channel !== "library") throw new Error("Unknown callback channel.");
-        if (payload.result === "file" && (!['read', 'edit', 'write'].includes(payload.name) || Buffer.byteLength(JSON.stringify(payload)) > 1024 * 1024)) throw new Error("Invalid or oversized file callback.");
-        if (payload.result === "file" && ctx.hooks.kernelCapabilities?.(payload.name) === false) throw new Error("Kernel file function is disabled.");
+        if (workspaceFileName(payload.name)) throw new Error("Workspace tools require a file callback.");
+        const file: WorkspaceFile | undefined = "result" in payload ? {
+          ...payload, args: { ...payload.args }, parentToolCallId: cell.toolCallId!, active: ownsRequest,
+        } : undefined;
+        if (file && ctx.hooks.kernelCapabilities?.(file.name) === false) throw new Error("Kernel file function is disabled.");
         if (!ownsRequest()) return { ok: false };
         callback = { name: payload.name, status: "error" };
         cell.pendingCallback = callback;
@@ -78,25 +84,35 @@ async function call(ctx: KernelContext, process: KernelProcess, cell: KernelCell
         const execute = () => {
           signal.throwIfAborted();
           if (!ownsRequest()) throw new Error("Kernel callback owner changed.");
-          return sdk.executeTool(payload.name, payload.args, { signal });
+          return sdk.executeTool(file ? workspaceTools[file.name] : payload.name, payload.args, { signal });
         };
         const invoke = () => cell.runCallback ? cell.runCallback(signal, execute) : execute();
         const outcome = await (waiting ? askCellScope.run({ kernelId: process.generation, cellId: cell.id }, invoke)
-          : payload.result === "file" ? ctx.fileCallback.run(payload.name, invoke) : invoke());
+          : file ? ctx.fileCallback.run(file, invoke) : invoke());
         if (!ownsRequest()) return { ok: false };
-        const text = outcome.result.content.filter((part) => part.type === "text").map((part) => part.text).join("\n");
-        if (payload.result === "file") {
-          let found = false;
-          const content = outcome.result.content.flatMap((part) => {
-            if (payload.name !== "read" || outcome.isError || !ctx.hooks.fileReadNotice || part.type !== "text" || found || !part.text.startsWith(ctx.hooks.fileReadNotice)) return [part];
-            found = true;
-            const extra = part.text.slice(ctx.hooks.fileReadNotice.length).replace(/^\n/u, "");
-            return extra ? [{ ...part, text: extra }] : [];
-          });
-          const value = { isError: outcome.isError, content, details: outcome.result.details, path: outcome.toolCall.arguments.path };
-          reply = { ok: true, value };
-        } else reply = outcome.isError ? { ok: false, error: text } : { ok: true, value: outcome.result.structuredContent === undefined ? text : outcome.result.structuredContent };
-        if (ownsRequest()) callback.status = outcome.isError ? "error" : "ok";
+        const { isError, result } = outcome;
+        if (file) {
+          if (!isError && !file.receipt) throw new Error("Workspace file outcome is unconfirmed; do not replay.");
+          let content = result.content;
+          if (file.name === "read" && !isError) {
+            const notice = KERNEL_READ_NOTICE;
+            let found = false;
+            content = content.flatMap((part) => {
+              if (part.type !== "text" || found || !part.text.startsWith(notice)) return [part];
+              found = true;
+              const extra = part.text.slice(notice.length).replace(/^\n/u, "");
+              return extra ? [{ ...part, text: extra }] : [];
+            });
+          }
+          const details = file.receipt;
+          reply = { ok: true, value: { isError, content, details, path: details?.path } };
+        } else if (!isError && result.structuredContent !== undefined) {
+          reply = { ok: true, value: result.structuredContent };
+        } else {
+          const text = result.content.filter((part) => part.type === "text").map((part) => part.text).join("\n");
+          reply = isError ? { ok: false, error: text } : { ok: true, value: text };
+        }
+        if (ownsRequest()) callback.status = isError ? "error" : "ok";
       }
     }
   } catch (error) {

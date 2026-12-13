@@ -9,15 +9,18 @@ export function receiveChunk(ctx: ChannelContext, chunk: Buffer): void {
     const end = chunk.indexOf(10, start);
     const stop = end < 0 ? chunk.length : end;
     const part = chunk.subarray(start, stop);
-    if (ctx.buffered.length + part.length > ctx.maxBytes) {
+    ctx.bufferedBytes += part.length;
+    if (ctx.bufferedBytes > ctx.maxBytes) {
       ctx.failed = true; invalid(new WireError("TOO_LARGE", "Frame exceeds byte limit.")); return;
     }
-    ctx.buffered = Buffer.concat([ctx.buffered, part]);
+    if (part.length) ctx.parts.push(part);
     if (end < 0) return;
+    const frame = ctx.parts.length > 1 ? Buffer.concat(ctx.parts, ctx.bufferedBytes) : ctx.parts[0] ?? part;
+    ctx.parts.length = 0;
+    ctx.bufferedBytes = 0;
     let value: unknown;
-    try { value = JSON.parse(ctx.decoder.decode(ctx.buffered)); }
+    try { value = JSON.parse(ctx.decoder.decode(frame)); }
     catch { ctx.failed = true; invalid(new WireError("INVALID_REQUEST", "Frame must be valid UTF-8 JSON.")); return; }
-    ctx.buffered = Buffer.alloc(0);
     receive(value);
     if (ctx.socket.destroyed) return;
     start = end + 1;

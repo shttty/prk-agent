@@ -107,7 +107,7 @@ test("the cold catalog is the kernel's own report, results match their TypedDict
   assert.match(checked, /^CONFLICT Two different TypedDicts are named Point$/m);
 
   const [editHelp, readHelp] = [await cell("help(edit)"), await cell("help(read)")];
-  for (const detail of ["BOM/CRLF", "1 MiB", "cooperative file lock"]) assert(editHelp.includes(detail), `help(edit) lacks ${detail}:\n${editHelp}`);
+  for (const detail of ["BOM/CRLF", "cooperative file lock"]) assert(editHelp.includes(detail), `help(edit) lacks ${detail}:\n${editHelp}`);
   for (const detail of ["its ref still edits the whole line", "read(path: str, offset: Optional[int] = None"]) assert(readHelp.includes(detail), `help(read) lacks ${detail}:\n${readHelp}`);
 
   const runtime = described(kernelToolCatalog(f.root, f.target));

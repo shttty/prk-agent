@@ -1,5 +1,5 @@
 import { Type } from "typebox";
-import FILE_LIMITS from "../../target-channel/target-files/file-limits.json" with { type: "json" };
+import FILE_LIMITS from "./file-limits.json" with { type: "json" };
 const text = Type.String();
 const path = Type.String({ minLength: 1, description: "Target-machine file path, relative to the session working directory or absolute." });
 export const readSchema = Type.Object({
@@ -15,14 +15,3 @@ export const editSchema = Type.Object({
   }, { additionalProperties: false }), { minItems: 1 }),
 }, { additionalProperties: false });
 export const writeSchema = Type.Object({ path, content: text }, { additionalProperties: false });
-export const resultSchema = Type.Object({
-  content: Type.Array(Type.Object({ type: Type.Literal("text"), text: Type.String() }, { additionalProperties: false })),
-  details: Type.Object({
-    diff: Type.Optional(Type.String()),
-    patch: Type.Optional(Type.String()),
-    firstChangedLine: Type.Optional(Type.Integer({ minimum: 1 })),
-    hash: Type.Optional(Type.String()),
-    path: Type.String({ minLength: 1 }),
-  }, { additionalProperties: false }),
-  re: Type.Optional(Type.Integer()),
-}, { additionalProperties: false });

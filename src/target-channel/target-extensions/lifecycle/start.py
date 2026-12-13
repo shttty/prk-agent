@@ -104,6 +104,5 @@ def start(ctx, command):
             if child.cleanup_error:
                 detail += "; " + child.cleanup_error
             raise ValueError("Remote extension scope startup handshake failed: " + detail)
-        start_threads(child)
+        start_threads(child, ctx.enqueue_file)
         return {"pid": child.host_pid, "rootPid": process.pid, "scoped": use_scope}
-

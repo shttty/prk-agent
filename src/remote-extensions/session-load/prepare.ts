@@ -71,7 +71,7 @@ export async function prepareRemoteExtensions(input: RemoteExtensionLoadInput): 
       hostOptions: ctx.input.hostOptions,
       binChunkBytes: ctx.input.binChunkBytes,
       env: ctx.input.env,
-      mapNativeTool: ctx.input.mapNativeTool,
+      workspaceFile: ctx.input.workspaceFile,
       onCreated(generation) { ctx.generations.push(generation); },
       onFrozen: ctx.input.onFrozen,
       telemetryIntervalMs: ctx.input.telemetryIntervalMs,

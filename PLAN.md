@@ -2,6 +2,17 @@
 
 现行测试入口见 [测试环境](docs/kernel-recovery.md#test-environment)。旧候选的运行结果是历史记录。
 
+## PRK-FILE-LOCALITY：文件插件随 Workspace（2026-12-13，已决，尚未接入日用）
+
+Gateway 集中管理 `AgentSession`、统一调度，保留权限、取消和历史。Workspace 执行原生 `read/edit/write` 和完整文件插件链，参数、原文、diff 与 patch 在目标机就地消费。Gateway 只接收操作元数据与必要的展示结果；需要用户确认时走已有 UI 通道。
+
+两端工具身份可以不同。需要原生文件事件或完整编辑数据的插件放在 Workspace。Gateway 不为文件插件做透明兼容，不合成同名事件，不为此设计字段订阅、全文回拉或跨机钩子排序。否则目标机已经持有的正文还要绕 Gateway 往返。
+
+PRK 文件模式通过 `workspace_read`、`workspace_edit`、`workspace_write` 调度，保留 SSH／pi-env 和目标 files 串行线程。共享连接只调度，队列只收元数据。Kernel 在目标机一次性交付原始参数；若经宿主，files 出队后才通过另一个一次性 Unix socket 取改后参数，原路返回完整结果。按真实执行前后上下文映射事件，由 Pi `ExtensionRunner` 派发。
+
+PRK 文件模式不按整文件、写入请求或完整差异的总字节数拒绝操作。只在目标端构造插件需要的完整差异；分页展示、跨机帧、共享窗口和进程资源预算各自保留。此决议取代旧文件大小及请求／结果预算。
+本决议取代下方 PRK-FILEOUTLET 对 Gateway 同名文件事件的兼容目标，不改变 hashline 的整行冲突检查。Pi 压缩和分支摘要的文件清单识别单独处理，只需操作类型与路径，不以此恢复全文传输。
+
 ## PLUGMGR：单一原生插件清单（2026-11-18）
 
 - 全部插件只使用 Pi `agent/settings.json` 的 packages 记录，显式 enabled 与唯一 location（gateway 默认 / host）；旧远程面板、实例列表、location优先数组及文本自动分类退出运行契约，无兼容读写。

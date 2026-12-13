@@ -1,4 +1,6 @@
-def run_module(name, source, incoming, outgoing, ready, started, closers):
+def run_module(name, source, modules, outgoing, ready, started, closers):
+    incoming = modules[name]
+
     def emit(event):
         message = dict(event)
         message["mod"] = name
@@ -9,7 +11,10 @@ def run_module(name, source, incoming, outgoing, ready, started, closers):
     try:
         namespace = {"__name__": "target_channel." + name, "PROCESS_LIMITS": PROCESS_LIMITS}
         exec(compile(source, "target_channel/" + name + ".py", "exec"), namespace)
-        module = namespace["create"](emit)
+        if name == "remoteExtensions":
+            module = namespace["create"](emit, modules["files"].put_nowait)
+        else:
+            module = namespace["create"](emit)
         if hasattr(module, "shutdown"):
             closers.append(module.shutdown)
     except Exception as error:
@@ -20,16 +25,17 @@ def run_module(name, source, incoming, outgoing, ready, started, closers):
         emit({"t": "error", "error": startup_error})
     next_tick = time.monotonic()
     while True:
-        if module is None:
-            command = incoming.get()
-            send(outgoing, {"re": command["id"], "error": startup_error})
-            continue
         try:
             command = incoming.get(timeout=max(0.0, next_tick - time.monotonic()))
         except queue.Empty:
             command = None
-        if command is not None:
+        if callable(command):
+            # Only local work can carry a callback. Its reply never enters the Gateway stream.
+            command(module, startup_error)
+        elif command is not None:
             try:
+                if module is None:
+                    raise ValueError(startup_error)
                 result = module.handle(command)
                 if result is not None and not isinstance(result, dict):
                     raise TypeError("module handle must return a dict or None")

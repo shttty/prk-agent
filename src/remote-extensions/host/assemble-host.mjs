@@ -12,7 +12,7 @@ export function assembleHost() {
   const ctx = {
     reverse: new Map(), active: new Map(), incoming: new Set(), warned: new Set(),
     sequence: 0, generation: undefined, loadAttempted: false, shutdownPromise: undefined,
-    memoryTelemetry: undefined, connected: true, socket: undefined, lines: undefined,
+    memoryTelemetry: undefined, connected: true, socket: undefined, socketDirectory: undefined, lines: undefined,
     sourceDirectory: fileURLToPath(new URL("../", import.meta.url)),
     // Keep the original bundle-root resolution anchor; this URL is not a compatibility module.
     sourceUrl: new URL("../host.mjs", import.meta.url).href,

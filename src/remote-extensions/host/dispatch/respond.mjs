@@ -8,6 +8,8 @@ export async function respond(ctx, frame) {
   try {
     reply = { kind: "reply", id: frame.id, result: encode(await request(ctx, frame)) };
   } catch (error) {
+    // A plugin exception can carry the original arguments or a complete diff in its cause.
+    if (frame.method === "workspace") error = new Error(asError(error).message);
     let encoded;
     try { encoded = encode(asError(error)); } catch (encodingError) { encoded = encode(asError(encodingError)); }
     reply = { kind: "reply", id: frame.id, error: encoded };

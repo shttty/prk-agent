@@ -17,7 +17,7 @@ import { afterCompaction } from "./namespace/mark-compaction.ts";
 import { processRoot } from "./telemetry/read-process-root.ts";
 import { getSnapshot } from "./telemetry/read-snapshot.ts";
 import { subscribe } from "./telemetry/subscribe.ts";
-import { isFileCallback } from "./callback/is-file-callback.ts";
+import { workspaceFile } from "./callback/workspace-file.ts";
 import { refreshCapabilities } from "./lifecycle/refresh-capabilities.ts";
 import { DEFAULT_KERNEL_EXECUTION_POLICY } from "./kernel-options.ts";
 import { readCell } from "./cell/read-cell.ts";
@@ -45,7 +45,7 @@ export function createPythonTool(configuration: KernelConfiguration, hooks: Pyth
   const runnerMaxActiveCells = hooks.runnerMaxActiveCells ?? Number.MAX_SAFE_INTEGER;
   if (!Number.isSafeInteger(runnerMaxActiveCells) || runnerMaxActiveCells < 1) throw new Error("Invalid runner execution capacity.");
   const ctx: KernelContext = {
-    configuration, hooks, options, fileCallback: new AsyncLocalStorage<string>(),
+    configuration, hooks, options, fileCallback: new AsyncLocalStorage(),
     clock: hooks.clock ?? clock, reminderListeners: new Set(),
     finishedListeners: new Set(), pendingFinished: new Map(),
     cells: new Map(), runnerMaxActiveCells,
@@ -82,7 +82,7 @@ export function createPythonTool(configuration: KernelConfiguration, hooks: Pyth
     processRoot: processRoot.bind(undefined, ctx),
     getSnapshot: getSnapshot.bind(null, ctx),
     variables: variables.bind(null, ctx),
-    isFileCallback: isFileCallback.bind(null, ctx),
+    workspaceFile: workspaceFile.bind(null, ctx),
     afterCompaction: afterCompaction.bind(null, ctx),
     subscribe: subscribe.bind(null, ctx),
     subscribeReminders(listener) {
