@@ -7,16 +7,14 @@ import { imageKey } from "../image-viewer/image-key.ts";
 import { targetImageUrl } from "../image-viewer/target-image-url.ts";
 import { PresentationContext } from "../presentation-context.ts";
 
+type MessageAttachmentsProps = { items: ((Attachment & { index: number }) | Reference)[]; messageId: string };
 /** Upload-library files of a user message: images as thumbnails that open the lightbox, other files (or hidden images) as a name badge. */
-export function MessageAttachments({ attachments, references, messageId, showImages }: { attachments?: Attachment[]; references?: Reference[]; messageId: string; showImages: boolean }) {
+export function MessageAttachments({ items, messageId }: MessageAttachmentsProps) {
   const context = useContext(PresentationContext);
-  if (!attachments?.length && !references?.length) return null;
-  const items = [...(attachments ?? []).map((item, index) => ({ ...item, index })), ...(references ?? [])];
-  items.sort((a, b) => (a.offset ?? Infinity) - (b.offset ?? Infinity));
   return <Group className="pi-message-attachments" gap={4}>{items.map((item, position) => {
     if (!("image" in item)) return <MessageReference key={`reference-${position}`} reference={item} />;
     const { name, path, image, index } = item;
-    const url = image && showImages && context?.sessionId && context.target ? targetImageUrl(context.actions.api, context.sessionId, context.target, path) : undefined;
+    const url = image && context?.sessionId && context.target && context.showImages !== false ? targetImageUrl(context.actions.api, context.sessionId, context.target, path) : undefined;
     return <Box key={`${path}-${index}`} className="pi-message-attachment" data-attachment-path={path}>
       {url ? <AttachmentImage imageId={imageKey("attachment", messageId, index)} url={url} name={name} path={path} />
         : <Badge variant="light" color="gray" tt="none" title={path} data-attachment-badge>{name}</Badge>}

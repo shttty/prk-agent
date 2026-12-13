@@ -162,6 +162,8 @@
   vertical-align: middle;
   margin: .12rem .12rem .12rem 0;
 }
+/* Keep even a truncated upload and its trailing gap inside one line. */
+.pi-composer-input .pi-attachment-list { max-width: calc(100% - .12rem); }
 .pi-task-object {
   align-items: center;
   border-radius: .55rem;

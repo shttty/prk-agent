@@ -15,8 +15,8 @@ import { MarkdownRunning } from "../../markdown/visual/markdown-running.ts";
 import { assistantMarkdownLanguages, visualMarkdownLanguages } from "../../markdown/visual/visual-markdown-languages.ts";
 import { markdownPlugins } from "./markdown-plugins.ts";
 import { CodeHeader } from "./CodeHeader.tsx";
-// The part's text comes from assistant-ui's part context; only its status and the image switch are props.
-export function MarkdownPart({ status, allowImages = true }: Pick<TextMessagePartProps, "status"> & { allowImages?: boolean }) {
+type MarkdownPartProps = Pick<TextMessagePartProps, "status"> & { allowImages?: boolean; preprocess?: (text: string) => string };
+export function MarkdownPart({ status, allowImages = true, preprocess }: MarkdownPartProps) {
   // One parser cache per text part: while it streams, only its last block is parsed again.
   const [plugins] = useState(() => [...markdownPlugins, settledBlocksPlugin(), annotateVisualFences]);
   const message = useContext(TurnContext);
@@ -33,6 +33,7 @@ export function MarkdownPart({ status, allowImages = true }: Pick<TextMessagePar
         className="pi-markdown markdown"
         containerProps={containerProps}
         smooth={status.type === "running"}
+        preprocess={preprocess}
         urlTransform={transformUrl}
         remarkPlugins={plugins}
         components={{ span: FormulaSpan, a: SafeLink, img: allowImages ? SafeImage : HiddenImage, CodeHeader, SyntaxHighlighter: MarkdownSyntaxHighlighter }}

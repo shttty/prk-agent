@@ -2,7 +2,7 @@ import { isPayload } from "../../payload/is-payload.ts";
 import { parsePeerMessages } from "../../../../shared/session-messages/parse-peer-messages.ts";
 import { PEER_MESSAGE_CUSTOM_TYPE } from "../../../../shared/session-messages/peer-message-constants.ts";
 import { readPeerAddresses } from "../../../../shared/session-messages/read-peer-addresses.ts";
-import { trimDisplay } from "../messages/trim-display.ts";
+import { MAX_DISPLAY_CHARS, trimDisplay } from "../messages/trim-display.ts";
 import { contentText } from "../content-text.ts";
 import { toolId } from "../tools/tool-id.ts";
 import { dateValue } from "../messages/date-value.ts";
@@ -88,19 +88,23 @@ export function historicalMessages(state: ConversationHistory, runs: Map<string,
     if (message.role === "user") {
       const text = contentText(message.content);
       const renderer = extensionMessageRenderer(state, index);
-      const displayedText = renderer?.node ? "" : typeof renderer?.text === "string" ? renderer.text : text;
       const sdkCustom: MessageCustom = {};
       if (renderer?.node) sdkCustom.extensionNode = renderer.node;
       const input = readTaskInput(text);
-      const references = input.parts.filter((part) => part.type !== "browser-upload");
+      const replacement = typeof renderer?.text === "string" && renderer.text !== text ? renderer.text : undefined;
+      const shown = renderer?.node ? "" : replacement ?? input.text;
+      const visible = trimDisplay(shown);
+      // Original positions cannot address extension text or the truncation notice. Keep those objects at the end.
+      const parts = input.parts.map((part, index) => replacement !== undefined || (part.offset ?? Infinity) - index > MAX_DISPLAY_CHARS
+        ? { ...part, offset: visible.length + index } : part);
+      const references = parts.filter((part) => part.type !== "browser-upload");
       if (references.length) sdkCustom.references = references;
-      const attachments = input.parts.flatMap((part) => part.type === "browser-upload" && part.path ? [{ ...attachmentView(part.path), offset: part.offset }] : []);
+      const attachments = parts.flatMap((part) => part.type === "browser-upload" && part.path ? [{ ...attachmentView(part.path), offset: part.offset }] : []);
       if (attachments.length) sdkCustom.attachments = attachments;
-      const shown = displayedText === text ? input.text : displayedText;
       if (typeof entryId === "string") {
         Object.assign(sdkCustom, { entryId, entrySessionId: state.session.snapshot?.sessionId, rerunText: text, ...(lastReplyEntryId ? { forkBeforeEntryId: lastReplyEntryId } : {}) });
       }
-      output.push(makeTextMessage(trimDisplay(shown), id, dateValue(message.createdAt, index), "user", { ...sdkCustom, copyText: shown, ...sdkTimestamp(message) }));
+      output.push(makeTextMessage(visible, id, dateValue(message.createdAt, index), "user", { ...sdkCustom, copyText: shown, ...sdkTimestamp(message) }));
       continue;
     }
     if (message.role === "custom" && message.customType === "memory-notice") {

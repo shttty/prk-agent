@@ -7,6 +7,7 @@ import { useLexicalComposerContext } from "@lexical/react/LexicalComposerContext
 import { TaskObjectNode } from "./TaskObjectNode.tsx";
 import type { StoredAttachment, StoredReference } from "../composer-types.ts";
 import { AttachmentChips } from "../attachments/AttachmentChips.tsx";
+import { AttachmentBreak } from "./AttachmentBreak.tsx";
 
 type TaskObjectProps = { value: StoredAttachment | StoredReference; nodeKey: NodeKey };
 
@@ -22,7 +23,10 @@ export function TaskObject({ value, nodeKey }: TaskObjectProps) {
     }, { tag: HISTORY_PUSH_TAG });
   };
   const remove = () => change((node) => node.remove());
-  if ("id" in value) return <AttachmentChips attachments={[value]} onRemove={remove} />;
+  if ("id" in value) return <>
+    <AttachmentChips attachments={[value]} onRemove={remove} />
+    <AttachmentBreak nodeKey={nodeKey} />
+  </>;
   const quote = value.text !== undefined;
   const session = value.type === "session";
   const Icon = quote ? IconQuote : session ? IconMessages : IconFile;

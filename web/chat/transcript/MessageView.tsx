@@ -10,7 +10,6 @@ import { ExtensionNode } from "../extension-ui/ExtensionNode.tsx";
 import { AnsiText } from "../ansi/AnsiText.tsx";
 import { MemoryNotice } from "../memory-notice/MemoryNotice.tsx";
 import { PresentationContext } from "./presentation-context.ts";
-import { MessageAttachments } from "./messages/MessageAttachments.tsx";
 import { MarkdownPart } from "./messages/MarkdownPart.tsx";
 import { UserMarkdownPart } from "./messages/UserMarkdownPart.tsx";
 import { ToolPart } from "./tool-calls/ToolPart.tsx";
@@ -41,7 +40,10 @@ export function MessageView({ message }: { message: TranscriptMessage }) {
   const textComponent = message.role === "user" ? peer ? PeerTextPart : UserMarkdownPart : showText ? MarkdownPart : HiddenPart;
   const streaming = message?.role === "assistant" && message.status?.type === "running";
   const foldMode = display?.turnFoldMode;
+  const hasObjects = message.role === "user" && !peer && Boolean(custom.attachments?.length || custom.references?.length);
   const groupParts = useCallback((parts: readonly MessagePart[]) => {
+    // Ordinary sends have one text part, even when the entire message consists of objects.
+    if (hasObjects) return [{ groupKey: undefined, indices: [0] }];
     // Keep the group mounted when the first tool follows a thought, so focus and selection survive.
     const groups = turnGrouping(parts, foldMode, { foldBefore, showThinking, showText });
     for (const group of groups) {
@@ -51,7 +53,7 @@ export function MessageView({ message }: { message: TranscriptMessage }) {
       }
     }
     return groups;
-  }, [foldBefore, foldMode, showThinking, showText, groupThinking]);
+  }, [foldBefore, foldMode, showThinking, showText, groupThinking, hasObjects]);
   // assistant-ui appends an empty running assistant when the last row is not an assistant; suppress it
   // when a real assistant turn is already running or the tail row is an unaccepted local send.
   const duplicatePlaceholder = useAuiState((value) => hideOptimisticAssistant(message, value.thread.messages));
@@ -92,9 +94,6 @@ export function MessageView({ message }: { message: TranscriptMessage }) {
           {!custom.extensionNode && report?.kind !== "result" && report?.kind !== "failure" ? <MessagePrimitive.Unstable_PartsGrouped groupingFunction={groupParts} components={{ Text: textComponent, Reasoning: showThinking ? ThinkingPart : HiddenPart, tools: { Fallback: ToolPart }, Group: TurnGroup }} /> : null}
         </TurnContext.Provider>
         {custom.extensionNode ? <ExtensionNode node={custom.extensionNode} onAction={(args) => { if (presentationContext?.actions?.extensionUiAction) void presentationContext.actions.extensionUiAction("component", args); }} /> : null}
-        {!custom.extensionNode ? <>
-        <MessageAttachments attachments={custom.attachments} references={custom.references} messageId={message.id} showImages={presentationContext?.showImages !== false} />
-        </> : null}
         {incomplete ? <Text className="message-status pi-message-status is-error" size="xs">生成未完成，请检查当前状态。</Text> : null}
         {streaming && !custom.extensionNode && !custom.nativeFeedback ? <WaitingDots /> : null}
       </Box>
