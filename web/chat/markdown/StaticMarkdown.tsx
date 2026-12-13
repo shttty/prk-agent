@@ -1,5 +1,5 @@
 import "./markdown.css";
-import ReactMarkdown from "react-markdown";
+import ReactMarkdown, { type Options } from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { safeUrl } from "./safe-url.ts";
 import { SafeLink } from "./SafeLink.tsx";
@@ -10,7 +10,9 @@ export const plugins = [remarkGfm, annotateVisualFences];
 
 export const components = { a: SafeLink, img: () => null, code: MarkdownCode, pre: MarkdownPre };
 
-/** Static markdown in the transcript's `.pi-markdown` style (the ask dialog's option previews). */
-export function StaticMarkdown({ text, className = "" }: { text: string; className?: string }) {
-  return <div className={`pi-markdown ${className}`}><ReactMarkdown remarkPlugins={plugins} urlTransform={safeUrl} components={components}>{text}</ReactMarkdown></div>;
+type StaticMarkdownProps = { text: string; className?: string; rehypePlugins?: Options["rehypePlugins"] };
+export function StaticMarkdown({ text, className = "", rehypePlugins }: StaticMarkdownProps) {
+  return <div className={`pi-markdown ${className}`}>
+    <ReactMarkdown remarkPlugins={plugins} rehypePlugins={rehypePlugins} urlTransform={safeUrl} components={components}>{text}</ReactMarkdown>
+  </div>;
 }

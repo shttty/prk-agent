@@ -12,7 +12,7 @@ import type { ChatActions } from "./chat-actions-types.ts";
 import { threadMessages } from "../conversation/messages/thread-messages.ts";
 import type { TranscriptMessage } from "../conversation/conversation-types.ts";
 import type { TerminalTask } from "../background-tasks/background-task-types.ts";
-import { projectConversation } from "../conversation/project-conversation.ts";
+import { prepareConversation } from "../conversation/prepare-conversation.ts";
 import { reuseUnchangedMessages } from "../conversation/reuse-unchanged-messages.ts";
 import { isBusy } from "../conversation/is-busy.ts";
 import { contentText } from "../conversation/content-text.ts";
@@ -48,24 +48,42 @@ function Chat({ actions, onViewTerminal, onOpenSettings }: ChatProps) {
   const uiLoading = useWorkbench(extensionUiInitializing);
   const sending = useWorkbench((state) => state.session.pending.has("sending"));
   const readOnly = useWorkbench((state) => state.archive.some((group) => group.sessions.some((row) => row.sessionId === state.selectedSessionId)));
-  // Last projection; equal messages keep their object so a stream delta re-renders only the live turn.
-  const projected = useRef<TranscriptMessage[]>([]);
-  const messages = useMemo(() => projected.current = reuseUnchangedMessages(projected.current, projectConversation({
+  const owner = useMemo(() => ({ selectedSessionId, streamId, conversationSessionId }), [selectedSessionId, streamId, conversationSessionId]);
+  const history = useMemo(() => ({
     selectedSessionId,
     running,
     session: {
       streamId,
       snapshot: { messages: conversationMessages, sessionId: conversationSessionId, operation: conversationOperation, receivingUserText: conversationReceiving, messageEntryIds: conversationEntryIds, historyBefore: conversationHistoryBefore, historyForkBefore: conversationHistoryForkBefore },
       extensionUi: { notifications: conversationNotifications, hiddenThinkingLabel: conversationHiddenThinkingLabel },
-      extensionUiRender: { entries: conversationRenderEntries, messages: conversationRenderMessages, streaming: conversationRenderStreaming, hiddenThinkingLabel: conversationRenderHiddenThinkingLabel },
+      extensionUiRender: { entries: conversationRenderEntries, messages: conversationRenderMessages, hiddenThinkingLabel: conversationRenderHiddenThinkingLabel },
       toolRuns,
       toolContents,
-      streams,
-      operations,
       nativeFeedback,
       localMessages,
     },
-  })), [conversationOperation, conversationReceiving, localMessages, selectedSessionId, running, streamId, conversationMessages, conversationSessionId, conversationEntryIds, conversationHistoryBefore, conversationHistoryForkBefore, conversationNotifications, conversationHiddenThinkingLabel, conversationRenderEntries, conversationRenderMessages, conversationRenderStreaming, conversationRenderHiddenThinkingLabel, toolRuns, toolContents, streams, operations, nativeFeedback]);
+  }), [conversationOperation, conversationReceiving, localMessages, selectedSessionId, running, streamId, conversationMessages, conversationSessionId, conversationEntryIds, conversationHistoryBefore, conversationHistoryForkBefore, conversationNotifications, conversationHiddenThinkingLabel, conversationRenderEntries, conversationRenderMessages, conversationRenderHiddenThinkingLabel, toolRuns, toolContents, nativeFeedback]);
+  // Keep just the last flat array; a stream delta resumes its boundary without storing a second copy of the prefix.
+  const projected = useRef<{
+    owner: typeof owner;
+    history: typeof history;
+    projectTail: ReturnType<typeof prepareConversation>["projectTail"];
+    prefixLength: number;
+    messages: TranscriptMessage[];
+  } | null>(null);
+  const messages = useMemo(() => {
+    const previous = projected.current?.owner === owner ? projected.current : null;
+    const live = { streams, operations, extensionUiRender: { streaming: conversationRenderStreaming } };
+    if (previous?.history === history) {
+      const messages = reuseUnchangedMessages(previous.messages, previous.projectTail(live), previous.prefixLength);
+      projected.current = { ...previous, messages };
+      return messages;
+    }
+    const { prefix, projectTail } = prepareConversation(history);
+    const messages = reuseUnchangedMessages(previous?.messages ?? [], prefix.concat(projectTail(live)));
+    projected.current = { owner, history, projectTail, prefixLength: prefix.length, messages };
+    return messages;
+  }, [owner, history, streams, operations, conversationRenderStreaming]);
   const adapter = useMemo(() => ({
     messages: threadMessages(messages),
     isRunning: running,

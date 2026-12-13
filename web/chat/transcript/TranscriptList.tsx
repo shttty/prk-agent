@@ -62,12 +62,11 @@ export function TranscriptList({ ref, viewportRef, history, following, mayFollow
       const row = aui.thread().getState().messages[index - pageRows];
       return estimateMessageHeight(row && projectedMessage(row), geometry.width, display, imageCounts);
     },
-    // TanStack records no size for a row measured at its estimate: that row's size is estimateSize's answer on every
-    // rebuild, so a cached height must hold as long as the row's box does. Key it only by what reflows the row.
+    // measure() clears TanStack's cache on geometry/display changes. Reuse only matching boxes for estimates.
     measureElement: (node, entry, instance) => {
-      const rect = entry?.borderBoxSize?.[0];
-      const height = rect?.blockSize ?? node.getBoundingClientRect().height;
-      const width = Math.round(rect?.inlineSize ?? node.getBoundingClientRect().width);
+      const box = entry?.borderBoxSize?.[0] ?? node.getBoundingClientRect();
+      const height = "blockSize" in box ? box.blockSize : box.height;
+      const width = Math.round("inlineSize" in box ? box.inlineSize : box.width);
       heights.current.set(getItemKey(instance.indexFromElement(node)), { width, height, display });
       return height;
     },
@@ -113,12 +112,14 @@ export function TranscriptList({ ref, viewportRef, history, following, mayFollow
     return () => observer.disconnect();
   }, []);
   const measureMounted = useCallback(() => {
-    for (const row of container.current?.children ?? []) measureRow(virtualizer, row);
+    // A reset or an answer re-key needs every mounted size, even during user scrolling
+    // when measureElement skips rows whose unchanged boxes won't trigger ResizeObserver.
+    for (const row of container.current?.children ?? []) {
+      virtualizer.resizeItem(virtualizer.indexFromElement(row), virtualizer.options.measureElement(row, undefined, virtualizer));
+    }
   }, [virtualizer]);
   useLayoutEffect(() => {
     virtualizer.measure();
-    // virtualizer.measureElement skips rows while the list scrolls, and a row whose box kept its size reports no
-    // resize afterwards: measure the mounted rows here unconditionally.
     measureMounted();
   }, [geometry.width, display, virtualizer, measureMounted]);
 
@@ -133,9 +134,15 @@ export function TranscriptList({ ref, viewportRef, history, following, mayFollow
   useImperativeHandle(ref, () => ({
     pin: () => pinToEnd(virtualizer, tail, viewportRef.current),
     scrollTo(offset, anchor) {
-      // Prepended lines can move the anchor past the old scroll range before ResizeObserver runs.
       const row = anchor?.closest(".pi-transcript-item");
-      if (row) measureRow(virtualizer, row);
+      if (row) {
+        // Use the React adapter's commit-safe measureElement. It skips user scrolls
+        // and can skip rows far from a smooth target. Take over with the disclosure.
+        if (virtualizer.isScrolling) virtualizer.scrollToOffset(offset, { behavior: "instant" });
+        else virtualizer.cancelScroll();
+        virtualizer.measureElement(row);
+      }
+      // The old extent can clamp the target, and measuring a pinned row can adjust it again.
       virtualizer.scrollToOffset(offset, { behavior: "instant" });
     },
     revealMessage(id, options) {
@@ -188,10 +195,6 @@ export function TranscriptList({ ref, viewportRef, history, following, mayFollow
     </div>)}
     <AnswerAnchor viewportRef={viewportRef} following={following} tailId={tailId} tail={tail} running={running} measureMounted={measureMounted} />
   </div>;
-}
-
-function measureRow(virtualizer: ListVirtualizer, row: Element) {
-  virtualizer.resizeItem(virtualizer.indexFromElement(row), virtualizer.options.measureElement(row, undefined, virtualizer));
 }
 
 function pinToEnd(virtualizer: ListVirtualizer, tail: number, viewport: HTMLElement | null) {

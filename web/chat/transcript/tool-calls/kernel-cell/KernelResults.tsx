@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { Flex } from "@mantine/core";
 import { kernelResults, type KernelRow, type KernelShape } from "../../../../../shared/kernel-results.ts";
 import { Segments } from "../../../code/Segments.tsx";
+import type { HighlightedLine } from "../../../code/code-types.ts";
 import { useHighlightedLines } from "../../../code/use-highlighted-lines.ts";
 import { splitRows } from "../../../tool-text/split-rows.ts";
 import { StructuredResult } from "../body/StructuredResult.tsx";
@@ -10,25 +11,22 @@ type KernelResultsProps = { text: string; shapes: unknown; plain: ReactNode[] };
 
 /** CodeBlock owns the single fold and the ANSI state across all streams. Locate its rows in raw text. */
 export function KernelResults({ text, shapes, plain }: KernelResultsProps) {
-  const { rows, trailing } = splitRows(text);
-  const starts = new Map<number, number>();
-  let offset = 0;
-  for (const [index, row] of rows.slice(-plain.length).entries()) {
-    starts.set(offset, index);
-    offset += row.length + 1;
-  }
-  const from = text.length - offset + Number(!trailing);
-  const parts = kernelResults(text, shapes, from);
+  const { rows } = splitRows(text);
+  const hidden = rows.length - plain.length;
+  // A local fold hides rows, not their syntax context. Remote previews already start at their own offset.
+  const parts = kernelResults(text, shapes);
   if (!parts) return plain;
   const nodes: ReactNode[] = [];
-  let next = 0;
+  let next = 0, row = 0, offset = 0;
   for (const { start, end, shape } of parts) {
-    const first = starts.get(start);
-    if (first === undefined) return plain;
-    const lines = text.slice(from + start, from + end).split("\n");
+    while (offset < start && row < rows.length) offset += (rows[row++] ?? "").length + 1;
+    if (offset !== start) return plain;
+    const first = row - hidden;
+    if (first < 0 && (!("rows" in shape) || first + shape.rows.length <= 0)) continue;
+    const lines = text.slice(start, end).split("\n");
     if (first > next) nodes.push(<div key={next}>{plain.slice(next, first)}</div>);
     next = first + lines.length;
-    const source = plain.slice(first, next);
+    const source = plain.slice(Math.max(0, first), next);
     const origin = first + 1 - plain.length;
     nodes.push(<div key={first} data-result={shape.kind} data-fold-row={shape.kind === "value" ? origin : undefined}>
       {shape.kind === "value" ? <StructuredResult value={shape.tuple === "root" ? [shape.value] : shape.value}
@@ -55,15 +53,18 @@ type FileOutputProps = { shape: Extract<KernelShape, { rows: KernelRow[] }>; sou
 function FileOutput({ shape, source, lines, origin }: FileOutputProps) {
   if (lines.some(line => /[\u001B\u009B]/.test(line))) return source;
   const { rows } = shape;
+  const hidden = lines.length - source.length;
   const nodes: ReactNode[] = [];
   let path = shape.path;
   for (let i = 0; i < rows.length; i++) {
     const row = rows[i];
     const line = lines[i] ?? "";
-    if (!row || row[0] === "text") nodes.push(source[i]);
+    if (row?.[0] === "file") path = row[1];
+    if (i < hidden && (!row || row[0] === "find" || typeof row[1] !== "number")) continue;
+    const original = source[i - hidden];
+    if (!row || row[0] === "text") nodes.push(original);
     else if (row[0] === "file") {
-      path = row[1];
-      nodes.push(<div key={`file-${i}`} className="pi-kernel-path">{source[i]}</div>);
+      nodes.push(<div key={`file-${i}`} className="pi-kernel-path">{original}</div>);
     } else if (row[0] === "find") {
       const [, kind, size, date] = row;
       const at = kind + size + date;
@@ -71,31 +72,67 @@ function FileOutput({ shape, source, lines, origin }: FileOutputProps) {
         <span>{line.slice(0, kind)}</span><span>{line.slice(kind, kind + size)}</span>
         <span>{line.slice(kind + size, at)}</span><span>{line.slice(at)}</span>
       </Flex>);
-    } else if (row[0] === "path") nodes.push(<div key={`path-${i}`} className="pi-kernel-path">{source[i]}</div>);
+    } else if (row[0] === "path") nodes.push(<div key={`path-${i}`} className="pi-kernel-path">{original}</div>);
     else {
       const begin = i;
-      const code = [];
+      const code: FileLine[] = [];
+      let next: number | undefined;
       while (i < rows.length) {
         const mark = rows[i];
         if (!mark || mark[0] === "find" || typeof mark[1] !== "number") break;
+        if (mark[0] !== "-" && mark[2] !== undefined) {
+          if (next !== undefined && mark[2] !== next) break;
+          next = mark[2] + 1;
+        }
         const raw = lines[i++] ?? "";
         code.push({ tag: mark[0], number: mark[2], prefix: raw.slice(0, mark[1]), text: raw.slice(mark[1]) });
       }
-      nodes.push(<FileLines key={`lines-${begin}`} code={code} path={path} origin={origin + begin} />);
+      if (i > hidden) nodes.push(<FileLines key={`lines-${begin}`} code={code} path={path}
+        origin={origin + begin} hidden={Math.max(0, hidden - begin)} />);
       i--;
     }
   }
-  return <>{nodes}{source.slice(rows.length)}</>;
+  return <>{nodes}{source.slice(rows.length - hidden)}</>;
 }
 
-type FileLinesProps = { code: { tag: string; number?: number; prefix: string; text: string }[]; path?: string; origin: number };
-function FileLines({ code, path, origin }: FileLinesProps) {
-  const lines = useHighlightedLines(code.map(row => row.text).join("\n"), path ? { filename: path } : null, true);
+type FileLine = { tag: string; number?: number; prefix: string; text: string };
+type FileLinesProps = { code: FileLine[]; path?: string; origin: number; hidden: number };
+
+function FileLines({ code, path, origin, hidden }: FileLinesProps) {
   const width = Math.max(...code.map(row => row.prefix.length));
-  return code.map(({ tag, number, prefix, text }, index) => (
-    <Flex key={index} data-fold-row={origin + index} data-mark={tag} data-n={number} className="pi-kernel-line">
-      <Flex component="span" w={`${width}ch`} justify="flex-end" flex="none">{prefix}</Flex>
-      <span className="pi-cl"><Segments segments={lines?.[index]} text={text} />{"\n"}</span>
-    </Flex>
-  ));
+  const current = code.filter(row => row.tag !== "-");
+  const query = path ? { filename: path } : null;
+  const { lines, style } = useHighlightedLines(current.map(row => row.text).join("\n"), query, true, false);
+  const result: ReactNode[] = [];
+  let right = 0;
+  for (let i = 0; i < code.length; i++) {
+    const row = code[i];
+    if (!row) continue;
+    if (row.tag === "-") {
+      // Kernel context numbers refer to the new file only. No old-side hunk bounds are available.
+      const begin = i;
+      while (code[i + 1]?.tag === "-" && code[i + 1]?.number === (code[i]?.number ?? 0) + 1) i++;
+      if (i >= hidden) result.push(<DeletedLines key={begin} code={code.slice(begin, i + 1)} path={path}
+        origin={origin + begin} hidden={hidden - begin} width={width} />);
+    } else {
+      if (i >= hidden) result.push(<FileRow key={i} row={row} index={origin + i} width={width} segments={lines?.[right]} />);
+      right++;
+    }
+  }
+  return <div style={style}>{result}</div>;
+}
+
+function DeletedLines({ code, path, origin, hidden, width }: FileLinesProps & { width: number }) {
+  const { lines, style } = useHighlightedLines(code.map(row => row.text).join("\n"), path ? { filename: path } : null, true, false);
+  return <div style={style}>{code.map((row, i) => i < hidden ? null
+    : <FileRow key={i} row={row} index={origin + i} width={width} segments={lines?.[i]} />)}</div>;
+}
+
+type FileRowProps = { row: FileLine; index: number; width: number; segments?: HighlightedLine };
+
+function FileRow({ row: { tag, number, prefix, text }, index, width, segments }: FileRowProps) {
+  return <Flex data-fold-row={index} data-mark={tag} data-n={number} className="pi-kernel-line">
+    <Flex component="span" w={`${width}ch`} justify="flex-end" flex="none">{prefix}</Flex>
+    <span className="pi-cl"><Segments segments={segments} text={text} />{"\n"}</span>
+  </Flex>;
 }

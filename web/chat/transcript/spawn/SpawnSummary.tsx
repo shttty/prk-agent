@@ -1,4 +1,5 @@
 import "./spawn.css";
+import { DeliverySummary } from "../messages/peer/DeliverySummary.tsx";
 import { useContext } from "react";
 import StatusDot from "../../../design-system/status-dot/StatusDot.tsx";
 import { PresentationContext } from "../presentation-context.ts";
@@ -34,7 +35,9 @@ export function SpawnSummary() {
       <button type="button" className="pi-spawn-row" data-action="select-child" onClick={() => void context?.actions?.selectSession?.(row.sessionId)}>
         <StatusDot tone={statusTone(row.state.tone)} size={6} /><span className="pi-spawn-name">{row.label}</span><span className="pi-spawn-place">{row.place}</span><span className="pi-spawn-state">{row.state.label}<RunTime startedAt={row.startedAt} finishedAt={row.finishedAt} delivered={row.state.key === "delivered"} now={now} /></span>
       </button>
-      {row.state.key === "delivered" && row.summary ? <blockquote className="pi-spawn-result"><cite>{row.label} · {row.place}</cite><p>{row.summary}</p></blockquote> : null}
+      {row.state.key === "delivered" && row.summary ? <blockquote className="pi-spawn-result">
+        <cite>{row.label} · {row.place}</cite><DeliverySummary text={row.summary} />
+      </blockquote> : null}
     </div>)}
   </div>;
 }

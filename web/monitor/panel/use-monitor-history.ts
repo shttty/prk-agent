@@ -3,7 +3,8 @@ import type { MetricView, MonitorHistory } from "../../../src/gateway/wire/web-t
 import type { WorkbenchActions } from "../../sessions/workbench-actions-types.ts";
 import type { StampedMonitor } from "../readings/monitor-types.ts";
 
-const lastHistory = new Map<string, MonitorHistory>();
+// App remounts the panel on session or target changes. Only a same-panel reopen can reuse its chart while fetching.
+let lastHistory: { sessionId: string; target: string | undefined; history: MonitorHistory } | undefined;
 type Stamped<Value> = { at: number; value: Value };
 
 function appendSample<Value>(samples: readonly Stamped<Value>[], sample: Stamped<Value> | null | undefined, windowMs: number): readonly Stamped<Value>[] {
@@ -14,8 +15,8 @@ function appendSample<Value>(samples: readonly Stamped<Value>[], sample: Stamped
 
 /** The history that seeds the charts (`GET .../monitor/history`) kept current from the session's live monitor, and the focus lease that asks the Gateway for fast sampling while the panel is open. */
 export default function useMonitorHistory(actions: WorkbenchActions, sessionId: string, target: string | undefined, monitor: StampedMonitor | undefined) {
-  const key = JSON.stringify([sessionId, target]);
-  const [history, setHistory] = useState<MonitorHistory | null>(() => lastHistory.get(key) ?? null);
+  const [history, setHistory] = useState<MonitorHistory | null>(() =>
+    lastHistory?.sessionId === sessionId && lastHistory.target === target ? lastHistory.history : null);
   const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);
   const ingest = useEffectEvent((seed?: MonitorHistory) => setHistory((previous) => {
@@ -33,7 +34,7 @@ export default function useMonitorHistory(actions: WorkbenchActions, sessionId: 
   const sampledAt = monitor?.machine?.sampledAt;
   const metrics = monitor?.customMetrics;
   useEffect(() => { ingest(); }, [sampledAt, metrics]);
-  useEffect(() => { if (history) lastHistory.set(key, history); }, [key, history]);
+  useEffect(() => { lastHistory = history ? { sessionId, target, history } : undefined; }, [sessionId, target, history]);
   useEffect(() => {
     let live = true;
     let timer: ReturnType<typeof setTimeout> | undefined;

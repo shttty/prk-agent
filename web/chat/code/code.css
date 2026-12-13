@@ -51,6 +51,9 @@
 
 .pi-cl { display: block; min-height: 1lh; }
 
+.pi-diff-hunk { display: block; }
+.pi-diff-hunk[style] { background-image: inherit; }
+
 .pi-cl-numbers,
 .pi-cl-diff {
   padding: .5rem 0;

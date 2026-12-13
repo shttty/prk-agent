@@ -1,36 +1,44 @@
 import { useRef } from "react";
 import { useState } from "react";
-import { useEffectEvent } from "react";
 import { useLayoutEffect } from "react";
 import { useElementWidth } from "../../shell/layout/use-element-width.ts";
 import { Menu } from "@mantine/core";
 import type { KeyboardEvent, MouseEvent } from "react";
 type Crumb = { label: string; path: string };
-type PathBarProps = { items: Crumb[]; onGo: (path: string) => void; onJump: (typed: string) => Promise<boolean> };
+type PathBarProps = { visible: boolean; items: Crumb[]; onGo: (path: string) => void; onJump: (typed: string) => Promise<boolean> };
 
 // Folding middle segments into a menu needs the real overflow, so the crumb row is measured here (it only chooses which
 // crumbs to render; nothing is positioned from the measurement). Clicking the current name or the empty space after the
 // crumbs swaps them for a text field holding the whole path; Enter jumps to what is typed there.
-export function PathBar({ items, onGo, onJump }: PathBarProps) {
+export function PathBar({ visible, items, onGo, onJump }: PathBarProps) {
   const [editing, setEditing] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   const width = useElementWidth(box);
-  const sig = `${width}|${items.map((item) => item.label).join("/")}`;
+  const full = items.at(-1)?.path ?? "/";
+  // A font swap can change the text width without resizing the row, in either direction.
+  const [fontRevision, setFontRevision] = useState(0);
+  const sig = `${width}|${fontRevision}|${full}`;
   const [fold, setFold] = useState({ sig, hidden: 0 });
   const hidden = fold.sig === sig ? fold.hidden : 0;
-  const measurePath = useEffectEvent(() => {
-    const element = box.current;
-    if (element && element.scrollWidth > element.clientWidth + 1 && hidden < items.length - 2) setFold({ sig, hidden: hidden + 1 });
-  });
+  // Only once every middle segment is folded may the current name itself ellipsize.
+  const tight = hidden >= items.length - 2;
   useLayoutEffect(() => {
-    measurePath();
-  });
+    if (!visible || editing || tight) return;
+    const element = box.current;
+    if (!element) return;
+    const available = element.clientWidth;
+    if (!available) return;
+    if (element.scrollWidth > available + 1) setFold({ sig, hidden: hidden + 1 });
+  }, [visible, editing, tight, sig, hidden]);
+  useLayoutEffect(() => {
+    if (editing || !width || document.fonts.status !== "loading") return;
+    let current = true;
+    void document.fonts.ready.then(() => { if (current) setFontRevision(value => value + 1); });
+    return () => { current = false; };
+  }, [editing, full, width]);
   const folded = items.slice(1, 1 + hidden);
   const shown: (Crumb | { fold: true; label?: undefined })[] = hidden && items[0] ? [items[0], { fold: true }, ...items.slice(1 + hidden)] : items;
   const last = items.length - 1;
-  const full = items.map((item, index) => (index === 0 && item.label === "/" ? "" : item.label)).join("/") || "/";
-  // Only once every middle segment is folded may the current name itself ellipsize.
-  const tight = hidden >= items.length - 2;
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.key === "Escape") setEditing(false);
     if (event.key === "Enter" && !event.nativeEvent.isComposing) void onJump(event.currentTarget.value).then((done) => { if (done) setEditing(false); });

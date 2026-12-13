@@ -46,7 +46,7 @@ const emptyListing: Listing = { root: null, nodes: {} };
 const lastListing = new Map<string, Listing>();
 
 type FileTreeProps = {
-  api: PageApi; sessionId: string; target: string; environment: string; activePath: string | null;
+  api: PageApi; sessionId: string; target: string; environment: string; activePath: string | null; visible: boolean;
   onOpenFile: (entry: DirEntry) => void; onMoved: (from: string, to: string) => void; onDeleted: (path: string) => void;
   onOverwritten: (paths: string[]) => void; hasUnsaved: (path: string) => boolean; pinned: boolean;
   onTogglePin: (() => void) | null; onCollapse: ((event: MouseEvent<HTMLElement>) => void) | null; controls?: ReactNode;
@@ -56,7 +56,7 @@ const listFailure = (error: ApiFailure) => (isTargetMismatch(error) ? TARGET_MIS
 const listed = (result: ListReply): TreeNode => ({ open: true, loading: false, error: "", entries: sortEntries(result.entries), truncated: result.truncated === true });
 const jumpFailure = (error: ApiFailure) => (error.code === "NOT_FOUND" ? "路径不存在。"
   : error.details?.reason === "invalid-path" ? "请输入绝对路径或以 ~ 开头的路径。" : listFailure(error));
-export default function FileTree({ api, sessionId, target, environment, activePath, onOpenFile, onMoved, onDeleted, onOverwritten, hasUnsaved, pinned, onTogglePin, onCollapse, controls }: FileTreeProps) {
+export default function FileTree({ api, sessionId, target, environment, activePath, visible, onOpenFile, onMoved, onDeleted, onOverwritten, hasUnsaved, pinned, onTogglePin, onCollapse, controls }: FileTreeProps) {
   const base = `/sessions/${encodeURIComponent(sessionId)}/files`;
   const key = `${sessionId}\n${environment}`;
   const [listing, setListing] = useState(() => {
@@ -178,7 +178,7 @@ export default function FileTree({ api, sessionId, target, environment, activePa
 
   return <nav className="pi-files" id="files-panel" aria-label="文件">
     <Group className="pi-files-top" gap={4} wrap="wrap" mih={36} pl={11} pr={6}>
-      <Box className="pi-files-path" flex="1 1 80px" miw={80}>{root !== null ? <PathBar items={pathItems(root)} onGo={goTo} onJump={jump} /> : null}</Box>
+      <Box className="pi-files-path" flex="1 1 80px" miw={80}>{root !== null ? <PathBar items={pathItems(root)} visible={visible} onGo={goTo} onJump={jump} /> : null}</Box>
       <Group className="pi-files-top-actions" gap={2} wrap="nowrap" ml="auto">
         <Tooltip label="筛选文件"><ActionIcon id="files-search-toggle" size="sm" variant="subtle" color="gray" aria-label="筛选文件" aria-expanded={searchOpen} onClick={() => (searchOpen ? closeSearch() : openSearch())}><IconSearch size={14} /></ActionIcon></Tooltip>
         <Tooltip label="新建与目录操作"><ActionIcon id="files-new" size="sm" variant="subtle" color="gray" aria-label="新建" disabled={root === null} onClick={(event) => onMore(event, null)}><IconPlus size={14} /></ActionIcon></Tooltip>

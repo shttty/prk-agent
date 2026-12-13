@@ -1,8 +1,8 @@
 import { makeTextMessage } from "../messages/make-text-message.ts";
 import { trimDisplay } from "../messages/trim-display.ts";
 import { dateValue } from "../messages/date-value.ts";
-import type { ConversationState, TranscriptMessage } from "../conversation-types.ts";
-export function historyEntries(state: ConversationState) {
+import type { ConversationHistory, TranscriptMessage } from "../conversation-types.ts";
+export function historyEntries(state: ConversationHistory) {
   const snapshot = state.session.snapshot;
   const messages = snapshot?.messages || [];
   const positions = new Map((snapshot?.messageEntryIds || []).map((id, index) => [id, index]));

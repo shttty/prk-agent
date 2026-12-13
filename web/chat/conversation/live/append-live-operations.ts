@@ -1,14 +1,9 @@
 import { safeText } from "../../../workbench/payloads/safe-text.js";
 import { trimDisplay } from "../messages/trim-display.ts";
 import { makeAssistantMessage } from "../messages/make-assistant-message.ts";
-import { toolPart } from "../tools/tool-part.ts";
-import { startedAtValue } from "../tools/started-at-value.ts";
+import type { projectLiveTools } from "./project-live-tools.ts";
 import { thinkingPart } from "../messages/thinking-part.ts";
-import { hiddenThinkingLabel } from "../messages/hidden-thinking-label.ts";
-import type { StreamSegment } from "../../../workbench/store/store-types.ts";
-import type { ConversationState, MessagePart, MessageStatus, ToolRecord, TranscriptMessage } from "../conversation-types.ts";
-
-type OperationTurn = { segments: StreamSegment[]; tools: { key: string; record: ToolRecord }[] };
+import type { LiveSession, MessagePart, MessageStatus, TranscriptMessage } from "../conversation-types.ts";
 
 /**
  * One live assistant turn per operation. Text and thinking segments carry how many tool runs
@@ -16,25 +11,12 @@ type OperationTurn = { segments: StreamSegment[]; tools: { key: string; record: 
  * interleave in arrival order. Tools already placed by the snapshot are skipped
  * but still counted, which keeps segment positions stable after a refresh.
  */
-export function appendLiveOperations(output: TranscriptMessage[], state: ConversationState, runs: Map<string, ToolRecord>, placedTools: Set<string>) {
-  const operations = new Map<string, OperationTurn>();
-  const entry = (operationId: string): OperationTurn => {
-    const existing = operations.get(operationId);
-    if (existing) return existing;
-    const created: OperationTurn = { segments: [], tools: [] };
-    operations.set(operationId, created);
-    return created;
-  };
-  for (const [operationId, segments] of state.session.streams) {
-    entry(operationId).segments = segments.filter((segment) => safeText(segment.text));
-  }
-  for (const [key, record] of runs) {
-    if (!record.run) continue;
-    entry(safeText(record.run.operationId) || "live").tools.push({ key, record });
-  }
-  const label = hiddenThinkingLabel(state);
-  for (const [operationId, { segments, tools }] of operations) {
-    const streaming = state.session.extensionUiRender?.streaming;
+export function appendLiveOperations(output: TranscriptMessage[], session: LiveSession, live: ReturnType<typeof projectLiveTools>, label?: string) {
+  const operations = new Set([...session.streams.keys(), ...live.activeIds]);
+  for (const operationId of operations) {
+    const segments = session.streams.get(operationId)?.filter((segment) => safeText(segment.text)) ?? [];
+    const tools = live.tools.get(operationId) ?? [];
+    const streaming = session.extensionUiRender?.streaming;
     const transformed = streaming?.operationId === operationId ? safeText(streaming.text) : "";
     let displaySegments = segments;
     if (transformed) {
@@ -44,26 +26,21 @@ export function appendLiveOperations(output: TranscriptMessage[], state: Convers
       if (transformed.startsWith(raw) && textSegments.length) {
         const last = textSegments.at(-1);
         displaySegments = segments.map((segment) => segment === last ? { ...segment, text: `${segment.text}${transformed.slice(raw.length)}` } : segment);
-      } else if (!tools.length) {
+      } else if (!live.tools.has(operationId)) {
         displaySegments = [...segments.filter((segment) => segment.part === "thinking"), { afterTools: 0, text: transformed }];
       }
     }
-    const ordered = tools.map((tool, index) => ({ ...tool, index })).sort((left, right) => {
-      const delta = startedAtValue(left.record) - startedAtValue(right.record);
-      return Number.isFinite(delta) && delta !== 0 ? delta : left.index - right.index;
-    });
     const parts: MessagePart[] = [];
     let cursor = 0;
     let running = false;
     const emitTools = (limit: number) => {
-      for (let next = ordered[cursor]; next && cursor < limit; next = ordered[cursor]) {
+      for (let next = tools[cursor]; next && next.slot < limit; next = tools[cursor]) {
         cursor += 1;
-        if (placedTools.has(next.key)) continue;
-        if (!next.record.run?.ended) running = true;
-        parts.push(toolPart(next.record.call, next.record.result, next.record.run));
+        if (next.part.artifact?.running) running = true;
+        parts.push(next.part);
       }
     };
-    const completion = state.session.operations.get(operationId)?.completion;
+    const completion = session.operations.get(operationId)?.completion;
     const interrupted = completion && completion.status !== "completed";
     for (const segment of displaySegments) {
       emitTools(Number(segment.afterTools) || 0);

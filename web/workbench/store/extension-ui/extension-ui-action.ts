@@ -42,10 +42,8 @@ export async function extensionUiAction(ctx: StoreContext, operation: string, ar
     }
     const data = isRecord(result) ? (isRecord(result.data) ? result.data : result) : null;
     if (!data || data.streamId !== ctx.state.session.streamId) return null;
-    if (operation === "render") {
-      if (acceptExtensionUi(ctx, data, { rendered: true })) patchSession(ctx, { extensionUiRenderAcceptedRequest: renderRequest }, { displayOnly: true });
-    }
-    else if (isRecord(data.extensionUi)) acceptExtensionUi(ctx, data.extensionUi);
+    if (operation === "render") acceptExtensionUi(ctx, data, { renderRequest });
+    else if (isRecord(data.extensionUi)) acceptExtensionUi(ctx, data.extensionUi, { editorReply: operation === "editor" });
     if (typeof data.status === "string" && !FINISHED.includes(data.status)) {
       report(data.status, safeText(data.message));
       return null;

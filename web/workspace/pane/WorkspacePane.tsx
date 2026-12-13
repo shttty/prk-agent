@@ -109,6 +109,7 @@ export default function WorkspacePane({ api, sessionId, target, cwd, hidden, con
       </EditorContext.Provider>
       <aside className="pi-tree is-sheet" id="file-tree" hidden={!(sheet || !hasTabs)}>
         <FileTree api={api} sessionId={sessionId} target={target} environment={`${target}\n${cwd}`} activePath={activePath}
+          visible={!hidden && (sheet || !hasTabs)}
           onOpenFile={openFile}
           onMoved={(from, to) => { store.remap(from, to); engine?.renamePaths(from, to); }}
           onDeleted={(path) => { store.drop(path); engine?.closePaths(path); }}

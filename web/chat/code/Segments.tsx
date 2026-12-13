@@ -1,6 +1,24 @@
-import type { Segment } from "./code-types.ts";
+import { memo, type ReactNode } from "react";
+import type { HighlightedLine } from "./code-types.ts";
 
-export function Segments({ segments, text }: { segments?: Segment[] | null; text: string }) {
+type SegmentsProps = { segments?: HighlightedLine; text: string };
+
+export const Segments = memo(function Segments({ segments, text }: SegmentsProps) {
   if (!segments?.length) return text;
-  return segments.map(([part, cls], index) => (cls ? <span key={index} className={cls}>{part}</span> : part));
-}
+  const parts: ReactNode[] = [];
+  let offset = 0;
+  for (const segment of segments) {
+    if (Array.isArray(segment)) {
+      const [part, cls] = segment;
+      parts.push(cls ? <span key={offset} className={cls}>{part}</span> : part);
+      offset += part.length;
+    } else {
+      const { from, to, color } = segment;
+      if (from > offset) parts.push(text.slice(offset, from));
+      parts.push(<span key={from} style={{ color }}>{text.slice(from, to)}</span>);
+      offset = to;
+    }
+  }
+  if (offset < text.length) parts.push(text.slice(offset));
+  return parts;
+});

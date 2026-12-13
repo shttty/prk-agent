@@ -1,15 +1,21 @@
 import { dequal } from "dequal";
 import type { TranscriptMessage } from "./conversation-types.ts";
-/**
- * Projection builds fresh message objects on every input change. Hand back the previous object of every message whose
- * projection is unchanged (and the previous array when nothing changed), so assistant-ui keeps its message state and
- * only the changed message (in practice the live turn) re-renders.
- */
-export function reuseUnchangedMessages(previous: TranscriptMessage[], next: TranscriptMessage[]): TranscriptMessage[] {
-  const byId = new Map(previous.map((message) => [message.id, message]));
+
+/** Compare just the replacement suffix. A page prepend or a tool update replaces from zero and can move IDs. */
+export function reuseUnchangedMessages(previous: TranscriptMessage[], next: TranscriptMessage[], from = 0): TranscriptMessage[] {
+  if (!previous.length) return next;
+  const byId = new Map<string, TranscriptMessage>();
+  for (let index = from; index < previous.length; index += 1) {
+    const message = previous[index];
+    if (message) byId.set(message.id, message);
+  }
   const stable = next.map((message) => {
     const old = byId.get(message.id);
     return old && dequal(old, message) ? old : message;
   });
-  return stable.length === previous.length && stable.every((message, index) => message === previous[index]) ? previous : stable;
+  if (from + stable.length === previous.length && stable.every((message, index) => message === previous[from + index])) return previous;
+  if (!from) return stable;
+  const output = previous.slice(0, from);
+  output.push(...stable);
+  return output;
 }

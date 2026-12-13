@@ -7,6 +7,7 @@ import { useEffectEvent } from "react";
 import { useWorkbench } from "../../workbench/subscription/use-workbench.ts";
 import { useStopTarget } from "../../workbench/subscription/use-stop-target.js";
 import { useWorkbenchStore } from "../../workbench/subscription/use-workbench-store.ts";
+import type { WorkbenchState } from "../../workbench/store/store-types.ts";
 import type { ChatActions } from "../thread/chat-actions-types.ts";
 import type { OverlayGeometry } from "./Overlay.tsx";
 import type { ExtensionPrompt } from "../../workbench/store/extension-ui/extension-render-types.ts";
@@ -21,6 +22,8 @@ import InlineAlert from "../../design-system/inline-alert/InlineAlert.tsx";
 import { Prompt } from "./Prompt.tsx";
 import { ExtensionRegion } from "./ExtensionRegion.tsx";
 import { Overlay } from "./Overlay.tsx";
+
+const displayRender = (state: WorkbenchState) => state.session.extensionUiRender ?? state.session.cachedDisplay?.extensionUiRender;
 /**
  * The tray above the composer: everything transient a plugin raises, stacked by priority — dialogs waiting for an
  * answer (and non-overlay `ctx.ui.custom`) on top, then widgets (aboveEditor, belowEditor; the todo float is the todo
@@ -29,7 +32,9 @@ import { Overlay } from "./Overlay.tsx";
  */
 export const ExtensionUI = memo(function ExtensionUI({ actions }: { actions: ChatActions }) {
   const store = useWorkbenchStore();
-  const render = useWorkbench((state) => state.session.extensionUiRender ?? state.session.cachedDisplay?.extensionUiRender);
+  const renderedPrompts = useWorkbench((state) => displayRender(state)?.prompts);
+  const rendererErrors = useWorkbench((state) => displayRender(state)?.rendererErrors);
+  const revision = useWorkbench((state) => state.session.extensionUi?.revision ?? displayRender(state)?.revision);
   const snapshot = useWorkbench((state) => state.session.extensionUi);
   const streamId = useWorkbench((state) => state.session.streamId);
   const toolContents = useWorkbench((state) => state.session.toolContents);
@@ -63,7 +68,7 @@ export const ExtensionUI = memo(function ExtensionUI({ actions }: { actions: Cha
   useEffect(() => () => actions.requestExtensionUiRender(null), [actions]);
   const requestRender = useEffectEvent(() => {
     const state = store.getSnapshot();
-    if (!snapshot || !geometry.width || !state.extensionUiRenderIntervalMs) return;
+    if (!state.session.extensionUi || !geometry.width || !state.extensionUiRenderIntervalMs) return;
     const toolPrefix = `${state.session.snapshot?.sessionId}:${state.selectedSessionId}:`;
     const expandedToolCallIds = (Array.isArray(state.presentation?.openedTools) ? state.presentation.openedTools : []).filter((key) => key.startsWith(toolPrefix)).map((key) => key.slice(toolPrefix.length));
     const operationId = state.session.snapshot?.operation?.operationId;
@@ -72,9 +77,18 @@ export const ExtensionUI = memo(function ExtensionUI({ actions }: { actions: Cha
   useEffect(() => {
     requestRender();
   }, [renderTriggerKey, toolContents]);
+  // A render can reach us before its scalar event. It covers that revision, not a change of geometry or transcript.
+  useEffect(() => {
+    const { extensionUi, extensionUiRender, extensionUiRenderAcceptedRequest } = store.getSnapshot().session;
+    if (extensionUi && (!extensionUiRenderAcceptedRequest || !extensionUiRender || extensionUiRender.revision < extensionUi.revision)) requestRender();
+  }, [snapshot?.revision, store]);
   const act = (args: Record<string, unknown>) => actions.extensionUiAction(String(args.operation), args);
   // Cached renders paint the tray while connecting, but cannot write back to the draft.
-  const editor = snapshot && (!render?.editor || snapshot.editor.revision >= render.editor.revision ? snapshot.editor : render.editor);
+  const editor = useWorkbench((state) => {
+    const scalar = state.session.extensionUi?.editor;
+    const rendered = displayRender(state)?.editor;
+    return scalar && rendered && rendered.revision > scalar.revision ? rendered : scalar;
+  });
   const editorRevisionRef = useRef<number | null>(null);
   // Read the live cells at click time: subscribing would re-render the tray on every kernel telemetry tick.
   const stopAsk = (prompt: ExtensionPrompt): Promise<boolean> => {
@@ -105,9 +119,9 @@ export const ExtensionUI = memo(function ExtensionUI({ actions }: { actions: Cha
     if (editor.revision > 0 && editor.clientId === undefined && editor.text !== store.getSnapshot().draft) actions.setDraft(editor.text);
   }, [actions, editor, store]);
   // Data dialogs need no component render round trip; snapshot removal also retires stale cards.
-  const prompts = (snapshot?.prompts ?? render?.prompts ?? []).flatMap((prompt: ExtensionPrompt) => {
+  const prompts = (snapshot?.prompts ?? renderedPrompts ?? []).flatMap((prompt: ExtensionPrompt) => {
     if (prompt.kind !== "custom") return [prompt];
-    const rendered = render?.prompts?.find((item) => item.id === prompt.id);
+    const rendered = renderedPrompts?.find((item) => item.id === prompt.id);
     return rendered ? [rendered] : [];
   });
   const cards = [...prompts.filter((prompt) => !prompt.overlay && prompt.kind !== "custom" && prompt.kind !== "ask"), ...prompts.filter((prompt) => prompt.kind === "custom" && !prompt.overlay)];
@@ -126,9 +140,9 @@ export const ExtensionUI = memo(function ExtensionUI({ actions }: { actions: Cha
       return kept.length === previous.size ? previous : new Set(kept);
     });
   }, [hasSnapshot, askSession, askIds]);
-  return <div ref={hostRef} className="extension-ui-host pi-tray" data-extension-ui-revision={snapshot?.revision ?? render?.revision} data-stream-id={streamId}>
+  return <div ref={hostRef} className="extension-ui-host pi-tray" data-extension-ui-revision={revision} data-stream-id={streamId}>
     <span ref={metricRef} className="extension-ui-metric" aria-hidden="true">MMMMMMMMMM</span>
-    {(render?.rendererErrors || []).map((error) => <InlineAlert key={error.id} data-extension-renderer-error={error.id}>{stripAnsi(error.message)}</InlineAlert>)}
+    {(rendererErrors || []).map((error) => <InlineAlert key={error.id} data-extension-renderer-error={error.id}>{stripAnsi(error.message)}</InlineAlert>)}
     {prompts.filter((prompt) => prompt.overlay).map((prompt, index) => <Overlay key={prompt.id} prompt={prompt} index={index} actions={act} geometry={geometry} />)}
     {prompts.flatMap((prompt) => (prompt.overlays || []).map(({ options, ...overlay }, index) => <Overlay key={overlay.id} prompt={{ ...overlay, kind: "custom", overlay: options || {}, parentId: prompt.id }} index={prompts.length + index} actions={act} geometry={geometry} />))}
     {cards.map((prompt) => <Prompt key={prompt.id} prompt={prompt} actions={act} />)}

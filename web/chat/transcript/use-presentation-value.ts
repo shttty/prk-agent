@@ -20,10 +20,9 @@ export function usePresentationValue({ actions, preserveDisclosure, revealKernel
   const streamId = useWorkbench((state) => state.session.streamId);
   const loadKernelImage = useMemo(() => streamId && sessionId ? createKernelImageLoader(actions.api) : null, [actions.api, streamId, sessionId]);
   const presentationRevision = useWorkbench((state) => state.session.presentationRevision);
-  const extensionUiRender = useWorkbench((state) => state.session.extensionUiRender);
-  const expandTools = autoExpandTools || extensionUiRender?.toolsExpanded === true;
+  const expandTools = useWorkbench((state) => autoExpandTools || state.session.extensionUiRender?.toolsExpanded === true);
   const transcriptDisplay = useMemo(() => ({ turnFoldMode, foldInterimText, showThinking, streamOutput, showImages, expandTools, expandThinking }),
     [turnFoldMode, foldInterimText, showThinking, streamOutput, showImages, expandTools, expandThinking]);
-  return useMemo(() => ({ actions, preserveDisclosure, revealKernelCell, revealSource, sessionId, target, openedTools, showImages, streamId, loadKernelImage, presentationRevision, extensionUiRender, transcriptDisplay, expandTools, expandThinking }),
-    [actions, preserveDisclosure, revealKernelCell, revealSource, sessionId, target, openedTools, showImages, streamId, loadKernelImage, presentationRevision, extensionUiRender, transcriptDisplay, expandTools, expandThinking]);
+  return useMemo(() => ({ actions, preserveDisclosure, revealKernelCell, revealSource, sessionId, target, openedTools, showImages, streamId, loadKernelImage, presentationRevision, transcriptDisplay, expandTools, expandThinking }),
+    [actions, preserveDisclosure, revealKernelCell, revealSource, sessionId, target, openedTools, showImages, streamId, loadKernelImage, presentationRevision, transcriptDisplay, expandTools, expandThinking]);
 }

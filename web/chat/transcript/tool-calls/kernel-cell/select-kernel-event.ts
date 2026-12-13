@@ -16,9 +16,16 @@ function isKernelEventMessage(message: unknown): message is KernelEventMessage {
     && ["sessionId", "cellId", "toolCallId", "kind", "eventId"].every((key) => isPayload(message.details) && typeof message.details[key] === "string");
 }
 
+// Rows and turn groups share the loaded history. Keep all candidates: a later event may belong to another cell.
+const eventsByHistory = new WeakMap<readonly unknown[], Map<string, KernelEventMessage[]>>();
 export function selectKernelEvent(messages: readonly unknown[] | undefined, sessionId: string, toolCallId: string, kind: "checkpoint" | "finished", identity: object | null | undefined): KernelEventMessage | undefined {
-  return messages?.findLast((message): message is KernelEventMessage => isKernelEventMessage(message)
-    && message.details.sessionId === sessionId && message.details.toolCallId === toolCallId && message.details.kind === kind
+  if (!messages) return undefined;
+  let byCall = eventsByHistory.get(messages);
+  if (!byCall) {
+    byCall = Map.groupBy(messages.filter(isKernelEventMessage), (message) => message.details.toolCallId);
+    eventsByHistory.set(messages, byCall);
+  }
+  return byCall.get(toolCallId)?.findLast((message) => message.details.sessionId === sessionId && message.details.kind === kind
     && message.details.eventId === `${message.details.cellId}:${kind === "finished" ? "finished" : `checkpoint:${message.details.step}`}`
     && (!identity || sameCell({ ...identity, sessionId }, message.details)));
 }

@@ -35,12 +35,31 @@ const mapleFamily = {
   },
 };
 
+// Vite serves workers through the client optimizer in dev. The decoder's browser export
+// creates an element at import time; its default and worker exports share the DOM-free implementation.
+const decoder = "decode-named-character-reference";
+const workerDecoder = fileURLToPath(import.meta.resolve(decoder));
 export default defineConfig({
+  worker: {
+    format: "es",
+    plugins: () => [{ name: "worker-decoder", enforce: "pre", resolveId: id => id === decoder ? workerDecoder : null }],
+  },
+  // Pre-scan worker imports so the first highlighted view does not invalidate its own chunk URLs.
+  optimizeDeps: { entries: ["index.html", "chat/code/highlight-worker.ts"] },
   root: fileURLToPath(new URL(".", import.meta.url)),
-  plugins: [react()],
+  plugins: [react(), {
+    name: "dev-worker-decoder", apply: "serve",
+    config: () => ({ resolve: { alias: { [decoder]: workerDecoder } } }),
+  }],
   // Keep every webfont subset a separate file instead of a data: URI, so a
   // host that adds a CSP does not have to allow data: fonts.
-  build: { outDir: "dist", emptyOutDir: true, assetsInlineLimit: 0 },
+  build: {
+    outDir: "dist", emptyOutDir: true, assetsInlineLimit: 0,
+    // Keep stable @font-face tables cacheable across app style changes, without a second loading phase.
+    rolldownOptions: { output: { codeSplitting: { groups: [
+      { name: "fonts", test: /design-system\/tokens\/fonts\.css$/ },
+    ] } } },
+  },
   css: { postcss: { plugins: [mapleFamily] } },
   server: { proxy, allowedHosts },
 });

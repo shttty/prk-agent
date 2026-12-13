@@ -19,11 +19,11 @@ import { hiddenThinkingLabel } from "../messages/hidden-thinking-label.ts";
 import { isKernelEvent } from "../messages/is-kernel-event.ts";
 import { isMemoryNotice } from "../messages/is-memory-notice.ts";
 import { isTerminalEvent } from "../messages/is-terminal-event.ts";
-import type { ConversationState, MessageCustom, MessagePart, ToolRecord, TranscriptMessage } from "../conversation-types.ts";
+import type { ConversationHistory, MessageCustom, MessagePart, ToolRecord, TranscriptMessage } from "../conversation-types.ts";
 import { historyEntries } from "./history-entries.ts";
 import { projectPeerBody } from "../../transcript/messages/peer/project-peer-body.ts";
 import { hasText } from "../../transcript/turns/has-text.ts";
-export function historicalMessages(state: ConversationState, runs: Map<string, ToolRecord>, sessionId: string) {
+export function historicalMessages(state: ConversationHistory, runs: Map<string, ToolRecord>, sessionId: string) {
   const messages = state.session.snapshot?.messages || [];
   const output: TranscriptMessage[] = [];
   const { entriesByPosition, afterLive } = historyEntries(state);

@@ -4,7 +4,9 @@ import remarkGfm from "remark-gfm";
 import { codeHighlighters } from "../../chat/code/code-highlighters.js";
 import { syntaxHighlighting } from "@codemirror/language";
 import { useLanguage } from "./use-language.ts";
-import { useMemo } from "react";
+import { useCallback, useMemo } from "react";
+import { isPython } from "../../chat/code/is-python.ts";
+import { pythonEditor } from "./python-editor.ts";
 import { Loader } from "@mantine/core";
 import { Text } from "@mantine/core";
 import { Group } from "@mantine/core";
@@ -12,17 +14,22 @@ import { Button } from "@mantine/core";
 import { SegmentedControl } from "@mantine/core";
 import InlineAlert from "../../design-system/inline-alert/InlineAlert.tsx";
 import ReactMarkdown from "react-markdown";
-import CodeMirror from "@uiw/react-codemirror";
+import CodeMirror, { oneDarkTheme } from "@uiw/react-codemirror";
 import { STALE_NOTICE } from "../file-store/stale-notice.ts";
 export const markdownPlugins = [remarkGfm];
 
 export const highlightExtensions = codeHighlighters.map((highlighter) => syntaxHighlighting(highlighter));
+const basicSetup = { foldGutter: true, highlightActiveLine: true, syntaxHighlighting: false };
 
 type FileBodyProps = { store: FileStore; file: OpenFile; scheme: "light" | "dark" };
 
 export function FileBody({ store, file, scheme }: FileBodyProps) {
   const language = useLanguage(file.name);
-  const extensions = useMemo(() => (language ? [language, ...highlightExtensions] : highlightExtensions), [language]);
+  const python = useMemo(() => isPython({ filename: file.name }) ? pythonEditor(scheme) : null, [file.name, scheme]);
+  const extensions = useMemo(() => [language ?? [], python ?? highlightExtensions], [language, python]);
+  // uiw's "dark" includes a second syntax highlighter, even with basicSetup.syntaxHighlighting off.
+  const theme = python && scheme === "dark" ? oneDarkTheme : scheme;
+  const onChange = useCallback((value: string) => store.edit(file.path, value), [store, file.path]);
   if (file.loading) return <div className="pi-file-empty"><Loader size="sm" /></div>;
   const retargeted = file.retargeted === true;
   // A document read from the previous execution target stays on screen even when reading it again fails: its text may be the only copy.
@@ -52,7 +59,7 @@ export function FileBody({ store, file, scheme }: FileBodyProps) {
     </div> : null}
     {preview
       ? <div className="pi-file-markdown pi-markdown"><ReactMarkdown remarkPlugins={markdownPlugins}>{file.content}</ReactMarkdown></div>
-      : <CodeMirror className="pi-file-editor" value={file.content} theme={scheme} extensions={extensions} editable={file.writable !== false} onChange={(value: string) => store.edit(file.path, value)}
-        basicSetup={{ foldGutter: true, highlightActiveLine: true, syntaxHighlighting: false }} aria-label={`编辑 ${file.path}`} />}
+      : <CodeMirror className="pi-file-editor" value={file.content} theme={theme} extensions={extensions} editable={file.writable !== false} onChange={onChange}
+        basicSetup={basicSetup} aria-label={`编辑 ${file.path}`} />}
   </div>;
 }

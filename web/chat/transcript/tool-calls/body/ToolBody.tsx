@@ -59,6 +59,7 @@ export function ToolBody({ kind, toolCallId, showResultImages, args, code, outpu
   const kernel = kind === "kernel_code";
   const shapes = kernel && toolState === "done" && (!details?.kernelFooter || cleaned) ? details?.kernelResults : undefined;
   const plainOutput = <CodeBlock output code={outputText} error={toolState === "error"}
+    query={kind === "kernel_code" || kind === "bash" ? { name: "log" } : null}
     renderOutput={shapes && active ? rows => <KernelResults text={outputText} shapes={shapes} plain={rows} /> : undefined}
     limit={toolState === "error" && cleaned ? KERNEL_FAILURE_LINES : undefined} {...outputOptions} />;
 
@@ -71,8 +72,8 @@ export function ToolBody({ kind, toolCallId, showResultImages, args, code, outpu
   }
 
   const done = toolState === "done";
-  // Use the recorded language for historical cells, including TypeScript run by Bun.
-  const language = kernelCell?.language ?? (kernel ? asText(details?.language) : "");
+  // Before the first cell event only a live kernel call is known to target Python. Historical calls may be Bun.
+  const language = kernelCell?.language ?? (kernel ? asText(details?.language) || (toolState === "running" ? "python" : "") : "");
   const syntax = language === "bun" ? "typescript" : language === "python" ? "python" : undefined;
   const mode = kernelCell?.mode ?? asText(details?.mode);
   const inputText = args && (kind === "bash" || kind === "write") ? toolInputText(kind, args) ?? code : code;

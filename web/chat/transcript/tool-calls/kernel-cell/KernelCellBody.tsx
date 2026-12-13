@@ -33,6 +33,7 @@ export function KernelCellBody({ cell, active }: KernelCellBodyProps) {
     {reason ? <div className="pi-io-reason" data-kind="kernel-reason">{reason}</div> : null}
     {terminal && !result && cell.delivery !== "unknown" ? <FoldMore action="load-kernel-result" label="加载最终结果" rest={() => context ? loadKernelResult(context.actions.api, cell) : Promise.reject(new Error("执行结果暂不可用。"))} onExpand={(value) => setResult(isPayload(value) ? value : null)} /> : null}
     {output || placeholder ? <CodeBlock output code={output || placeholder} error={cell.status === "error"}
+      active={active} query={output ? { name: "log" } : null}
       renderOutput={shapes && active ? rows => <KernelResults text={output} shapes={shapes} plain={rows} /> : undefined}
       limit={result ? Infinity : cell.status === "error" && cell.originalOutput !== undefined ? KERNEL_FAILURE_LINES : undefined} /> : null}
     {cell.truncated ? <div className="pi-io-note" data-kind="kernel-truncation" data-truncated="true">输出已截断</div> : null}

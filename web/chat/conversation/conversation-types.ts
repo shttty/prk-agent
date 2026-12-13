@@ -109,21 +109,27 @@ export type ToolRecord = { call: ToolCall; result?: Payload; run?: Partial<ToolR
 export type ConversationSnapshot = Partial<Pick<SessionHostSnapshot, "sessionId" | "state" | "operation" | "receivingUserText" | "messageEntryIds" | "historyBefore" | "historyForkBefore">> & { messages?: readonly unknown[] };
 
 /** The slice of the workbench state the projection reads (Chat selects exactly these fields). */
-export type ConversationState = {
+export type ConversationHistory = {
   selectedSessionId?: string | null;
   running?: boolean;
   session: {
     streamId?: string | null;
     snapshot?: ConversationSnapshot | null;
     extensionUi?: { notifications?: readonly ExtensionNotification[]; hiddenThinkingLabel?: string } | null;
-    extensionUiRender?: Pick<ExtensionRender, "entries" | "messages" | "streaming" | "hiddenThinkingLabel"> | null;
+    extensionUiRender?: Pick<ExtensionRender, "entries" | "messages" | "hiddenThinkingLabel"> | null;
     toolRuns: Map<string, ToolRun>;
     toolContents?: Map<string, ToolContent>;
-    streams: Map<string, StreamSegment[]>;
-    operations: Map<string, OperationEntry>;
     nativeFeedback: NativeFeedback[];
     localMessages?: ReadonlyMap<string, LocalMessage>;
   };
 };
+
+export type LiveSession = {
+  streams: Map<string, StreamSegment[]>;
+  operations: Map<string, OperationEntry>;
+  extensionUiRender?: Pick<ExtensionRender, "streaming"> | null;
+};
+
+export type ConversationState = ConversationHistory & { session: LiveSession };
 
 export type KernelCells = readonly KernelCellDelivery[];

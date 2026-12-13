@@ -69,8 +69,8 @@ export function ToolRow(props: ToolRowProps) {
   const builtin = kind !== "generic";
   // Plugin renderings are keyed by the executing call's own id: the nested call's for a row reached through tool_call.
   const renderId = metadata?.renderId || toolCallId;
-  const extensionTool = builtin || deferred ? undefined : context?.extensionUiRender?.tools?.[renderId];
-  const rendererErrors = builtin ? undefined : context?.extensionUiRender?.toolErrors?.[renderId];
+  const extensionTool = useWorkbench((state) => builtin || deferred ? undefined : state.session.extensionUiRender?.tools?.[renderId]);
+  const rendererErrors = useWorkbench((state) => builtin ? undefined : state.session.extensionUiRender?.toolErrors?.[renderId]);
   const rendererError = [...new Set([rendererErrors?.call, rendererErrors?.result].filter((value) => typeof value === "string" && value))].map(stripAnsi).join(" · ");
   const diff = kind === "edit" ? details?.diff : undefined;
   const parsedDiff = useMemo(() => (typeof diff === "string" ? parseDiff(diff) : null), [diff]);

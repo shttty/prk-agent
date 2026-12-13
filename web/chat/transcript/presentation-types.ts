@@ -1,6 +1,5 @@
 import type { KernelEvent, MessageStatus } from "../conversation/conversation-types.ts";
 import type { ChatActions } from "../thread/chat-actions-types.ts";
-import type { ExtensionRender } from "../../workbench/store/extension-ui/extension-render-types.ts";
 import type { KernelImageLoader } from "./tool-calls/kernel-cell/kernel-image-types.ts";
 
 export type TurnFoldMode = "segmented" | "whole";
@@ -19,7 +18,6 @@ export type PresentationValue = {
   streamId: string | null;
   loadKernelImage: KernelImageLoader | null;
   presentationRevision: number;
-  extensionUiRender?: ExtensionRender | null;
   transcriptDisplay: TranscriptDisplay;
   expandTools: boolean;
   expandThinking: boolean;

@@ -7,13 +7,24 @@ import { scheduleExtensionUiRender } from "./schedule-extension-ui-render.ts";
 export function requestExtensionUiRender(ctx: StoreContext, args: ExtensionUiRenderArgs | null) {
   if (args === null) { clearTimeout(ctx.renderTimer); ctx.renderTimer = undefined; ctx.renderPending = null; return; }
   if (ctx.disposed || !ctx.state.session.extensionUi || ctx.state.session.connection !== "connected") return;
-  // Tool calls whose full input or output was loaded.
-  const toolContentExpandedIds: string[] = ctx.state.session.toolContents.size ? projectConversation(ctx.state).flatMap((message) => message.content.flatMap((part) => {
-    if (part.type !== "tool-call") return [];
-    const { inputLoaded, outputLoaded, inputPreview, outputPreview } = part.metadata;
-    return (inputLoaded || outputLoaded) && (!inputPreview || inputLoaded) && (!outputPreview || outputLoaded) ? [part.toolCallId] : [];
-  })) : [];
-  const historyStart = ctx.state.session.snapshot?.messageEntryIds?.[0];
-  ctx.renderPending = { ...args, toolContentExpandedIds, ...(historyStart ? { historyStart } : {}) };
+  const { state } = ctx;
+  const historyStart = state.session.snapshot?.messageEntryIds?.[0];
+  ctx.renderPending = {
+    ...args,
+    ...(historyStart ? { historyStart } : {}),
+    // Only the request spread into the outgoing action needs hydration. Keep its original snapshot, not a later page.
+    get toolContentExpandedIds() {
+      const ids: string[] = [];
+      if (!state.session.toolContents.size) return ids;
+      for (const message of projectConversation(state)) {
+        for (const part of message.content) {
+          if (part.type !== "tool-call") continue;
+          const { inputLoaded, outputLoaded, inputPreview, outputPreview } = part.metadata;
+          if ((inputLoaded || outputLoaded) && (!inputPreview || inputLoaded) && (!outputPreview || outputLoaded)) ids.push(part.toolCallId);
+        }
+      }
+      return ids;
+    },
+  };
   scheduleExtensionUiRender(ctx);
 }

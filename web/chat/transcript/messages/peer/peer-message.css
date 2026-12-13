@@ -85,6 +85,12 @@ button.pi-peer-artifact {
 
 button.pi-peer-artifact:hover { text-decoration: underline; text-underline-offset: 2px; }
 
+.pi-peer-path { color: var(--pi-accent-strong); }
+.pi-peer-location { color: var(--pi-syn-number); }
+.pi-peer-commit { color: var(--pi-syn-type); }
+.pi-peer-add { color: var(--pi-ok); }
+.pi-peer-del { color: var(--pi-danger); }
+
 .pi-peer-patch-stats,
 .pi-peer-source-text {
   margin: 0;

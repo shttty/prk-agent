@@ -29,6 +29,7 @@ export function StageTree({ api, sessionId, target, cwd, shown, activePath, engi
     {visible && treePinned ? <div className="pi-splitter is-x pi-stage-tree-splitter" aria-label="调整目录栏宽度" {...splitter} /> : null}
     <aside className="pi-tree" id="file-tree" data-mode={treePinned ? "pinned" : "popover"} data-open={visible ? "true" : "false"} inert={!visible || undefined} aria-hidden={!visible || undefined}>
       <FileTree api={api} sessionId={sessionId} target={target} environment={`${target}\n${cwd}`} activePath={activePath}
+        visible={visible}
         onOpenFile={(entry) => { engine?.openFile(entry.path); if (!treePinned) layout.set({ treeOpen: false }); }}
         onMoved={(from, to) => { store.remap(from, to); engine?.renamePaths(from, to); }}
         onDeleted={(path) => { store.drop(path); engine?.closePaths(path); }}

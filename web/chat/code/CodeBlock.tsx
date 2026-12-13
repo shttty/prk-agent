@@ -1,4 +1,5 @@
 import "./code.css";
+import "./log/log.css";
 import { useMemo, useRef, type ComponentPropsWithoutRef, type ReactNode } from "react";
 import { TOOL_FOLD_LINES } from "../../../shared/tool-content-constants.ts";
 import { FoldAnchor } from "./FoldAnchor.tsx";
@@ -31,18 +32,25 @@ export function CodeBlock({ code, query, mode = "plain", start = 1, output = fal
   const results = useRef<HTMLDivElement>(null);
   const ansi = useMemo(() => output && /[\u001B\u009B]/.test(code) ? ansiLines(code) : null, [code, output]);
   const source = ansi ? stripAnsi(code) : code;
-  const lines = useHighlightedLines(source, ansi ? null : query, active);
   const { rows, trailing } = useMemo(() => splitRows(source), [source]);
   const fold = useFold(rows.length, limit, loadContent);
   const from = fold.hidden;
   const omitted = deferred ? Math.max(0, deferred.lines - rows.length - Number(trailing)) : 0;
+  // Log records are independent, so folding can omit hidden rows. Source code needs the full grammar context.
+  const log = query?.name === "log";
+  const visibleRows = rows.slice(from);
+  const { lines, style } = useHighlightedLines(log && from ? visibleRows.join("\n") : source,
+    ansi && !log ? null : query, active, !output);
   // Numbered blocks keep absolute source lines. Kernel counts can include an invisible footer;
   // align those rows from the end, excluding trailing whitespace only for trimmed failures.
   const origin = mode === "numbers" ? start + omitted : error ? -rows.findLastIndex(row => row.trim() !== "") : 1 - rows.length;
   const width = String(start + omitted + rows.length - 1).length;
-  const visible = rows.slice(from).map((row, offset) => {
+  const visible = visibleRows.map((row, offset) => {
     const index = from + offset;
-    return <span key={mode === "numbers" || error ? index + origin : index} data-fold-row={index + origin} className="pi-cl">{ansi ? ansi[index] : <Segments segments={lines?.[index]} text={row} />}{index < rows.length - 1 || trailing ? "\n" : ""}</span>;
+    const styled = ansi?.[index];
+    const content = styled?.some(chunk => typeof chunk !== "string") ? styled
+      : <Segments segments={lines?.[log ? offset : index]} text={row} />;
+    return <span key={mode === "numbers" || error ? index + origin : index} data-fold-row={index + origin} className="pi-cl">{content}{index < rows.length - 1 || trailing ? "\n" : ""}</span>;
   });
   const mixed = renderOutput && ansi && splitRows(code).rows.length !== rows.length ? undefined : renderOutput;
   return (
@@ -54,7 +62,7 @@ export function CodeBlock({ code, query, mode = "plain", start = 1, output = fal
         {mixed(visible)}
       </div> : <pre ref={block}
         className={`${output ? "pi-output-block output-block" : "pi-code-block code-block"} pi-cl-${mode}${className ? ` ${className}` : ""}`}
-        style={mode === "numbers" ? numberStyle(origin + from, width) : undefined}
+        style={{ ...(mode === "numbers" ? numberStyle(origin + from, width) : undefined), ...style }}
         data-total-bytes={deferred?.bytes}
         data-total-lines={deferred?.lines}
         {...rest}
