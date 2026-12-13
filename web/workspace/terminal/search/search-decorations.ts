@@ -1,13 +1,6 @@
 import type { ISearchDecorationOptions } from "@xterm/addon-search";
 import { css } from "../read-css.ts";
-
-// xterm draws match backgrounds only from #RRGGBB; a theme colour with alpha leaves that match without a background.
-const opaqueHex = (value: string) => {
-  const context = document.createElement("canvas").getContext("2d");
-  if (!context) return undefined;
-  context.fillStyle = value;
-  return /^#[0-9a-f]{6}$/iu.test(context.fillStyle) ? context.fillStyle : undefined;
-};
+import { opaqueHex } from "../opaque-hex.ts";
 
 /** Search highlight colours from the page theme: matches in the inactive selection colour, the current one in the
  * selection colour with an accent border. */

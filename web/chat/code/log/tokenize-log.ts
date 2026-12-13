@@ -53,9 +53,23 @@ const grammar = {
     pattern: /(?<![\w./-])(?:~|[a-z_.-][\w.-]*)\/[\w.~-][^\s|,;:(){}[\]"']*/i,
     alias: "file-path",
   },
+  permissions: {
+    pattern: /(?<!\S)[bcdlps-](?:[r-][w-][xsS-]){2}[r-][w-][xtT-][.+@]?(?!\S)/,
+    alias: "info",
+  },
+  // Match the socket before Prism splits IPv6 into numbers or timestamps.
+  endpoint: {
+    pattern: /(?<!\S)(?:\*|::|(?:\d{1,3}\.){3}\d{1,3}|\[[\da-f]{0,4}:[\da-f]{0,4}:[\da-f:.]{0,43}(?:%[\w.-]+)?\])(?:%[\w.-]+)?:(?:\d{1,5}|\*)(?=\s|$|->|,)/i,
+    inside: {
+      "ip-address": /^.+(?=:)/,
+      number: /[\d*]+$/,
+    },
+  },
+  clock: { pattern: /(?<!\S)(?:[01]\d|2[0-3]):[0-5]\d(?!\S)/, alias: "time" },
   ...logTokens,
-  success: /\b(?:matched|active|success|successful|succeeded|passed|ok|Fast-forward)\b/i,
-  failure: { pattern: /\b(?:unmatched|inactive|failed|failure|fail|error)\b/i, alias: "error" },
+  success: /(?<![\w.-])(?:matched|active|success|successful|succeeded|passed|ok|Fast-forward|running|listening|listen|estab|established|healthy)(?![\w-]|\.\w)/i,
+  failure: { pattern: /(?<![\w.-])(?:unmatched|inactive|failed|failure|fail|error|stopped|dead|unhealthy|crashed)(?![\w-]|\.\w)/i, alias: "error" },
+  warning: /(?<![\w.-])(?:exited|restarting|paused|degraded)(?![\w-]|\.\w)/i,
 };
 
 const colored = new Set([

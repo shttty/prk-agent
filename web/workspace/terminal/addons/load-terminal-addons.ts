@@ -3,6 +3,7 @@ import { Unicode11Addon } from "@xterm/addon-unicode11";
 import { WebLinksAddon } from "@xterm/addon-web-links";
 import { SearchAddon } from "@xterm/addon-search";
 import { ImageAddon } from "@xterm/addon-image";
+import { highlightViewport } from "./highlight-viewport.ts";
 
 /** Loads the xterm addons every shell has: Unicode 11 widths (emoji, CJK), clickable URLs (opened in a new tab by the
  * addon's default handler), search, and inline images (Sixel, iTerm2 IIP, Kitty graphics; the Kitty part is alpha
@@ -16,5 +17,10 @@ export function loadTerminalAddons(terminal: Terminal) {
   terminal.loadAddon(new ImageAddon({ sixelSupport: true, iipSupport: true, kittySupport: true }));
   const search = new SearchAddon({ highlightLimit: 100 });
   terminal.loadAddon(search);
+  let stop: (() => void) | undefined;
+  terminal.loadAddon({
+    activate(term) { stop = highlightViewport(term); },
+    dispose() { stop?.(); },
+  });
   return search;
 }
