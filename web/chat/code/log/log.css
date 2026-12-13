@@ -7,3 +7,20 @@
 .pi-log-file-path, .pi-log-string { color: var(--pi-syn-string); }
 .pi-log-url, .pi-log-ip-address, .pi-log-mac-address, .pi-log-domain { color: var(--pi-syn-link); }
 .pi-log-function { color: var(--pi-syn-function); }
+
+.pi-git-modified { color: var(--pi-warn); }
+.pi-git-added { color: var(--pi-ok); }
+.pi-git-deleted, .pi-git-unmerged { color: var(--pi-danger); }
+.pi-git-ignored { color: var(--pi-muted); }
+
+/* XY and the separator occupy three columns. Wrap at directories, then within oversized components. */
+.pi-cl:has(> .pi-git-path) {
+  padding-inline-start: 3ch;
+  text-indent: -3ch;
+}
+.pi-git-path {
+  display: inline-block;
+  max-width: 100%;
+  vertical-align: top;
+  text-indent: 0;
+}
