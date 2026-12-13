@@ -1,17 +1,17 @@
 import { RangeSetBuilder, type Extension } from "@codemirror/state";
 import { Decoration, EditorView, ViewPlugin, type ViewUpdate } from "@codemirror/view";
-import { openPython } from "../../chat/code/shiki/open-python.ts";
-import type { PythonSnapshot } from "../../chat/code/shiki/python-types.ts";
+import { openShiki } from "../../chat/code/shiki/open-shiki.ts";
+import type { ShikiSnapshot } from "../../chat/code/shiki/shiki-types.ts";
 
 export function pythonEditor(scheme: "light" | "dark"): Extension {
   return ViewPlugin.fromClass(class {
-    readonly source: ReturnType<typeof openPython>;
+    readonly source: ReturnType<typeof openShiki>;
     revision: number | null;
-    snapshot?: PythonSnapshot;
+    snapshot?: ShikiSnapshot;
     decorations = Decoration.none;
 
     constructor(view: EditorView) {
-      this.source = openPython(scheme, snapshot => {
+      this.source = openShiki("python", scheme, snapshot => {
         if (snapshot.revision !== this.revision) return;
         this.snapshot = snapshot;
         this.decorations = visibleColors(view, snapshot);
@@ -51,7 +51,7 @@ export function pythonEditor(scheme: "light" | "dark"): Extension {
 
 const marks = new Map<string, Decoration>();
 
-function visibleColors(view: EditorView, { lines }: PythonSnapshot) {
+function visibleColors(view: EditorView, { lines }: ShikiSnapshot) {
   const result = new RangeSetBuilder<Decoration>();
   const text = view.state.doc;
   for (const { from, to } of view.visibleRanges) {

@@ -1,7 +1,7 @@
-import type { assemblePython } from "./shiki/assemble-python.ts";
+import type { assembleShiki } from "./shiki/assemble-shiki.ts";
 import type { HighlightReply, HighlightRequest } from "./code-types.ts";
 
-const documents = new Map<number, ReturnType<typeof assemblePython>>();
+const documents = new Map<number, ReturnType<typeof assembleShiki>>();
 
 self.onmessage = ({ data }: MessageEvent<HighlightRequest>) => { void handle(data); };
 
@@ -18,7 +18,7 @@ async function handle(request: HighlightRequest) {
       return;
     }
     const { revision, scheme, from, to, text } = request;
-    if (revision === 1) documents.set(id, import("./shiki/assemble-python.ts").then(module => module.assemblePython(scheme)));
+    if (revision === 1) documents.set(id, import("./shiki/assemble-shiki.ts").then(module => module.assembleShiki(request.language, scheme)));
     const ready = documents.get(id);
     if (!ready) return;
     // All edits await the same promise in delivery order; no further yield before posting the delta.

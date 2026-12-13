@@ -5,21 +5,40 @@ import type { HighlightedLines, Segment } from "../code-types.ts";
 import { gitStatusLine } from "./git-status-line.ts";
 
 refractor.register(log);
-const logTokens = refractor.languages.extend("log", {});
-delete logTokens.operator;
-delete logTokens.punctuation;
+// Keep only visible, single-line rules. In particular, dotted names need not be hosts.
+const visible = new Set([
+  "string", "url", "ip-address", "mac-address", "uuid", "hash", "file-path", "date", "time", "number",
+]);
+const logTokens = Object.fromEntries(
+  Object.entries(refractor.languages.extend("log", {})).filter(([name]) => name === "level" || visible.has(name)),
+);
 
-// Reuse Prism's vocabulary only at the start of a record. ISO dates include the T before the hour.
-const logPrefixes = Object.entries(logTokens)
-  .filter(([name]) => name === "level" || name === "date" || name === "time")
-  .flatMap(([, rules]) => rules)
-  .map(rule => {
-    const pattern: RegExp = rule instanceof RegExp ? rule : rule.pattern;
-    return new RegExp(String.raw`^\s*(?:[[(]\s*)?(?:${pattern.source})(?=$|[\s:|\])]|(?<=T)\d)`, pattern.flags);
-  });
-
-// A folded tail can start at a frame or the exception, without the traceback header.
 const grammar = {
+  diffstat: {
+    pattern: /^[^|]+[ \t]\|[ \t]+\d+[ \t]+[+-]+\s*$/,
+    inside: {
+      "file-path": /^[^|]+/,
+      number: /\d+/,
+      added: /\++/,
+      deleted: /-+/,
+    },
+  },
+  summary: {
+    pattern: /^\s*\d+ files? changed(?:, \d+ insertions?\(\+\))?(?:, \d+ deletions?\(-\))?\s*$/,
+    inside: {
+      added: /\d+ insertions?\(\+\)/,
+      deleted: /\d+ deletions?\(-\)/,
+      number: /\d+/,
+    },
+  },
+  revision: {
+    pattern: /^(?:Updating [\da-f]{4,64}\.\.[\da-f]{4,64}|commit [\da-f]{4,64}|\[[^\]]+ [\da-f]{4,64}\])(?=\s|$)/,
+    inside: {
+      hash: /(?<= |\.\.)[\da-f]{4,64}(?=\]|\.\.|$)/,
+      info: /^(?:Updating|commit)/,
+    },
+  },
+  // A folded tail can start at a frame or the exception, without the traceback header.
   traceback: /^Traceback \(most recent call last\):/m,
   frame: {
     pattern: /^[ \t]*File ".+", line \d+(?:, in .+)?$/m,
@@ -30,13 +49,18 @@ const grammar = {
     },
   },
   error: /^(?:\w+\.)*(?:(?:[A-Z]\w*)?(?:Error|Exception(?:Group)?|Warning)|KeyboardInterrupt|SystemExit|GeneratorExit|Stop(?:Async)?Iteration)(?=:|$)/m,
+  relative: {
+    pattern: /(?<![\w./-])(?:~|[a-z_.-][\w.-]*)\/[\w.~-][^\s|,;:(){}[\]"']*/i,
+    alias: "file-path",
+  },
   ...logTokens,
+  success: /\b(?:matched|active|success|successful|succeeded|passed|ok|Fast-forward)\b/i,
+  failure: { pattern: /\b(?:unmatched|inactive|failed|failure|fail|error)\b/i, alias: "error" },
 };
-const prefixes = [grammar.traceback, grammar.frame.pattern, grammar.error, ...logPrefixes];
 
 const colored = new Set([
   "error", "warning", "info", "debug", "trace", "traceback", "function",
-  "date", "time", "number", "file-path", "string", "url", "ip-address", "mac-address", "domain",
+  ...visible, "success", "added", "deleted",
 ]);
 
 export function tokenizeLog(text: string): HighlightedLines {
@@ -44,7 +68,7 @@ export function tokenizeLog(text: string): HighlightedLines {
 }
 
 function logLine(line: string): Segment[] {
-  if (!line || !prefixes.some(pattern => pattern.test(line))) return [];
+  if (!line) return [];
 
   const segments: Segment[] = [];
   visit(refractor.highlight(line, grammar).children);

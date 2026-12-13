@@ -138,33 +138,32 @@
 
 .pi-tool-diffstat .is-del { color: var(--pi-danger); }
 
-/* Highlight tokens (lezer classHighlighter classes) → --pi-syn-* in tokens.css; nothing here is a literal color.
-   Shared by tool bodies, Markdown fences and the workspace file editor. */
+/* The workspace editor uses Lezer token classes for non-Python files. */
 
-:is(.pi-cl, .pi-markdown pre, .pi-file-editor) .tok-keyword { color: var(--pi-syn-keyword); }
+.pi-file-editor .tok-keyword { color: var(--pi-syn-keyword); }
 
-:is(.pi-cl, .pi-markdown pre, .pi-file-editor) :is(.tok-atom, .tok-bool, .tok-number) { color: var(--pi-syn-number); }
+.pi-file-editor :is(.tok-atom, .tok-bool, .tok-number) { color: var(--pi-syn-number); }
 
-:is(.pi-cl, .pi-markdown pre, .pi-file-editor) .tok-string { color: var(--pi-syn-string); }
+.pi-file-editor .tok-string { color: var(--pi-syn-string); }
 
-:is(.pi-cl, .pi-markdown pre, .pi-file-editor) .tok-inserted { color: var(--pi-syn-inserted); }
+.pi-file-editor .tok-inserted { color: var(--pi-syn-inserted); }
 
-:is(.pi-cl, .pi-markdown pre, .pi-file-editor) :is(.tok-string2, .tok-escape, .tok-url) { color: var(--pi-syn-string2); }
+.pi-file-editor :is(.tok-string2, .tok-escape, .tok-url) { color: var(--pi-syn-string2); }
 
-:is(.pi-cl, .pi-markdown pre, .pi-file-editor) :is(.tok-typeName, .tok-className, .tok-namespace) { color: var(--pi-syn-type); }
+.pi-file-editor :is(.tok-typeName, .tok-className, .tok-namespace) { color: var(--pi-syn-type); }
 
-:is(.pi-cl, .pi-markdown pre, .pi-file-editor) :is(.tok-function, .tok-definition) { color: var(--pi-syn-function); }
+.pi-file-editor :is(.tok-function, .tok-definition) { color: var(--pi-syn-function); }
 
-:is(.pi-cl, .pi-markdown pre, .pi-file-editor) .tok-propertyName { color: var(--pi-syn-property); }
+.pi-file-editor .tok-propertyName { color: var(--pi-syn-property); }
 
-:is(.pi-cl, .pi-markdown pre, .pi-file-editor) :is(.tok-operator, .tok-punctuation) { color: var(--pi-syn-operator); }
+.pi-file-editor :is(.tok-operator, .tok-punctuation) { color: var(--pi-syn-operator); }
 
-:is(.pi-cl, .pi-markdown pre, .pi-file-editor) :is(.tok-comment, .tok-meta) { color: var(--pi-syn-comment, var(--pi-code-dim)); font-style: italic; font-synthesis-style: none; }
+.pi-file-editor :is(.tok-comment, .tok-meta) { color: var(--pi-syn-comment, var(--pi-code-dim)); font-style: italic; font-synthesis-style: none; }
 
-:is(.pi-cl, .pi-markdown pre, .pi-file-editor) :is(.tok-heading, .tok-strong) { color: var(--pi-syn-heading); font-weight: 600; }
+.pi-file-editor :is(.tok-heading, .tok-strong) { color: var(--pi-syn-heading); font-weight: 600; }
 
-:is(.pi-cl, .pi-markdown pre, .pi-file-editor) :is(.tok-emphasis) { font-style: italic; }
+.pi-file-editor :is(.tok-emphasis) { font-style: italic; }
 
-:is(.pi-cl, .pi-markdown pre, .pi-file-editor) .tok-link { color: var(--pi-syn-link); text-decoration: underline; }
+.pi-file-editor .tok-link { color: var(--pi-syn-link); text-decoration: underline; }
 
-:is(.pi-cl, .pi-markdown pre, .pi-file-editor) :is(.tok-deleted, .tok-invalid) { color: var(--pi-syn-deleted); }
+.pi-file-editor :is(.tok-deleted, .tok-invalid) { color: var(--pi-syn-deleted); }

@@ -1,21 +1,16 @@
+import type { BundledLanguage } from "shiki/langs";
 import { useEffect, useRef, useState } from "react";
 import { useComputedColorScheme } from "@mantine/core";
-import { isPython } from "./is-python.ts";
+import { resolveDisplayLanguage } from "./resolve-display-language.ts";
 import { connectHighlighter } from "./connect-highlighter.ts";
-import { openPython } from "./shiki/open-python.ts";
-import type { PythonSnapshot } from "./shiki/python-types.ts";
+import { openShiki } from "./shiki/open-shiki.ts";
+import type { ShikiSnapshot } from "./shiki/shiki-types.ts";
 import type { HighlightedLines, HighlightQuery } from "./code-types.ts";
-export const cache = new Map<string, HighlightedLines>();
 
-export const CACHE_LIMIT = 48;
-
-/** The query object can be new on every render. Only its language/path and scheme identify a document. */
 export function useHighlightedLines(code: string, query: HighlightQuery | null | undefined, active: boolean, mutable: boolean) {
-  const { name, filename } = query ?? {};
-  const source = active && query ? `${name ?? ""}\0${filename ?? ""}` : null;
-  const python = isPython(query);
-  const theme = usePythonLines(code, python ? source : null, mutable);
-  const log = source && name === "log" ? code : "";
+  const language = active ? resolveDisplayLanguage(query) : undefined;
+  const source = useSourceLines(code, language === "log" ? undefined : language, mutable);
+  const log = language === "log" ? code : "";
   const [output, setOutput] = useState<{ text: string; lines: HighlightedLines }>();
   useEffect(() => {
     if (!log) return;
@@ -25,39 +20,23 @@ export function useHighlightedLines(code: string, query: HighlightQuery | null |
     channel.send({ log });
     return channel.close;
   }, [log]);
-  const key = !python && !log && source && code ? `${source}\0${code}` : null;
-  const [, rerender] = useState(0);
-  useEffect(() => {
-    if (!key || cache.has(key)) return undefined;
-    let live = true;
-    import("./highlight-lines.ts")
-      .then((module) => module.highlightLines(code, { name, filename }))
-      .then((lines) => {
-        if (!lines) return;
-        if (cache.size >= CACHE_LIMIT) for (const oldest of cache.keys()) { cache.delete(oldest); break; }
-        cache.set(key, lines);
-        if (live) rerender((count) => count + 1);
-      })
-      .catch(() => {});
-    return () => { live = false; };
-  }, [code, key, name, filename]);
   if (log) return { lines: output?.text === log ? output.lines : undefined, style: undefined };
-  return python ? theme : { lines: key ? cache.get(key) : undefined, style: undefined };
+  return source;
 }
 
-type Result = { source: string; scheme: string; code: string; snapshot: PythonSnapshot };
+type Result = { language: BundledLanguage; scheme: string; code: string; snapshot: ShikiSnapshot };
 
-function usePythonLines(code: string, source: string | null, mutable: boolean) {
+function useSourceLines(code: string, language: BundledLanguage | undefined, mutable: boolean) {
   const scheme = useComputedColorScheme("light", { getInitialValueInEffect: false });
   const [result, setResult] = useState<Result>();
-  const current = result && result.source === source && result.scheme === scheme ? result : undefined;
+  const current = result && result.language === language && result.scheme === scheme ? result : undefined;
   const submit = useRef<((text: string) => void) | null>(null);
   // Release static documents once painted. Streams keep the same worker document, even through a deletion.
-  const needed = mutable || (code && current?.code !== code) ? source : null;
+  const needed = mutable || (code && current?.code !== code) ? language : undefined;
   useEffect(() => {
     if (!needed) return;
     let previous = "";
-    const doc = openPython(scheme, snapshot => setResult({ source: needed, scheme, code: previous, snapshot }));
+    const doc = openShiki(needed, scheme, snapshot => setResult({ language: needed, scheme, code: previous, snapshot }));
     submit.current = text => {
       if (previous === text) return;
       let from = 0, to = previous.length, end = text.length;

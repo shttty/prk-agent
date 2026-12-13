@@ -1,4 +1,5 @@
 import { defineConfig } from "vite";
+import { bundledLanguagesInfo } from "shiki/langs";
 import react from "@vitejs/plugin-react";
 import { fileURLToPath } from "node:url";
 // Production runs a single `node src/main.ts web` process serving both /api and
@@ -40,6 +41,9 @@ const mapleFamily = {
 const decoder = "decode-named-character-reference";
 const workerDecoder = fileURLToPath(import.meta.resolve(decoder));
 export default defineConfig({
+  // Expose only standalone grammar names to the UI. The lazy imports live exclusively in the worker.
+  define: { __SHIKI_LANGUAGES__: JSON.stringify(bundledLanguagesInfo.flatMap(({ id, aliases }) =>
+    [id, ...(aliases ?? [])].map(name => [name, id]))) },
   worker: {
     format: "es",
     plugins: () => [{ name: "worker-decoder", enforce: "pre", resolveId: id => id === decoder ? workerDecoder : null }],

@@ -6,5 +6,4 @@ export const functionHighlighter = tagHighlighter([
   { tag: [tags.function(tags.variableName), tags.function(tags.propertyName)], class: "tok-function" },
 ]);
 
-/** The class highlighters both the static tool bodies and the file editor use; colours come from chat.css (`--pi-syn-*`). */
 export const codeHighlighters = [classHighlighter, functionHighlighter];
