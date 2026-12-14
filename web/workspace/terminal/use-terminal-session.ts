@@ -139,20 +139,23 @@ export function useTerminalSession({ api, sessionId, name, active, generation: k
         if (disposed || current !== socket) return;
         const frame: TerminalFrame = JSON.parse(event.data);
         if (frame.type === "stdout") terminal.write(frame.data);
-        else if (frame.type === "control") attach(frame.control);
+        // Through the write queue, so a control change never enables stdin while a replay is still being parsed.
+        else if (frame.type === "control") terminal.write("", () => { if (!disposed && current === socket) attach(frame.control); });
         else if (frame.type === "snapshot") {
           if (typeof frame.generation === "string" && frame.generation) { generation = frame.generation; generationRef.current?.(generation, frame.cleanup); }
           // In band, after anything still queued from the old socket: CAN ends a control string the old stream broke
           // off (an image cut mid-Base64 would otherwise swallow the replay), RIS resets screen, modes and images.
           // Terminal.reset() would do neither: it runs at once and leaves xterm's parser state.
-          terminal.write(`\x18\x1bc${frame.replay || ""}`);
-          attach(frame.owner === "model" ? frame.control ?? "model" : "human");
+          // Stdin opens only once the replay is parsed: xterm parses writes later, and with input live it would answer the
+          // replay's old terminal queries (DA, OSC 10/11, DECRQM, CPR) again and type the answers into the shell.
+          terminal.write(`\x18\x1bc${frame.replay || ""}`, () => {
+            if (!disposed && current === socket) { attach(frame.owner === "model" ? frame.control ?? "model" : "human"); resize.sync(); }
+          });
           retries = 0;
           window.clearTimeout(offlineTimer);
           offlineTimer = 0;
           setStatus(frame.connectionStatus || "connected");
           fitTerminal(element, fitter);
-          resize.sync();
         } else if (frame.type === "closed") { finished = true; setStatus("closed"); closedRef.current?.(name); }
         else if (frame.type === "error") report(frame.message);
         else if (frame.type === "pong") window.clearTimeout(pongTimer);

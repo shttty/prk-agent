@@ -234,7 +234,7 @@ Gateway library observation API：`onTerminalEvent(listener(event,sessionId,name
 - 模型终端必须仅由 `terminal_textsend` 创建。
 - 新 PTY 不预保存或读取恢复绑定；并发创建共享一个 Promise，pending 占终端配额。
 - 终端重放缓冲与模型命令输出只能保留在网关内存，不得持久化输入输出日志。
-- `replay` 是环形缓冲的近期原始输出，但不从开头被挤出的字符串控制序列（DCS/OSC/APC/PM/SOS，即 Sixel、iTerm2、Kitty 图片）中段开始：已结束的从其结束处（ESC 保留，BEL/CAN/SUB 一并去掉）起；仍未结束的整段替换为 `ESC ]`（原为 OSC）或 `ESC ^`（PM），让续到的载荷落在 xterm 忽略的串里。浏览器收到 snapshot 必须带内写入 `CAN ESC c` 再写 `replay`：CAN 结束旧连接断在半截的串，RIS 清屏幕、模式、Kitty 键盘标志和图片；`Terminal.reset()` 不清解析器状态，不能代替。
+- `replay` 是环形缓冲的近期原始输出，但不从开头被挤出的字符串控制序列（DCS/OSC/APC/PM/SOS，即 Sixel、iTerm2、Kitty 图片）中段开始：已结束的从其结束处（ESC 保留，BEL/CAN/SUB 一并去掉）起；仍未结束的整段替换为 `ESC ]`（原为 OSC）或 `ESC ^`（PM），让续到的载荷落在 xterm 忽略的串里。浏览器收到 snapshot 必须带内写入 `CAN ESC c` 再写 `replay`：CAN 结束旧连接断在半截的串，RIS 清屏幕、模式、Kitty 键盘标志和图片；`Terminal.reset()` 不清解析器状态，不能代替。`replay` 解析完（`write` 回调）之前浏览器不得开启输入或转发 xterm 的设备回复，`control` 帧也排在同一写队列后生效；否则 replay 里的旧终端查询（DA、OSC 10/11、DECRQM、CPR）会被再次应答，作为输入写进 PTY。
 - 未超限的命令输出完整保留；超限后不再向 `prefix` 无界追加，只保留 `terminal.truncatedHeadBytes`／`terminal.truncatedTailBytes`（默认各 4096）及丢弃字节标记，见 [TGT-55](../contract.md)、[TGT-56](../contract.md)。归一化文本沿用 xterm 的 `bufferText` 提取口径；已提交的滚动内容累计丢弃字节，可变 viewport 在冻结前仍按原有终端语义更新。
 - 已完成命令同时受 `terminal.historyCommands` 与 `terminal.historyBytes`（默认 64 MiB）约束；计费为保留文本及标记的 UTF-8 字节数，任一超出即从最旧命令淘汰，并释放最新命令引用，不保留被淘汰输出的旁路副本。
 - 模型命令跟踪不得跨异常退出恢复。
