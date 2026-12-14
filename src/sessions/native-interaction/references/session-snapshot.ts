@@ -94,9 +94,9 @@ function truncationNote(sessionId: string, part: SnapshotPart, entries: readonly
   } else if (entries.some(({ sourceEntry }) => sourceEntry.type === "context_edit" && sourceEntry.targetId === anchor)) {
     return "Snapshot truncated. Edited text has no expandable entry.\n";
   }
-  return anchor
-    ? `Snapshot truncated. ${detail}: session_expand(session_id=${JSON.stringify(sessionId)}, entry_id=${JSON.stringify(anchor)}).\n`
-    : "Snapshot truncated. The summary has no expandable message anchor.\n";
+  if (!anchor) return "Snapshot truncated. The summary has no expandable message anchor.\n";
+  const ref = `session:${encodeURIComponent(sessionId)}:${encodeURIComponent(anchor)}`;
+  return `Snapshot truncated. ${detail}: session_expand(ref=${JSON.stringify(ref)}).\n`;
 }
 
 function boundedTitle(title: string, max: number): string {

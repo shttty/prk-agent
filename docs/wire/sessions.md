@@ -133,7 +133,7 @@ Gateway 将引用依次展开为独立块，块间两个 LF。末尾 `[prk-parts
 
 `send.references[]` 接受 `{type:"session",source:"user",sessionId,name?,offset?}`。外层 `sessionId` 仍是收件会话，引用 ID 指向同一 Gateway 管理的另一未归档会话；缺失、失效、自引、重复或自动模式下的斜线命令均拒绝。`name` 只供显示，不能指定快照标题或内容。Web 候选和拖放复用会话列表，不另查历史。
 
-Gateway 准备本轮输入时只读源当前分支，不唤醒源。将源 ID、当前标题、最新压缩摘要和 SDK 当前投影中的 user/assistant 纯文本（含压缩保留段，遵循上下文编辑）放在 `[session-reference …]` 块中，排除工具、思考及嵌套引用。含头尾每块最多 16,384 个 UTF-16 码元，所有会话块平分 65,536 个码元的总预算，优先保留最近对话；截断时头部给出 `session_expand` 定位。快照随本轮用户消息一次落账，重放历史不重新解析引用，不改系统提示。
+Gateway 准备本轮输入时只读源当前分支，不唤醒源。将源 ID、当前标题、最新压缩摘要和 SDK 当前投影中的 user/assistant 纯文本（含压缩保留段，遵循上下文编辑）放在 `[session-reference …]` 块中，排除工具、思考及嵌套引用。含头尾每块最多 16,384 个 UTF-16 码元，所有会话块平分 65,536 个码元的总预算，优先保留最近对话；截断且有可展开的原文锚点时，头部给出 `session_expand(ref="session:<sessionId>:<entryId>")`，两段 ID 分别用 `encodeURIComponent` 编码。快照随本轮用户消息一次落账，重放历史不重新解析引用，不改系统提示。
 
 ### 附件引用
 

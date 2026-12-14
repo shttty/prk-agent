@@ -61,7 +61,7 @@ test("pages native entries through compaction and quotes only the active convers
   history.appendMessage(fauxAssistantMessage("Newest reply."));
   const clipped = sessionSnapshot(id, "Label", history, 2048);
   assert(clipped.length <= 2048 && clipped.isWellFormed());
-  assert(clipped.includes(`session_expand(session_id=${JSON.stringify(id)}, entry_id=${JSON.stringify(oversized)})`));
+  assert(clipped.includes(`session_expand(ref="session:${id}:${oversized}")`));
   assert.match(clipped, /Large message[\s\S]*Newest reply\./);
   assert.doesNotMatch(clipped, /Kept and edited|summary/);
 });
