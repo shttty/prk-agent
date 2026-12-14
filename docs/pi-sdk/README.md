@@ -30,7 +30,7 @@
 
 ## 升级时核对原生 RPC
 
-[RPC 命令穷举表](../../src/sessions/native-interaction/catalog/pi-rpc-command-coverage.ts)直接用包根导出的 `RpcCommand["type"]` 约束键集合。升级后运行 `npm test`；其中的 TypeScript 检查会报告新增命令缺项、已删除或改名的旧键。
+[RPC 命令穷举表](../../src/sessions/native-interaction/catalog/pi-rpc-command-coverage.ts)直接用包根导出的 `RpcCommand["type"]` 约束键集合。升级时在[选测范围](../kernel-recovery.md#test-environment)内覆盖后端类型检查，核对新增、删除或改名的命令；已覆盖就不另跑快层。
 
 逐条对照新版本的 `dist/modes/rpc/rpc-types.d.ts`、`rpc-mode.js` 和 PRK 的实际分派：有对应能力就标 `mapped` 并指向现有 Gateway 方法；不承载就标 `excluded` 并写明原因。键不变也要复核参数、结果和副作用，类型检查只验证覆盖，不验证行为等价。这张表不参与运行时分派。
 

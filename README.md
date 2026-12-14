@@ -52,7 +52,7 @@ The [install guide](INSTALL.md) covers installing, connecting a model, smoke che
 
 Install dependencies with `npm ci && npm --prefix web ci`.
 
-[Choose one verification tier](docs/kernel-recovery.md#test-environment). Use `npm test -- <test files...>` to focus on unit tests or to run the fast suite once followed by the selected integration and browser tests. `npm test` alone runs the fast suite. Reserve `npm run check` for the full, exclusive run.
+[Select checks by affected behavior](docs/kernel-recovery.md#test-environment). `npm test -- <test files...>` focuses on named unit tests or runs the fast suite once before selected integration or browser files. `npm test` alone runs the fast suite. Run `npm run check` exclusively and only when the user explicitly requests a full run for this task.
 
 For hot reload, run `npm --prefix web run dev`. Vite proxies `/api` to `http://127.0.0.1:8787` by default. If the launcher printed a different address, set `PRK_API` to that origin.
 

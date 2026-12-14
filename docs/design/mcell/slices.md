@@ -52,4 +52,4 @@
 |20 Web 消费者|`web/workbench/store/{session-stream,messages}`、`web/chat/transcript/tool-calls/kernel-cell/`、`web/chat/background-tasks/`、ask/监控停止入口。共用 activeCells；展开显示 mode、分步 blockedAt、timer 剩余上界和操作，停止精确到行|thread A 等 sleep、isolated B 在跑，展开分别显示模式/等待阶段，按 B 停不误关 A，重连无重复行；用 data-id/status/count 判|05,09,19|Opus / high|
 |21 Web 会话语言|`web/management/` 会话详情、`web/workbench/store/` 的 native action；语言选择提示变量丢失，忙时不可切，提交以服务器答复为准，不在顶部/斜杠菜单加入口|新增 Web 会话详情聚焦用例：A 在跑时禁切；空闲确认后切 Bun，重开详情仍是 Bun，旧结果行仍是 Python、活动时工具说明为 Bun|19|Opus / high|
 
-**交接规则。** 每片读 `AGENTS.md`、`docs/contract.md`；前端再读项目 Web skill。接口片同改对应 contract 条款、wire 与配置文档；不保留 `activeCell` 或旧 ready 的双写兼容。一个聚焦测试可对多个版本/状态参数化；实现中只跑本行相关测试，不反复跑整层。测试必须用明确的自有 `PRK_HOME`、短 TMPDIR、可回收目标 fixture；不碰 daily、真实 home 或公网包源。实现方跑 `npm test` 和受影响的层；合并前跑 `npm run check`。
+**交接规则。** 每片读 `AGENTS.md`、`docs/contract.md`；前端再读项目 Web skill。接口片同改对应 contract 条款、wire 与配置文档；不保留 `activeCell` 或旧 ready 的双写兼容。一个聚焦测试可对多个版本/状态参数化；实现中只跑本行相关测试，不反复跑整层。测试必须用明确的自有 `PRK_HOME`、短 TMPDIR、可回收目标 fixture；不碰 daily、真实 home 或公网包源。合并时按[测试环境](../../kernel-recovery.md#test-environment)复用有效结果，只补交互与覆盖缺口。

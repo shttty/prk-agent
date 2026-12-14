@@ -37,7 +37,7 @@ Gateway or target-connection loss invalidates old execution handles and namespac
 
 ## Test environment
 
-Choose one tier from the final diff. For L1–L4 install the checkout's dependencies with `npm ci && npm --prefix web ci`.
+Get separate user approval before running tests. Trace the final diff through affected modules, direct and indirect callers, and fixture consumers. Choose the smallest tier that covers the behavior at risk; do not run the tiers in sequence. For L1–L4 use the checkout's dependencies (`npm ci && npm --prefix web ci` for a fresh checkout).
 
 | Tier | Change | Run |
 | --- | --- | --- |
@@ -45,9 +45,11 @@ Choose one tier from the final diff. For L1–L4 install the checkout's dependen
 | L1 | Local function or style | `npm test -- test/unit/session/kernel-stubs.test.mjs` (substitute the affected unit files). Check the actual rendering for style changes. |
 | L2 | Ordinary feature | `npm test`: all units, backend and Web type checks, contract and structure lint, Web ESLint. |
 | L3 | Runtime or interaction | `npm test -- <integration or browser files...>`: L2 once, then selected integration files, then selected browser journeys. |
-| L4 | Dependencies, shared test infrastructure, major cross-layer changes or release to main | `npm run check` with no other tests on the machine: L2 once, all integration tests alongside the Web build, then all browser journeys. |
+| L4 | Only if the user explicitly requests a full run for this task | `npm run check` with no other tests on the machine: L2 once, all integration tests alongside the Web build, then all browser journeys. |
 
-Pass explicit checkout-relative `test/{unit,integration,browser}/**/*.test.mjs` files, not directories or literal globs. Repeated paths count once. With mixed layers the complete unit suite already covers any named units. Choose integrations by service behavior and browser journeys by user action. Trace fixture changes to direct and indirect users. If impact is unclear in a layer, include every file in that layer.
+Use explicit checkout-relative `test/{unit,integration,browser}/**/*.test.mjs` paths, not directories or literal globs. The runner deduplicates paths. Including any integration or browser file runs L2 once, covering all unit files; omit a separate `npm test`.
+
+Select integrations by service behavior and browser journeys by user action. Apply the same rule to dependency or SDK upgrades, shared fixtures, cross-layer changes, merges and releases to main. None warrants running or routinely suggesting L4. If impact is unclear, identify the unverified behavior and its callers.
 
 L1 runs both type checks (one unit can cover both projects), structure lint and contract lint. Contract lint also checks CSS and rejects `pattern` in built-in tool schemas. For changed Web scripts, lint only those files: `(cd web && ./node_modules/.bin/eslint <files relative to web>)`. Full Web ESLint starts at L2.
 
@@ -57,7 +59,7 @@ If no unit applies, choose the relevant checks directly:
 - Source structure: `node scripts/verification/lint-structure.mjs`.
 - Types: `./node_modules/.bin/tsc --noEmit` (backend) or `./node_modules/.bin/tsc -p web/tsconfig.json` (Web).
 
-During development, workers use L1 or L2 and isolate individual journeys as needed. Combine affected journeys into one L3 run on the merged candidate. When L4 applies, run it instead. Reuse valid results on daily for the same candidate and environment; fill gaps rather than repeating covered checks.
+On merge, reuse results where the relevant code, inputs, fixtures and environment still support the same conclusions. Check only new risks, interactions between changes and missing or invalidated coverage. Deduplicate by behavior before selecting entry files. No merge requires a browser run by default. For failures, compare the same file on the pre-change baseline under equivalent conditions, then recheck the affected paths only.
 
 Planning targets (not timeouts): L0 1 s, L1 5–15 s, L2 30 s, L3 1–2 min, L4 10 min. Suite targets: unit ≤30 s, integration ≤3 min, browser ≤5 min.
 
@@ -82,7 +84,7 @@ systemd-run --user --collect --wait --pipe --same-dir \
 ```
 
 - For L4, replace `env npm test -- ...` with `env npm run check`.
-- For a focused reproduction, baseline comparison or missing layer after the fast stage already passed, replace `env npm test -- ...` with the following. Keep both preloads: the first isolates and cleans up scratch space; the second resolves relative `.js` imports of renamed `.ts` files. Standalone runs bypass the npm runner's timeouts. Use paths from one layer or a quoted pattern like `'test/browser/**/*.test.mjs'`.
+- For focused reproduction, baseline comparison or remaining journeys when fast results still apply, use the standalone command below with the affected files from one layer. Keep both preloads: the first isolates and cleans up scratch space; the second resolves relative `.js` imports of renamed `.ts` files. Standalone runs bypass the npm runner's timeouts.
 
   ```sh
   env node --import ./scripts/verification/prepare-test-process.mjs \

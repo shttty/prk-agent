@@ -19,7 +19,7 @@ Each batch is one directory group and may edit only that group. Directories that
 4. Replace layout with Group, Flex, Stack, SimpleGrid, Popover, Menu, Modal or Drawer where the skill's table says so; keep the documented exceptions with a comment.
 5. Delete dead styles: CSS rules and class names that nothing selects, and abstractions left with one caller.
 6. Shrink your allowlist files in `scripts/verification/structure-allowlist/` (`web-<directory>.txt`): split files that break the size, one-function or naming rule and delete their lines. Never add a line.
-7. [Focus on affected units and lint the changed Web files](kernel-recovery.md#test-environment). Take the after screenshots and compare. Hand off the relevant `test/browser/` journeys to the parent for the merged run.
+7. [Select checks by affected behavior](kernel-recovery.md#test-environment). Compare the after screenshots with the originals. Hand off results, conditions and any uncovered journeys to the parent.
 8. Commit with English conventional messages and point a branch at the result (`git branch -f <name> HEAD`).
 
-Do not run the full `npm run check` in parallel with other batches: the parent session merges the branches and runs it once, serially.
+On merge, reuse applicable results and check only new risks, interactions and coverage gaps. Follow the [verification rules](kernel-recovery.md#test-environment).
