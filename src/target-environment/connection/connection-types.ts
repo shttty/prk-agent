@@ -18,6 +18,7 @@ export interface TargetEnvironments {
 export interface TargetEnvironmentOptions {
   resolve(id: string): TargetConnectionInput;
   targetCacheRoot?: string;
+  startupSignal?: AbortSignal;
   onEvent?: (id: string, event: Record<string, unknown>) => void;
   onLog?: (id: string, text: string) => void;
 }

@@ -4,20 +4,44 @@ import { discoveryConnection } from "../resolve-discovery-connection.ts";
 import { createTargetEnvironments } from "../../../target-environment/connection/assemble-environments.ts";
 import { executeProbe } from "./execute-probe.ts";
 import { WireError } from "../../wire/create-error.ts";
+import type { TargetEnvironmentLease } from "../../../target-environment/connection/connection-types.ts";
+import { TargetUnreachableError } from "../../../target-channel/connection-error/create-target-unreachable-error.ts";
 
 export async function inspectTarget(ctx: HostContext, { connection }: { connection: TargetConnection }): Promise<InspectTargetResult> {
   const input = discoveryConnection(connection, ctx.host.config.limits);
-  const environments = createTargetEnvironments({ resolve: () => input, targetCacheRoot: ctx.host.config.targetCacheRoot });
-  const lease = await environments.acquire("draft");
-  const timeout = ctx.host.config.targetConnection.requestTimeoutMs;
+  const { gateway, http, targetConnection, targetCacheRoot } = ctx.host.config;
+  const clientMs = Math.max(gateway.requestTimeoutMs, http.requestTimeoutMs);
+  // Allow time for wrapper retirement (up to 3 s) and the response.
+  const budget = clientMs - Math.min(4000, Math.ceil(clientMs / 4));
+  const startup = new AbortController();
+  let stage = "connection";
+  let started = Date.now();
+  const environments = createTargetEnvironments({
+    resolve: () => input, targetCacheRoot, startupSignal: startup.signal,
+    onLog: (_, text) => console.error(`[${new Date().toISOString()}] Target inspection ${stage}:`, text.trimEnd()),
+    onEvent: (_, event) => {
+      if (event.kind === "detected") { stage = "deployment"; started = Date.now(); }
+      if (event.kind === "deployment" || event.kind === "failure") {
+        console.error(`[${new Date().toISOString()}] Target inspection`, JSON.stringify({ stage, elapsedMs: Date.now() - started, ...event }));
+      }
+      if (event.kind === "deployment") stage = "handshake";
+    },
+  });
+  let lease: TargetEnvironmentLease | undefined;
   let failure: WireError | undefined;
-  let retirement: Promise<void> | undefined;
-  const timer = setTimeout(() => {
-    failure = new WireError("TARGET_UNREACHABLE", "Target inspection timed out.", { reason: "timeout", stage: "inspection" });
-    retirement = lease.retire(failure);
-    void retirement.catch(() => undefined);
-  }, timeout);
+  function expire() {
+    failure = new WireError("TARGET_UNREACHABLE", `Target inspection timed out during ${stage}.`, { reason: "timeout", stage });
+    startup.abort(failure);
+    // release() awaits the same retirement in finally.
+    if (lease) void lease.retire(failure);
+  }
+  const timer = setTimeout(expire, budget);
+  let probeTimer: NodeJS.Timeout | undefined;
   try {
+    lease = await environments.acquire("draft");
+    stage = "inspection";
+    const timeout = targetConnection.requestTimeoutMs;
+    probeTimer = setTimeout(expire, timeout);
     if (connection.cwd !== undefined) {
       const opened = await lease.connection.request("opendir", { path: connection.cwd }, { signal: lease.signal });
       await lease.connection.request("close", { handle: opened.json.handle }, { session: opened.session });
@@ -37,9 +61,16 @@ export async function inspectTarget(ctx: HostContext, { connection }: { connecti
     return { hostname, platform: lease.info.os, home: lease.info.home,
       pythonCandidates: [...new Set(candidates.filter((path) => path.startsWith("/")))], ...(python ? { python } : {}) };
   } catch (error) {
+    if (!failure && error instanceof TargetUnreachableError) {
+      const { reason } = error.details;
+      const status = reason === "timeout" ? "timed out" : "failed";
+      failure = new WireError(error.code, `Target inspection ${status} during ${stage}.`, { reason, stage });
+    }
+    console.error(`[${new Date().toISOString()}] Target inspection ${stage}:`, failure?.message ?? error, error instanceof Error && error.cause instanceof Error ? error.cause.message : "");
     throw failure ?? error;
   } finally {
     clearTimeout(timer);
-    try { await retirement; } finally { await lease.release(); }
+    clearTimeout(probeTimer);
+    await lease?.release();
   }
 }

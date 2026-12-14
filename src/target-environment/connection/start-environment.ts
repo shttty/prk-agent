@@ -14,7 +14,7 @@ export async function startEnvironment(ctx: EnvironmentsContext, record: Environ
     record.server.once("error", listening.reject);
     record.server.listen(socket, listening.resolve);
     await listening.promise;
-    const info = await record.connection.info();
+    const info = await record.connection.info(ctx.options.startupSignal);
     if (info.version !== PI_ENV_VERSION || info.protocol !== 1 || !info.features?.includes("process")) {
       throw new Error(`Unsupported pi-env hello ${info.version}/${info.protocol}`);
     }

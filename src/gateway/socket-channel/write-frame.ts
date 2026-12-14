@@ -6,7 +6,11 @@ import { describeFrame } from "./describe-frame.ts";
 import { EncodedFrame } from "../wire/encoded-frame.ts";
 
 export function writeFrame(socket: Socket, data: unknown, maxBytes = DEFAULT_LIMITS_OPTIONS.outputBytes, maxBufferedBytes = DEFAULT_LIMITS_OPTIONS.outputBytes): boolean {
-  if (socket.destroyed || socket.writableEnded) return false;
+  if (socket.destroyed || socket.writableEnded) {
+    const value = data instanceof EncodedFrame ? data.value : data;
+    if (object(value) && "ok" in value) console.error(`[${new Date().toISOString()}] Gateway response ${value.id} not sent: socket closed.`);
+    return false;
+  }
   const { value, started, text, size } = data instanceof EncodedFrame ? data : new EncodedFrame(data);
   const { kind, sessionId: frameSession } = describeFrame(value);
   recordSerialization(kind, started, size, () => frameSession);

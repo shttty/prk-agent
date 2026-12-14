@@ -94,7 +94,7 @@
 - `KER-22` result:file 仅限活跃回调，普通调用不得借道。Kernel 经目标一次性 Unix socket 交付原始参数，地址不进工具参数，发完半关闭，取消时清理。
 - `KER-23` PRK read 与 cell 图片必须限张数，同代共用原始字节额度（含未完成块），超限排水并省略，冻结后释放；保留图经 Gateway 压缩为 ImageContent。
 ## Gateway ↔ 目标机
-- `TGT-1` 新增完整实例必须触发下发；必须在目标以shell校验SHA-256并发布，取消/关闭必须清理所属上传及解压暂存，不得扫描恢复。
+- `TGT-1` 实例检查、浏览、增改必须用网关与HTTP较长时限。新增完整实例必须下发；目标shell校验SHA-256后发布，取消/关闭清所属上传及解压暂存，不得扫描恢复。
 - `TGT-2` 下发须含所选runtime、SDK、host插件、声明二进制及所需托管Python；创建/唤醒/重载只读缓存，缺失须拒绝，不得隐式下载。
 - `TGT-3` 不支持的平台、缺失或不可执行的制品必须拒绝；托管Python下发前必须比对目标glibc与制品实测最低版本，不得改在Gateway执行。
 - `TGT-4` 制品上传必须在 HTTP 入口校验身份、平台、哈希、内容类型与大小上限；不得设总时限。
@@ -153,7 +153,7 @@
 - `TGT-57` 用户连接原文仅由本机 `/bin/sh -c` 执行，不得附参；探测/部署/exec仅走stdin；pi-env hello 须为 1.10.0/v1 且声明 process。
 - `TGT-58` 终端宿主变尺寸或重新可见时必须按实际组内尺寸fit，并向同代PTY发送cols/rows。
 - `TGT-59` 同代终端的HTTP关闭回执与WS终态必须幂等移除视图；旧代终态不得关闭新代视图。
-- `TGT-60` 连接/部署/超时错误必须保留TARGET_UNREACHABLE及details.reason=connection/deployment/timeout。
+- `TGT-60` 实例检查含建连，必须早于Web截止并报阶段；TARGET_UNREACHABLE保留details.reason=connection/deployment/timeout。
 ## 请求、结果与事件顺序
 - `REQ-1` send/cancel只确认接纳；运行中自动压缩必须准入排队，手动与空闲压缩拒；快照/队列/message_start携接收文本，message_end换含图正文，取回不触同伴箱。
 - `REQ-2` 操作终态必须等SDK调用完成且空闲，不计中途重试。同伴followUp等用户队列结算，与空闲一样用custom开轮；批内按到达排序，忙时steer可先于followUp。
