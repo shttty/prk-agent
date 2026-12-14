@@ -53,7 +53,7 @@ npx --yes --package ./prk-agent-0.1.0.tgz prk-agent        # 一次性运行；n
 npm i -g ./prk-agent-0.1.0.tgz && prk-agent                # 或全局安装
 ```
 
-`prk-agent` 就是 `scripts/prk.sh`，子命令相同，不带参数等于 `start`。home 不存在时首次 `start` 先按本节的 `install` 初始化（检查 Python ≥3.9，缺了直接报错退出），再启动 Gateway 和 Web 并打印访问地址与登录链接。已有 home 升级时，先停掉 Gateway，再运行 `prk-agent install --gateway-stopped` 做离线迁移；包模式的 `install` 跳过 `npm ci` 和前端构建。包里带 linux x86_64 的官方 musl 版 `rg` 15.2.0 和 `fd` 10.5.0（`assets/`，许可证在 `assets/licenses/`），新 home 首次初始化时复制进去；不带 Bun，所以新 home 的 `config.toml` 写入 `[remoteHost] runtime = "node"`，扩展宿主直接用 Gateway 自己的 Node。已有 home 的制品和运行时设置不变。其他架构或要用 Bun 时按下文「从源码准备实例制品」导入。
+`prk-agent` 就是 `scripts/prk.sh`，用法见第 6 步。home 不存在时首次运行先按本节的 `install` 初始化（检查 Python ≥3.9，缺了直接报错退出），再在前台启动 Gateway 和 Web，打印访问地址与登录链接。已有 home 升级时，先停掉 Gateway，再运行 `prk-agent install --gateway-stopped` 做离线迁移；包模式的 `install` 跳过 `npm ci` 和前端构建。包里带 linux x86_64 的官方 musl 版 `rg` 15.2.0 和 `fd` 10.5.0（`assets/`，许可证在 `assets/licenses/`），新 home 首次初始化时复制进去；不带 Bun，所以新 home 的 `config.toml` 写入 `[remoteHost] runtime = "node"`，扩展宿主直接用 Gateway 自己的 Node。已有 home 的制品和运行时设置不变。其他架构或要用 Bun 时按下文「从源码准备实例制品」导入。
 
 ### 随包插件
 
@@ -63,9 +63,9 @@ npm i -g ./prk-agent-0.1.0.tgz && prk-agent                # 或全局安装
 - `plugins/local/<名字>/` 整个替换 `$H/agent/plugins/<名字>/`，作为本地目录插件加载。
 - `$H/agent/settings.json` 的 `packages` 里还没有的来源会追加进去（启用状态、位置与打包机一致），每加一条打印一行 `settings.json: added …`。已有条目原样保留，不改启用状态，也不删除。
 
-这两个目录只放插件包内容，不放用户数据；重新安装新包就是更新插件。不想要的插件在网页「插件」页停用或删除。`settings.json` 里不随包提供的来源（比如 `git:` 或包里没有的 `npm:` 包），Gateway 仍会尝试下载；下载失败只是该插件不加载，原因在「插件」页和 `logs gateway` 里。
+这两个目录只放插件包内容，不放用户数据；重新安装新包就是更新插件。不想要的插件在网页「插件」页停用或删除。`settings.json` 里不随包提供的来源（比如 `git:` 或包里没有的 `npm:` 包），Gateway 仍会尝试下载；下载失败只是该插件不加载，原因在「插件」页和 Gateway 日志里。
 
-从源码安装没有预置的随包插件。给另一台机器打包时，先核对所选插件是否依赖打包机上的服务、配置文件或特定平台的原生二进制，用 `--skip` 去掉目标机不具备条件的插件。插件在 Gateway 启动时发出 warning 或 error 通知时，Gateway 会拒绝启动；详细原因见 `logs gateway`。
+从源码安装没有预置的随包插件。给另一台机器打包时，先核对所选插件是否依赖打包机上的服务、配置文件或特定平台的原生二进制，用 `--skip` 去掉目标机不具备条件的插件。插件在 Gateway 启动时发出 warning 或 error 通知时，Gateway 会拒绝启动；详细原因见 Gateway 日志。
 
 完成标准：输出包含 `Installed. …`；`$H/instances.toml` 存在且权限 600；随包时每个插件有一行 `plugin files: …`。
 
@@ -139,7 +139,7 @@ unset KEY
 }
 ```
 
-改完重启 Gateway，`logs gateway` 里每个配了 `proxy` 的 provider 有一行 `[provider-proxy] external: http://proxy.example.internal:3128`（或 `direct`）。取值规则和不支持的 API 见[按 provider 配置出站代理](docs/configuration.md#per-provider-outbound-proxy)。
+改完重启 Gateway，Gateway 日志里每个配了 `proxy` 的 provider 有一行 `[provider-proxy] external: http://proxy.example.internal:3128`（或 `direct`）。取值规则和不支持的 API 见[按 provider 配置出站代理](docs/configuration.md#per-provider-outbound-proxy)。
 
 首次建会话时，Pi 会从已配置认证的模型里选择一个。打开会话，在输入框下方切换模型和思考档；PRK 会记住你的选择，供下一次新建会话使用。用 `/api/models` 检查目标模型是否可用，选支持工具调用的模型。
 
@@ -148,8 +148,7 @@ unset KEY
 ## 4. 启动并验收
 
 ```sh
-scripts/prk.sh start      # 依次起 Gateway、API、UI，各自等就绪
-scripts/prk.sh status
+scripts/prk.sh            # 前台：先起 Gateway，就绪后起 Web，日志带 [gateway]/[web] 前缀
 ```
 
 检查直连 API、网页和网页代理均返回 HTTP 200（使用默认端口）：
@@ -208,18 +207,11 @@ ssh -L 8787:127.0.0.1:8787 user@server.example.com
 
 ## 6. 日常操作
 
-```sh
-scripts/prk.sh status
-scripts/prk.sh stop
-scripts/prk.sh start
-scripts/prk.sh logs gateway  # 或 web
-```
-
-pid 和日志在 `$H/run/`。每个组件在自己的进程组里，`stop` 按 Web、Gateway 的顺序结束整组。本机及远程 daemon 由 Gateway 按需管理，不需要独立的 Jupyter 服务。
+`scripts/prk.sh`（npm 安装时是 `prk-agent`）不带参数就在当前终端前台运行：先起 Gateway，等它能应答后起 Web，两边日志都输出到这个终端，分别带 `[gateway]`、`[web]` 前缀。Ctrl-C、`kill`（TERM）或关闭终端会先停 Web、再停 Gateway；Gateway 收到 TERM 后自己关掉 kernel，60 秒内没退出才强制结束。任何一个组件自己退出，另一个也会被停掉，命令以非零状态退出。它不会转到后台，也不会自己重启：要常驻就放进 tmux/screen，或者用下面的 systemd 单元（每个组件一个 `run <组件>`，由 systemd 负责保活和日志）。本机及远程 daemon 由 Gateway 按需管理，不需要独立的 Jupyter 服务。
 
 ### 用 systemd 用户服务管理
 
-`scripts/systemd/` 里有 `prk-gateway.service`、`prk-web.service` 和把两者编成一组的 `prk.target`。它们运行 `~/prk` 这个 checkout（可以是目录，也可以是指向当前版本的软链），各自执行 `scripts/prk.sh run <组件>`：在前台起一个组件，设置照样读 `$H/prk.env`。装了 `prk.target` 后 `prk.sh start` 会拒绝运行，`install` 结束时也改为提示 `systemctl --user start prk.target`：两套会抢端口和 Gateway socket。误用 `prk.sh start` 起过的那套用 `prk.sh stop` 停掉。
+`scripts/systemd/` 里有 `prk-gateway.service`、`prk-web.service` 和把两者编成一组的 `prk.target`。它们运行 `~/prk` 这个 checkout（可以是目录，也可以是指向当前版本的软链），各自执行 `scripts/prk.sh run <组件>`：在前台起一个组件，设置照样读 `$H/prk.env`。装了 `prk.target` 后前台启动会拒绝运行，`install` 结束时也改为提示 `systemctl --user start prk.target`：两套会抢端口和 Gateway socket。
 ```sh
 ln -sfn /absolute/path/to/prk-<commit> ~/prk
 mkdir -p ~/.config/systemd/user
@@ -241,7 +233,7 @@ ln -sfn /absolute/releases/prk-<new> ~/prk
 systemctl --user start prk.target
 ```
 
-回滚时把 `~/prk` 指回旧目录再 `start`。单独重启 Gateway 不会带着重启 Web。
+回滚时把 `~/prk` 指回旧目录再 `systemctl --user start prk.target`。单独重启 Gateway 不会带着重启 Web。
 
 已经有自己写的 PRK unit（或旧版 `prk-api.service` / `prk-ui.service`）时，先 `systemctl --user disable --now <旧 unit>`，再按上面安装这套；两套同时启用会抢端口和 Gateway socket。
 
@@ -271,10 +263,10 @@ scrape_configs:
 | 现象 | 看哪里 / 怎么处理 |
 |---|---|
 | 所有会话同时卡住 | `journalctl --user -u prk-gateway \| grep 'Gateway stall'`：`kind=plugin_hook` 指出插件和事件，`kind=history_load`/`frame_*` 指出大文件或大帧，只有 `kind=event_loop` 说明阻塞来自没被计时的同步代码。详见 [docs/metrics.md](docs/metrics.md)。 |
-| `start` 报 `gateway is not ready` 或 `gateway exited` | `scripts/prk.sh logs gateway`。`$H/agent/settings.json` 里有不随包提供的插件来源时，Gateway 启动会先尝试下载，内网要等到超时。 |
-| 某个插件没加载 | 网页「插件」页看错误；`logs gateway` 里搜插件名。随包插件缺文件时重新跑 `scripts/prk.sh install --gateway-stopped`。 |
-| 日志最后一行是 `Gateway command failed`，前面有某个插件的 warning | 那个插件在启动时发了通知，Gateway 因此拒绝启动。在 `$H/agent/settings.json` 里把它的 `enabled` 改成 `false`（这时网页还打不开），再 `start`。 |
-| 模型回合 `failed`，消息里是 `Request failed` | `logs gateway` 里有 provider 的详细错误。常见原因：Gateway 没走代理（见第 1 步的 `NODE_USE_ENV_PROXY=1`）、证书（`NODE_EXTRA_CA_CERTS`）、`api` 协议选错、模型名不对。 |
+| 前台输出 `prk: gateway exited; stopping` | 往上看 `[gateway]` 开头的日志。`$H/agent/settings.json` 里有不随包提供的插件来源时，Gateway 启动会先尝试下载，内网要等到超时。 |
+| 某个插件没加载 | 网页「插件」页看错误；Gateway 日志里搜插件名。随包插件缺文件时重新跑 `scripts/prk.sh install --gateway-stopped`。 |
+| 日志最后一行是 `Gateway command failed`，前面有某个插件的 warning | 那个插件在启动时发了通知，Gateway 因此拒绝启动。在 `$H/agent/settings.json` 里把它的 `enabled` 改成 `false`（这时网页还打不开），再启动。 |
+| 模型回合 `failed`，消息里是 `Request failed` | Gateway 日志里有 provider 的详细错误。常见原因：Gateway 没走代理（见第 1 步的 `NODE_USE_ENV_PROXY=1`）、证书（`NODE_EXTRA_CA_CERTS`）、`api` 协议选错、模型名不对。 |
 | 模型回合 `failed`，日志里是 `WebSocket error` 或访问了 `/backend-api/` | 用的是 `pi-cliproxyapi-provider` 插件，它走 `<baseUrl>/backend-api/`。改用第 3 步的 `models.json` 写法。 |
 | Python 解释器不可用或版本低于 3.9 | 检查目标实例的 Python 绝对路径和目标机上的实际版本；在网页实例设置测试连接并重新选择解释器。 |
 | 实例环境下发报 `No current … artifact` | 源码安装请先导入第 2 步的工具制品，确保平台匹配；已有制品请检查该工具的当前版本。 |

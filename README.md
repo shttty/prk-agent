@@ -38,11 +38,11 @@ You'll need Node.js 22.19+ and Python 3.9+. By default, PRK sends three executab
 git clone https://github.com/shttty/prk-agent.git
 cd prk-agent
 scripts/prk.sh install
-# import bun / rg / fd and set up a model: steps 2 and 3 of the install guide
-scripts/prk.sh start
+# import rg / fd and set up a model: steps 2 and 3 of the install guide
+scripts/prk.sh             # Gateway and Web in the foreground; Ctrl-C stops both
 ```
 
-Open the URL printed by `scripts/prk.sh start` (normally <http://127.0.0.1:8787/>). The full steps for importing the tools, connecting a model and checking that the model can really call the kernel are in the [install guide](INSTALL.md) (Chinese).
+Open the URL it prints (normally <http://127.0.0.1:8787/>). The full steps for importing the tools, connecting a model and checking that the model can really call the kernel are in the [install guide](INSTALL.md) (Chinese).
 
 ## Docs
 

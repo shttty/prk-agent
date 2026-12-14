@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# PRK launcher: install dependencies, then run Gateway and Web from this checkout or the prk-agent npm package (its bin).
+# PRK launcher: install dependencies, then run Gateway and Web in the foreground, from this checkout or the
+# prk-agent npm package (its bin). How long PRK runs and whether it restarts is up to whoever starts it.
 # Settings come from the environment or <PRK home>/prk.env (written once by install):
 #   PRK_PYTHON           Python >= 3.9 used for the local target environment (default: python3)
 #   PRK_WEB_HOST         Web listen address (default: 127.0.0.1)
@@ -15,27 +16,22 @@ ROOT=$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/.." && pwd)
 PRK_HOME=${PRK_HOME:-${XDG_CONFIG_HOME:-$HOME/.config}/pi-remote-kernel}
 [ ! -f "$PRK_HOME/prk.env" ] || . "$PRK_HOME/prk.env"
 [[ "$PRK_HOME" = /* ]] || PRK_HOME=$PWD/$PRK_HOME
-# pid files and logs live with the home: a global npm install may be read-only.
-RUN=$PRK_HOME/run
 # A built package ships compiled JavaScript (scripts/build-npm-package.sh); a checkout runs the TypeScript sources.
-if [ -f "$ROOT/src/main.js" ]; then PACKAGED=true MAIN=$ROOT/src/main.js; else PACKAGED=false MAIN=$ROOT/src/main.ts; fi
+if [ -f "$ROOT/src/main.js" ]; then PACKAGED=true MAIN=$ROOT/src/main.js LAUNCHER=prk-agent
+else PACKAGED=false MAIN=$ROOT/src/main.ts LAUNCHER=scripts/prk.sh; fi
 PRK_PYTHON=${PRK_PYTHON:-python3}
 PRK_WEB_HOST=${PRK_WEB_HOST:-}
 PRK_WEB_PORT=${PRK_WEB_PORT:-}
 export PRK_HOME
-COMPONENTS=(gateway web)
 
 die() { echo "prk: $*" >&2; exit 1; }
 
 main() {
   case "${1:-}" in
+    "") up ;;
     install) shift; install "$@" ;;
-    ""|start) start ;;
-    run) case "${2:-}" in gateway|web) run "$2" ;; *) die "usage: prk.sh run ${COMPONENTS[*]}" ;; esac ;;
-    stop) stop ;;
-    status) status ;;
-    logs) case "${2:-}" in gateway|web) tail -n 100 -f "$RUN/$2.log" ;; *) die "usage: prk.sh logs ${COMPONENTS[*]}" ;; esac ;;
-    *) die "usage: prk.sh install|start|stop|status|logs NAME|run NAME" ;;
+    run) case "${2:-}" in gateway|web) run "$2" ;; *) die "usage: $LAUNCHER run gateway|web" ;; esac ;;
+    *) die "usage: $LAUNCHER [install [OPTIONS] | run gateway|web]; without arguments it runs Gateway and Web in the foreground" ;;
   esac
 }
 
@@ -47,11 +43,10 @@ install() {
       --kernelspec-directory)
         [ "$#" -ge 2 ] && [[ "$2" = /* ]] || die "--kernelspec-directory requires an absolute path"
         kernelspec=(--kernelspec-directory "$2"); shift 2 ;;
-      *) die "usage: prk.sh install [--gateway-stopped] [--kernelspec-directory ABSOLUTE_PATH]" ;;
+      *) die "usage: $LAUNCHER install [--gateway-stopped] [--kernelspec-directory ABSOLUTE_PATH]" ;;
     esac
   done
   check_node
-  running gateway && die "stop the Gateway before upgrading"
   if [ -d "$PRK_HOME" ] && [ "$confirmed" != true ]; then
     die "stop all Gateways using $PRK_HOME, then pass --gateway-stopped"
   fi
@@ -65,8 +60,7 @@ install() {
   import_tools
   [ ! -f "$ROOT/plugins/packages.json" ] || node "$ROOT/scripts/install-plugins.mjs" --bundle "$ROOT/plugins" --agent-dir "$PRK_HOME/agent"
   if systemd_managed; then echo "Installed. prk.target runs this install: systemctl --user start prk.target"
-  elif [ "$PACKAGED" = true ]; then echo "Installed. Configure a model provider; prk-agent start runs PRK"
-  else echo "Installed. Configure a model provider, then: scripts/prk.sh start"; fi
+  else echo "Installed. Configure a model provider, then run: $LAUNCHER"; fi
   echo "  settings: $PRK_HOME/prk.env"
   echo "  provider: $PRK_HOME/agent/ (Pi agent dir: settings.json packages, provider config such as cliproxyapi.json)"
 }
@@ -117,31 +111,47 @@ import_tools() {
   cp -a "$ROOT/assets/manifest.json" "$ROOT/assets/store" "$PRK_HOME/assets/"
 }
 
-start() {
-  ! systemd_managed || die "prk.target runs PRK here; use systemctl --user start prk.target (a prk.sh start would take its ports)"
-  # A package's first start sets up a fresh home the way install does for a checkout.
+# Gateway, then Web, in the foreground of this terminal with prefixed logs. Ctrl-C, TERM or a closed terminal stops
+# both, Web first; either one exiting stops the other and fails. Keeping PRK alive is left to whoever runs this.
+up() {
+  ! systemd_managed || die "prk.target runs PRK here; use systemctl --user start prk.target (running it here too would take its ports)"
+  # A package's first run sets up a fresh home the way install does for a checkout.
   [ "$PACKAGED" != true ] || [ -d "$PRK_HOME" ] || install
   installed
-  command -v curl >/dev/null && command -v setsid >/dev/null || die "start needs curl and setsid"
-  mkdir -p "$RUN"
+  command -v setsid >/dev/null || die "setsid (util-linux) is required"
   local socket=()
   [ -z "${PRK_SOCKET:-}" ] || socket=(--socket "$PRK_SOCKET")
-  component gateway; launch gateway "${CMD[@]}"
+  trap 'shutdown 0' INT TERM HUP
+  component gateway; spawn gateway; GATEWAY=$!
   # The web command exits when no Gateway answers; a first start also installs the agent's provider packages.
-  wait_until gateway 600 node "$MAIN" attach workbench "${socket[@]}"
-  local log_offset=0 already=false
-  if running web; then already=true
-  elif [ -f "$RUN/web.log" ]; then log_offset=$(wc -l < "$RUN/web.log"); fi
-  component web; launch web "${CMD[@]}"
-  local web_url
-  web_url=$(wait_web_url "$log_offset" "$already")
-  local probe_url=${web_url/#"http://0.0.0.0:"/http://127.0.0.1:}
-  probe_url=${probe_url/#"http://[::]:"/http://[::1]:}
-  wait_http web "$probe_url/api/workbench" "200|401"
-  echo "PRK is up: $web_url/"
-  local login_line
-  login_line=$(tail -n "+$((log_offset + 1))" "$RUN/web.log" 2>/dev/null | grep -E 'Web auth (login|enabled|disabled)' | tail -n 1 || true)
-  [ -z "$login_line" ] || echo "$login_line"
+  until node "$MAIN" attach workbench "${socket[@]}" >/dev/null 2>&1; do
+    kill -0 "$GATEWAY" 2>/dev/null || shutdown 1 "gateway exited"
+    sleep 0.5
+  done
+  component web; spawn web; WEB=$!
+  while kill -0 "$GATEWAY" 2>/dev/null && kill -0 "$WEB" 2>/dev/null; do sleep 0.5; done
+  shutdown 1 "a component exited"
+}
+
+# setsid keeps the terminal's signals away from the component so that shutdown stops them in order; sed ignores them too.
+spawn() { setsid "${CMD[@]}" < /dev/null > >(trap '' INT HUP; exec sed -u "s/^/[$1] /") 2>&1 & }
+
+shutdown() {
+  # A second Ctrl-C (npx forwards one more) must not cut the ordered stop short; it is bounded below.
+  trap '' INT TERM HUP
+  [ -z "${2:-}" ] || echo "prk: $2; stopping" >&2
+  stop_component "${WEB:-}" 10
+  # The Gateway closes its kernels itself on TERM.
+  stop_component "${GATEWAY:-}" 60
+  exit "$1"
+}
+
+stop_component() {
+  local pid=$1 seconds=$2
+  [ -n "$pid" ] && kill -TERM "$pid" 2>/dev/null || return 0
+  for _ in $(seq $((seconds * 4))); do kill -0 "$pid" 2>/dev/null || return 0; sleep 0.25; done
+  echo "prk: pid $pid did not stop within ${seconds}s; killing its process group" >&2
+  kill -KILL -- "-$pid" 2>/dev/null || true
 }
 
 # One component in the foreground, for a service manager (scripts/systemd/); it owns restarts and logs.
@@ -161,7 +171,7 @@ installed() {
   fi
 }
 
-# Sets CMD to the command line of a component; start and run share it.
+# Sets CMD to the command line of a component; up and run share it.
 component() {
   local socket=() web_flags=()
   [ -z "${PRK_SOCKET:-}" ] || socket=(--socket "$PRK_SOCKET")
@@ -176,71 +186,5 @@ component() {
   esac
 }
 
-launch() {
-  local name=$1; shift
-  if running "$name"; then echo "$name already running (pid $(cat "$RUN/$name.pid"))"; return; fi
-  setsid "$@" >> "$RUN/$name.log" 2>&1 < /dev/null &
-  echo $! > "$RUN/$name.pid"
-}
-
-# Waits for the Web listener log line (capturing any +1 shifted port) and echoes the bound URL.
-wait_web_url() {
-  local offset=$1 already=$2 line url
-  for _ in $(seq 120); do
-    running web || die "web exited; see $RUN/web.log"
-    if [ "$already" = true ]; then
-      line=$(grep -E 'Web ready at http://[^ ;]+' "$RUN/web.log" 2>/dev/null | tail -n 1 || true)
-    else
-      line=$(tail -n "+$((offset + 1))" "$RUN/web.log" 2>/dev/null | grep -E 'Web ready at http://[^ ;]+' | tail -n 1 || true)
-    fi
-    if [ -n "$line" ]; then
-      url=$(printf '%s\n' "$line" | sed -E 's/.*Web ready at (http:\/\/[^ ;]+).*/\1/')
-      printf '%s\n' "$url"
-      return
-    fi
-    sleep 0.5
-  done
-  die "web is not ready after 60s; see $RUN/web.log"
-}
-
-# Waits until the URL answers with a status matching the pattern.
-wait_http() {
-  local name=$1 url=$2 expected=$3
-  wait_until "$name" 120 bash -c '[[ $(curl -s -o /dev/null -w "%{http_code}" "$1") =~ ^($2)$ ]]' _ "$url" "$expected"
-}
-
-# Polls a readiness command every half second, failing early when the component's process is gone.
-wait_until() {
-  local name=$1 tries=$2; shift 2
-  for _ in $(seq "$tries"); do
-    running "$name" || die "$name exited; see $RUN/$name.log"
-    "$@" >/dev/null 2>&1 && return
-    sleep 0.5
-  done
-  die "$name is not ready after $((tries / 2))s; see $RUN/$name.log"
-}
-
-running() { [ -f "$RUN/$1.pid" ] && kill -0 "$(cat "$RUN/$1.pid")" 2>/dev/null; }
-
-# Reverse start order; each component runs in its own process group (setsid), so children stop with it.
-stop() {
-  local name pid
-  for name in web gateway; do
-    running "$name" || { rm -f "$RUN/$name.pid"; continue; }
-    pid=$(cat "$RUN/$name.pid")
-    kill -TERM -- "-$pid" 2>/dev/null || true
-    for _ in $(seq 40); do kill -0 "$pid" 2>/dev/null || break; sleep 0.25; done
-    kill -0 "$pid" 2>/dev/null && kill -KILL -- "-$pid" 2>/dev/null
-    rm -f "$RUN/$name.pid"
-    echo "stopped $name"
-  done
-}
-
-status() {
-  local name
-  for name in "${COMPONENTS[@]}"; do
-    if running "$name"; then echo "$name: running (pid $(cat "$RUN/$name.pid"))"; else echo "$name: stopped"; fi
-  done
-}
 
 main "$@"

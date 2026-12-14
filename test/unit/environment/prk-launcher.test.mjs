@@ -16,20 +16,20 @@ function start(unitKnown) {
     mkdirSync(join(dir, "scripts"));
     const installedLauncher = join(dir, "scripts", "prk.sh");
     copyFileSync(launcher, installedLauncher);
-    return spawnSync("bash", [installedLauncher, "start"], {
+    return spawnSync("bash", [installedLauncher], {
       encoding: "utf8",
       env: { PATH: `${dir}:${process.env.PATH}`, HOME: dir, PRK_HOME: join(dir, "home") },
     });
   } finally { rmSync(dir, { recursive: true, force: true }); }
 }
 
-test("prk.sh start refuses when prk.target runs the install and points at systemctl", () => {
+test("prk.sh refuses to run in the foreground when prk.target runs the install and points at systemctl", () => {
   const result = start(true);
   assert.equal(result.status, 1);
   assert.match(result.stderr, /systemctl --user start prk\.target/);
 });
 
-test("prk.sh start without prk.target goes on to its own checks", () => {
+test("prk.sh without prk.target goes on to its own checks", () => {
   const result = start(false);
   assert.equal(result.status, 1);
   assert.match(result.stderr, /run scripts\/prk\.sh install first/);

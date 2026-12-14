@@ -38,11 +38,11 @@ PRK 设计给一个人在自己的机器和内网里使用。单进程 `web` 服
 git clone https://github.com/shttty/prk-agent.git
 cd prk-agent
 scripts/prk.sh install
-# 导入 bun / rg / fd，配置模型：见安装指南第 2、3 步
-scripts/prk.sh start
+# 导入 rg / fd，配置模型：见安装指南第 2、3 步
+scripts/prk.sh             # 前台运行 Gateway 和 Web，Ctrl-C 一起停
 ```
 
-打开 `scripts/prk.sh start` 打印的地址（通常是 <http://127.0.0.1:8787/>）。导入工具、接模型、确认模型真的能调用 kernel 的完整步骤在[安装指南](INSTALL.md)里。
+打开它打印的地址（通常是 <http://127.0.0.1:8787/>）。导入工具、接模型、确认模型真的能调用 kernel 的完整步骤在[安装指南](INSTALL.md)里。
 
 ## 文档
 
