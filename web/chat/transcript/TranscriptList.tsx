@@ -95,6 +95,14 @@ export function TranscriptList({ ref, viewportRef, history, following, mayFollow
   }, [virtualizer]);
 
   useLayoutEffect(() => {
+    // An overscanned preview remounts at its placeholder height before growing back.
+    // Keep both changes anchored even while scrolling up. A visible answer can grow below the reader.
+    virtualizer.shouldAdjustScrollPositionOnItemSizeChange = (item, _delta, instance) => {
+      const offset = instance.scrollOffset ?? 0;
+      return item.end <= offset || (item.start < offset && !instance.itemSizeCache.has(item.key));
+    };
+  }, [virtualizer]);
+  useLayoutEffect(() => {
     const node = container.current;
     if (!node) return undefined;
     let observedWidth = -1;
