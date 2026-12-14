@@ -92,6 +92,8 @@ test("sleeping /compact wakes, acknowledges before the model, and persists a com
     const done = await until(() => frames.find((event) => event.type === "operation_completed" && event.operationId === receipt.operationId), "compact terminal event");
     assert.equal(done.details.status, "completed");
     const pushed = await until(() => frames.find((event) => event.type === "snapshot" && event.sequence === done.sequence), "compaction snapshot");
+    const usage = pushed.details.snapshot.contextUsage;
+    assert(usage.tokens > 0 && usage.percent > 0);
     const page = await f.request("historyPage", { sessionId: id, through: pushed.details.snapshot.historyThrough });
     assert.equal(Object.hasOwn(page, "compactions"), false);
     const dir = join(f.root, "sessions");

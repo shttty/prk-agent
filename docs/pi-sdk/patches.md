@@ -14,3 +14,12 @@
 - 包来源来自 Pi 资源元数据，非 package 来源使用扩展路径作为身份；不以源码文本猜测 provider。策略错误同时保存在资源错误与运行期 runner 错误事件中。
 - 启动检查：`src/application/sdk-brand/assert-provider-policy.ts` 实际加载隔离工厂，核对注册／注销均被拒绝、命令保留和非 provider 丢弃；任一行为不符拒绝启动。版本或源码锚点不符时补丁脚本拒绝，升级时须重审所有修改。
 - 当时的聚焦验证使用真实 SDK、真实包加载及内置 faux provider，覆盖双重载、加载期及绑定后注销、结构化错误、保留注册、已有模型流和非 provider 总线订阅清理。
+
+## 按目标模型计量（Pi 1.10.0）
+
+`estimateTokens` 原来只接收消息，内部切点也直接调用模块内函数，SDK 没有估算器参数。`scripts/patch-pi.mjs` 在安装时修改 `dist/core/compaction/{compaction,branch-summarization}.js` 及声明和 `dist/core/agent-session.js`。版本或锚点不匹配时停止。升级须复核两条切点路径、分支摘要预算、投影失效、自动/手动压缩、虚拟路由及压缩后的用量。
+
+- 估算和切点入口末尾可传 `{ id, provider }`。Gateway 有目标模型时延迟加载 `scripts/token-meter.cjs`，按编码分片计数，图片仍按 1,200。未知编码首次写时间戳告警，文本按 UTF-8 字节数 ÷ 3.5 估算。不同未知模型不互借 usage。
+- 同编码且来源有效时沿用最近实报，只估增量。编码失配后按目标模型重算当前投影，不向前找别的旧 usage。压缩后首条回复前的未知占用仍用 Pi 原规则。
+- `/shake` 和前台保尾、常驻摘要用前台模型；独立 LCM 的生成窗口及输出检查用生成模型。无模型参数保留原版行为。Workspace 工具宿主只走原接口，不分发分词依赖。
+- 本地包放在 PRK 仓库的同级目录 `utok-node/utok-node-0.1.1.tgz`，再安装根依赖。Gateway 的 `assertTokenMeter` 在载入用户扩展前对照实际分词结果，缺包、未打补丁或行为异常时拒绝启动。

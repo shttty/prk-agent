@@ -1,12 +1,12 @@
-import type { SessionManager } from "@earendil-works/pi-coding-agent";
+import type { ExtensionContext, SessionManager } from "@earendil-works/pi-coding-agent";
 import { SHAKE_MARK } from "../plugin-identity.ts";
 import { parseShakeOptions } from "./parse-options.ts";
 import { planShakeEdits } from "./plan-edits.ts";
 import type { ShakeDefaults } from "./shake-types.ts";
 
-export function shake(sessionManager: SessionManager, input: string, defaults: ShakeDefaults): string {
+export function shake(sessionManager: SessionManager, input: string, defaults: ShakeDefaults, model: ExtensionContext["model"]): string {
   const options = parseShakeOptions(input, defaults);
-  const edits = planShakeEdits(sessionManager, options);
+  const edits = planShakeEdits(sessionManager, options, model);
   const count = edits.length;
   const tokensSaved = edits.reduce((sum, edit) => sum + edit.tokensSaved, 0);
   if (count) {

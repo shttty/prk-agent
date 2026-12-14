@@ -18,7 +18,7 @@ export function assembleShakePlugin(sessionManager: SessionManager, options: () 
           ctx.ui.notify("会话忙，等空闲后再 shake。", "warning");
           return;
         }
-        ctx.ui.notify(shake(sessionManager, input, options()), "info");
+        ctx.ui.notify(shake(sessionManager, input, options(), ctx.model), "info");
       },
     });
   };

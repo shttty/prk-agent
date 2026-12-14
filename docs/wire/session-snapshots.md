@@ -161,7 +161,7 @@ type SessionPresentation = {
 };
 ```
 
-`contextUsage:null` 表示 SDK estimate 不可用，不是零用量或账单。
+`contextUsage:null` 表示占用不可用，不是零。压缩后 SDK 尚未返回用量时，快照和原生 `session` 统计按当前模型补算摘要、保留消息、合并后的系统提示与工具声明，不重放请求阶段的动态改写。SDK 恢复数值后直接采用。占用不代表账单。
 快照里的 `model`、`thinkingLevel`、`toolMode`、`delegation` 是网页轻量设置的唯一来源：网页只读、只乐观写快照，native 目录 `target.current` 与工作台行的同名字段不再被网页读写（[WEB-54](../contract.md)）。
 
 前端已支持、后端待实现的可选字段（不发送时网页什么都不显示，不出现占位）：

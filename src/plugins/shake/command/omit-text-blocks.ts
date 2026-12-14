@@ -1,4 +1,3 @@
-import { estimateTokens } from "@earendil-works/pi-coding-agent";
 import { placeholder } from "./placeholder.ts";
 
 const FENCE = /^(`{3,}|~{3,})([^\r\n]*)$/u;
@@ -6,7 +5,7 @@ const XML = /^<([A-Za-z_][\w.:-]*)(?:\s+(?:[^"'<>]|"[^"\r\n]*"|'[^'\r\n]*')*)?>$
 const CLOSE_XML = /^<\/([A-Za-z_][\w.:-]*)>$/u;
 const VOID_TAGS = new Set(["area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "param", "source", "track", "wbr"]);
 
-export function omitTextBlocks(text: string, targetId: string, minimum: number): string {
+export function omitTextBlocks(text: string, targetId: string, minimum: number, textTokens: (content: string) => number): string {
   let start = 0;
   let cursor = 0;
   let output = "";
@@ -39,7 +38,7 @@ export function omitTextBlocks(text: string, targetId: string, minimum: number):
     }
     if (label) {
       const end = match.index + match[0].length;
-      const tokens = estimateTokens({ role: "user", content: text.slice(start, end), timestamp: 0 });
+      const tokens = textTokens(text.slice(start, end));
       if (tokens < minimum) continue;
       const marker = placeholder(label, tokens, targetId);
       if (marker.length < end - start) {

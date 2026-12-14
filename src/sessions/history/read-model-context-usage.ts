@@ -1,18 +1,21 @@
 import type { AgentSession } from "@earendil-works/pi-coding-agent";
 import { estimateTokens } from "@earendil-works/pi-coding-agent";
 import { getCurrentSystemMessage } from "@earendil-works/pi-ai";
-import { SHAKE_MARK } from "../../plugins/shake/plugin-identity.ts";
+import { reuseProjection } from "./projection-cache/reuse-projection.ts";
 
 export function readModelContextUsage(session: AgentSession): ReturnType<AgentSession["getContextUsage"]> {
   const usage = session.getContextUsage();
   if (!usage || usage.tokens !== null) return usage;
-  const { sessionManager } = session;
-  const latest = sessionManager.getBranch().findLast((entry) => entry.type === "compaction"
-    || (entry.type === "custom" && entry.customType === SHAKE_MARK));
-  if (latest?.type !== "custom") return usage;
-  // Pi leaves usage unknown after compaction until the model answers. A later shake has a fresh local estimate.
-  const { messages } = sessionManager.buildSessionProjection();
-  const system = getCurrentSystemMessage(messages);
-  const tokens = messages.reduce((total, message) => total + (message.role === "system" ? 0 : estimateTokens(message)), system ? estimateTokens(system) : 0);
+  const { model, sessionManager } = session;
+  const tokens = reuseProjection(sessionManager, "context-tokens", model, () => {
+    const { messages } = sessionManager.buildSessionProjection();
+    // Pi folds the recorded prompt and tool deltas into a single system message.
+    const system = getCurrentSystemMessage(messages);
+    let total = system ? estimateTokens(system, model) : 0;
+    for (const message of messages) {
+      if (message.role !== "system") total += estimateTokens(message, model);
+    }
+    return total;
+  });
   return { ...usage, tokens, percent: (tokens / usage.contextWindow) * 100 };
 }

@@ -1,6 +1,7 @@
 import { parseArgs } from "node:util";
 import { assertPrkBrand } from "../sdk-brand/assert-brand.ts";
 import { assertProviderPolicy } from "../sdk-brand/assert-provider-policy.ts";
+import { assertTokenMeter } from "../sdk-brand/assert-token-meter.ts";
 import { initializePrkHome } from "../../config/home/initialize-prk-home.ts";
 import { WireError } from "../../gateway/wire/create-error.ts";
 import { describeCommandError } from "./describe-command-error.ts";
@@ -14,6 +15,7 @@ export async function run(): Promise<void> {
     initializePrkHome(values.home);
     await assertPrkBrand();
     await assertProviderPolicy();
+    await assertTokenMeter();
     const { runCli } = await import("../../gateway/cli/run-cli.ts");
     await runCli(args);
   }
