@@ -55,9 +55,10 @@ add_tool fd 10.5.0 https://github.com/sharkdp/fd/releases/download/v10.5.0/fd-v1
   761c72dc8e120d85b22292063be8a796e2eeb20eb3e4f38b8fa2343ccf3514a7 fd-v10.5.0-x86_64-unknown-linux-musl
 cp -a "$tools/assets/manifest.json" "$tools/assets/store" "$package/assets/"
 
-# The locked production tree, patched, bundled by `npm pack` (bundleDependencies: true).
+# The locked production tree, patched, bundled by `npm pack` (bundleDependencies: true). The checkout stays private
+# so that a plain `npm publish` there cannot ship uncompiled sources; the built package is the publishable one.
 node -e 'const fs = require("node:fs"); const pkg = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
-delete pkg.scripts; fs.writeFileSync(process.argv[2], `${JSON.stringify(pkg, null, 2)}\n`);' "$source/package.json" "$package/package.json"
+delete pkg.scripts; delete pkg.private; fs.writeFileSync(process.argv[2], `${JSON.stringify(pkg, null, 2)}\n`);' "$source/package.json" "$package/package.json"
 cp "$source/package-lock.json" "$package/"
 (cd "$package" && env -u NODE_ENV npm ci --omit=dev --ignore-scripts --no-audit --no-fund)
 cp "$source/scripts/patch-pi.mjs" "$package/scripts/"

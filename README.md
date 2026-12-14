@@ -32,7 +32,15 @@ Linux only for now. The project changes often, and configuration formats and int
 
 ## Install
 
-You'll need Node.js 22.19+ and Python 3.9+. By default, PRK sends three executables to each target: `bun` for the remote extension host, and `rg` and `fd` for file searches.
+You'll need Node.js 22.19+ and Python 3.9+ on Linux x86_64 with glibc 2.28 or newer. The npm package is self-contained: compiled code, the built web UI, the whole locked dependency tree and the `rg` and `fd` executables, so it installs from the tarball without reaching the registry.
+
+```sh
+npx prk-agent              # or: npm i -g prk-agent && prk-agent
+```
+
+It runs Gateway and Web in the foreground and prints the URL and login link; Ctrl-C stops both. The first run sets up `~/.config/pi-remote-kernel`. Keeping it running (tmux, systemd with `prk-agent run gateway|web`) is up to you.
+
+From source:
 
 ```sh
 git clone https://github.com/shttty/prk-agent.git
@@ -42,7 +50,7 @@ scripts/prk.sh install
 scripts/prk.sh             # Gateway and Web in the foreground; Ctrl-C stops both
 ```
 
-Open the URL it prints (normally <http://127.0.0.1:8787/>). The full steps for importing the tools, connecting a model and checking that the model can really call the kernel are in the [install guide](INSTALL.md) (Chinese).
+Then connect a model and open the URL it prints (normally <http://127.0.0.1:8787/>). The full steps for importing the tools, connecting a model and checking that the model can really call the kernel are in the [install guide](INSTALL.md) (Chinese).
 
 ## Docs
 

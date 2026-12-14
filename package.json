@@ -26,6 +26,15 @@
     "assets/"
   ],
   "bundleDependencies": true,
+  "os": [
+    "linux"
+  ],
+  "cpu": [
+    "x64"
+  ],
+  "libc": [
+    "glibc"
+  ],
   "engines": {
     "node": ">=22.19.0"
   },

@@ -32,7 +32,15 @@ PRK 设计给一个人在自己的机器和内网里使用。单进程 `web` 服
 
 ## 安装
 
-需要 Node.js 22.19 以上、Python 3.9 以上。默认配置下还要准备三个分发到目标机的可执行文件：远程扩展宿主用 `bun`，文件搜索用 `rg` 和 `fd`。
+需要 Linux x86_64、glibc 2.28 以上、Node.js 22.19 以上、Python 3.9 以上。npm 包是自包含的：编译好的代码、构建好的网页、按锁文件打进去的整棵依赖树，以及 `rg` 和 `fd`，拿到 tgz 不连 registry 也能装。
+
+```sh
+npx prk-agent              # 或者 npm i -g prk-agent && prk-agent
+```
+
+它在前台运行 Gateway 和 Web，打印地址和登录链接，Ctrl-C 一起停。首次运行会初始化 `~/.config/pi-remote-kernel`。要不要常驻、怎么保活（tmux，或者 systemd 跑 `prk-agent run gateway|web`）由你决定。
+
+从源码装：
 
 ```sh
 git clone https://github.com/shttty/prk-agent.git
@@ -42,7 +50,7 @@ scripts/prk.sh install
 scripts/prk.sh             # 前台运行 Gateway 和 Web，Ctrl-C 一起停
 ```
 
-打开它打印的地址（通常是 <http://127.0.0.1:8787/>）。导入工具、接模型、确认模型真的能调用 kernel 的完整步骤在[安装指南](INSTALL.md)里。
+然后接上模型，打开它打印的地址（通常是 <http://127.0.0.1:8787/>）。导入工具、接模型、确认模型真的能调用 kernel 的完整步骤在[安装指南](INSTALL.md)里。
 
 ## 文档
 
