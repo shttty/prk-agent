@@ -44,6 +44,17 @@ scripts/prk.sh install --gateway-stopped --kernelspec-directory /absolute/old/ju
 旧主目录仍有 `config.json` 或 `instances.json` 时，安装与 Gateway 启动会拒绝继续；不双读、不回退。`node scripts/migrate-config-toml.mjs --home /absolute/prk-home-copy` 只接受已符合当前 local/sshCommand/python schema 的 JSON，并须先在离线副本操作；它使用当前 parser 校验，不能将旧 Jupyter JSON 转成 TOML 再接 pi-env 迁移。S6 专用迁移的输入是旧 split TOML。详见[配置迁移](docs/configuration.md#operator-migration-manual-not-automatic)。Pi/provider 的 `agent/*.json`、目标项目 `.prk/settings.json` 与 PRK 状态文件仍是 JSON。
 
 
+### 从 npm 包安装
+
+`scripts/build-npm-package.sh [输出目录]` 从已提交的 HEAD 构建 `prk-agent-<版本>.tgz`（默认放 `dist/`）：TypeScript 预编译成 JavaScript，前端预构建为 `web/dist/`，生产依赖整树按锁文件打进包（`bundleDependencies`），Pi SDK 补丁在打包时已打好。目标机不跑安装脚本、不需要 registry，也不装前端依赖。
+
+```sh
+npx --yes --package ./prk-agent-0.1.0.tgz prk-agent        # 一次性运行；npm 12 要用 --package，裸路径会被当成可执行文件
+npm i -g ./prk-agent-0.1.0.tgz && prk-agent                # 或全局安装
+```
+
+`prk-agent` 就是 `scripts/prk.sh`，子命令相同，不带参数等于 `start`。home 不存在时首次 `start` 先按本节的 `install` 初始化（检查 Python ≥3.9，缺了直接报错退出），再启动 Gateway 和 Web 并打印访问地址与登录链接。已有 home 升级时，先停掉 Gateway，再运行 `prk-agent install --gateway-stopped` 做离线迁移；包模式的 `install` 跳过 `npm ci` 和前端构建。包里带 linux x86_64 的官方 musl 版 `rg` 15.2.0 和 `fd` 10.5.0（`assets/`，许可证在 `assets/licenses/`），新 home 首次初始化时复制进去；不带 Bun，所以新 home 的 `config.toml` 写入 `[remoteHost] runtime = "node"`，扩展宿主直接用 Gateway 自己的 Node。已有 home 的制品和运行时设置不变。其他架构或要用 Bun 时按下文「从源码准备实例制品」导入。
+
 ### 随包插件
 
 包里有 `plugins/` 时，`install` 会把插件装进 home，Gateway 启动时直接加载，不再下载：
@@ -60,7 +71,7 @@ scripts/prk.sh install --gateway-stopped --kernelspec-directory /absolute/old/ju
 
 ### 从源码准备实例制品
 
-源码不包含工具制品。首次创建会话前，默认配置需要对应目标架构的 Linux `bun`、`rg` 和 `fd`；已带齐制品的安装包可跳过本节。准备目标机能运行的可执行文件：[Bun](https://bun.com/docs/installation)、[ripgrep](https://github.com/BurntSushi/ripgrep/releases) 和 [fd](https://github.com/sharkdp/fd/releases)。对于同架构同发行版的本机实例，可直接用发行版提供的 `rg`、`fd`（Debian/Ubuntu 对应 `ripgrep`、`fd-find`，后者的命令名为 `fdfind`）。
+源码不包含工具制品。首次创建会话前需要对应目标架构的 Linux `rg` 和 `fd`，`remoteHost.runtime = "bun"` 时还要 `bun`（`install` 给新 home 写的是 `node`）；已带齐制品的安装包可跳过本节。准备目标机能运行的可执行文件：[Bun](https://bun.com/docs/installation)、[ripgrep](https://github.com/BurntSushi/ripgrep/releases) 和 [fd](https://github.com/sharkdp/fd/releases)。对于同架构同发行版的本机实例，可直接用发行版提供的 `rg`、`fd`（Debian/Ubuntu 对应 `ripgrep`、`fd-find`，后者的命令名为 `fdfind`）。
 
 Gateway 停止时，把工具导入当前 PRK home。以下为本机实例的例子：先设置 `BUN_BINARY` 为所下载的 Bun 可执行文件的绝对路径，不是压缩包或目录。
 
@@ -204,7 +215,7 @@ scripts/prk.sh start
 scripts/prk.sh logs gateway  # 或 web
 ```
 
-pid 和日志在 `.runtime/prk/`。每个组件在自己的进程组里，`stop` 按 Web、Gateway 的顺序结束整组。本机及远程 daemon 由 Gateway 按需管理，不需要独立的 Jupyter 服务。
+pid 和日志在 `$H/run/`。每个组件在自己的进程组里，`stop` 按 Web、Gateway 的顺序结束整组。本机及远程 daemon 由 Gateway 按需管理，不需要独立的 Jupyter 服务。
 
 ### 用 systemd 用户服务管理
 

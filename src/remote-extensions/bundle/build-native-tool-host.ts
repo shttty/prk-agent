@@ -45,7 +45,11 @@ export async function buildNativeToolHost(options: { store: ArtifactStore; platf
     try {
       const bundle = join(work, "bundle");
       await mkdir(bundle);
-      const lock = JSON.parse(await readFile(join(root, "package-lock.json"), "utf8")) as { packages: Record<string, { version: string }> };
+      // npm never publishes package-lock.json. A built package (compiled .js) bundles its whole locked tree instead,
+      // so the versions npm reports there are the locked ones (scripts/build-npm-package.sh).
+      const lock = import.meta.url.endsWith(".js")
+        ? { packages: Object.fromEntries(packages.map(({ location, version }) => [location, { version }])) }
+        : JSON.parse(await readFile(join(root, "package-lock.json"), "utf8")) as { packages: Record<string, { version: string }> };
       for (const name of roots) {
         if (!packages.some((entry) => entry.location === `node_modules/${name}`)) throw new Error(`Native tool host dependency ${name} is not installed.`);
       }

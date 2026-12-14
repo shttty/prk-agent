@@ -1,10 +1,31 @@
 {
-  "name": "pi-remote-kernel",
+  "name": "prk-agent",
   "version": "0.1.0",
   "private": true,
   "license": "MIT",
   "type": "module",
   "description": "Pi SDK host for remote Python kernel tools",
+  "bin": {
+    "prk-agent": "scripts/prk.sh"
+  },
+  "files": [
+    "src/",
+    "shared/",
+    "scripts/prk.sh",
+    "scripts/token-meter.cjs",
+    "scripts/migrate-pienv.mjs",
+    "scripts/pienv-migration/",
+    "scripts/migrate-config-toml.mjs",
+    "scripts/config-toml-migration/",
+    "scripts/import-tool-artifacts.mjs",
+    "scripts/import-python-artifacts.mjs",
+    "scripts/python-artifacts/",
+    "web/dist/",
+    "vendor/",
+    "browser-extension/",
+    "assets/"
+  ],
+  "bundleDependencies": true,
   "engines": {
     "node": ">=22.19.0"
   },

@@ -1,0 +1,23 @@
+// Emit settings for scripts/build-npm-package.sh. Type checking stays with `npm run check`.
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": false,
+    "rootDir": ".",
+    "rewriteRelativeImportExtensions": true,
+    "allowJs": true,
+    "checkJs": false,
+    "noCheck": true
+  },
+  "include": [
+    "src/**/*",
+    "shared/**/*",
+    "scripts/migrate-pienv.mjs",
+    "scripts/pienv-migration/*.mjs",
+    "scripts/migrate-config-toml.mjs",
+    "scripts/config-toml-migration/*.mjs",
+    "scripts/import-tool-artifacts.mjs",
+    "scripts/import-python-artifacts.mjs",
+    "scripts/python-artifacts/*.mjs"
+  ]
+}

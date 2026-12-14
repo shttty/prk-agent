@@ -2,6 +2,8 @@ import { fileURLToPath } from "node:url";
 
 // Public-layer deviation: deployment fixtures copy this same complete runtime source contract.
 export const sourceDirectory = fileURLToPath(new URL("../", import.meta.url));
+// The host .mjs files import these modules; a built package compiles both sides to .js (scripts/build-npm-package.sh).
+const moduleExtension = import.meta.url.endsWith(".ts") ? "ts" : "js";
 // Keep the process entry basename host.mjs for existing scoped-host argv identification.
 export const hostSourceFiles: readonly { source: string; destination: string }[] = [
   { source: "codec/decode.mjs", destination: "codec/decode.mjs" },
@@ -44,8 +46,8 @@ export const hostSourceFiles: readonly { source: string; destination: string }[]
   { source: "host/workspace/offer-workspace-file.mjs", destination: "host/workspace/offer-workspace-file.mjs" },
   { source: "host/workspace/read-arguments.mjs", destination: "host/workspace/read-arguments.mjs" },
   { source: "host/workspace/read-file-frame.mjs", destination: "host/workspace/read-file-frame.mjs" },
-  { source: "../target-channel/target-files/file-protocol.ts", destination: "target-channel/target-files/file-protocol.ts" },
-  { source: "../target-channel/target-files/file-schema.ts", destination: "target-channel/target-files/file-schema.ts" },
+  { source: `../target-channel/target-files/file-protocol.${moduleExtension}`, destination: `target-channel/target-files/file-protocol.${moduleExtension}` },
+  { source: `../target-channel/target-files/file-schema.${moduleExtension}`, destination: `target-channel/target-files/file-schema.${moduleExtension}` },
   { source: "../target-channel/target-files/file-limits.json", destination: "target-channel/target-files/file-limits.json" },
   { source: "memory/assemble-memory.mjs", destination: "memory/assemble-memory.mjs" },
   { source: "memory/parse-scope-integer.mjs", destination: "memory/parse-scope-integer.mjs" },

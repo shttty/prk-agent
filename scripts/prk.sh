@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# PRK launcher: install dependencies, then run Gateway and Web from this checkout.
+# PRK launcher: install dependencies, then run Gateway and Web from this checkout or the prk-agent npm package (its bin).
 # Settings come from the environment or <PRK home>/prk.env (written once by install):
 #   PRK_PYTHON           Python >= 3.9 used for the local target environment (default: python3)
 #   PRK_WEB_HOST         Web listen address (default: 127.0.0.1)
@@ -10,11 +10,15 @@
 #   PRK_SOCKET           Gateway socket (default: the Gateway's own default under TMPDIR)
 set -euo pipefail
 
-ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
+# npm links the package bin from another directory; resolve the link to find the package.
+ROOT=$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/.." && pwd)
 PRK_HOME=${PRK_HOME:-${XDG_CONFIG_HOME:-$HOME/.config}/pi-remote-kernel}
-RUN=$ROOT/.runtime/prk
 [ ! -f "$PRK_HOME/prk.env" ] || . "$PRK_HOME/prk.env"
 [[ "$PRK_HOME" = /* ]] || PRK_HOME=$PWD/$PRK_HOME
+# pid files and logs live with the home: a global npm install may be read-only.
+RUN=$PRK_HOME/run
+# A built package ships compiled JavaScript (scripts/build-npm-package.sh); a checkout runs the TypeScript sources.
+if [ -f "$ROOT/src/main.js" ]; then PACKAGED=true MAIN=$ROOT/src/main.js; else PACKAGED=false MAIN=$ROOT/src/main.ts; fi
 PRK_PYTHON=${PRK_PYTHON:-python3}
 PRK_WEB_HOST=${PRK_WEB_HOST:-}
 PRK_WEB_PORT=${PRK_WEB_PORT:-}
@@ -26,7 +30,7 @@ die() { echo "prk: $*" >&2; exit 1; }
 main() {
   case "${1:-}" in
     install) shift; install "$@" ;;
-    start) start ;;
+    ""|start) start ;;
     run) case "${2:-}" in gateway|web) run "$2" ;; *) die "usage: prk.sh run ${COMPONENTS[*]}" ;; esac ;;
     stop) stop ;;
     status) status ;;
@@ -52,13 +56,16 @@ install() {
     die "stop all Gateways using $PRK_HOME, then pass --gateway-stopped"
   fi
   check_python
-  (cd "$ROOT" && env -u NODE_ENV npm ci --include=dev --no-audit --no-fund)
-  (cd "$ROOT/web" && env -u NODE_ENV npm ci --include=dev --no-audit --no-fund && env -u NODE_ENV npm run -s build)
+  if [ "$PACKAGED" != true ]; then
+    (cd "$ROOT" && env -u NODE_ENV npm ci --include=dev --no-audit --no-fund)
+    (cd "$ROOT/web" && env -u NODE_ENV npm ci --include=dev --no-audit --no-fund && env -u NODE_ENV npm run -s build)
+  fi
   init_home
   node "$ROOT/scripts/migrate-pienv.mjs" --home "$PRK_HOME" "${kernelspec[@]}" --gateway-stopped
   import_tools
   [ ! -f "$ROOT/plugins/packages.json" ] || node "$ROOT/scripts/install-plugins.mjs" --bundle "$ROOT/plugins" --agent-dir "$PRK_HOME/agent"
   if systemd_managed; then echo "Installed. prk.target runs this install: systemctl --user start prk.target"
+  elif [ "$PACKAGED" = true ]; then echo "Installed. Configure a model provider; prk-agent start runs PRK"
   else echo "Installed. Configure a model provider, then: scripts/prk.sh start"; fi
   echo "  settings: $PRK_HOME/prk.env"
   echo "  provider: $PRK_HOME/agent/ (Pi agent dir: settings.json packages, provider config such as cliproxyapi.json)"
@@ -81,7 +88,8 @@ init_home() {
   mkdir -p "$PRK_HOME/agent"
   [ ! -e "$PRK_HOME/config.json" ] && [ ! -e "$PRK_HOME/instances.json" ] \
     || die "legacy JSON configuration found; run node $ROOT/scripts/migrate-config-toml.mjs --home $PRK_HOME"
-  [ -f "$PRK_HOME/config.toml" ] || : > "$PRK_HOME/config.toml"
+  # Bun is not bundled: a new home runs the extension host on the Gateway's own Node (import Bun, then switch).
+  [ -f "$PRK_HOME/config.toml" ] || printf '[remoteHost]\nruntime = "node"\n' > "$PRK_HOME/config.toml"
   if [ ! -f "$PRK_HOME/instances.toml" ]; then
     (cd "$ROOT" && umask 077 && node --input-type=module - "$PRK_HOME/instances.toml" "$PRK_PYTHON" "$HOME" "$(hostname)" <<'EOF'
 import { writeFileSync } from "node:fs";
@@ -111,13 +119,16 @@ import_tools() {
 
 start() {
   ! systemd_managed || die "prk.target runs PRK here; use systemctl --user start prk.target (a prk.sh start would take its ports)"
+  # A package's first start sets up a fresh home the way install does for a checkout.
+  [ "$PACKAGED" != true ] || [ -d "$PRK_HOME" ] || install
   installed
+  command -v curl >/dev/null && command -v setsid >/dev/null || die "start needs curl and setsid"
   mkdir -p "$RUN"
   local socket=()
   [ -z "${PRK_SOCKET:-}" ] || socket=(--socket "$PRK_SOCKET")
   component gateway; launch gateway "${CMD[@]}"
   # The web command exits when no Gateway answers; a first start also installs the agent's provider packages.
-  wait_until gateway 600 node "$ROOT/src/main.ts" attach workbench "${socket[@]}"
+  wait_until gateway 600 node "$MAIN" attach workbench "${socket[@]}"
   local log_offset=0 already=false
   if running web; then already=true
   elif [ -f "$RUN/web.log" ]; then log_offset=$(wc -l < "$RUN/web.log"); fi
@@ -160,8 +171,8 @@ component() {
   [ "${PRK_WEB_UI:-}" = 0 ] || [ "${PRK_WEB_UI:-}" = false ] && web_flags+=(--no-ui) || true
   [ "${PRK_WEB_AUTH:-}" = 0 ] || [ "${PRK_WEB_AUTH:-}" = false ] && web_flags+=(--no-auth) || true
   case "$1" in
-    gateway) CMD=(node "$ROOT/src/main.ts" gateway "${socket[@]}") ;;
-    web) CMD=(node "$ROOT/src/main.ts" web "${web_flags[@]}" "${socket[@]}") ;;
+    gateway) CMD=(node "$MAIN" gateway "${socket[@]}") ;;
+    web) CMD=(node "$MAIN" web "${web_flags[@]}" "${socket[@]}") ;;
   esac
 }
 
