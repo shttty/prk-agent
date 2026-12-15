@@ -27,7 +27,7 @@ export async function executeNativeAction(ctx: StoreContext, action: string, arg
   const lightSetting = Object.hasOwn(LIGHT_SETTINGS, action) ? LIGHT_SETTINGS[action] : undefined;
   const blocksNativeActions = !lightSetting && action !== "fork-reply";
   const rollback = lightSetting ? updateLightSetting(ctx, lightSettingChanges({ [lightSetting.field]: args[lightSetting.arg] })) : null;
-  if (transcript && action !== "compact") upsertNativeFeedback(ctx, { requestId: id, action, status: "running", message: t("nativeActions.execute.running"), ...(cancellable ? { cancellable: true } : {}) });
+  if (transcript && action !== "compact") upsertNativeFeedback(ctx, { requestId: id, action, status: "running", ...(cancellable ? { cancellable: true } : {}) });
   patchSession(ctx, { ...(!transcript ? { error: null } : {}), ...(blocksNativeActions ? { pending: withPending(ctx.state.session.pending, "nativeActionPending", true) } : {}) });
   try {
     const result = await postJson(nativePath(ctx, name), { requestId: id, action, args });

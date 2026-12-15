@@ -10,6 +10,8 @@ import { createGatewayHost } from "../../../src/gateway/host/start-host.ts";
 import { RECEIPT_TYPE } from "../../../src/plugins/sessions/derivation-protocol.ts";
 import { parsePeerEntry } from "../../fixtures/gateway/parse-peer-entry.mjs";
 import { gatewayFixture, text } from "../../fixtures/gateway/assemble-gateway.mjs";
+import { preparePeerEntry } from "../../../src/sessions/host/inbox/prepare-peer-entry.ts";
+import { kernelCellPresentation } from "../../../web/chat/transcript/tool-calls/kernel-cell/kernel-cell-presentation.ts";
 import { until } from "../../fixtures/until.mjs";
 
 const call = (f, id, name, args) => f.send(id, `TOOL ${JSON.stringify({ name, args })}`);
@@ -38,8 +40,8 @@ test("persistent child results replace only the latest result, keep distinct pat
   const { sessionId: child, cwd } = await spawnPersistent(f, owner, "Patch child", true);
   const messages = () => ownerMessages(f, owner, child);
   const kind = (prefix) => messages().filter(({ body }) => body.startsWith(prefix));
-  const idle = () => kind(`[会话状态变化 / target=${child} / event=idle / no-result]`);
-  const results = () => kind("[派生会话任务结果").map(({ body }) => JSON.parse(body.split("\n")[1]).result);
+  const idle = () => kind(`[session status / target=${child} / event=idle / no-result]`);
+  const results = () => kind("[child result").map(({ body }) => JSON.parse(body.split("\n")[1]).result);
   const notice = await until(() => idle()[0], "owner received the child's empty idle notification");
   assert.equal(notice.expectReply, false);
   const payload = JSON.parse(notice.body.split("\n")[1]);
@@ -65,7 +67,7 @@ test("persistent child results replace only the latest result, keep distinct pat
 
   const failing = await f.send(child, "Fail this iteration");
   assert.equal((await f.complete(child, failing)).status, "failed");
-  const failed = await until(() => kind("[派生会话运行失败")[0], "failure still reaches owner after prior delivery");
+  const failed = await until(() => kind("[child run failed")[0], "failure still reaches owner after prior delivery");
   assert.match(failed.body, /Rework provider failure/);
   await writeFile(tracked, "reworked\n");
   const second = await submit("reworked result", [first.patch.path]);
@@ -108,11 +110,21 @@ test("waking and recovering an owner scan durable child history", async (t) => {
   } });
   await f.stageArtifacts();
   const create = async (label) => (await f.host.createSession({ target: f.target, label })).session.sessionId;
-  const owner = await create("Recovering owner");
+  const owner = await create("新会话 3");
   const other = await create("Unrelated session");
   const { sessionId: child } = await spawnPersistent(f, owner, "Unfinished child");
   await until(() => ownerMessages(f, owner, child).length === 1 && !f.state(owner).operation, "original owner turn settled");
   await f.host.close();
+
+  const stored = (await SessionManager.list(f.cwd, join(f.root, "sessions"))).find(({ id }) => id === owner);
+  const manager = SessionManager.open(stored.path);
+  const body = `[派生会话运行失败 / child=${child}]\n${JSON.stringify({ sessionId: child, type: "failed", summary: "Earlier failure" })}`;
+  const peer = preparePeerEntry([{ sender: child, label: "Worker", messageId: crypto.randomUUID(), replyTo: "", expectReply: false, body }]);
+  manager.appendCustomMessageEntry(peer.customType, peer.content, peer.display, peer.details);
+  const cell = { version: 1, sessionId: owner, toolCallId: "past-tool", cellId: "past-cell", kernelId: "past-kernel", startedAt: 10 };
+  manager.appendCustomEntry("kernel-cell-open", cell);
+  manager.appendCustomEntry("kernel-cell-result", { ...cell, finishedAt: 20, outcome: "aborted", reason: "kernel 重启",
+    result: { content: [], details: { outcome: "aborted", reason: "kernel 重启", cause: "reset", affectedCells: [] } } });
 
   const config = parsePrkConfig({ monitor: { enabled: false }, memory: { review: false }, targetCacheRoot: join(f.root, "target"),
     targetUploadsRoot: join(f.root, "uploads"), session: { workerTools: "direct" } }, {
@@ -125,6 +137,10 @@ test("waking and recovering an owner scan durable child history", async (t) => {
   const state = () => restarted.session(owner).getSnapshot();
   const notices = () => state().messages.filter((message) => text(message).startsWith("[恢复后待处理的直属子会话]"));
   assert.equal(state().state, "sleeping", "Gateway startup did not wake the owner");
+  const snapshot = state();
+  assert(snapshot.messages.flatMap(parsePeerEntry).some((message) => message.body === body));
+  const delivery = snapshot.kernelCells.find(({ cellId }) => cellId === cell.cellId);
+  assert.equal(kernelCellPresentation({ sessionId: owner, toolCallId: cell.toolCallId, delivery }).reason, "kernel 重启");
   assert.equal(notices().length, 0);
   const expected = [{ sessionId: child, sessionName: "Unfinished child", state: "sleeping", reason: "idle_without_result",
     hasResult: false, summary: "Child progress without a result." }];

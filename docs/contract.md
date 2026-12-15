@@ -79,7 +79,7 @@
 - `KER-5` 执行先占位，建代固定位数；传默认及显式模式，不得传空绑定；准入须携实际模式；满位、维护或窗不足报transient BUSY，不排队或退休；终帧只结算匹配请求。
 - `KER-6` 进度限尾节流仅送onUpdate或yield后activeCells，不得入模或终态后发；限额留raw_io与理由trace；结构限额随原文，区分元组。
 - `KER-7` clear/restart/删变量须连接且空闲，库更新互斥，重载换主后更新；reset可退休忙代。新代必须等清理确认与结果冻结。
-- `KER-8` 主动退休必须先封准入与旧帧，再截取已提交未终态项；确认所属 scope/进程组已清才报 `aborted`，否则报 `unknown`；保留已收终帧。
+- `KER-8` 退休必须先封准入与旧帧，取已提交未终态项；所属scope/进程组确认清理才报aborted，否则unknown；保留终帧。按cause示退休、delivery示落账。
 - `KER-9` REPL 意外退出或断链必须作废旧 namespace；未收终帧报 `unknown`，保留已收终帧；不得把断链当退出证明。
 - `KER-11` 失效执行不得重放或静默替换；连接或 REPL 失效后不得后台重建，仅下次明确新请求可准入新空 REPL。
 - `KER-13` 文件回调经所属cell的executeTool派发workspace_*元数据。只在目标实际执行点映射文件钩子；不得补发事件或嵌套执行忙碌kernel。
@@ -87,7 +87,7 @@
 - `KER-15` 远程嵌套 read 只传页参数，不经 Gateway 读或转发正文；插件追加结果须交还 kernel。write 必须在目标机回调前校验覆盖；理由只走 trace，不传快照。
 - `KER-16` 写回执必须取目标执行器的 path、hash，不能用钩子回填值。钩子后在目标重读、核对 SHA-256，原会话按实际改动刷新引用，不复用旧引用。
 - `KER-17` Python files模块必须常驻；原生工具开关只切声明与权限，不得重启kernel、移除模块或清空变量；原生开启时须在文件IO前拒绝PRK文件函数。
-- `KER-18` 结果、未交付子会话的操作异常与kernel异常退出必须通知当前owner；同一操作或代最多一次，主动退休不发。不重放，不提供gateway.wait或轮询。
+- `KER-18` 结果、未交付子会话的操作异常与kernel异常退出必须通知当前owner；同一操作或代最多一次，主动退休不发。英文信封后接 JSON，操作错误带码。不重放或轮询。
 - `KER-19` Python不得落盘；forkserver同scope独立exec、逐fork验单线程；pickle各限maxBytes、不出代。按代/cell停已握手组；子进程回收排空才结算。
 - `KER-20` code 回调必须优先传 structuredContent，否则传文本，不得猜测 JSON；PRK 结构结果必须声明 outputSchema，失败抛 Python 异常。
 - `KER-21` kernel 函数每次调用必须经所属 SDK cell 的 typed permission 回调校验权限；严格字段及名称、限4KiB，取消后不回复。
@@ -163,7 +163,7 @@
 - `REQ-6` 超时或断线未确认必须标unknown，不得推断无副作用；网关单请求超时不断连，迟回复前仍占位，重复回复断连。Web send活跃15秒，需启动30秒。
 - `REQ-7` 未确认请求必须按重连快照结算；重发未知 send 必须先用 `sendStatus` 确认拒绝；进程未见的 requestId 必须撤销后答 refused。
 - `REQ-8` 输入/模型/kernel_code/send/cancel/closeSession/shutdown不得自动重放。同伴用custom，不走用户prompt/input/队列。
-- `REQ-9` failed/unknown 必须保留为操作结果；SDK 空闲按托管工作报 background 或 idle，脱管不计。旧流或快照已不运行该操作时，须清除对应接纳气泡。
+- `REQ-9` 必须保留failed/unknown及错误code/message/details；SDK空闲按托管工作报background或idle，脱管不计。旧流或快照操作结束须清接纳气泡。
 - `REQ-10` 需醒态的命令必须与普通输入共用唤醒准入，再按实态执行；启动失败必须以 `submitted:false` 拒绝并给原因，保留会话可读。 `reload` 不得唤醒或创建运行时。
 - `REQ-11` shutdown 应答不得代替对进程退出与端点移除的观察。
 - `REQ-12` 进度与流式增量不得累加成最终结果；思考增量必须带 `details.part:"thinking"` 发布，客户端不得并入正文。

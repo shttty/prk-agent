@@ -38,7 +38,7 @@ function controlledDetails(ctx: HostContext, target: StoredSession, change: Subs
   }
   if (change.event === "stopped") {
     const failure = runtime?.host.getSnapshot(false).recentOperations?.findLast(({ status }) => status === "failed");
-    return { ...reply, ...(failure?.error && { error: boundNotificationText(failure.error, 500) }) };
+    return { ...reply, ...(failure?.error && { error: failure.error }) };
   }
   return { ...reply, ...change };
 }

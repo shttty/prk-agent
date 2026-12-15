@@ -62,7 +62,10 @@ type OperationCompletion = {
   operationId: string;
   status: "completed" | "failed" | "cancelled" | "unknown";
   requestIds: string[];
-  error?: string;
+  error?: { code: string; message: string; details?: Record<string, unknown> };
+  // EXECUTION_FAILED / MODEL_REQUEST_FAILED / MODEL_CONNECTION_FAILED:
+  // English message; details.reason = execution / model-request / model-connection,
+  // details.error holds the original text; connection also has transport and phase.
 };
 
 type SessionHostSnapshot = {

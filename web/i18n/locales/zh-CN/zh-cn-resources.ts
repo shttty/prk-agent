@@ -10,6 +10,7 @@ import connection from "./connection.ts";
 import debugTools from "./debug-tools.ts";
 import delegation from "./delegation.ts";
 import designSystem from "./design-system.ts";
+import failures from "./failures.ts";
 import diff from "./diff.ts";
 import entries from "./entries.ts";
 import extensionUi from "./extension-ui.ts";
@@ -68,6 +69,7 @@ export default {
   debugTools,
   delegation,
   designSystem,
+  failures,
   diff,
   entries,
   extensionUi,

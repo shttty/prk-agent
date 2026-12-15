@@ -1,10 +1,11 @@
+import { operationError } from "../../../../workbench/payloads/operation-error.ts";
 import { t } from "../../../../i18n/assemble-i18n.ts";
 import { isPayload } from "../../../payload/is-payload.ts";
 import type { Payload } from "../../../payload/is-payload.ts";
 // Bodies written by the Gateway's derivation lifecycle (docs/wire/sessions.md): a one-line tag, then one JSON object.
-const RESULT = /^\[派生会话任务结果 \/ child=([^\s/\]]+) \/ task=([^\s/\]]+) \/ result=([^\s/\]]+)\]\n/;
-const FAILURE = /^\[派生会话运行失败 \/ child=([^\s/\]]+)\]\n/;
-const STATUS = /^\[会话状态变化 \/ target=([^\s/\]]+) \/ event=([^\s/\]]+)( \/ no-result)?\]\n/;
+const RESULT = /^\[child result \/ child=([^\s/\]]+) \/ task=([^\s/\]]+) \/ result=([^\s/\]]+)\]\n/;
+const FAILURE = /^\[child run failed \/ child=([^\s/\]]+)\]\n/;
+const STATUS = /^\[session status \/ target=([^\s/\]]+) \/ event=([^\s/\]]+)( \/ no-result)?\]\n/;
 // Formats the target image route serves.
 const IMAGE = /\.(?:png|jpe?g|gif|webp)$/i;
 
@@ -47,7 +48,7 @@ function projectStatus([, child = "", event = "", noResult]: RegExpExecArray, da
       break;
     case "stopped":
       outcome = t("transcript.peer.stopped");
-      reason = data.error;
+      reason = operationError(data.error);
       break;
     case "kernel_exited":
       outcome = t("transcript.peer.exited");
@@ -87,7 +88,7 @@ function projectResult([, child = "", taskId = "", resultId = ""]: RegExpExecArr
 
 function projectFailure([, child = ""]: RegExpExecArray, data: Payload | null): PeerBody {
   if (!data || data.sessionId !== child || typeof data.summary !== "string" || !data.summary.trim()) return TEXT;
-  return { kind: "failure", child, status: typeof data.type === "string" ? data.type : "failed", summary: data.summary, detail: JSON.stringify(data, null, 2) };
+  return { kind: "failure", child, status: typeof data.type === "string" ? data.type : "failed", summary: operationError(data.error) || data.summary, detail: JSON.stringify(data, null, 2) };
 }
 
 function readObject(text: string): Payload | null {

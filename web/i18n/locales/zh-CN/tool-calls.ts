@@ -1,4 +1,10 @@
 export default {
+  delivery: {
+    restarted: "kernel 重启",
+    unsaved: "结果写入会话失败",
+    unconfirmed: "结果已保存，通知未确认",
+    unknown: "执行结果未知（Gateway 中断）",
+  },
   title: { fallback: "工具", manage: "管理会话", list: "列出会话", send: "发送会话消息" },
   ask: {
     cancelled: "已取消",

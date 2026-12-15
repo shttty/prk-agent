@@ -29,7 +29,7 @@ Python `isolated` 定向停止不因主解释器未回应或排空未证实而�
 
 后台化前向所属 SDK 分支追加 `kernel-cell-open`；写失败不返回 `running`。终态在同分支按 `cellId` 追加一次 `kernel-cell-result`，包含有界工具结果及保留图块；落账后才尝试一次通知。原生 `custom_message` 已出现在该分支、且 `eventId` 匹配，才算送达；不以 API 返回、回调或界面显示来判断。断链与换代不自动补发或重跑。
 
-会话快照的 `kernelCells` 为无图的 `{kernelId,cellId,toolCallId,startedAt,language?,delivery,imageCount,outcome?,finishedAt?,truncated?,reason?,cause?,initiatorCellId?,affectedCells?,notice?}[]`。新执行的 `language` 为 `python`；历史 cell 与工具结果保留各自记录的 `language`，缺值不补。每项独立对账：`delivery` 可为 `running`、`unknown`（本项仅有 open，且已无本代执行）、`unconfirmed`（已保存，通知未确认）、`delivered` 或 `unsaved`（落账失败，活 Gateway 仍可读）。重启后 `kernel_read` 仍能读取当前分支已落账的结果及图块。
+会话快照的 `kernelCells` 为无图的 `{kernelId,cellId,toolCallId,startedAt,language?,delivery,imageCount,outcome?,finishedAt?,truncated?,reason?,cause?,initiatorCellId?,affectedCells?}[]`。新执行的 `language` 为 `python`；历史 cell 与工具结果保留各自记录的 `language`，缺值不补。Web 按 `delivery` 提示，每项独立对账：`delivery` 可为 `running`、`unknown`（本项仅有 open，且已无本代执行）、`unconfirmed`（已保存，通知未确认）、`delivered` 或 `unsaved`（落账失败，活 Gateway 仍可读）。重启后 `kernel_read` 仍能读取当前分支已落账的结果及图块。
 `kernelCells[].lastCheckpoint`（若有）从同分支原生提醒取 `{sessionId,kernelId,cellId,toolCallId,startedAt,eventId,step,elapsedMs,activeMs,nextInMs}`，不重复携带输出。终态元数据也可随同流的 kernel 状态或 SDK 结算事件推送；送达仍以 SDK 分支为准。
 
 Web 按 `(sessionId,kernelId,cellId,toolCallId)` 将运行快照、提醒及终态归入原 `kernel_code` 行；原生 `kernel-event` 不生成第二条工具结果。整轮停止携 `operationId` 和可选的所选 cell；无宿主操作时可用 `kernelInterrupt {kernelId,cellId}` 停所选 cell 及原生 SDK 轮。只有一个活项时可沿用该项身份；多项且未选时不代选，有 `operationId` 则只停该轮。浮条与 ask 停止用 `kernelInterrupt {kernelId,cellId,cellOnly:true}`，不停轮、不清队列。普通定向停止只撤所选项的 ask 与未发提醒；用户引发整代退休时，清单中每项的未派发提醒都作废，终态只写历史及投影，不触发模型新轮。
@@ -47,7 +47,7 @@ runner 只支持普通 Python、顶层表达式自动显示、顶层 await 与�
 规则：[KER-8](../contract.md)、[KER-9](../contract.md)、[KER-11](../contract.md)、[LIFE-10](../contract.md)。
 
 - **主动整代停止**（关闭、需要停止的交接、替换、`reset`、`now` 或 `auto` 超期）：先封住本代的新准入和迟到帧，再一次性截取已提交但尚无终态的 cell 身份，并撤销旧代回调和 ask。未发 execute 的项以 `submitted:false` 拒绝，不进清单；已收到终帧的项即使还在冻结（如缩图），也保留原结果。
-- **确认退出后才结算为中止**：只清理本代拥有的目标机 scope 或进程组，并在有界期限内核实退出；发送停止命令、关闭 handle 或仅观测到 runner 退出，不等于所属进程均已退出。清理确认后，清单中每项的最终结果 `details` 均含 `{outcome:"aborted",reason:"kernel 重启",cause,initiatorCellId?,affectedCells}`。`cause` 为 `close`、`handoff`、`replace`、`reset`、`interrupt-now` 或 `interrupt-timeout`；中断退休以 `initiatorCellId` 区分发起与连带。`affectedCells` 是同一份清单，每项 `{kernelId,cellId,taskName}`，包含结果所属 cell。
+- **确认退出后才结算为中止**：只清理本代拥有的目标机 scope 或进程组，并在有界期限内核实退出；发送停止命令、关闭 handle 或仅观测到 runner 退出，不等于所属进程均已退出。清理确认后，清单中每项的最终结果 `details` 均含 `{outcome:"aborted",cause,initiatorCellId?,affectedCells}`。Web 按 `cause` 显示退休原因。`cause` 为 `close`、`handoff`、`replace`、`reset`、`interrupt-now` 或 `interrupt-timeout`；中断退休以 `initiatorCellId` 区分发起与连带。`affectedCells` 是同一份清单，每项 `{kernelId,cellId,taskName}`，包含结果所属 cell。
 - **无法确认清理**：清单中的项结算为 `unknown`。生命周期操作返回 `UNAVAILABLE`，`details` 含 `{closed:true,cleanup:"unconfirmed",kernelId}`、已有的退休清单和已知的所属 scope／进程身份（如 `scope`、`pid`、`pgid`）。`closed:true` 只表示旧代逻辑上不可再用，不证明物理退出。
 - **意外退出或断链**：作废旧 namespace；已收到终帧的结果保持不变，其余已提交项结算为 `unknown`，不合成主动停止的 `aborted` 结果。断链本身不是退出证明。
 

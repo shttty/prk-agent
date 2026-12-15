@@ -14,7 +14,7 @@ const command = (name, args) => `TOOL ${JSON.stringify({ name, args })}`;
 const table = async (home) => JSON.parse(await readFile(join(home, "session-subscriptions.json"), "utf8"));
 const hook = (f, id, message, wake = false) => f.request("trigger", { sessionId: id, source: "subscriptions-fixture", event: "probe", message, wake });
 const notices = (snapshot, target) => snapshot.messages.flatMap(parsePeerEntry)
-  .filter(({ body, sender }) => sender === target && body.startsWith("[会话状态变化 / "))
+  .filter(({ body, sender }) => sender === target && body.startsWith("[session status / "))
   .map(({ body, expectReply }) => ({ ...JSON.parse(body.split("\n")[1]), expectReply }));
 
 async function call(f, sessionId, name, args) {
@@ -101,7 +101,7 @@ test("a main handoff subscribes before the first reply; ask, failure and archive
   for (const [trigger, error] of [["Permanent failure", "401 Unauthorized"], ["Retryable failure", "429 Too Many Requests"]]) {
     const failure = await f.complete(target, await hook(f, target, trigger));
     assert.equal(failure.status, "failed");
-    const stopped = await until(() => received().find(({ event, error: summary }) => event === "stopped" && summary?.includes(error)), `stopped for ${error}`);
+    const stopped = await until(() => received().find(({ event, error: summary }) => event === "stopped" && summary?.message.includes(error)), `stopped for ${error}`);
     assert.equal(stopped.expectReply, false);
   }
   assert.deepEqual(received().map(({ event }) => event), ["idle", "blocked", "idle", "stopped", "stopped"]);

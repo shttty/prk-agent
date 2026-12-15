@@ -73,7 +73,7 @@ export async function spawnDerived(ctx: HostContext, parentSessionId: string, re
   });
   if (!admission.accepted) throw new Error(`Derived session ${created.session.sessionId} was created but task admission failed: ${admission.error}. Inspect this session; do not blindly spawn another.`);
   void admission.completion.then((completion) => {
-    if (completion.status !== "completed") console.error(`[${new Date().toISOString()}] Derived task ${taskId} in ${created.session.sessionId} ended ${completion.status}; session retained. ${completion.error ?? ""}`);
+    if (completion.status !== "completed") console.error(`[${new Date().toISOString()}] Derived task ${taskId} in ${created.session.sessionId} ended ${completion.status}; session retained. ${completion.error?.message ?? ""}`);
   });
   return { sessionId: created.snapshot.sessionId, sessionName: created.session.label, taskId };
 }

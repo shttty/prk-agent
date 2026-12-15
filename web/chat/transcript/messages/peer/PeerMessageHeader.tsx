@@ -21,8 +21,8 @@ export function PeerMessageHeader({ peer, raw }: PeerMessageHeaderProps) {
     : report.kind === "failure" ? failureLabel(t, report.status) : "";
   const context = useContext(PresentationContext);
   const known = useWorkbench((state) => state.sessions.get(peer.sender));
-  const name = known?.label || peer.label || shortSessionId(peer.sender);
-  const kind = peer.label ? t("transcript.sender.session") : t("transcript.sender.agent");
+  const name = known ? known.label || t("session.create.newSession") : peer.label || shortSessionId(peer.sender);
+  const kind = known ? t("transcript.sender.session") : t("transcript.sender.agent");
   const open = known && context ? () => { void context.actions.selectSession(peer.sender); } : null;
   return <>
     <Group className="pi-peer-header" pr={32} gap={6} wrap="nowrap" data-peer-report={report.kind === "status" ? "status" : undefined}

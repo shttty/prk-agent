@@ -25,13 +25,12 @@ export interface KernelCellCheckpoint extends KernelActiveCell {
   readonly nextInMs: number;
 }
 
-export interface KernelCellDelivery extends KernelActiveCell, Partial<Omit<KernelRetirementDetails, "reason">> {
+export interface KernelCellDelivery extends KernelActiveCell, Partial<KernelRetirementDetails> {
   readonly delivery: "running" | "unknown" | "unconfirmed" | "delivered" | "unsaved";
   readonly imageCount: number;
   readonly outcome?: PythonOutcome;
   readonly finishedAt?: number;
   readonly truncated?: boolean;
   readonly reason?: string;
-  readonly notice?: string;
   readonly lastCheckpoint?: KernelCellCheckpoint;
 }

@@ -1,3 +1,5 @@
+import type { WireError } from "../../../gateway/wire/create-error.ts";
+
 export type OperationKind = "compact";
 export type OperationCompletionStatus = "completed" | "failed" | "cancelled" | "unknown";
 
@@ -6,7 +8,7 @@ export interface OperationCompletion {
   readonly kind?: OperationKind;
   readonly status: OperationCompletionStatus;
   readonly requestIds: readonly string[];
-  readonly error?: string;
+  readonly error?: Pick<WireError, "code" | "message" | "details">;
   readonly resultSubmitted?: boolean;
   readonly returnedMessages?: readonly string[];
 }
