@@ -30,6 +30,7 @@ import payloads from "./payloads.ts";
 import plugins from "./plugins.ts";
 import prompt from "./prompt.ts";
 import providerAuth from "./provider-auth.ts";
+import providerModels from "./provider-models.ts";
 import references from "./references.ts";
 import requests from "./requests.ts";
 import selectOptions from "./select-options.ts";
@@ -90,6 +91,7 @@ export default {
   plugins,
   prompt,
   providerAuth,
+  providerModels,
   references,
   requests,
   selectOptions,

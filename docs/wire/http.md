@@ -22,6 +22,7 @@
 | `POST /api/settings/main` | `MainSpaceConfig`（`delegation?`,`model?`,`thinkingLevel?`,`defaultCwd?`,`capabilities?`,`defaultSubscribe?`,`instructions?`）；no query | `mainSpaceSet` → `MainSpaceSettings` |
 | `GET /api/settings/model-defaults` | none; no query | `modelDefaultsGet` → `ModelDefaultsSettings` |
 | `POST /api/settings/model-defaults` | `ModelDefaultsChange`; no query | `modelDefaultsSet` → [最新两组设置](sessions.md#model-defaults) |
+| `POST /api/settings/provider-models/{list,discover,apply}` | no query; [参数及返回值](provider-auth.md#provider-models) | `providerModelsList` / `providerModelsDiscover` / `providerModelsApply` |
 | `GET /api/settings/kernel-execution` | none | `kernelExecutionGet` → `KernelExecutionSettings` |
 | `POST /api/settings/kernel-execution` | exactly `KernelExecutionSettings`; no query | `kernelExecutionSet` → `KernelExecutionSettings` |
 | `GET /api/settings/tool-title` | none | `toolTitleGet` → `{enabled:boolean}` |

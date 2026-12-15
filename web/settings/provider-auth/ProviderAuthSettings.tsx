@@ -9,6 +9,7 @@ import { useProviderAuthList } from "./use-provider-auth-list.ts";
 import { filterProviders } from "./filter-providers.ts";
 import { ProviderAuthRow } from "./ProviderAuthRow.tsx";
 import { ProviderSourceForm } from "./ProviderSourceForm.tsx";
+import ProviderModels from "../provider-models/ProviderModels.tsx";
 import { ProviderLoginDialog } from "./ProviderLoginDialog.tsx";
 import { providerAuthStatus } from "./provider-auth-status.ts";
 import "./provider-auth.css";
@@ -22,12 +23,14 @@ export default function ProviderAuthSettings({ api }: ProviderAuthSettingsProps)
   const [page, setPage] = useState<"list" | "add" | "new" | { id: string }>("list");
   const [login, setLogin] = useState<LoginRequest | null>(null);
   const [message, setMessage] = useState("");
+  const [managing, setManaging] = useState(false);
   const selected = typeof page === "object" ? providers?.find((item) => item.id === page.id) : undefined;
   const adding = page === "add";
   const shown = adding ? filterProviders((providers ?? []).filter((p) => !p.custom && (p.methods.apiKey || p.methods.oauth)), query)
     : selected ? [selected] : (providers ?? []).filter((p) => p.configured || p.custom || p.storedType);
   const back = () => { setPage(page === "new" ? "add" : "list"); setMessage(""); };
-  return <Stack gap="sm" id="provider-auth-settings" data-loading={loading ? "true" : undefined}>
+  return <>
+    <div hidden={managing}><Stack gap="sm" id="provider-auth-settings" data-loading={loading ? "true" : undefined}>
     <Group gap="xs" wrap="nowrap">
       {page !== "list" && <ActionIcon variant="subtle" color="gray" data-action="provider-back" aria-label={t("providerAuth.settings.back")} onClick={back}><IconArrowLeft size={16} /></ActionIcon>}
       {page === "list" ? <Button size="compact-sm" data-action="add-provider" leftSection={<IconPlus size={14} />} onClick={() => { setQuery(""); setMessage(""); setPage("add"); }}>{t("providerAuth.settings.add")}</Button>
@@ -38,7 +41,7 @@ export default function ProviderAuthSettings({ api }: ProviderAuthSettingsProps)
     {(message || notice) && <InlineAlert color="yellow" id="provider-auth-notice">{message || notice}</InlineAlert>}
     {waiting && !providers && <Text size="sm" c="dimmed">{t("providerAuth.settings.waiting")}</Text>}
     {adding && <TextInput size="sm" leftSection={<IconSearch size={14} />} placeholder={t("providerAuth.settings.placeholder")} data-action="filter-providers" value={query} onChange={(event) => setQuery(event.currentTarget.value)} aria-label={t("providerAuth.settings.filter")} />}
-    {page === "new" || selected?.custom ? <ProviderSourceForm api={api} provider={selected} sourceApis={sourceApis}
+    {page === "new" || selected?.custom ? <ProviderSourceForm api={api} onManage={() => setManaging(true)} provider={selected} sourceApis={sourceApis}
       onSaved={(warning, request) => { setPage("list"); setMessage(warning); setLogin(request ?? null); void load(); }} /> : null}
     {page !== "new" &&
       <div className="provider-auth-list">
@@ -53,5 +56,7 @@ export default function ProviderAuthSettings({ api }: ProviderAuthSettingsProps)
     {adding && <Group justify="space-between" className="provider-auth-list" p="sm"><Text size="sm" fw={500}>{t("providerAuth.settings.customRow")}</Text>
       <Button variant="default" size="compact-xs" data-action="add-custom-provider" disabled={!sourceApis.length} leftSection={<IconPlus size={14} />} onClick={() => setPage("new")}>{t("providerAuth.settings.customKey")}</Button></Group>}
     {login && <ProviderLoginDialog api={api} request={login} onClose={() => { setLogin(null); void load(); }} onFinished={(status) => { if (status === "succeeded") setPage("list"); void load(); }} />}
-  </Stack>;
+    </Stack></div>
+    {managing && selected && <ProviderModels api={api} providerId={selected.id} onBack={() => setManaging(false)} />}
+  </>;
 }

@@ -36,6 +36,15 @@
 - Gateway 启动完成能力发现后，像 Pi 交互模式启动一样在后台刷新全部 provider 目录（`PI_OFFLINE` 时只读本地，限时 15 秒），启动期间先用已落盘目录；模型菜单的「刷新模型列表」经 `modelCatalogRefresh` 手动再跑一轮。同一时刻只跑一轮，后来的调用复用在途刷新（Pi 每开一轮会取消同一 provider 上一轮的联网阶段）。单个 provider 失败只记带时间戳的日志、保留其已存目录，手动刷新另在 `refreshWarnings` 返回；刷新后目录有变化即发布 `model_catalog_changed`。
 - Gateway 关闭时取消所有活跃登录流程，并等待 `modelRuntime.settleCredentialWrites()`。
 
+## Provider models
+
+`POST /api/settings/provider-models/` 下列操作不接受查询参数，仅面向已保存的自定义源：
+
+- `list` → `providerModelsList({providerId})` 返回 `{api,levels,configured,templates,discoverable}`。本地读取 Pi 内置和已配置聊天模型，模板来源 provider、API、ID 仅供识别；跨协议精确 ID 唯一命中内置时自动填入，否则用户选模板或手填。
+- `discover` → `providerModelsDiscover({providerId})` 仅显式对该源的 OpenAI Completions / Responses 基址 GET `models`，使用源认证和代理，不跟随重定向。返回 `{ids}` 或 `{code:"unavailable"}`，失败仍可手动添加。
+- `apply` → `providerModelsApply({providerId,changes})` 返回 `{refreshed}`。每项 `{id,api,fields,before?}`：新模型省略 before，已配置模型显式编辑携带原参数；冲突整批拒绝。仅增量写目标，不改协议、认证、代理、其它模型或模板关联。沿用源保存的刷新及事件规则。
+- `fields` 为 `contextWindow,maxTokens,input,reasoning,thinkingLevelMap,cost?`。移除的档位传 `null`，省略沿用 SDK 默认。四项费率 `input,output,cacheRead,cacheWrite` 按 USD/百万 token，`tiers` 按输入超过 `inputTokensAbove` 生效。模型目录、模板与发现结果均不含凭据和请求头。
+
 ## 约定
 
 - 登录流程状态只保存在 Gateway 内存，终态快照短时保留后自动清理，不落盘、不跨重启续传。

@@ -30,6 +30,7 @@ export function dispatchRequest(ctx: PeerContext, respond: Respond, request: Req
     if (method === "workbench" || method === "modelCatalog" || method === "modelCatalogRefresh" || method === "reloadTargets"
       || method === "derivationGet" || method === "derivationSet"
       || method === "modelDefaultsGet" || method === "modelDefaultsSet"
+      || method === "providerModelsList" || method === "providerModelsDiscover" || method === "providerModelsApply"
       || method === "mainSpaceGet" || method === "mainSpaceSet"
       || method === "kernelExecutionGet" || method === "kernelExecutionSet"
       || method === "toolTitleGet" || method === "toolTitleSet" || method === "soulGet" || method === "soulSave"

@@ -29,6 +29,7 @@ import { validProjectSelection } from "./validate-project-selection.ts";
 import { isKernelExecutionSettings } from "../../config/kernel/is-kernel-execution-settings.ts";
 import { isToolTitleSettings } from "../../config/session/is-tool-title-settings.ts";
 import { parseModelDefaults } from "../../config/session/parse-model-defaults.ts";
+import { validateProviderModelsParams } from "./method-parameters/validate-provider-models-params.ts";
 import { isMetricsSettings } from "../../config/metrics/is-metrics-settings.ts";
 import { PROMPT_PAGE_MAX } from "../../sessions/prompt-capture/prompt-part-constants.ts";
 import { EncodedFrame } from "./encoded-frame.ts";
@@ -44,6 +45,7 @@ export function encodeRequest(value: unknown, limits: LimitsOptions = DEFAULT_LI
     && !validateEntryParams(request, p, limits)
     && !validateDerivationParams(request, p)
     && !validateMainParams(request, p, limits)
+    && !validateProviderModelsParams(request, p, limits)
     && !validateProviderAuthParams(request, p, limits)
     && !validateLibraryParams(request, p, limits)
     && !validateProjectParams(request, p, limits)) {

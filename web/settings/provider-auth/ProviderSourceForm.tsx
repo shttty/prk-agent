@@ -10,12 +10,13 @@ import type { LoginRequest } from "./use-provider-login.ts";
 
 type ProviderSourceFormProps = {
   api: PageApi;
+  onManage: () => void;
   provider?: ProviderAuthEntry;
   sourceApis: readonly string[];
   onSaved: (warning: string, request?: LoginRequest) => void;
 };
 
-export function ProviderSourceForm({ api, provider, sourceApis, onSaved }: ProviderSourceFormProps) {
+export function ProviderSourceForm({ api, provider, sourceApis, onSaved, onManage }: ProviderSourceFormProps) {
   const { t } = useTranslation();
   const custom = provider?.custom;
   const [proxy, setProxy] = useState<string>(custom?.proxy ?? "default");
@@ -62,6 +63,9 @@ export function ProviderSourceForm({ api, provider, sourceApis, onSaved }: Provi
   };
   return <form id="provider-source-form" autoComplete="off" onSubmit={(event) => void submit(event)}>
     <Stack gap="sm">
+      {provider && custom?.api && <Button type="button" variant="default" data-action="manage-models" disabled={busy || !!provider.activeLoginId} onClick={onManage}>
+        {t("providerModels.models.title")}
+      </Button>}
       {error && <InlineAlert>{error}</InlineAlert>}
       <SimpleGrid cols={{ base: 1, xs: 2 }} spacing="sm">
         <TextInput name="name" label={t("providerAuth.source.name")} defaultValue={provider?.name} />
