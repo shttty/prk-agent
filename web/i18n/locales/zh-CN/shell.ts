@@ -13,7 +13,6 @@ export default {
     addTarget: "添加实例"
   },
   heading: {
-    separator: "·",
     child: "子会话"
   },
   topbar: {

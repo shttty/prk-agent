@@ -66,7 +66,7 @@
 .pi-session-heading { flex: 1 1 0; min-width: 0; height: 26px; margin-left: 6px; display: flex; align-items: baseline; gap: 8px; overflow: hidden; line-height: 26px; white-space: nowrap; }
 .pi-session-heading strong { flex: 0 1 auto; min-width: 0; overflow: hidden; color: var(--pi-ink); font-size: 13.5px; font-weight: 600; text-overflow: ellipsis; }
 .pi-session-fact { flex: 0 1 auto; min-width: 0; overflow: hidden; color: var(--pi-muted); font-size: 12px; text-overflow: ellipsis; }
-.pi-session-fact + .pi-session-fact::before { content: attr(data-separator); margin-right: 8px; }
+.pi-session-fact + .pi-session-fact::before { content: "·"; margin-right: 8px; }
 .pi-chat-strip > .pi-monitor-pill { flex: none; margin-left: auto; margin-right: calc(var(--pi-monitor-inset) - 8px); }
 .pi-chat-corner:empty { display: none; }
 .pi-chat-corner:not(:empty) { margin-left: calc(8px - var(--pi-monitor-inset)); }

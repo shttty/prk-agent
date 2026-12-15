@@ -19,6 +19,6 @@ export function SessionHeading({ sessionRow }: { sessionRow: SelectedRow }) {
   return <div className="pi-session-heading" id="session-heading" data-kind={sessionRow.main ? "main" : sessionRow.derivation ? "child" : "session"}>
     <strong><AnsiText text={pluginTitle || sessionRow.label || sessionRow.sessionId} /></strong>
     {entryLabels && <span className="pi-session-fact" data-session-entry-labels="" title={entryLabels}>{entryLabels}</span>}
-    {facts.map((fact, index) => <span key={index} className="pi-session-fact" data-separator={t("shell.heading.separator")}>{fact}</span>)}
+    {facts.map((fact, index) => <span key={index} className="pi-session-fact">{fact}</span>)}
   </div>;
 }
