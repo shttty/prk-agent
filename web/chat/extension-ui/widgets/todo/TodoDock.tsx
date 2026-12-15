@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import "./todo.css";
 import { useContext, useState } from "react";
 import { createPortal } from "react-dom";
@@ -12,6 +13,7 @@ import { barStatuses } from "./bar-statuses.ts";
 import { Item } from "./TodoItem.tsx";
 /** `data`: `parseTodoWidget`'s result. */
 export default function TodoDock({ data }: { data: TodoData }) {
+  const { t } = useTranslation();
   const phone = useContext(PhoneActivityContext);
   const [desktopOpen, setDesktopOpen] = useState(false);
   const open = phone ? phone.panel === "todo" : desktopOpen;
@@ -36,7 +38,7 @@ export default function TodoDock({ data }: { data: TodoData }) {
   const items = flatten(phases);
   const running = items.filter((item) => item.status === "in_progress");
   const current = running[0] || items.find((item) => item.status === "blocked") || items.find((item) => item.status === "pending") || null;
-  const dock = <section id="todo-dock" className="pi-todo" data-open={open ? "true" : undefined} data-count={total} data-done={done} aria-label="任务清单">
+  const dock = <section id="todo-dock" className="pi-todo" data-open={open ? "true" : undefined} data-count={total} data-done={done} aria-label={t("extensionUi.todo.label")}>
     {open ? <ol id="todo-list" ref={listRef} className="pi-todo-list" data-more={more ? "true" : undefined}>
       {phases.map((phase, index) => [
         phase.name !== null ? <li key={`p${index}`} data-kind="phase" data-active={phase.active ? "true" : undefined} data-done={phase.done} data-total={phase.total}>
@@ -54,7 +56,7 @@ export default function TodoDock({ data }: { data: TodoData }) {
       {!phone && <span className="pi-todo-bar" aria-hidden="true">{barStatuses(data).map((status, index) => <i key={index} data-status={status} />)}</span>}
       {current
         ? <span className="pi-todo-current" data-status={current.status}><StatusIcon status={current.status} /><span>{current.content}</span>{running.length > 1 ? <span className="pi-todo-more" data-count={running.length - 1}>+{running.length - 1}</span> : null}</span>
-        : <span className="pi-todo-current" data-status="completed"><StatusIcon status="completed" /><span>全部完成</span></span>}
+        : <span className="pi-todo-current" data-status="completed"><StatusIcon status="completed" /><span>{t("extensionUi.todo.completed")}</span></span>}
       <IconChevronUp className="pi-todo-caret" size={15} stroke={1.8} aria-hidden="true" />
     </button>
   </section>;

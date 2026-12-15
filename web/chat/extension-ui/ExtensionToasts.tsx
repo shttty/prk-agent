@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import LeaveList from "../../design-system/motion/LeaveList.tsx";
 import { useWorkbench } from "../../workbench/subscription/use-workbench.ts";
 import { useState } from "react";
@@ -24,6 +25,7 @@ const findThread = () => document.querySelector<HTMLElement>(".pi-thread");
 
 /** Plugin `notify` warning/error as toasts over the top of the transcript: notices of this session raised within TOAST_MS. */
 export function ExtensionToasts() {
+  const { t } = useTranslation();
   const sessionId = useWorkbench((state) => state.session.snapshot?.sessionId);
   const notifications = useWorkbench((state) => state.session.extensionUi?.notifications);
   const [now, setNow] = useState(() => Date.now());
@@ -42,7 +44,7 @@ export function ExtensionToasts() {
   return <>{leave}<div className="pi-toasts" aria-live="polite">
     {toasts.map((notice) => {
       const Icon = TOAST_ICONS[notice.type];
-      return <Notification key={notice.id} data-type={notice.type} data-toast-id={notice.id} role={notice.type === "error" ? "alert" : "status"} color={TOAST_COLORS[notice.type]} icon={<Icon size={16} aria-hidden="true" />} onClose={() => setDismissed((current) => new Set(current).add(notice.id))} closeButtonProps={{ "aria-label": "关闭提示" }}>
+      return <Notification key={notice.id} data-type={notice.type} data-toast-id={notice.id} role={notice.type === "error" ? "alert" : "status"} color={TOAST_COLORS[notice.type]} icon={<Icon size={16} aria-hidden="true" />} onClose={() => setDismissed((current) => new Set(current).add(notice.id))} closeButtonProps={{ "aria-label": t("extensionUi.toast.close") }}>
         <AnsiText text={notice.message} />
       </Notification>;
     })}

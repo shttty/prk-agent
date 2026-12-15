@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useState } from "react";
 import { useEffect } from "react";
 import { Popover } from "@mantine/core";
@@ -11,6 +12,7 @@ import { UsageFacts } from "../../session-usage/UsageFacts.tsx";
 type ContextUsageProps = { usage: ContextUsageFacts | null | undefined; actions: ChatActions; sessionKey: string; short: boolean; ringOnly: boolean };
 
 export function ContextUsage({ usage, actions, sessionKey, short, ringOnly }: ContextUsageProps) {
+  const { t } = useTranslation();
   const [opened, setOpened] = useState(false);
   const [stats, setStats] = useState<SessionStats | null>(null);
   const [loading, setLoading] = useState(false);
@@ -36,18 +38,18 @@ export function ContextUsage({ usage, actions, sessionKey, short, ringOnly }: Co
   return (
     <Popover id="context-usage" opened={opened} onChange={setOpened} position="top-end" width={320} shadow="md" withinPortal>
       <Popover.Target>
-        <UnstyledButton className="pi-context-usage" data-tone={tone} onClick={() => setOpened((value) => !value)} onKeyDown={(event) => { if (event.key === "Escape" && opened) { event.stopPropagation(); setOpened(false); } }} aria-label={awaitingUsage ? "上下文用量待下一轮更新" : `上下文用量：${contextText(usage)}`} aria-expanded={opened} aria-haspopup="dialog">
+        <UnstyledButton className="pi-context-usage" data-tone={tone} onClick={() => setOpened((value) => !value)} onKeyDown={(event) => { if (event.key === "Escape" && opened) { event.stopPropagation(); setOpened(false); } }} aria-label={awaitingUsage ? t("composer.usage.pendingLabel") : t("composer.usage.label", { usage: contextText(usage) })} aria-expanded={opened} aria-haspopup="dialog">
           <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
             <circle cx="8" cy="8" r={radius} className="pi-context-track" />
             {percent !== null ? <circle cx="8" cy="8" r={radius} className="pi-context-fill" strokeDasharray={`${(percent / 100) * circumference} ${circumference}`} transform="rotate(-90 8 8)" /> : null}
           </svg>
-          {ringOnly ? null : <span>{awaitingUsage ? (short ? "待更新" : "上下文待更新") : percent === null ? (short ? "—" : "上下文 —") : `${short ? "" : "上下文 "}${Math.round(percent)}%`}</span>}
+          {ringOnly ? null : <span>{awaitingUsage ? (short ? t("composer.usage.pendingShort") : t("composer.usage.pending")) : percent === null ? (short ? "—" : t("composer.usage.empty")) : short ? `${Math.round(percent)}%` : t("composer.usage.percent", { percent: Math.round(percent) })}</span>}
         </UnstyledButton>
       </Popover.Target>
       <Popover.Dropdown className="pi-usage-popover">
-        <Text className="pi-usage-title">会话用量</Text>
+        <Text className="pi-usage-title">{t("composer.usage.title")}</Text>
         <UsageFacts stats={stats} contextUsage={usage} loading={loading} failed={failed} />
-        <Text className="pi-usage-note">更多信息在会话设置 → 详情里。</Text>
+        <Text className="pi-usage-note">{t("composer.usage.details")}</Text>
       </Popover.Dropdown>
     </Popover>
   );

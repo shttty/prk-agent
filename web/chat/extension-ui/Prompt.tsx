@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useState } from "react";
 import { Text } from "@mantine/core";
 import { TextInput } from "@mantine/core";
@@ -13,6 +14,7 @@ import type { ExtensionAction, ExtensionPrompt } from "../../workbench/store/ext
 import { ExtensionNode } from "./ExtensionNode.tsx";
 /** A plugin dialog (select / confirm / input / editor) or a non-overlay `ctx.ui.custom`: a card in the tray above the composer. */
 export function Prompt({ prompt, actions }: { prompt: ExtensionPrompt; actions: ExtensionAction }) {
+  const { t } = useTranslation();
   const id = safeText(prompt.id);
   const kind = safeText(prompt.kind);
   const [value, setValue] = useState(safeText(prompt.prefill));
@@ -31,6 +33,6 @@ export function Prompt({ prompt, actions }: { prompt: ExtensionPrompt; actions: 
     {kind === "input" ? <TextInput value={value} onChange={(event) => setValue(event.currentTarget.value)} placeholder={prompt.placeholder} /> : null}
     {kind === "editor" ? <Textarea value={value} onChange={(event) => setValue(event.currentTarget.value)} placeholder={prompt.placeholder} autosize minRows={4} maxRows={10} /> : null}
     {prompt.node ? <ExtensionNode node={prompt.node} onAction={(args) => void actions({ operation: "component", ...args })} /> : null}
-    <Group className="extension-ui-prompt-actions" justify="flex-end" gap="xs"><Button size="compact-sm" variant="default" data-action="cancel" onClick={cancel}>取消</Button>{["confirm", "input", "editor"].includes(kind) ? <Button size="compact-sm" data-action="submit" onClick={submit}>{kind === "confirm" ? "确认" : "提交"}</Button> : null}</Group>
+    <Group className="extension-ui-prompt-actions" justify="flex-end" gap="xs"><Button size="compact-sm" variant="default" data-action="cancel" onClick={cancel}>{t("extensionUi.prompt.cancel")}</Button>{["confirm", "input", "editor"].includes(kind) ? <Button size="compact-sm" data-action="submit" onClick={submit}>{kind === "confirm" ? t("extensionUi.prompt.confirm") : t("extensionUi.prompt.submit")}</Button> : null}</Group>
   </div>;
 }

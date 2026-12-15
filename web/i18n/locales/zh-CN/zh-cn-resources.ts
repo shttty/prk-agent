@@ -1,10 +1,14 @@
 import archive from "./archive.ts";
+import ask from "./ask.ts";
+import backgroundTasks from "./background-tasks.ts";
 import banners from "./banners.ts";
+import composer from "./composer.ts";
 import connection from "./connection.ts";
 import debugTools from "./debug-tools.ts";
 import delegation from "./delegation.ts";
 import designSystem from "./design-system.ts";
 import diff from "./diff.ts";
+import extensionUi from "./extension-ui.ts";
 import fileTree from "./file-tree.ts";
 import files from "./files.ts";
 import layout from "./layout.ts";
@@ -31,12 +35,16 @@ import workspace from "./workspace.ts";
 // One file per feature domain; its name is the first key segment.
 export default {
   archive,
+  ask,
+  backgroundTasks,
   banners,
+  composer,
   connection,
   debugTools,
   delegation,
   designSystem,
   diff,
+  extensionUi,
   fileTree,
   files,
   layout,

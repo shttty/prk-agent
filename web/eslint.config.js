@@ -14,6 +14,11 @@ const UI_TEXT_MIGRATED = [
   "workbench/**",
   "design-system/**",
   "workspace/**",
+  "chat/composer/**",
+  "chat/ask/**",
+  "chat/ask-alert/**",
+  "chat/background-tasks/**",
+  "chat/extension-ui/**",
 ];
 
 const reactHookRules = {

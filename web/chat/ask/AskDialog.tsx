@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import "./ask.css";
 import { useState } from "react";
 import type { KeyboardEvent } from "react";
@@ -30,6 +31,7 @@ type AskDialogProps = {
 };
 
 export function AskDialog({ prompt, sessionKey, autoFocus = false, canStop = true, onAction, onCollapse, onStop }: AskDialogProps) {
+  const { t } = useTranslation();
   const id = String(prompt.id);
   const questions = prompt.questions ?? [];
   const key = saved.keyOf(sessionKey, id);
@@ -159,12 +161,12 @@ export function AskDialog({ prompt, sessionKey, autoFocus = false, canStop = tru
               const answered = Boolean(answers[position] && isAnswered(answers[position]));
               return <Tabs.Tab key={item.id} value={String(position)} className="pi-ask-tab" data-ask-tab-button={position} data-answered={answered ? "true" : "false"} leftSection={<StatusDot tone={answered ? "ok" : "idle"} size={6} />}>{tabLabel(item, position)}</Tabs.Tab>;
             })}
-            <Tabs.Tab value="review" className="pi-ask-tab" data-ask-tab-button="review">汇总</Tabs.Tab>
+            <Tabs.Tab value="review" className="pi-ask-tab" data-ask-tab-button="review">{t("ask.dialog.review")}</Tabs.Tab>
           </Tabs.List>
         </Tabs>}
       <Group gap={6} wrap="nowrap" flex="none">
-        <Countdown expiresAt={prompt.expiresAt} label={(seconds) => `${seconds} 秒后自动选择`} />
-        <ActionIcon type="button" size="sm" variant="subtle" color="gray" data-action="ask-collapse" aria-label="收起提问" title="收起弹窗（保留草稿 · Esc）" onClick={onCollapse}><IconChevronDown size={16} stroke={1.8} /></ActionIcon>
+        <Countdown expiresAt={prompt.expiresAt} label={(seconds) => t("ask.dialog.timeout", { count: seconds })} />
+        <ActionIcon type="button" size="sm" variant="subtle" color="gray" data-action="ask-collapse" aria-label={t("ask.dialog.collapse")} title={t("ask.dialog.collapseTitle")} onClick={onCollapse}><IconChevronDown size={16} stroke={1.8} /></ActionIcon>
       </Group>
     </Group>
     {!direct && <AskSource prompt={prompt} />}
@@ -178,13 +180,13 @@ export function AskDialog({ prompt, sessionKey, autoFocus = false, canStop = tru
 
     <Group justify="space-between" gap={8} wrap="nowrap">
       <Group gap={4}>
-        <Button size="compact-sm" variant="subtle" color="gray" data-action="ask-chat" disabled={submitting} onClick={() => void send({ chat: true })}>先聊聊</Button>
-        <Button size="compact-sm" variant="subtle" color="gray" data-action="ask-withdraw" disabled={submitting} title="仅撤销这次提问，不作答、不停止任务" onClick={() => void send({ cancel: true })}>撤销提问</Button>
-        {canStop && <Button size="compact-sm" variant="subtle" color="red" data-action="ask-cancel" disabled={submitting} title="停止任务并取消提问" onClick={() => void cancel()}>停止任务</Button>}
+        <Button size="compact-sm" variant="subtle" color="gray" data-action="ask-chat" disabled={submitting} onClick={() => void send({ chat: true })}>{t("ask.dialog.chat")}</Button>
+        <Button size="compact-sm" variant="subtle" color="gray" data-action="ask-withdraw" disabled={submitting} title={t("ask.dialog.withdrawTitle")} onClick={() => void send({ cancel: true })}>{t("ask.dialog.withdraw")}</Button>
+        {canStop && <Button size="compact-sm" variant="subtle" color="red" data-action="ask-cancel" disabled={submitting} title={t("ask.dialog.stopTitle")} onClick={() => void cancel()}>{t("ask.dialog.stop")}</Button>}
       </Group>
       {question && !direct
-        ? <Button size="compact-sm" data-action="ask-next" onClick={() => step(1)}>下一步</Button>
-        : <Button ref={submitRef} size="compact-sm" data-action="ask-submit" loading={submitting} disabled={direct && !(answers[0] && isAnswered(answers[0]))} onClick={() => void send({ answers: answersPayload(questions, drafts) })}>提交</Button>}
+        ? <Button size="compact-sm" data-action="ask-next" onClick={() => step(1)}>{t("ask.dialog.next")}</Button>
+        : <Button ref={submitRef} size="compact-sm" data-action="ask-submit" loading={submitting} disabled={direct && !(answers[0] && isAnswered(answers[0]))} onClick={() => void send({ answers: answersPayload(questions, drafts) })}>{t("ask.dialog.submit")}</Button>}
     </Group>
   </Stack>;
 }

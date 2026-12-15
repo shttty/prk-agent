@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import "./composer.css";
 import { Box } from "@mantine/core";
 import { Text } from "@mantine/core";
@@ -42,6 +43,7 @@ import type { ComposerTier } from "./meta/composer-tier.ts";
 import type { KeyboardEvent } from "react";
 /** The composer form; ComposerDock owns its state and passes it as `model`. */
 export function Composer({ actions, model }: { actions: ChatActions; model: ComposerModel }) {
+  const { t } = useTranslation();
   const { submitDraft, busy, commandMenuOpen, candidateOptions, candidateIndex, selectCandidate, setCandidateIndex, setHelpCommand, referenceMenuOpen, references, referenceIndex, plainSuggested, commandElsewhere, unknownControl, normalizedComposerText, plainMode, setPlainMode, attach, attachments, attachedReferences, status, connected, queueMode, composerText, composingRef, compositionEndAtRef, setComposition, uploadFiles, resumable, sleeping, selectedSessionId, uiLoading, handleInputKeyDown, setComposerValue, findCurrentPage, setShortcutsOpen, cancelling, hasDraft, submitting, otherQueue, compacting, autoCompacting, expanded, setExpanded } = model;
   const sessionDrop = useSessionReferenceDrop({ actions, references: attachedReferences, selectedSessionId, editable: Boolean(selectedSessionId) && !submitting, uploadFiles });
   const stopTarget = useStopTarget();
@@ -78,11 +80,11 @@ export function Composer({ actions, model }: { actions: ChatActions; model: Comp
               {commandMenuOpen ? <CommandMenu candidates={candidateOptions} activeIndex={candidateIndex} onSelect={selectCandidate} onHover={setCandidateIndex} onHelp={setHelpCommand} /> : null}
               <ReferenceMenu model={model} />
               {escStop.armed ? <Group className="pi-composer-hint pi-esc-stop-hint" gap={6} wrap="nowrap" role="status" aria-live="polite" data-esc-stop-armed="true">
-                <Text size="xs">再按一次 <Kbd size="xs">Esc</Kbd> 停止任务</Text>
+                <Text size="xs">{t("composer.input.escapePrefix")}<Kbd size="xs">Esc</Kbd>{t("composer.input.escapeSuffix")}</Text>
               </Group> : null}
               {plainSuggested ? <Group className="pi-composer-hint" gap="xs" wrap="nowrap">
-                <Text size="xs" c="dimmed">{commandElsewhere || (unknownControl ? `没有 ${normalizedComposerText.split(/\s/)[0]} 这个命令。` : "这段开头会被当作原生输入。")}</Text>
-                <Button id="send-as-plain" type="button" variant={plainMode ? "filled" : "subtle"} size="compact-xs" onClick={() => setPlainMode((value) => !value)} aria-pressed={plainMode}>按普通文本发送</Button>
+                <Text size="xs" c="dimmed">{commandElsewhere || (unknownControl ? t("composer.input.unknown", { command: normalizedComposerText.split(/\s/)[0] ?? "" }) : t("composer.input.native"))}</Text>
+                <Button id="send-as-plain" type="button" variant={plainMode ? "filled" : "subtle"} size="compact-xs" onClick={() => setPlainMode((value) => !value)} aria-pressed={plainMode}>{t("composer.input.plain")}</Button>
               </Group> : null}
               <AttachmentChips attachments={attachments.filter((attachment) => !attachment.path)} onRemove={(id) => actions.setAttachments((current) => current.filter((attachment) => attachment.id !== id))} />
               {attach.error ? <InlineAlert className="pi-upload-error">{attach.error}</InlineAlert> : null}
@@ -105,7 +107,7 @@ export function Composer({ actions, model }: { actions: ChatActions; model: Comp
                 onDropCapture={(event) => { event.stopPropagation(); sessionDrop.onDrop(event); }}
                 onDragOver={sessionDrop.onDragOver}
                 onDragLeave={sessionDrop.onDragLeave}
-                data-placeholder={expanded ? "回车换行，点发送按钮发送" : resumable ? "发消息即恢复执行环境" : sleeping ? "会话休眠中，输入时自动唤醒" : compacting ? "压缩中，结束后可发送" : autoCompacting ? `压缩中，发送会${QUEUE_LABELS[queueMode]}` : busy ? `运行中，发送会${QUEUE_LABELS[queueMode]}` : "发消息，/ 调出命令，@ 文件，@@ 会话"}
+                data-placeholder={expanded ? t("composer.placeholder.expanded") : resumable ? t("composer.placeholder.resume") : sleeping ? t("composer.placeholder.sleeping") : compacting ? t("composer.placeholder.compact") : autoCompacting ? (queueMode === "steer" ? t("composer.placeholder.compactingSteer") : t("composer.placeholder.compactingFollowUp")) : busy ? (queueMode === "steer" ? t("composer.placeholder.runningSteer") : t("composer.placeholder.runningFollowUp")) : t("composer.placeholder.default")}
                 spellCheck={false}
                 onKeyDownCapture={(event) => {
                   if (!(event.target instanceof Element) || !event.currentTarget.contains(event.target) || event.target.closest("button")) return;
@@ -113,12 +115,12 @@ export function Composer({ actions, model }: { actions: ChatActions; model: Comp
                   // Lexical handles the remaining keys on the editable root, including soft breaks and undo.
                   if (event.defaultPrevented || (event.key === "Enter" && isImeGuarded({ composing: composingRef.current, compositionEndAt: compositionEndAtRef.current, isComposing: event.nativeEvent.isComposing, keyCode: event.keyCode }))) event.stopPropagation();
                 }}
-                aria-label="发送给助手的任务"
+                aria-label={t("composer.input.label")}
                 aria-controls={referenceMenuOpen ? "native-reference-list" : "native-candidate-list"}
                 aria-activedescendant={referenceMenuOpen && references[referenceIndex] ? `native-reference-option-${referenceIndex}` : undefined}
                 aria-expanded={commandMenuOpen || referenceMenuOpen}
               />
-              {sessionDrop.active && <Text role="status" className="pi-session-drop-hint" size="sm" fw={600}>松开引用该会话</Text>}
+              {sessionDrop.active && <Text role="status" className="pi-session-drop-hint" size="sm" fw={600}>{t("composer.input.drop")}</Text>}
               </Box>
               <ComposerExpandButton expanded={expanded} onExpandedChange={setExpanded} />
               </Group>
@@ -128,26 +130,26 @@ export function Composer({ actions, model }: { actions: ChatActions; model: Comp
                 {/* Menu.Target overwrites its child's id with the menu id, so the stable id lives on Menu. */}
                 <Menu id="composer-add" position="top-start" offset={8} withinPortal shadow="md" width={220}>
                   <Menu.Target>
-                    <ActionIcon className="pi-composer-add" type="button" variant="subtle" radius="xl" size={34} disabled={!selectedSessionId} aria-label="添加"><IconPlus size={18} stroke={1.8} /></ActionIcon>
+                    <ActionIcon className="pi-composer-add" type="button" variant="subtle" radius="xl" size={34} disabled={!selectedSessionId} aria-label={t("composer.menu.add")}><IconPlus size={18} stroke={1.8} /></ActionIcon>
                   </Menu.Target>
                   <Menu.Dropdown>
-                    <Menu.Item id="upload-attachment" leftSection={<IconPaperclip size={16} stroke={1.7} />} onClick={() => attach.open()}>添加图片或文件</Menu.Item>
-                    <Menu.Item leftSection={<IconSlash size={16} stroke={1.7} />} onClick={() => { setComposerValue("/"); window.setTimeout(() => document.getElementById("composer")?.focus(), 0); }}>命令</Menu.Item>
+                    <Menu.Item id="upload-attachment" leftSection={<IconPaperclip size={16} stroke={1.7} />} onClick={() => attach.open()}>{t("composer.menu.attachment")}</Menu.Item>
+                    <Menu.Item leftSection={<IconSlash size={16} stroke={1.7} />} onClick={() => { setComposerValue("/"); window.setTimeout(() => document.getElementById("composer")?.focus(), 0); }}>{t("composer.menu.command")}</Menu.Item>
                     <Menu.Item id="reference-session" leftSection={<IconMessages size={16} stroke={1.7} />} disabled={submitting} onClick={() => {
                       const next = `${composerText}${composerText && !/\s$/.test(composerText) ? " " : ""}@@`;
                       model.nextCursor.current = next.length;
                       setComposerValue(next);
-                    }}>引用会话</Menu.Item>
-                    <Menu.Item id="find-current-page" leftSection={<IconSearch size={16} stroke={1.7} />} onClick={findCurrentPage}>查找当前页</Menu.Item>
-                    <Menu.Item id="open-shortcuts" leftSection={<IconKeyboard size={16} stroke={1.7} />} onClick={() => setShortcutsOpen(true)}>快捷键</Menu.Item>
+                    }}>{t("composer.menu.session")}</Menu.Item>
+                    <Menu.Item id="find-current-page" leftSection={<IconSearch size={16} stroke={1.7} />} onClick={findCurrentPage}>{t("composer.menu.find")}</Menu.Item>
+                    <Menu.Item id="open-shortcuts" leftSection={<IconKeyboard size={16} stroke={1.7} />} onClick={() => setShortcutsOpen(true)}>{t("composer.menu.shortcuts")}</Menu.Item>
                   </Menu.Dropdown>
                 </Menu>
                 <ComposerSettings actions={actions} tier={tier} />
                 <Group gap={6} wrap="nowrap">
-                  {busy || stopTarget?.cell ? <Tooltip label="停止任务" openDelay={400}><ActionIcon id="cancel-operation" className="pi-composer-stop" type="button" variant="filled" radius="xl" size={34} onClick={onStopClick} disabled={!canStop} aria-label="停止任务"><IconPlayerStopFilled size={14} /></ActionIcon></Tooltip> : null}
+                  {busy || stopTarget?.cell ? <Tooltip label={t("composer.input.stopTitle")} openDelay={400}><ActionIcon id="cancel-operation" className="pi-composer-stop" type="button" variant="filled" radius="xl" size={34} onClick={onStopClick} disabled={!canStop} aria-label={t("composer.input.stopLabel")}><IconPlayerStopFilled size={14} /></ActionIcon></Tooltip> : null}
                   {busy && !compacting
-                    ? <Button id="send-message" className={`pi-composer-send is-queue${hasDraft ? "" : " is-idle-hidden"}`} type="submit" radius="xl" size="compact-md" loading={submitting} rightSection={<IconArrowUp size={15} stroke={2} />} disabled={!hasDraft || !selectedSessionId || submitting || uiLoading || (referenceMenuOpen && model.referenceCandidates.loading)} aria-label="发送消息" title={`Enter ${QUEUE_LABELS[queueMode]} · Ctrl+Enter ${QUEUE_LABELS[otherQueue]}`} data-queue={queueMode}>{QUEUE_SHORT[queueMode]}</Button>
-                    : <ActionIcon id="send-message" className="pi-composer-send" type="submit" variant="filled" radius="xl" size={34} loading={submitting} disabled={compacting || !hasDraft || !selectedSessionId || submitting || uiLoading || (referenceMenuOpen && model.referenceCandidates.loading)} aria-label="发送消息" title="发送（Enter）"><IconArrowUp size={18} stroke={2} /></ActionIcon>}
+                    ? <Button id="send-message" className={`pi-composer-send is-queue${hasDraft ? "" : " is-idle-hidden"}`} type="submit" radius="xl" size="compact-md" loading={submitting} rightSection={<IconArrowUp size={15} stroke={2} />} disabled={!hasDraft || !selectedSessionId || submitting || uiLoading || (referenceMenuOpen && model.referenceCandidates.loading)} aria-label={t("composer.input.queueLabel")} title={t("composer.input.queueTitle", { primary: QUEUE_LABELS[queueMode], secondary: QUEUE_LABELS[otherQueue] })} data-queue={queueMode}>{t(QUEUE_SHORT[queueMode])}</Button>
+                    : <ActionIcon id="send-message" className="pi-composer-send" type="submit" variant="filled" radius="xl" size={34} loading={submitting} disabled={compacting || !hasDraft || !selectedSessionId || submitting || uiLoading || (referenceMenuOpen && model.referenceCandidates.loading)} aria-label={t("composer.input.sendLabel")} title={t("composer.input.sendTitle")}><IconArrowUp size={18} stroke={2} /></ActionIcon>}
                 </Group>
               </Group>
             </ComposerPrimitive.Root>

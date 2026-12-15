@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import "./meta.css";
 import { Select } from "@mantine/core";
 import { IconChevronDown } from "@tabler/icons-react";
@@ -23,6 +24,7 @@ const FOLDED: Partial<Record<ComposerTier, SettingKind[]>> = { phone: ["thinking
  * pill, whose menu then also holds thinking and tool mode.
  */
 export const ComposerSettings = memo(function ComposerSettings({ actions, tier }: { actions: ChatActions; tier: ComposerTier }) {
+  const { t } = useTranslation();
   const settings = useComposerSettings();
   const { thinkingLevel, thinkingLevels, toolMode } = settings;
   const contextUsage = useWorkbench((state) => transcriptSnapshot(state)?.contextUsage);
@@ -32,7 +34,7 @@ export const ComposerSettings = memo(function ComposerSettings({ actions, tier }
   const keepDraft = (event: KeyboardEvent) => { if (event.key === "Enter") event.preventDefault(); };
   return (
     <>
-      <div className="pi-composer-settings" id="composer-settings" data-tier={tier} role="group" aria-label="会话模型与发送设置">
+      <div className="pi-composer-settings" id="composer-settings" data-tier={tier} role="group" aria-label={t("composer.settings.label")}>
         <ModelMenu actions={actions} tier={tier} folded={folded} />
         {folded.includes("thinking") ? null : <Select
           id="chat-thinking-select"
@@ -40,9 +42,9 @@ export const ComposerSettings = memo(function ComposerSettings({ actions, tier }
           className="pi-setting-select"
           size="xs"
           variant="unstyled"
-          aria-label="思考等级"
+          aria-label={t("composer.settings.thinking")}
           placeholder={settings.thinkingPlaceholder}
-          data={thinkingLevels.map((level) => ({ value: level, label: tier === "folded" ? level : `思考 ${level}` }))}
+          data={thinkingLevels.map((level) => ({ value: level, label: tier === "folded" ? level : t("composer.settings.thinkingLevel", { level }) }))}
           renderOption={({ option }) => <span data-thinking-option={option.value}>{option.value}</span>}
           value={thinkingLevel && thinkingLevels.includes(thinkingLevel) ? thinkingLevel : null}
           onChange={(value) => { if (value && value !== thinkingLevel) void actions.executeNativeAction("thinking", { level: value }, { transcript: false }); }}
@@ -58,9 +60,9 @@ export const ComposerSettings = memo(function ComposerSettings({ actions, tier }
           className="pi-setting-select"
           size="xs"
           variant="unstyled"
-          aria-label="工具模式"
-          placeholder="工具模式未知"
-          data={TOOL_MODES.map((mode) => ({ value: mode, label: tier === "tight" ? mode : `工具 ${mode}` }))}
+          aria-label={t("composer.settings.toolLabel")}
+          placeholder={t("composer.settings.toolUnknown")}
+          data={TOOL_MODES.map((mode) => ({ value: mode, label: tier === "tight" ? mode : t("composer.settings.toolMode", { mode }) }))}
           renderOption={({ option }) => <span data-tool-mode={option.value}>{option.value}</span>}
           value={toolMode || null}
           onChange={(value) => { if (value && value !== toolMode) void actions.executeNativeAction("tool-mode", { mode: value }, { transcript: false }); }}

@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import "../extension-ui/widgets/todo/todo.css";
 import "./background-tasks.css";
 import { useContext, useState } from "react";
@@ -24,6 +25,7 @@ const NO_CELLS: readonly KernelCell[] = [];
 type BackgroundTasksProps = { sessionId: string; actions: ChatActions; onViewTerminal: (sessionId: string, task: TerminalTask) => void; onRevealKernel: (event: { preventDefault: () => void }, cell: KernelEvent) => void };
 
 export function BackgroundTasks({ sessionId, actions, onViewTerminal, onRevealKernel }: BackgroundTasksProps) {
+  const { t } = useTranslation();
   const store = useWorkbenchStore();
   const streamId = useWorkbench((state) => state.session.streamId);
   const cells = useWorkbench((state) => state.session.snapshot?.sessionId === sessionId ? state.session.snapshot.kernel?.activeCells ?? NO_CELLS : NO_CELLS);
@@ -66,25 +68,25 @@ export function BackgroundTasks({ sessionId, actions, onViewTerminal, onRevealKe
       return state.selectedSessionId === sessionId && state.session.streamId === streamId && state.session.connection === "connected"
         && state.session.snapshot?.terminals?.some((terminal) => terminal.name === task.name && terminal.generation === task.generation && terminal.runningCommand?.id === task.commandId) === true;
     };
-    interruptTerminal(actions.api, sessionId, task, isCurrent, () => actions.setNotice("终端中断请求失败。", "warning"));
+    interruptTerminal(actions.api, sessionId, task, isCurrent, () => actions.setNotice(t("backgroundTasks.dock.failed"), "warning"));
   };
   // A stop is pending per cell identity; a stopping or freezing cell keeps its row but needs no second request.
   const canInterrupt = (task: BackgroundTask) => connected && (task.kind !== "kernel" || (task.status === "running" && !pending.has(cellStopKey(task))));
   const first = tasks[0];
   if (!first) return null;
   const elapsed = (task: BackgroundTask) => taskElapsed(task, now);
-  return <section id="background-tasks" className="pi-todo pi-background-tasks" data-open={open ? "true" : undefined} data-count={tasks.length} aria-label="后台任务">
+  return <section id="background-tasks" className="pi-todo pi-background-tasks" data-open={open ? "true" : undefined} data-count={tasks.length} aria-label={t("backgroundTasks.dock.label")}>
     {open && <ol id="background-task-list" className="pi-todo-list">
       {tasks.map((task) => <BackgroundTaskRow key={`${task.kind}:${task.key}`} task={task} elapsed={elapsed(task)}
         canView={!task.waitingForAsk || Boolean(askId(task))} canInterrupt={canInterrupt(task)}
         onView={(event) => view(event, task)} onInterrupt={() => interrupt(task)} />)}
     </ol>}
     <button id="background-tasks-toggle" type="button" className="pi-todo-head" aria-expanded={open} aria-controls={open ? "background-task-list" : undefined} onClick={toggle}>
-      <span className="pi-todo-count">后台 <b>{tasks.length}</b>{waiting ? ` · ${waiting} 待答` : !phone && " 个运行中"}</span>
+      <span className="pi-todo-count">{t("backgroundTasks.dock.prefix")}<b>{tasks.length}</b>{waiting ? t("backgroundTasks.dock.waiting", { count: waiting }) : !phone && t("backgroundTasks.dock.running", { count: tasks.length })}</span>
       {!open && <>
-        <span aria-hidden="true">·</span>
+        <span aria-hidden="true">{t("backgroundTasks.dock.firstSeparator")}</span>
         <span className="pi-background-task-name" title={first.displayName}>{first.displayName}</span>
-        <span aria-hidden="true">·</span>
+        <span aria-hidden="true">{t("backgroundTasks.dock.secondSeparator")}</span>
         <span className="pi-background-task-time" data-elapsed-ms={elapsed(first)}>{formatElapsed(elapsed(first))}</span>
       </>}
       <IconChevronUp className="pi-todo-caret" size={15} stroke={1.8} aria-hidden="true" />

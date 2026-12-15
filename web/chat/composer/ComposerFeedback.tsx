@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import "./phone-activity.css";
 import { useLayoutEffect, useMemo, useState } from "react";
 import type { ReactNode, Ref } from "react";
@@ -22,6 +23,7 @@ type ComposerFeedbackProps = {
 };
 
 export function ComposerFeedback({ ref, actions, sessionId, archived, showJump, newMessages, onJump, children }: ComposerFeedbackProps) {
+  const { t } = useTranslation();
   const phone = useMediaQuery("(max-width: 700px)", false, { getInitialValueInEffect: false });
   const [target, setTarget] = useState<HTMLDivElement | null>(null);
   // Until the first choice, honor the session's saved background-task disclosure.
@@ -31,9 +33,9 @@ export function ComposerFeedback({ ref, actions, sessionId, archived, showJump, 
   const tasks = !archived && children;
   // ThreadPrimitive.ScrollToBottom misses downward and restored scrolls; use the transcript's jump action.
   const jump = <Button id="new-messages" hidden={!showJump} data-kind={newMessages ? "new" : "away"}
-    aria-label={newMessages ? "有新消息 · 跳到最新" : "跳到底部"} className="pi-new-messages" size="compact-sm" variant="default"
+    aria-label={newMessages ? t("composer.feedback.newLabel") : t("composer.feedback.bottom")} className="pi-new-messages" size="compact-sm" variant="default"
     leftSection={<IconArrowDown size={19} stroke={2.6} />} onClick={() => { if (phone) select(null); onJump(); }}>
-    {newMessages ? phone ? "新消息" : "有新消息 · 跳到最新" : null}
+    {newMessages ? phone ? t("composer.feedback.short") : t("composer.feedback.newText") : null}
   </Button>;
   return <PhoneActivityContext.Provider value={activity}>
     <div ref={ref} className="pi-composer-overlays">

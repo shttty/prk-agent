@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import "./commands.css";
 import { useRef } from "react";
 import { useEffect } from "react";
@@ -10,12 +11,13 @@ import { commandUsageHint } from "./command-usage-hint.ts";
 type CommandMenuProps = { candidates: ComposerCommand[]; activeIndex: number; onSelect: (command: ComposerCommand) => void; onHover: (index: number) => void; onHelp: (command: ComposerCommand) => void };
 
 export function CommandMenu({ candidates, activeIndex, onSelect, onHover, onHelp }: CommandMenuProps) {
+  const { t } = useTranslation();
   const listRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     listRef.current?.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: "nearest" });
   }, [activeIndex]);
   return (
-    <div id="native-candidate-list" ref={listRef} className="pi-candidates pi-command-menu" role="listbox" aria-label="命令">
+    <div id="native-candidate-list" ref={listRef} className="pi-candidates pi-command-menu" role="listbox" aria-label={t("composer.commands.label")}>
       {candidates.map((candidate, index) => {
         const label = commandLabel(candidate);
         const usage = commandUsageHint(candidate);
@@ -32,7 +34,7 @@ export function CommandMenu({ candidates, activeIndex, onSelect, onHover, onHelp
           >
             <div className="pi-command-head"><strong className="pi-command-name">{label}</strong>{usage ? <span className="pi-command-usage">{usage}</span> : null}</div>
             {summary ? <div className="pi-command-summary">{summary}</div> : null}
-            {candidate.help ? <button type="button" className="pi-command-more" aria-label={`${label} 的详细说明`} title="详细说明" tabIndex={-1} onMouseDown={(event) => event.preventDefault()} onClick={(event) => { event.stopPropagation(); onHelp(candidate); }}><IconArrowsDiagonal size={13} stroke={1.8} /></button> : null}
+            {candidate.help ? <button type="button" className="pi-command-more" aria-label={t("composer.commands.details", { label })} title={t("composer.commands.detailsTitle")} tabIndex={-1} onMouseDown={(event) => event.preventDefault()} onClick={(event) => { event.stopPropagation(); onHelp(candidate); }}><IconArrowsDiagonal size={13} stroke={1.8} /></button> : null}
           </div>
         );
       })}

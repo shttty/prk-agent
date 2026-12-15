@@ -1,3 +1,4 @@
+import { t } from "../../../i18n/assemble-i18n.ts";
 import type { ComposerCommand, NativeCommand } from "../composer-types.ts";
 import { COMMAND_HELP } from "./command-text.ts";
 import { dynamicHelp } from "./dynamic-help.ts";
@@ -16,10 +17,17 @@ export function webCommands(commands: readonly NativeCommand[]): ComposerCommand
     const copy = builtin ? COMMAND_HELP[command.name] : null;
     if (builtin && !copy) return [];
     const description = typeof command.description === "string" ? command.description.trim() : "";
-    const summary = copy?.summary || description;
-    const help = copy ? copy.help : dynamicHelp(command, description);
+    const summary = copy ? t(copy.summary) : description;
+    const help = copy ? {
+      usage: [copy.help.usage[0], t(copy.help.usage[1])],
+      body: copy.help.body.map((key) => t(key)),
+      notes: copy.help.notes.map((key) => t(key)),
+    } : dynamicHelp(command, description);
     return [{ ...command, summary, help }];
   });
-  const local = SETTINGS_COMMANDS.map(({ name, summary, help }): ComposerCommand => ({ name, source: "web", summary, help }));
+  const local = SETTINGS_COMMANDS.map(({ name, summary, help }): ComposerCommand => ({
+    name, source: "web", summary: t(summary),
+    help: { usage: [...help.usage], body: help.body.map((key) => t(key)), notes: help.notes.map((key) => t(key)) },
+  }));
   return [...catalog, ...local];
 }

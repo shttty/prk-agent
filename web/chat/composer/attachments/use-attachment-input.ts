@@ -1,3 +1,4 @@
+import { t } from "../../../i18n/assemble-i18n.ts";
 import { useRef } from "react";
 import { useState } from "react";
 import { useCallback } from "react";
@@ -21,7 +22,7 @@ export function useAttachmentInput({ actions, sessionId, target }: AttachmentInp
   const add = useCallback(async (files: Iterable<File> | ArrayLike<File>) => {
     const picked = Array.from(files);
     if (!picked.length) return;
-    if (!sessionId || !target) { setError("会话没有执行目标，不能添加附件。"); return; }
+    if (!sessionId || !target) { setError(t("composer.attachment.noTarget")); return; }
     setError("");
     const uploads = picked.map((file) => ({ file, attachment: { id: requestId(), name: file.name, type: file.type, size: file.size, loaded: 0 } satisfies StoredAttachment }));
     actions.setAttachments((current) => [...current, ...uploads.map(({ attachment }) => attachment)]);
@@ -29,9 +30,9 @@ export function useAttachmentInput({ actions, sessionId, target }: AttachmentInp
       const url = `${actions.api.root}/sessions/${encodeURIComponent(sessionId)}/files/upload?${new URLSearchParams({ target, attachment: file.name })}`;
       try {
         const reply = await uploadFile(url, file, (loaded) => actions.updateAttachment(sessionId, id, { loaded }));
-        if (!isRecord(reply) || typeof reply.path !== "string") throw new Error("上传没有返回文件路径。");
+        if (!isRecord(reply) || typeof reply.path !== "string") throw new Error(t("composer.attachment.noPath"));
         actions.updateAttachment(sessionId, id, { loaded: file.size, path: reply.path });
-      } catch (cause) { actions.updateAttachment(sessionId, id, { loaded: 0, error: cause instanceof Error ? cause.message : "上传失败。" }); }
+      } catch (cause) { actions.updateAttachment(sessionId, id, { loaded: 0, error: cause instanceof Error ? cause.message : t("composer.attachment.failed") }); }
     }));
   }, [actions, sessionId, target]);
   const open = () => inputRef.current?.click();

@@ -1,3 +1,4 @@
+import { t } from "../../../i18n/assemble-i18n.ts";
 import { useWorkbench } from "../../../workbench/subscription/use-workbench.ts";
 import { transcriptSnapshot } from "../../../workbench/subscription/transcript-snapshot.ts";
 /** Model, thinking and tool-mode choices for the selected session, shared by the inline selects and the "+" menu. */
@@ -25,6 +26,6 @@ export function useComposerSettings() {
     modelDisabled: settingsDisabled || !enabled("model") || !models.length,
     thinkingDisabled: settingsDisabled || !enabled("thinking") || !thinkingLevels.length,
     toolModeDisabled: !selectedSessionId || !connected || nativePending || !toolModeAction || toolModeAction.enabled === false,
-    thinkingPlaceholder: selectedModel && !thinkingLevels.length ? "不支持思考" : "思考程度未知",
+    thinkingPlaceholder: selectedModel && !thinkingLevels.length ? t("composer.settings.unsupported") : t("composer.settings.unknown"),
   };
 }

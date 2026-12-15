@@ -1,7 +1,7 @@
+import { t } from "../../i18n/assemble-i18n.ts";
 import { useRef } from "react";
 import { useEffectEvent } from "react";
 import { useEffect } from "react";
-import { TITLE_MARK } from "./ask-alert-constants.ts";
 import { askNotifyEnabled } from "./ask-notify-enabled.ts";
 import { away } from "./away.ts";
 /** `waiting`: `askingSessions(...)`; `onOpen(sessionId)` selects the session whose notification was clicked. */
@@ -16,7 +16,7 @@ export function useAskAlert(waiting: { sessionId: string; label: string }[], onO
     const current = notes.current;
     const sync = () => {
       const background = away();
-      document.title = background && items.length ? `${TITLE_MARK}${title}` : title;
+      document.title = background && items.length ? t("ask.alert.title", { title }) : title;
       for (const [sessionId, note] of current) {
         if (background && items.some((item) => item.sessionId === sessionId)) continue;
         note.close();
@@ -26,7 +26,7 @@ export function useAskAlert(waiting: { sessionId: string; label: string }[], onO
       for (const { sessionId, label } of items) {
         if (current.has(sessionId)) continue;
         try {
-          const note = new window.Notification(label, { body: "有问题等待回答", tag: `prk-ask:${sessionId}` });
+          const note = new window.Notification(label, { body: t("ask.alert.body"), tag: `prk-ask:${sessionId}` });
           note.onclick = () => { window.focus(); note.close(); open(sessionId); };
           current.set(sessionId, note);
         } catch { /* the browser refused this one; the title mark still tells */ }

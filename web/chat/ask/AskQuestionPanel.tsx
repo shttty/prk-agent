@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import type { KeyboardEvent, RefObject } from "react";
 import { ActionIcon, Group, SimpleGrid, Stack, Text } from "@mantine/core";
 import { IconNotes } from "@tabler/icons-react";
@@ -14,6 +15,7 @@ type AskQuestionPanelProps = {
 
 /** One question page: its options (with a note button each), the free-text "other" row and the highlighted option's preview. */
 export function AskQuestionPanel({ id, position, question, draft, answer, cursor, openField, listRef, onChoose, onToggleNote, onKeyDown, onNoteText, onCustomText }: AskQuestionPanelProps) {
+  const { t } = useTranslation();
   const other = question.options.length;
   const active = question.options[cursor];
   const customOpen = openField?.kind === "custom" && openField.qid === question.id;
@@ -33,27 +35,27 @@ export function AskQuestionPanel({ id, position, question, draft, answer, cursor
               <Group id={`${id}-row-${row}`} role="option" className="pi-ask-option" data-ask-option={row} data-selected={selected ? "true" : "false"} data-recommended={recommended ? "true" : undefined} aria-selected={selected} onClick={() => onChoose(row)} {...rowProps}>
                 <Mark multi={multi} on={selected} />
                 <Stack gap={1} miw={0} fz={13.5} lh={1.45}>
-                  <span className="pi-ask-option-label">{option.label}{recommended ? <span className="pi-ask-recommended">（推荐）</span> : null}</span>
+                  <span className="pi-ask-option-label">{option.label}{recommended ? <span className="pi-ask-recommended">{t("ask.panel.recommended")}</span> : null}</span>
                   {option.description ? <span className="pi-ask-option-description">{option.description}</span> : null}
                 </Stack>
               </Group>
-              <ActionIcon type="button" size="sm" variant="subtle" color="gray" className="pi-ask-note-button" data-action="ask-note" data-option={row} data-has-note={hasNote ? "true" : "false"} aria-label="备注" onClick={() => onToggleNote(row)} style={{ alignSelf: "center" }}><IconNotes size={16} stroke={1.7} /></ActionIcon>
+              <ActionIcon type="button" size="sm" variant="subtle" color="gray" className="pi-ask-note-button" data-action="ask-note" data-option={row} data-has-note={hasNote ? "true" : "false"} aria-label={t("ask.panel.note")} onClick={() => onToggleNote(row)} style={{ alignSelf: "center" }}><IconNotes size={16} stroke={1.7} /></ActionIcon>
             </Group>;
           })}
           <Group gap={2} wrap="nowrap" align="stretch" className="pi-ask-row" role="presentation" data-active={cursor === other ? "true" : "false"} data-selected={answer.custom ? "true" : "false"}>
             <Group id={`${id}-row-${other}`} role="option" className="pi-ask-option" data-ask-option="other" data-selected={answer.custom ? "true" : "false"} aria-selected={Boolean(answer.custom)} onClick={() => onChoose(other)} {...rowProps}>
               <Mark multi={multi} on={Boolean(answer.custom)} />
-              <Text span className="pi-ask-option-label" fz={13.5} lh={1.45}>其他…</Text>
+              <Text span className="pi-ask-option-label" fz={13.5} lh={1.45}>{t("ask.panel.other")}</Text>
             </Group>
           </Group>
         </Stack>
-        {noteOpen ? <TextField kind="note" value={draft.note} placeholder="备注" update={onNoteText} /> : null}
+        {noteOpen ? <TextField kind="note" value={draft.note} placeholder={t("ask.panel.notePlaceholder")} update={onNoteText} /> : null}
       </Stack>
       {active?.preview ? <aside className="pi-ask-preview" data-ask-preview={cursor}><StaticMarkdown text={active.preview} /></aside> : null}
     </SimpleGrid>
   </Stack>;
   return <Stack gap={8} mih={0} role="tabpanel" data-ask-question={position}>
     {choices}
-    {customOpen ? <TextField kind="custom" value={draft.custom} placeholder="输入回答" update={onCustomText} /> : null}
+    {customOpen ? <TextField kind="custom" value={draft.custom} placeholder={t("ask.panel.answerPlaceholder")} update={onCustomText} /> : null}
   </Stack>;
 }

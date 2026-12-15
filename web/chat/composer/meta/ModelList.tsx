@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { Menu } from "@mantine/core";
 import { Text } from "@mantine/core";
 import { IconCheck } from "@tabler/icons-react";
@@ -6,6 +7,7 @@ import { useComposerSettings } from "./use-composer-settings.ts";
 /** Switchable models grouped by provider, current one checked; scrolls inside the model menu. Typing jumps to a
  * model by name prefix (Mantine Menu type-ahead). */
 export function ModelList({ actions }: { actions: ChatActions }) {
+  const { t } = useTranslation();
   const { models, modelValue, modelDisabled, modelCatalog } = useComposerSettings();
   const groups = Map.groupBy(models, (model) => model.provider);
   const choose = (value: string) => { if (value !== modelValue) void actions.executeNativeAction("model", { model: value }, { transcript: false }); };
@@ -19,7 +21,7 @@ export function ModelList({ actions }: { actions: ChatActions }) {
           ))}
         </div>
       ))}
-      {models.length ? null : <Menu.Item disabled>{modelCatalog.error ? "模型目录不可用" : modelCatalog.value ? "无可用模型" : "正在读取模型…"}</Menu.Item>}
+      {models.length ? null : <Menu.Item disabled>{modelCatalog.error ? t("composer.list.unavailable") : modelCatalog.value ? t("composer.list.empty") : t("composer.list.loading")}</Menu.Item>}
     </div>
   );
 }

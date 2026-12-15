@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { Menu } from "@mantine/core";
 import { IconCheck } from "@tabler/icons-react";
 import type { ChatActions } from "../../thread/chat-actions-types.ts";
@@ -5,11 +6,12 @@ import type { SessionHostSnapshot } from "../../../../src/gateway/wire/web-types
 import { useComposerSettings } from "./use-composer-settings.ts";
 export const TOOL_MODES = ["code", "direct"];
 export type SettingKind = "thinking" | "toolMode" | "speed";
-export const SPEED_LABELS: Record<NonNullable<SessionHostSnapshot["speed"]>, string> = {
-  standard: "标准", fast: "Fast", ultrafast: "Ultra Fast",
-};
+export const SPEED_LABELS = {
+  standard: "composer.speed.standard", fast: "composer.speed.fast", ultrafast: "composer.speed.ultrafast",
+} as const satisfies Record<NonNullable<SessionHostSnapshot["speed"]>, string>;
 const check = (on: boolean) => <span className="pi-setting-check">{on ? <IconCheck size={14} stroke={2} /> : null}</span>;
 export function SettingChoices({ kind, actions }: { kind: SettingKind; actions: ChatActions }) {
+  const { t } = useTranslation();
   const { modelValue, selectedModel, speed, speedDisabled, thinkingLevel, thinkingLevels, thinkingDisabled, thinkingPlaceholder, toolMode, toolModeDisabled } = useComposerSettings();
   if (kind === "speed") {
     if (!selectedModel?.supportsSpeed) return null;
@@ -17,10 +19,10 @@ export function SettingChoices({ kind, actions }: { kind: SettingKind; actions: 
     return (
       <div id="chat-speed-menu" data-setting-value={speed}>
         {Object.entries(SPEED_LABELS).map(([level, label]) => (
-          <Menu.Item key={level} role="menuitemradio" aria-checked={level === speed} data-speed-option={level} disabled={speedDisabled} leftSection={check(level === speed)} onClick={() => choose(level)}>{label}</Menu.Item>
+          <Menu.Item key={level} role="menuitemradio" aria-checked={level === speed} data-speed-option={level} disabled={speedDisabled} leftSection={check(level === speed)} onClick={() => choose(level)}>{t(label)}</Menu.Item>
         ))}
         <Menu.Divider />
-        <Menu.Label>加速需上游支持，可能额外消耗额度。</Menu.Label>
+        <Menu.Label>{t("composer.speed.notice")}</Menu.Label>
       </div>
     );
   }
