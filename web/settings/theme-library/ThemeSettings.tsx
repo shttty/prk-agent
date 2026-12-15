@@ -10,6 +10,18 @@ import { defaultThemes, resolvedTokens } from "../../../shared/themes.ts";
 import "./themes.css";
 type ImportError = { message: string; key?: string };
 
+const CONTRAST = new Map(Object.entries({
+  "body": "theme.contrast.body",
+  "secondary": "theme.contrast.secondary",
+  "line-number": "theme.contrast.lineNumber",
+  "comment": "theme.contrast.comment",
+  "diff-add": "theme.contrast.diffAdd",
+  "diff-add-number": "theme.contrast.diffAddNumber",
+  "diff-add-syntax": "theme.contrast.diffAddSyntax",
+  "diff-del": "theme.contrast.diffDel",
+  "diff-del-number": "theme.contrast.diffDelNumber",
+  "diff-del-syntax": "theme.contrast.diffDelSyntax",
+} as const));
 const MODES = [{ mode: "light", label: "theme.library.lightTheme" }, { mode: "dark", label: "theme.library.darkTheme" }] as const satisfies { mode: ThemeMode; label: string }[];
 const SCHEMES = [{ value: "auto", label: "theme.library.auto" }, { value: "light", label: "theme.library.light" }, { value: "dark", label: "theme.library.dark" }] as const satisfies { value: MantineColorScheme; label: string }[];
 
@@ -89,7 +101,11 @@ export default function ThemeSettings({ api }: { api: PageApi }) {
           <pre><span className="pi-theme-comment">{t("theme.library.comment")}</span>{"\n"}<span className="pi-theme-keyword">return</span>{" 42"}</pre>
         </div>
         {preview.warnings.length > 0 && <Alert id="theme-aa-warnings" color="yellow" title={t("theme.library.contrast")}>
-          <ul className="pi-theme-warnings">{preview.warnings.map((warning) => <li key={warning.id} data-pair={warning.id} data-ratio={warning.ratio}>{t("theme.library.ratio", { label: warning.label, ratio: warning.ratio.toFixed(2) })}</li>)}</ul>
+          <ul className="pi-theme-warnings">{preview.warnings.map(({ id, surface, ratio }) => {
+            const key = CONTRAST.get(id);
+            const label = surface ? t(id.startsWith("body-") ? "theme.contrast.bodySurface" : "theme.contrast.secondarySurface", { surface }) : key ? t(key) : id;
+            return <li key={id} data-pair={id} data-ratio={ratio}>{t("theme.library.ratio", { label, ratio: ratio.toFixed(2) })}</li>;
+          })}</ul>
         </Alert>}
         <Button id="theme-save" disabled={busy} onClick={save}>{t("theme.library.save")}</Button>
       </>}

@@ -78,7 +78,9 @@ type ProviderPolicyError = {
 
 唤醒时原模型已不在共享 ModelRuntime 的可用快照中，Gateway 显式选用 PRK 配置的默认模型，先通过会话管理器追加原生 `model_change`，思考档沿用公开 SDK clamp，再创建原 SDK runtime；不选择目录里其它模型，默认模型也不可用则启动失败。Gateway 仅在实际回退时记录一条含原模型与默认模型的日志。原生文件、会话快照和首个真实模型请求使用同一默认模型，下次唤醒不再重复回退。
 
-会话快照可选 `modelFallback:{previousModel:string,model:string,reason:string}`：两个模型均为 provider/id，reason 明确说明原模型不可用且已改用默认模型。未执行回退的休眠记录仍显示原模型；用户可先用休眠设置换掉它。发送保持正常，不要求先确认或选模型。
+会话快照可选 `modelFallback:{previousModel:string,model:string}`：两个模型均为 provider/id，网页明确说明原模型不可用且已改用默认模型。未执行回退的休眠记录仍显示原模型；用户可先用休眠设置换掉它。发送保持正常，不要求先确认或选模型。
+
+默认模型校验失败为 `INVALID_REQUEST`，`details.reason` 为 `default-model-unavailable`（model）或 `thinking-level-unsupported`（model、thinkingLevel）。无可用回退模型为 `UNAVAILABLE`，`details:{reason:"model-fallback-unavailable",previousModel}`。
 
 网页在会话顶部显示提示与模型选择／确认入口。`action:"acknowledge-model-fallback",args:{}` 只清除当前 Gateway 进程中的展示通知，返回 completed 并推送不含 modelFallback 的完整快照；不写文件、不唤醒。显式有效模型选择也清除提示，失败选择保留提示。通知在同一 Gateway 进程跨 sleep/wake 保留，Gateway 重启后不恢复展示通知；持久模型已写回，因此不重复回退。无提示时完整快照省略 modelFallback 字段。
 

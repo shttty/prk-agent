@@ -111,4 +111,4 @@ type TargetEnvironmentSnapshot = {
 - 浏览和引用必须使用所属目标机的绝对 POSIX 路径；cwd 不可用即失败，不得换 HOME、Gateway 同名目录或分配 kernel 补救。
 - 解释器选择必须在目标真实执行并返回实际版本；版本与可执行错误分别使用 python-version、python-executable。
 - 主机信息必须来自目标 daemon，不得推断主机名或创建临时 REPL。
-- 连接失败必须保留 TARGET_UNREACHABLE 与 connection/deployment/timeout 原因。
+- 连接失败必须保留 TARGET_UNREACHABLE 与 connection/deployment/timeout 原因。目标不可达错误还携带 `details.target` 和已知的 `details.host`（主机:端口）；检查阶段错误携带 `stage`。

@@ -1,4 +1,18 @@
 export default {
+  contrast: {
+    body: "正文 / 页面",
+    secondary: "次要文字 / 页面",
+    lineNumber: "行号 / 行号栏",
+    comment: "注释 / 代码背景",
+    diffAdd: "diff 增行 / 背景",
+    diffAddNumber: "diff 增行行号 / 背景",
+    diffAddSyntax: "diff 增行高亮 / 背景",
+    diffDel: "diff 删行 / 背景",
+    diffDelNumber: "diff 删行行号 / 背景",
+    diffDelSyntax: "diff 删行高亮 / 背景",
+    bodySurface: "正文 / {{surface}}",
+    secondarySurface: "次要文字 / {{surface}}",
+  },
   library: {
     lightTheme: "浅色主题",
     darkTheme: "深色主题",

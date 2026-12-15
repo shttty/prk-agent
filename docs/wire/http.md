@@ -97,6 +97,12 @@ Browser selection fragment：`/#sessionId=SESSION_ID`。
 
 入口使用工作台首帧的 `entries` 和 `collection` SSE 中的 `entry_changed`（`details` 为一条完整 `EntryRecord`）；条目身份来自 URL 路径。写入沿用 Host/Origin/Fetch-Metadata 校验，字段与行为见 [entries](entries.md)。
 
+## Themes
+
+POST `/api/themes/list` (`{}`) and `/api/themes/delete` (`{id,confirm:true}`) return `{themes}`. POST `/api/themes/preview` and `/api/themes/import` take `{theme}` and return `{theme,warnings}`. Each contrast warning carries `{id,ratio,surface?}`; `body-<surface>` and `secondary-<surface>` include the surface token. The Web labels the pair by id.
+
+`INVALID_REQUEST` carries `details.reason`: `theme-not-object`, `theme-unknown-field` (`field`), `theme-name-required`, `theme-mode-invalid`, `theme-tokens-invalid`, `theme-unknown-token` or `theme-color-invalid` (`key`), `theme-builtin`, `theme-id-invalid`.
+
 ## Gateway restart
 
 规则：[WEB-21](../contract.md)、[LIFE-23](../contract.md)。

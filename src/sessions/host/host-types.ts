@@ -32,7 +32,7 @@ export interface SessionHostSnapshot extends SessionAttention {
   readonly delegation?: DelegationLevel;
   readonly localTools?: boolean;
   readonly scopedModels?: readonly string[];
-  readonly modelFallback?: { readonly previousModel: string; readonly model: string; readonly reason: string };
+  readonly modelFallback?: { readonly previousModel: string; readonly model: string };
   readonly contextUsage?: ContextUsage | undefined | null;
   readonly requiresReload?: boolean;
   readonly compacting?: true;

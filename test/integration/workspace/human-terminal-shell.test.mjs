@@ -119,6 +119,7 @@ test("human terminals launch the configured executable on the target with the ri
   }
   const shell = join(f.cwd, "unrunnable");
   await writeFile(shell, "#!/no/such/interpreter\n", { mode: 0o755 });
-  await assert.rejects(f.request("terminalOpen", { sessionId, name: "missing", shell }), { code: "UNAVAILABLE", message: /无法启动终端 shell.*unrunnable/u });
+  await assert.rejects(f.request("terminalOpen", { sessionId, name: "missing", shell }), (error) =>
+    error.code === "UNAVAILABLE" && error.details?.reason === "shell-exec" && error.details.shell === shell && !!error.details.error);
   assert.deepEqual((await f.request("terminalsList", { sessionId })).terminals, []);
 });

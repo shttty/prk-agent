@@ -1,4 +1,5 @@
 export default {
+  unreachable: { target: "目标不可达：{{target}}。", host: "目标不可达：{{target}} ({{host}})。" },
   issue: {
     open: "{{label}}，打开实例设置",
     notice: "{{issue}}：在侧栏该实例的「待补」标记或「实例」设置中补全后才能执行。",

@@ -13,6 +13,7 @@ import designSystem from "./design-system.ts";
 import failures from "./failures.ts";
 import diff from "./diff.ts";
 import entries from "./entries.ts";
+import errors from "./errors.ts";
 import extensionUi from "./extension-ui.ts";
 import fileTree from "./file-tree.ts";
 import files from "./files.ts";
@@ -72,6 +73,7 @@ export default {
   failures,
   diff,
   entries,
+  errors,
   extensionUi,
   fileTree,
   files,

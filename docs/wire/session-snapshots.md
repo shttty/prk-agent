@@ -43,7 +43,8 @@ type ManagedSessionSnapshot = {
   recovery?: {        // execution recovery reason when state is "unavailable"
     status: "available" | "unavailable" | "new";
     message: string;
-    code?: "TARGET_UNREACHABLE";
+    code?: string; // underlying WireError or TARGET_UNREACHABLE
+    details?: Record<string, unknown>; // failure parameters; recoveryPrefix precedes localized detail on rebuild failure
   };
   derivation?: DerivedSessionInfo;
   startedAt?: number;  // epoch ms the session started its current task

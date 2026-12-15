@@ -1,3 +1,4 @@
+import { errorMessage } from "../../workbench/store/requests/error-message.ts";
 import { useTranslation } from "react-i18next";
 import type { ReactElement } from "react";
 import { Flex, Stack, Text, Tooltip } from "@mantine/core";
@@ -26,7 +27,7 @@ export function SessionRowPreview({ children, disabled, ...facts }: SessionRowPr
 function SessionFacts({ sessionRow, state, sessions, targets, entryLabels }: SessionFactsProps) {
   const { t } = useTranslation();
   const { sessionId, derivation, configurationIssue, recovery } = sessionRow;
-  const issue = configurationIssue ? issueLabel(configurationIssue) : recovery?.status === "unavailable" ? recovery.message : "";
+  const issue = configurationIssue ? issueLabel(configurationIssue) : recovery?.status === "unavailable" ? errorMessage(recovery) : "";
   const task = derivation?.task.trim();
   return <Stack gap={8} data-session-preview={sessionId}>
     <Flex align="baseline" gap={10}>

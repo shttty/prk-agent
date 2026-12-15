@@ -66,7 +66,7 @@
 - `WEB-58` 插件资源与能力目录必须公开provider ID和策略错误；拒绝不得隐藏其他能力；须发布启动warnings/error；包须给版本、来源类型与Gateway home缩写值。
 - `WEB-59` 启动识别必须记录provider所有权，客户端不得推导；认证不得回传凭据或并发登录；目录刷新不得并发；变更须推model_catalog_changed。
 - `WEB-60` 休眠改模型、思考、速度、工具档、委派、本机工具、能力与模型范围不得唤醒；仅当前GPT Responses可选速度，手选须记默认，换模型重置，适用派生复制来源档。
-- `WEB-61` 模型回退快照必须公开原模型、默认模型与原因；网页必须显示提示，确认或显式换模型后清除。
+- `WEB-61` 模型回退快照必须公开原模型与默认模型；网页必须据此显示回退原因，确认或显式换模型后清除。
 - `WEB-62` 共享技能清单不得按实例／项目划分。新建、唤醒或模型回退时，技能／扩展若被加载策略排除，不得仅因未注册触发 `requiresReload`。
 - `WEB-63` 实例定义、接口、工作台和 `space_status` 必须以 `id` 路由、`label` 显示，拒绝定义 `name`；会话及其余引用仍用 `target`。
 - `WEB-64` 手动压缩必须确认operationId，终态走操作事件，按ID停，文本指令；快照补算未知占用。`/shake`空闲auto send，不调模型，通知带code/details。
@@ -153,7 +153,7 @@
 - `TGT-57` 连接原文仅本机 `/bin/sh -c` 执行，不得附参；探测/部署(gzip)/exec仅走stdin；pi-env hello须1.10.0/v1含process。
 - `TGT-58` 终端宿主变尺寸或重新可见时必须按实际组内尺寸fit，并向同代PTY发送cols/rows。
 - `TGT-59` 同代终端的HTTP关闭回执与WS终态必须幂等移除视图；旧代终态不得关闭新代视图。
-- `TGT-60` 实例检查含建连，必须早于Web截止并报阶段；TARGET_UNREACHABLE保留details.reason=connection/deployment/timeout。
+- `TGT-60` 实例检查含建连，必须早于Web截止并报阶段；TARGET_UNREACHABLE保留reason、目标及已知主机，恢复保留错误码和详情。
 ## 请求、结果与事件顺序
 - `REQ-1` send/cancel只确认接纳；运行中自动压缩必须准入排队，手动与空闲压缩拒；快照/队列/message_start携接收文本，message_end换含图正文，取回不触同伴箱。
 - `REQ-2` 操作终态必须等SDK调用完成且空闲，不计中途重试。同伴followUp等用户队列结算，与空闲一样用custom开轮；批内按到达排序，忙时steer可先于followUp。

@@ -212,7 +212,7 @@ Route：`GET /api/sessions/:sessionId/terminals/:terminal/ws`，可选 query 为
 | Down | `{type:"control",control}` |
 | Down | `{type:"stdout",data}` |
 | Down | `{type:"closed"}` |
-| Down | `{type:"error",code,message}` |
+| Down | `{type:"error",code,message,details?}`; `details.reason`: `terminal-not-connected`, `terminal-unsubscribed`, `terminal-not-controllable`, `terminal-queue-full`, `terminal-read-only`, `terminal-taken`, `terminal-not-controller` or `shell-exec` (with `shell`, `error`) |
 | Down | `{type:"pong"}` |
 
 Invalid frame close code：1008。

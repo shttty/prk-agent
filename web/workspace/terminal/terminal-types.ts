@@ -3,7 +3,15 @@ import type { FitAddon } from "@xterm/addon-fit";
 import type { SearchAddon } from "@xterm/addon-search";
 import type { Terminal } from "@xterm/xterm";
 import type { PageApi } from "../../shell/page/page-types.ts";
+import type { TerminalEvent, TerminalSnapshot } from "../../../src/gateway/wire/web-types.ts";
 
+export type TerminalSessionOptions = {
+  api: PageApi; sessionId: string; name: string; active: boolean; generation?: string;
+  onGeneration: (generation: string, cleanup?: string) => void; onClosed: (name: string) => void; onQuote?: (text: string) => void;
+};
+
+/** What the server's terminal socket sends. */
+export type TerminalFrame = TerminalEvent | ({ type: "snapshot" } & TerminalSnapshot) | { type: "error"; code: string; message: string; details?: Record<string, unknown> } | { type: "pong" };
 /** One entry of the server's terminal list, kept per shell name. */
 export type TerminalMetadata = { name?: string; label?: string; owner?: string; generation?: string; cleanup?: string };
 
