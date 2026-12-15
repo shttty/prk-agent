@@ -8,6 +8,7 @@ import path from "node:path";
 import { allowlistScope } from "./structure/allowlist-scope.mjs";
 import { findFileViolations } from "./structure/find-file-violations.mjs";
 import { findUnitUiImports } from "./structure/find-unit-ui-imports.mjs";
+import { findUnusedUiTextKeys } from "./structure/find-unused-ui-text-keys.mjs";
 import { readAllowlists } from "./structure/read-allowlists.mjs";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
@@ -18,15 +19,18 @@ const tracked = execFileSync("git", ["ls-files", "-co", "--exclude-standard", "s
   .split("\n").filter((file) => file && !file.endsWith("package-lock.json") && !deleted.has(file));
 const errors = [];
 const found = new Set();
+const webSources = [];
 for (const file of tracked) {
   const isCode = CODE.test(file);
   const text = isCode ? await readFile(path.join(root, file), "utf8") : "";
+  if (isCode && file.startsWith("web/") && !file.startsWith("web/i18n/locales/")) webSources.push(text);
   const rules = isCode ? findFileViolations(file, text) : findFileViolations(file, "").filter((rule) => rule === "name");
   for (const rule of rules) found.add(`${rule} ${file}`);
   if (isCode && file.startsWith("test/unit/")) for (const specifier of findUnitUiImports(text)) errors.push(`${file}: unit tests run under Node and cannot import ${specifier}; move the logic into a JSX-free .ts module`);
   // A full collection snapshot builds every row; one session is read with snapshotOf(id) or stateOf(id).
   if (isCode && /collection\.snapshot\(\)\.(?:find|some)\(/.test(text)) errors.push(`${file}: search one session with collection.snapshotOf(id) or stateOf(id), not snapshot().find/some`);
 }
+for (const key of await findUnusedUiTextKeys(root, webSources)) errors.push(`web/i18n/locales/zh-CN: ${key} is not used by any web/ source; delete it`);
 const listed = new Set();
 for (const { scope, rule, file, source } of await readAllowlists(path.join(root, "scripts/verification/structure-allowlist"))) {
   const key = `${rule} ${file}`;

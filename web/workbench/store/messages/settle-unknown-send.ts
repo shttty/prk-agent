@@ -1,4 +1,5 @@
 import type { StoreContext } from "../store-context-types.ts";
+import { t } from "../../../i18n/assemble-i18n.ts";
 import type { SendStatus } from "./message-types.ts";
 import { patch } from "../updates/patch.ts";
 import { addActivity } from "../notices/add-activity.ts";
@@ -11,13 +12,13 @@ export function settleUnknownSend(ctx: StoreContext, requestId: string, status: 
   const entry = ctx.state.session.localMessages.get(requestId);
   if (entry?.status !== "unknown") return;
   if (status === "refused") {
-    const reason = "发送失败";
+    const reason = t("send.failure.failed");
     markLocalSendFailed(ctx, requestId, reason);
     if (!entry.optimistic) setNotice(ctx, reason, "warning");
   } else {
     const localMessages = new Map(ctx.state.session.localMessages);
     if (status === "unknown") {
-      localMessages.set(requestId, { ...entry, unconfirmable: true, error: entry.error ?? "发送失败" });
+      localMessages.set(requestId, { ...entry, unconfirmable: true, error: entry.error ?? t("send.failure.failed") });
     } else if (status === "accepted" && operationId && entry.optimistic) {
       localMessages.set(requestId, { ...entry, status: "accepted", operationId, error: undefined, unconfirmable: undefined });
     } else {
@@ -29,6 +30,6 @@ export function settleUnknownSend(ctx: StoreContext, requestId: string, status: 
       session: { ...ctx.state.session, localMessages, transcriptRevision: ctx.state.session.transcriptRevision + 1 },
     });
   }
-  if (status !== "unknown") addActivity(ctx, { title: status === "refused" ? "发送未送达" : "发送已确认送达", time: new Date().toISOString(), meta: requestId, tone: status === "refused" ? "notice" : "" });
+  if (status !== "unknown") addActivity(ctx, { title: status === "refused" ? t("send.activity.undelivered") : t("send.activity.delivered"), time: new Date().toISOString(), meta: requestId, tone: status === "refused" ? "notice" : "" });
   persistCurrentSession(ctx);
 }

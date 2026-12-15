@@ -1,4 +1,5 @@
 import type { StoreContext } from "../store-context-types.ts";
+import { t } from "../../../i18n/assemble-i18n.ts";
 import type { StopTarget } from "./message-types.ts";
 import { activeOperation } from "../selection/active-operation.ts";
 import { sessionRequestCurrent } from "../selection/session-request-current.ts";
@@ -45,14 +46,14 @@ export async function cancelOperation(ctx: StoreContext, target?: StopTarget | n
     persistCurrentSession(ctx);
     if (requested) {
       // The terminal event can arrive before this response; never show a pending banner for a settled operation.
-      if (!ctx.state.session.operations.get(operationId)?.completion) setBanner(ctx, "取消请求已送达，等待停止。", "warning", { kind: "cancel-pending", operationId });
-      addActivity(ctx, { title: "已请求取消 · 等待终态", time: new Date().toISOString(), meta: operationId, tone: "notice" });
-    } else addActivity(ctx, { title: `取消结果 · ${safeText(reply.status) || "未知"}`, time: new Date().toISOString(), meta: operationId, tone: reply.status === "not_found" ? "error" : "notice" });
+      if (!ctx.state.session.operations.get(operationId)?.completion) setBanner(ctx, t("send.cancel.pending"), "warning", { kind: "cancel-pending", operationId });
+      addActivity(ctx, { title: t("send.cancel.requested"), time: new Date().toISOString(), meta: operationId, tone: "notice" });
+    } else addActivity(ctx, { title: t("send.cancel.result", { status: safeText(reply.status) || t("send.cancel.unknownStatus") }), time: new Date().toISOString(), meta: operationId, tone: reply.status === "not_found" ? "error" : "notice" });
     return requested;
   } catch (error) {
     if (!isCurrent()) return false;
-    setBanner(ctx, "取消请求失败。", "error");
-    setNotice(ctx, error instanceof Error ? error.message : "取消请求失败。", "error");
+    setBanner(ctx, t("send.cancel.failed"), "error");
+    setNotice(ctx, error instanceof Error ? error.message : t("send.cancel.failed"), "error");
     return false;
   } finally {
     if (isCurrent()) patchSession(ctx, { pending: withPending(ctx.state.session.pending, pendingKey, false) });

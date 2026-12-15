@@ -1,4 +1,5 @@
 import type { StoreContext } from "../store-context-types.ts";
+import { t } from "../../../i18n/assemble-i18n.ts";
 import type { SendOptions, SendQueue } from "./message-types.ts";
 import { hostState } from "../selection/host-state.ts";
 import { patchSession } from "../updates/patch-session.ts";
@@ -20,7 +21,7 @@ export async function sendMessage(ctx: StoreContext, text: string, queueOrOption
   const sendOptions = { ...captured, attachments: captured.attachments || ctx.state.attachments, references: captured.references || ctx.state.references };
   if (!text.trim() && !sendOptions.attachments.length) return false;
   if (sendOptions.attachments.some(({ path }) => path === undefined)) {
-    setNotice(ctx, "附件上传完成后才能发送。", "warning");
+    setNotice(ctx, t("send.uploadsPending"), "warning");
     return false;
   }
   const queue = typeof queueOrOptions === "string" ? queueOrOptions : captured.queue || ctx.state.queue;
@@ -36,7 +37,7 @@ export async function sendMessage(ctx: StoreContext, text: string, queueOrOption
     if (!dormant && ctx.state.session.connection !== "connected") {
       // Without a live stream there is no current base to send against: reopen an ended stream, keep the draft.
       void reconnect(ctx);
-      setError(ctx, "连接未恢复，消息未发送。");
+      setError(ctx, t("send.linkNotRestored"));
       return false;
     }
     if (!matches()) return false;

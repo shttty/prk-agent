@@ -1,0 +1,33 @@
+export default {
+  tooLong: "超过单次发送上限，请分开发送。",
+  tooManyObjects: "附件和引用最多 32 个。",
+  sessionEnded: "会话已结束，不能发送。",
+  uploadsPending: "附件上传完成后才能发送。",
+  linkNotRestored: "连接未恢复，消息未发送。",
+  receiptUnconfirmed: "暂时无法确认是否送达。",
+  nativeStatus: "原生命令返回状态：{{status}}。",
+  unknownCommand: "未知命令；可作为普通文本发送。",
+  unacknowledged: "服务未确认发送结果。",
+  completeSettings: "{{issue}}：补全实例设置后再发送。",
+  failure: { failed: "发送失败", timedOut: "发送超时", disconnected: "连接中断" },
+  rejected: {
+    wake: "会话唤醒失败，消息未发送。",
+    runtime: "无法启动会话，消息未发送。",
+    kernel: "无法恢复执行环境，消息未发送。",
+    deployment: "环境准备失败，消息未发送。",
+  },
+  activity: {
+    accepted: "请求已接受 · 等待终态",
+    refused: "请求被拒绝 · 未执行",
+    unknown: "发送结果未知 · 未自动重发",
+    undelivered: "发送未送达",
+    delivered: "发送已确认送达",
+  },
+  cancel: {
+    pending: "取消请求已送达，等待停止。",
+    requested: "已请求取消 · 等待终态",
+    result: "取消结果 · {{status}}",
+    unknownStatus: "未知",
+    failed: "取消请求失败。",
+  },
+} as const;

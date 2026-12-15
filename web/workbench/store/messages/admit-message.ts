@@ -1,4 +1,5 @@
 import type { StoreContext } from "../store-context-types.ts";
+import { t } from "../../../i18n/assemble-i18n.ts";
 import type { LocalMessage } from "../store-types.ts";
 import type { ResolvedSendOptions, SendQueue } from "./message-types.ts";
 import { isRecord } from "../../payloads/is-record.ts";
@@ -26,7 +27,7 @@ import { markLocalSendFailed } from "./mark-local-send-failed.ts";
 import { draftObjects } from "../drafts/draft-objects.ts";
 
 const COMPLETED_OR_RUNNING = ["completed", "running"];
-const REJECTED_HEADLINES = { wake: "会话唤醒失败，消息未发送。", runtime: "无法启动会话，消息未发送。", kernel: "无法恢复执行环境，消息未发送。" };
+const REJECTED_HEADLINES = { wake: "send.rejected.wake", runtime: "send.rejected.runtime", kernel: "send.rejected.kernel" } as const;
 
 /** Post the message to the selected session and settle its local receipt; resolves true when the Gateway took it. */
 export async function admitMessage(ctx: StoreContext, message: string, queue: SendQueue, sendOptions: ResolvedSendOptions, matches: () => boolean, capturedDraft: number, timeoutMs: number, retryOf?: string): Promise<boolean> {
@@ -36,18 +37,18 @@ export async function admitMessage(ctx: StoreContext, message: string, queue: Se
   const parts = draftObjects(sendOptions).map((object) => "id" in object
     ? { type: "browser-upload", source: "browser", path: object.path, offset: object.offset } : object);
   if (message.length > 262144) {
-    setNotice(ctx, "超过单次发送上限，请分开发送。", "error");
+    setNotice(ctx, t("send.tooLong"), "error");
     return false;
   }
   // Closed sessions resume on send.
   if (hostState(ctx) === "closing") {
-    setNotice(ctx, "会话已结束，不能发送。", "warning");
+    setNotice(ctx, t("send.sessionEnded"), "warning");
     return false;
   }
   const id = requestId();
   const busy = Boolean(activeOperation(ctx)) || ["running", "cancel_requested"].includes(hostState(ctx));
   if (parts.length > 32) {
-    setNotice(ctx, "附件和引用最多 32 个。", "error");
+    setNotice(ctx, t("send.tooManyObjects"), "error");
     return false;
   }
   const mode = sendOptions.mode === "plain" ? "plain" : "auto";
@@ -87,7 +88,7 @@ export async function admitMessage(ctx: StoreContext, message: string, queue: Se
         session: { ...ctx.state.session, localMessages, transcriptRevision: ctx.state.session.transcriptRevision + 1 },
       });
       persistCurrentSession(ctx);
-      if (!COMPLETED_OR_RUNNING.includes(feedback.status)) setNotice(ctx, feedback.message || `原生命令返回状态：${feedback.status}。`, feedback.status === "cancelled" ? "warning" : "error");
+      if (!COMPLETED_OR_RUNNING.includes(feedback.status)) setNotice(ctx, feedback.message || t("send.nativeStatus", { status: feedback.status }), feedback.status === "cancelled" ? "warning" : "error");
       return COMPLETED_OR_RUNNING.includes(feedback.status);
     }
     const reply: Record<string, unknown> = isRecord(result) ? result : {};
@@ -103,19 +104,19 @@ export async function admitMessage(ctx: StoreContext, message: string, queue: Se
         patch(ctx, { ...draftChanges, session: { ...ctx.state.session, localMessages: new Map(ctx.state.session.localMessages).set(id, { ...current, status: "accepted", operationId }), operations, ...(ctx.state.session.banner?.kind === "send-rejected" ? { banner: null } : {}), transcriptRevision: ctx.state.session.transcriptRevision + 1 } });
       } else if (draftChanges) patch(ctx, draftChanges);
       if (current || draftChanges) persistCurrentSession(ctx);
-      addActivity(ctx, { title: "请求已接受 · 等待终态", time: new Date().toISOString(), meta: `${operationId} · ${id}`, tone: "notice" });
+      addActivity(ctx, { title: t("send.activity.accepted"), time: new Date().toISOString(), meta: `${operationId} · ${id}`, tone: "notice" });
       return true;
     }
     settleWatch(false);
     if (reply.plainSendAvailable === true) {
-      patchSession(ctx, { localMessages: withoutSend(ctx, id), banner: { text: safeText(reply.error) || "未知命令；可作为普通文本发送。", tone: "warning", kind: "send-rejected", plainSendAvailable: true }, transcriptRevision: ctx.state.session.transcriptRevision + 1 });
+      patchSession(ctx, { localMessages: withoutSend(ctx, id), banner: { text: safeText(reply.error) || t("send.unknownCommand"), tone: "warning", kind: "send-rejected", plainSendAvailable: true }, transcriptRevision: ctx.state.session.transcriptRevision + 1 });
       persistCurrentSession(ctx);
       return false;
     }
-    if (reply.accepted !== false) throw new Error("服务未确认发送结果。");
-    const reason = safeText(reply.error) || "发送失败";
+    if (reply.accepted !== false) throw new Error(t("send.unacknowledged"));
+    const reason = safeText(reply.error) || t("send.failure.failed");
     markLocalSendFailed(ctx, id, reason);
-    addActivity(ctx, { title: "请求被拒绝 · 未执行", time: new Date().toISOString(), meta: reason, tone: "error" });
+    addActivity(ctx, { title: t("send.activity.refused"), time: new Date().toISOString(), meta: reason, tone: "error" });
     if (!local.optimistic) setNotice(ctx, reason, "error");
     persistCurrentSession(ctx);
     return false;
@@ -131,9 +132,9 @@ export async function admitMessage(ctx: StoreContext, message: string, queue: Se
     }
     if (error instanceof RequestError && error.details?.submitted === false) {
       const issue = isRecord(error.details.configurationIssue) ? { code: safeText(error.details.configurationIssue.code) } : null;
-      const reason = issue ? `${issueLabel(issue)}：补全实例设置后再发送。` : safeText(error.details.reason);
+      const reason = issue ? t("send.completeSettings", { issue: issueLabel(issue) }) : safeText(error.details.reason);
       const stage = error.details.stage === "wake" || error.details.stage === "runtime" ? error.details.stage : "kernel";
-      const headline = error.code === "DEPLOYMENT_FAILED" ? "环境准备失败，消息未发送。" : REJECTED_HEADLINES[stage];
+      const headline = error.code === "DEPLOYMENT_FAILED" ? t("send.rejected.deployment") : t(REJECTED_HEADLINES[stage]);
       markLocalSendFailed(ctx, id, reason || headline);
       if (!local.optimistic) setNotice(ctx, reason || headline, "error");
       // A failed start leaves the session unavailable; show that state instead of the stale one.
@@ -143,20 +144,20 @@ export async function admitMessage(ctx: StoreContext, message: string, queue: Se
       return false;
     }
     if (current?.status === "failed" || (error instanceof RequestError && error.status >= 400 && error.status < 500 && error.status !== 408)) {
-      const reason = current?.error || (error instanceof RequestError ? error.message : "发送失败");
+      const reason = current?.error || (error instanceof RequestError ? error.message : t("send.failure.failed"));
       markLocalSendFailed(ctx, id, reason);
       if (!local.optimistic) setNotice(ctx, reason, "error");
       persistCurrentSession(ctx);
       return false;
     }
-    const reason = error instanceof RequestError && (error.code === "TIMEOUT" || error.status === 408 || error.status === 504) ? "发送超时" : "连接中断";
+    const reason = error instanceof RequestError && (error.code === "TIMEOUT" || error.status === 408 || error.status === 504) ? t("send.failure.timedOut") : t("send.failure.disconnected");
     const unconfirmable = local.streamId === null ? true : undefined;
     patchSession(ctx, {
       localMessages: new Map(ctx.state.session.localMessages).set(id, { ...local, status: "unknown", error: reason, unconfirmable }),
       transcriptRevision: ctx.state.session.transcriptRevision + 1,
     });
     if (!local.optimistic) setNotice(ctx, reason, "warning");
-    addActivity(ctx, { title: "发送结果未知 · 未自动重发", time: new Date().toISOString(), meta: error instanceof Error ? error.message : reason, tone: "error" });
+    addActivity(ctx, { title: t("send.activity.unknown"), time: new Date().toISOString(), meta: error instanceof Error ? error.message : reason, tone: "error" });
     persistCurrentSession(ctx);
     confirmUnknownSends(ctx);
     return false;

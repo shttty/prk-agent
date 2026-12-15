@@ -7,6 +7,7 @@ import { Button } from "@mantine/core";
 import { Group } from "@mantine/core";
 import { IconInfoCircle } from "@tabler/icons-react";
 import { IconAlertCircle } from "@tabler/icons-react";
+import { useTranslation } from "react-i18next";
 import { useWorkbench } from "../../../workbench/subscription/use-workbench.js";
 import { selectedListedRow } from "../../../workbench/payloads/selected-listed-row.ts";
 import type { PublicExecutionTarget } from "../../../../src/gateway/wire/web-types.ts";
@@ -23,6 +24,7 @@ import { formatBytes } from "../../../monitor/readings/format-bytes.js";
 type SessionBannersProps = { actions: PageActions; onBottom: (bottom: number) => void };
 
 export const SessionBanners = memo(function SessionBanners({ actions, onBottom }: SessionBannersProps) {
+  const { t } = useTranslation();
   const sessionRow = useWorkbench(selectedListedRow);
   const status = useWorkbench((state: WorkbenchState) => state.session.snapshot?.state || selectedListedRow(state)?.state);
   const notice = useWorkbench((state: WorkbenchState) => state.session.banner);
@@ -43,37 +45,37 @@ export const SessionBanners = memo(function SessionBanners({ actions, onBottom }
   const unavailable = Boolean(sessionRow && (status === "unavailable" || sessionRow.state === "unavailable"));
   const liveView = Boolean(sessionRow && !closed && !unavailable && status !== "closed");
   const connectionFailed = liveView && disconnected;
-  const banner = notice?.text || (connectionFailed ? "连接已断开。" : "");
+  const banner = notice?.text || (connectionFailed ? t("connection.lost.notice") : "");
   // Startup failures still need a reason. Operation outcomes belong only at the transcript end;
   // a plain closed session keeps its existing reconnect/retarget controls in the menu and topbar.
   const showUnavailable = unavailable && notice?.kind !== "send-rejected";
-  const retry = connectionFailed ? <Button id="retry-connection" variant="default" size="xs" disabled={sending} onClick={() => void actions.reconnect({ force: true })}>立即重连</Button> : null;
+  const retry = connectionFailed ? <Button id="retry-connection" variant="default" size="xs" disabled={sending} onClick={() => void actions.reconnect({ force: true })}>{t("connection.reconnect.now")}</Button> : null;
   const items = [
     // A lost link is its own banner, so outcome notices (a failed send) never hide it.
     linkLost ? <Alert key="link" id="link-lost-banner" data-link={linkLost} color="gray" icon={<IconInfoCircle size={18} />} role="status">
-      <BannerRow actions={<Button id="reconnect-now" variant="default" size="xs" disabled={sending} onClick={() => void actions.reconnect({ force: true })}>立即重连</Button>}>
-        <Text size="sm"><ReconnectCountdown label={linkLost === "workbench" ? "会话列表连接中断" : "连接中断"} /></Text>
+      <BannerRow actions={<Button id="reconnect-now" variant="default" size="xs" disabled={sending} onClick={() => void actions.reconnect({ force: true })}>{t("connection.reconnect.now")}</Button>}>
+        <Text size="sm"><ReconnectCountdown label={linkLost === "workbench" ? t("connection.lost.workbench") : t("connection.lost.session")} /></Text>
       </BannerRow>
     </Alert> : null,
-    banner ? <Alert key="connection" id="connection-banner" data-kind={notice?.kind} data-stage={notice?.stage} data-code={notice?.code} data-submitted={notice?.submitted === undefined ? undefined : String(notice.submitted)} color={notice?.tone === "error" ? "red" : "gray"} icon={<IconInfoCircle size={18} />} role="status" withCloseButton={Boolean(error)} closeButtonLabel="关闭错误提示" onClose={actions.clearError}>
+    banner ? <Alert key="connection" id="connection-banner" data-kind={notice?.kind} data-stage={notice?.stage} data-code={notice?.code} data-submitted={notice?.submitted === undefined ? undefined : String(notice.submitted)} color={notice?.tone === "error" ? "red" : "gray"} icon={<IconInfoCircle size={18} />} role="status" withCloseButton={Boolean(error)} closeButtonLabel={t("banners.closeError")} onClose={actions.clearError}>
       <BannerRow actions={retry}>
         {error ? <><Text size="sm" fw={700}>{banner}</Text><div id="chat-error" role="alert"><Text size="sm">{error}</Text></div></> : <Text size="sm">{banner}</Text>}
-        {notice?.detail ? <details className="pi-banner-detail"><summary>详情</summary><pre>{notice.detail}</pre></details> : null}
+        {notice?.detail ? <details className="pi-banner-detail"><summary>{t("banners.detail")}</summary><pre>{notice.detail}</pre></details> : null}
       </BannerRow>
-    </Alert> : error ? <Alert key="error" id={sessionRow ? "chat-error" : "notice"} data-testid={sessionRow ? undefined : "global-error"} color="red" icon={<IconAlertCircle size={18} />} role="alert" withCloseButton closeButtonLabel="关闭错误提示" onClose={actions.clearError}>{error}</Alert> : null,
+    </Alert> : error ? <Alert key="error" id={sessionRow ? "chat-error" : "notice"} data-testid={sessionRow ? undefined : "global-error"} color="red" icon={<IconAlertCircle size={18} />} role="alert" withCloseButton closeButtonLabel={t("banners.closeError")} onClose={actions.clearError}>{error}</Alert> : null,
     sessionRow && modelFallback ? <Alert key="model-fallback" id="model-fallback-banner" className="shell-alert" data-previous-model={modelFallback.previousModel} data-model={modelFallback.model} data-reason={modelFallback.reason} color="gray" icon={<IconInfoCircle size={18} />} role="status">
       <Text size="sm">{modelFallback.reason}</Text>
       <Group gap="xs" mt="xs">
-        <Button id="select-available-model" size="compact-xs" variant="default" disabled={!connected || nativePending} onClick={() => { const select = document.getElementById("chat-model-select"); select?.focus(); select?.click(); }}>选择模型</Button>
-        <Button id="acknowledge-model-fallback" size="compact-xs" variant="subtle" color="gray" disabled={!connected || nativePending} onClick={() => void actions.executeNativeAction("acknowledge-model-fallback", {}, { transcript: false })}>确认</Button>
+        <Button id="select-available-model" size="compact-xs" variant="default" disabled={!connected || nativePending} onClick={() => { const select = document.getElementById("chat-model-select"); select?.focus(); select?.click(); }}>{t("banners.modelFallback.choose")}</Button>
+        <Button id="acknowledge-model-fallback" size="compact-xs" variant="subtle" color="gray" disabled={!connected || nativePending} onClick={() => void actions.executeNativeAction("acknowledge-model-fallback", {}, { transcript: false })}>{t("banners.modelFallback.acknowledge")}</Button>
       </Group>
     </Alert> : null,
     sessionRow && environment && ["checking", "transferring"].includes(environment.status) ? <Alert key="environment" id="environment-banner" data-environment-status={environment.status} data-percent={environment.percent} color="gray" icon={<IconInfoCircle size={18} />} role="status">
-      <Text size="sm">正在准备环境…{environment.status === "transferring" && environment.totalBytes > 0 ? ` ${formatBytes(environment.transferredBytes)} / ${formatBytes(environment.totalBytes)} · ${Math.floor(environment.percent)}%` : ""}</Text>
+      <Text size="sm">{environment.status === "transferring" && environment.totalBytes > 0 ? t("banners.environment.transferring", { transferred: formatBytes(environment.transferredBytes), total: formatBytes(environment.totalBytes), percent: Math.floor(environment.percent) }) : t("banners.environment.preparing")}</Text>
     </Alert> : null,
-    sessionRow && catalogError ? <Alert key="catalog" color="yellow" icon={<IconInfoCircle size={18} />} role="status">原生能力目录不可用：{catalogError}</Alert> : null,
+    sessionRow && catalogError ? <Alert key="catalog" color="yellow" icon={<IconInfoCircle size={18} />} role="status">{t("banners.catalogUnavailable", { error: catalogError })}</Alert> : null,
     sessionRow && showUnavailable ? <Alert key="recovery" id="recovery-controls" data-kind="unavailable" color="yellow" icon={<IconInfoCircle size={18} />} role="status">
-      <Text size="sm" id="recovery-status">无法启动。{sessionRow.recovery?.message ? ` ${sessionRow.recovery.message}` : ""}</Text>
+      <Text size="sm" id="recovery-status">{sessionRow.recovery?.message ? t("banners.startFailedWithReason", { reason: sessionRow.recovery.message }) : t("banners.startFailed")}</Text>
     </Alert> : null,
   ].filter((item) => item !== null);
   // Another session never inherits a fold: drop it during this render, before anything is drawn from it.

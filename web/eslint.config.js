@@ -2,6 +2,12 @@ import reactHooks from "eslint-plugin-react-hooks";
 import globals from "globals";
 import tseslint from "typescript-eslint";
 
+// UI text lives in i18n/locales/: a CJK string, template or JSX text elsewhere is a hardcoded label.
+// Covers the directories migrated so far; it becomes all of web/ once every batch is done.
+const CJK = "[\\u3000-\\u303f\\u3400-\\u4dbf\\u4e00-\\u9fff\\uf900-\\ufaff\\uff00-\\uffef]";
+const CJK_MESSAGE = "Put UI text in web/i18n/locales and read it with t().";
+const UI_TEXT_MIGRATED = ["shell/page/banners/**", "workbench/store/messages/**"];
+
 const reactHookRules = {
   "react-hooks/rules-of-hooks": "error",
   "react-hooks/exhaustive-deps": "error",
@@ -43,6 +49,16 @@ export default tseslint.config(
           { group: ["**/src/gateway/wire/web-types.ts"], allowTypeImports: true, message: "web-types.ts holds types only: use `import type`." },
         ],
       }],
+    },
+  },
+  {
+    files: UI_TEXT_MIGRATED,
+    rules: {
+      "no-restricted-syntax": ["error",
+        { selector: `Literal[value=/${CJK}/]`, message: CJK_MESSAGE },
+        { selector: `TemplateElement[value.raw=/${CJK}/]`, message: CJK_MESSAGE },
+        { selector: `JSXText[value=/${CJK}/]`, message: CJK_MESSAGE },
+      ],
     },
   },
   { files: ["vite.config.js", "eslint.config.js"], languageOptions: { globals: globals.node } },

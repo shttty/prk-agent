@@ -19,6 +19,12 @@ description: Use when changing or verifying the PRK Web workbench.
 - User-facing notices state what happened and, if useful, one next action. Prefer existing alerts and status pills over duplicate notices. Keep the chat non-dockable and use the workspace for file and terminal panels.
 - For SDK component and tool renderer semantics, read [Pi SDK references](../../../docs/pi-sdk/README.md). Cross-process interface changes follow [the contract](../../../docs/contract.md).
 
+## UI text
+
+Visible text lives in `web/i18n/locales/<locale>/`, one file per feature domain (`connection.ts`, `send.ts`), assembled by `zh-cn-resources.ts`; zh-CN is the reference locale and its shape types `t()`. Components call `useTranslation()`; plain TS (stores, notices) imports `t` from `web/i18n/assemble-i18n.ts`. Text the Gateway sends is shown as received. A new locale is one more directory with the same shape.
+
+Keys are `domain.object.role` in camelCase, e.g. `connection.lost.notice`, `send.cancel.failed`: the first segment is the resource file, the last says what the text is for (`notice`, `failed`, `retryIn`). One key per place of use, even when two texts read the same today. Variables go through `{{name}}`; a count is `count` with `_other` (plus `_one` for languages that need it). Write every key as one whole string literal, also in lookup tables (`{ wake: "send.rejected.wake" } as const`), never concatenated: `tsc` rejects unknown keys and missing variables, `lint-structure.mjs` rejects keys no source names, and `no-restricted-syntax` in `web/eslint.config.js` rejects CJK strings, templates and JSX text outside the locale files.
+
 ## TypeScript, types and layout
 
 Checks: `npm test` runs `tsc -p web/tsconfig.json` (`strict`, `noUncheckedIndexedAccess`, `allowJs`, `checkJs: false`, `erasableSyntaxOnly`, `verbatimModuleSyntax`) and `eslint` with typescript-eslint, so migrated and unmigrated files share one program. `web/` keeps its own `typescript` 6.0.x only for typescript-eslint's default backend (peer `<6.1`). Its TypeScript 7 support is the experimental `tsgo` backend, which needs a TypeScript 7.1 prerelease installed as `@typescript/native`; do not enable it. Once the tsgo backend is stable and TypeScript 7.1 is released, switch to `@typescript/native` and delete the `typescript` 6 devDependency. Type-aware lint rules read the same `web/tsconfig.json` as `tsc`.
