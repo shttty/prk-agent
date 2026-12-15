@@ -10,7 +10,6 @@ import { SettingsSelect } from "../select/SettingsSelect.tsx";
 import { ALL_THINKING } from "../select/thinking-constants.ts";
 
 const path = "/settings/model-defaults";
-const groups = ["manual", "automatic"] as const;
 
 type ModelDefaultsSettingProps = { api: PageApi };
 export function ModelDefaultsSetting({ api }: ModelDefaultsSettingProps) {
@@ -41,45 +40,39 @@ export function ModelDefaultsSetting({ api }: ModelDefaultsSettingProps) {
 
   const follow = { value: "", label: t("settings.models.follow") };
   const levelsFor = (model?: string): readonly string[] => models.find((entry) => entry.value === model)?.thinkingLevels ?? ALL_THINKING;
+  const title = t("settings.models.automatic");
+  const { model, thinkingLevel } = settings?.automatic ?? {};
+  const options = modelSelectOptions(models, model ?? "", follow.label);
+  const levels = levelsFor(model ?? settings?.manual.model);
+  const thinkingOptions = [follow, ...levels.map((level) => ({ value: level, label: level }))];
   const disabled = !settings || saving;
   return <section className="settings-section" data-section="model-defaults" data-status={error ? "failed" : saving ? "saving" : settings ? "ready" : "loading"}>
     <h3 className="pi-settings-heading">{t("settings.models.heading")}</h3>
     <div className="pi-settings-group">
-      {groups.map((group) => {
-        const automatic = group === "automatic";
-        const title = automatic ? t("settings.models.automatic") : t("settings.models.manual");
-        const { model, thinkingLevel } = settings?.[group] ?? {};
-        const options = modelSelectOptions(models, model ?? "", follow.label);
-        const levels = levelsFor(model ?? settings?.manual.model);
-        const thinkingOptions = levels.map((level) => ({ value: level, label: level }));
-        if (automatic) thinkingOptions.unshift(follow);
-        return <div key={group} className="pi-settings-row is-static">
-          <Stack gap={5} w="100%" miw={0}>
-            <Group gap="xs" justify="space-between">
-              <Text size="sm" fw={500}>{title}</Text>
-              <Text size="xs" c="dimmed">{automatic ? t("settings.models.automaticHint") : t("settings.models.manualHint")}</Text>
-            </Group>
-            <Group gap="xs" wrap="nowrap">
-              <SettingsSelect id={`setting-${group}-model`} aria-label={t("settings.models.modelLabel", { title })} placeholder={t("settings.models.modelPlaceholder")} searchable
-                nothingFoundMessage={t("settings.models.noMatches")} size="xs" flex={1} miw={0} disabled={disabled}
-                options={automatic ? options : options.filter((item) => item.value)} value={model ?? ""} onChange={(next) => {
-                  if (!automatic) return void save({ manual: { model: next } });
-                  const supported = levelsFor(next || settings?.manual.model);
-                  void save({ automatic: {
-                    ...(next ? { model: next } : {}),
-                    ...(thinkingLevel && supported.includes(thinkingLevel) ? { thinkingLevel } : {}),
-                  } });
-                }} />
-              <SettingsSelect id={`setting-${group}-thinking`} aria-label={t("settings.models.thinkingLabel", { title })} placeholder={t("settings.models.thinkingPlaceholder")} size="xs" w={110}
-                options={thinkingOptions} value={thinkingLevel ?? ""} disabled={disabled} onChange={(next) => {
-                  const level = ALL_THINKING.find((item) => item === next);
-                  if (automatic) void save({ automatic: { ...(model ? { model } : {}), ...(level ? { thinkingLevel: level } : {}) } });
-                  else if (level) void save({ manual: { thinkingLevel: level } });
-                }} />
-            </Group>
-          </Stack>
-        </div>;
-      })}
+      <div className="pi-settings-row is-static">
+        <Stack gap={5} w="100%" miw={0}>
+          <Group gap="xs" justify="space-between">
+            <Text size="sm" fw={500}>{title}</Text>
+            <Text size="xs" c="dimmed">{t("settings.models.automaticHint")}</Text>
+          </Group>
+          <Group gap="xs" wrap="nowrap">
+            <SettingsSelect id="setting-automatic-model" aria-label={t("settings.models.modelLabel", { title })} placeholder={t("settings.models.modelPlaceholder")} searchable
+              nothingFoundMessage={t("settings.models.noMatches")} size="xs" flex={1} miw={0} disabled={disabled}
+              options={options} value={model ?? ""} onChange={(next) => {
+                const supported = levelsFor(next || settings?.manual.model);
+                void save({ automatic: {
+                  ...(next ? { model: next } : {}),
+                  ...(thinkingLevel && supported.includes(thinkingLevel) ? { thinkingLevel } : {}),
+                } });
+              }} />
+            <SettingsSelect id="setting-automatic-thinking" aria-label={t("settings.models.thinkingLabel", { title })} placeholder={t("settings.models.thinkingPlaceholder")} size="xs" w={110}
+              options={thinkingOptions} value={thinkingLevel ?? ""} disabled={disabled} onChange={(next) => {
+                const level = ALL_THINKING.find((item) => item === next);
+                void save({ automatic: { ...(model ? { model } : {}), ...(level ? { thinkingLevel: level } : {}) } });
+              }} />
+          </Group>
+        </Stack>
+      </div>
     </div>
     {error ? <InlineAlert role="alert">{error}</InlineAlert> : null}
   </section>;
