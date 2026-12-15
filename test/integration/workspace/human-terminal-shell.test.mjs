@@ -50,7 +50,7 @@ test("human terminals launch the configured executable on the target with the ri
         const snapshot = await f.request("subscribeTerminal", params);
         assert.equal(snapshot.generation, opened.generation);
         output = snapshot.replay + output;
-        assert(!output.includes("不可用，改用"));
+        assert(!output.includes("unavailable; using"));
         if (name === "sh") {
           await f.request("terminalInput", { ...params, data: `printf '\\n<%s:%s:%s>\\n' "$0" "$TERM_PROGRAM" "$COLORTERM"\r` });
           await until(() => output.includes(`<${shell}:prk:truecolor>`), "plain shell argv and environment");
@@ -108,9 +108,9 @@ test("human terminals launch the configured executable on the target with the ri
     const params = { name, sessionId };
     await f.request("terminalOpen", { ...params, shell: missing, fallbackShell });
     const snapshot = await f.request("subscribeTerminal", params);
-    assert(snapshot.replay.includes(`prk: ${missing} 不可用，改用 ${chosen}`));
+    assert(snapshot.replay.includes(`prk: ${missing} unavailable; using ${chosen}`));
     if (name === "builtin-fallback") {
-      assert(snapshot.replay.includes(`prk: ${alsoMissing} 不可用，改用 ${chosen}`));
+      assert(snapshot.replay.includes(`prk: ${alsoMissing} unavailable; using ${chosen}`));
       const listing = await terminalTool("terminal_list", {});
       assert.equal(listing.terminals.find((term) => term.name === name).integration, "ready");
     }

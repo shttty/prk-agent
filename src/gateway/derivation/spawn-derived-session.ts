@@ -69,7 +69,7 @@ export async function spawnDerived(ctx: HostContext, parentSessionId: string, re
   });
   const admission = await ctx.methods.sessionHost(created.session.sessionId).submit({
     requestId: `derived-task:${taskId}`,
-    message: `[来自创建者会话 ${parentEntry.sessionId} 的任务 / task=${taskId}]\n# Shared context\n${context}\n# Your assignment\n${request.task}\n${request.outputSchema === undefined ? "" : `# Required structured output\nSubmit session_result output matching this JSON Schema: ${JSON.stringify(request.outputSchema)}\n`}调用 session_result 提交明确结果。结论附 file:line；跑过的命令附命令与退出码。不要仅用普通回复宣告完成。`,
+    message: `[Task from parent session ${parentEntry.sessionId} / task=${taskId}]\n# Shared context\n${context}\n# Your assignment\n${request.task}\n${request.outputSchema === undefined ? "" : `# Required structured output\nSubmit session_result output matching this JSON Schema: ${JSON.stringify(request.outputSchema)}\n`}Submit the result with session_result. Cite file:line and commands with exit codes.`,
   });
   if (!admission.accepted) throw new Error(`Derived session ${created.session.sessionId} was created but task admission failed: ${admission.error}. Inspect this session; do not blindly spawn another.`);
   void admission.completion.then((completion) => {

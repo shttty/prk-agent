@@ -135,7 +135,7 @@ test("waking and recovering an owner scan durable child history", async (t) => {
   });
   f.onCleanup(() => restarted.close());
   const state = () => restarted.session(owner).getSnapshot();
-  const notices = () => state().messages.filter((message) => text(message).startsWith("[恢复后待处理的直属子会话]"));
+  const notices = () => state().messages.filter((message) => text(message).startsWith("[Pending children after recovery]"));
   assert.equal(state().state, "sleeping", "Gateway startup did not wake the owner");
   const snapshot = state();
   assert(snapshot.messages.flatMap(parsePeerEntry).some((message) => message.body === body));

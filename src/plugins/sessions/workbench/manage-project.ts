@@ -16,7 +16,7 @@ export function createProjectManageTool(admin: WorkbenchAdmin, { identity: proje
     Type.Object({ action: Type.Literal("unarchive"), projectId }, { additionalProperties: false }),
   ]);
   return defineTool({
-    name: "project_manage", label: "管理项目", exposure: "deferred", parameters,
+    name: "project_manage", label: "Manage projects", exposure: "deferred", parameters,
     description: "Create, rename, set defaults for, archive, or restore a project. Update replaces both defaults; use null to clear. Archiving includes the project's sessions. Restoring only reactivates the project record; restore sessions separately by archive group.",
     outputSchema: Type.Union([
       Type.Object({ id: projectId, name, created: Type.Optional(Type.String()), defaultTarget: Type.Optional(projectId), defaultCwd: Type.Optional(Type.String()) }, { additionalProperties: false }),

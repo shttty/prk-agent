@@ -49,14 +49,14 @@ export function createMessagingTools(gateway: Pick<SessionsGateway, "schemas" | 
   return [
     defineTool({
       ...SESSION_MESSAGE_TOOL_METADATA.session_list,
-      label: "列出会话",
+      label: "List sessions",
       parameters: list,
       outputSchema: Type.Union([Type.Array(row), observation]),
       async execute(_id, params) { return response(await gateway.list(params)); },
     }),
     defineTool({
       ...SESSION_MESSAGE_TOOL_METADATA.session_send,
-      label: "发送同伴消息",
+      label: "Send peer message",
       parameters: send,
       outputSchema: Type.Object({ id: Type.String(), to: Type.String(), accepted: Type.Literal(true), pending: Type.Integer({ minimum: 0 }), delivery: Type.Union([Type.Literal("delivered"), Type.Literal("queued")]), expectReply: Type.Boolean() }, { additionalProperties: false }),
       async execute(_id, params) { return response(await gateway.send(params)); },

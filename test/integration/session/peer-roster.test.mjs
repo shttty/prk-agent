@@ -5,7 +5,7 @@ import { gatewayFixture, text, tool } from "../../fixtures/gateway/assemble-gate
 import { until } from "../../fixtures/until.mjs";
 
 const project = { id: "arp-fixture", name: "ARP fixture" };
-const heading = "[同级会话表 / Peer Roster]\n";
+const heading = "[Peer Roster]\n";
 
 function roster(body) {
   return body.includes(heading) ? JSON.parse(body.split(heading).at(-1)) : undefined;

@@ -40,7 +40,7 @@ function readToolSchemas(gateway: Pick<SessionsGateway, "schemas">) {
 export function createReadTool(gateway: Pick<SessionsGateway, "schemas" | "readTool">) {
   return defineTool({
     name: "session_read_tool",
-    label: "查看工具调用",
+    label: "Read tool call",
     description: "Read a controlled session's tool arguments and result (including live partial output) without waking the session. Get toolCallId from session_list or a status notification.",
     annotations: { readOnlyHint: true },
     ...readToolSchemas(gateway),

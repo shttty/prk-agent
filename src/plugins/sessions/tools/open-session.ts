@@ -6,7 +6,7 @@ import { response } from "./format-response.ts";
 export function createOpenSessionTool(gateway: SessionsGateway) {
   return defineTool({
     name: "session_open",
-    label: "开会话交接",
+    label: "Open handoff session",
     description: "Open an independent top-level session for a handoff when no existing session fits; prefer session_send to an existing session.",
     parameters: Type.Object({
       project: Type.Union([Type.String({ minLength: 1, maxLength: gateway.schemas.limits.labelChars }), Type.Null()], { description: "Exact existing project name, or null for unclassified. Not main." }),

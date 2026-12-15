@@ -45,5 +45,5 @@ test("the inline shake group switches off both the command and entry_read withou
   ]);
   assert.equal((await f.complete(id, await f.send(id, "Try the disabled entry reader"))).status, "completed");
   assert.equal(blocked.isError, true);
-  assert.match(text(blocked), /entry_read 在本会话已关闭/u);
+  assert.match(text(blocked), /entry_read is disabled in this session\./u);
 });

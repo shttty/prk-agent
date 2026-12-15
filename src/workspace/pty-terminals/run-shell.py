@@ -13,7 +13,7 @@ if configured:
     choice = next((i for i, shell in enumerate(shells) if os.path.isfile(shell) and os.access(shell, os.X_OK)), len(shells))
     selected = shells[choice] if choice < len(shells) else launch["builtin"][0]
     for skipped in shells[:choice]:
-        os.write(1, f"prk: {skipped} 不可用，改用 {selected}\n".encode())
+        os.write(1, f"prk: {skipped} unavailable; using {selected}\n".encode())
     kind = os.path.basename(selected)
     startup_error = None
     if choice == len(shells):

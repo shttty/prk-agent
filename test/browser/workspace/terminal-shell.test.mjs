@@ -70,7 +70,7 @@ test("the browser opens a native fish fallback, retains exec errors, and reconne
   await terminal.locator('[data-status="connected"]').waitFor();
   assert.equal(sockets.at(-1).get("shell"), missing);
   assert.equal(sockets.at(-1).get("fallbackShell"), fallback);
-  assert(output.includes(`prk: ${missing} 不可用，改用 ${fallback}`));
+  assert(output.includes(`prk: ${missing} unavailable; using ${fallback}`));
 
   await t.test("native fish marks, status, and encoded cwd", { skip: fish ? false : "fish is absent from PATH" }, async () => {
     const name = "shell-2";

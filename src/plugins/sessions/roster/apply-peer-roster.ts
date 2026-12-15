@@ -34,7 +34,7 @@ export function applyPeerRoster(
     const peers = roster.toSorted((a, b) => a.sessionId.localeCompare(b.sessionId));
     const fingerprint = JSON.stringify(peers.map(({ sessionId, label }) => [sessionId, label]));
     if (fingerprint !== lastFingerprint && (lastFingerprint !== undefined || peers.length)) {
-      const text = `\n\n[同级会话表 / Peer Roster]\n${JSON.stringify(peers)}`;
+      const text = `\n\n[Peer Roster]\n${JSON.stringify(peers)}`;
       const origin = typeof anchor === "number" ? { anchorTimestamp: anchor } : { anchorPeerId: anchor };
       pi.appendEntry(entryType, { ...origin, fingerprint, text });
       records.set(anchor, text);

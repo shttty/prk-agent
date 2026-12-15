@@ -15,7 +15,7 @@ export function result(ctx: ModelTerminalsContext, entry: ModelTerminal | undefi
       const rendered = raw ? { output: text, truncated: false } : compactTerminalOutput(text, "", ctx.options);
       return {
         name: entry.name, command_id: null, command: "", status: "unavailable", integration: "unavailable",
-        note: "命令级跟踪不可用 (command-level tracking unavailable); shell integration markers did not initialize on this terminal. Use terminal_read with raw=true to inspect the visible screen.",
+        note: "command-level tracking unavailable; shell integration markers did not initialize on this terminal. Use terminal_read with raw=true to inspect the visible screen.",
         exit_code: null, cwd: entry.cwd, duration_ms: 0, ...rendered, total_bytes: Buffer.byteLength(text),
       };
     }

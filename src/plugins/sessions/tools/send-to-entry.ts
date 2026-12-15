@@ -8,7 +8,7 @@ import { response } from "./format-response.ts";
 export function createEntrySendTool(gateway: Pick<SessionsGateway, "entrySend">) {
   return defineTool({
     name: ENTRY_SEND_TOOL,
-    label: "发送到入口",
+    label: "Send to entry",
     description: "Send one message to a registered online entry without changing its binding. The entry labels the message with this session’s name. An acceptance means the Gateway handed it to the bridge.",
     parameters: Type.Object({
       entry: Type.String({ minLength: 1, maxLength: ENTRY_ID_MAX_CHARS, description: "Entry ID, such as qq:<appId>." }),

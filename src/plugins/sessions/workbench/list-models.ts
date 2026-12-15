@@ -12,7 +12,7 @@ export const catalogFields = {
 
 export function createModelCatalogTool(admin: WorkbenchAdmin) {
   return defineTool({
-    name: "model_catalog", label: "列出可用模型", exposure: "deferred",
+    name: "model_catalog", label: "List available models", exposure: "deferred",
     description: "List the Gateway's currently available models, their exact provider/model IDs and supported thinking levels without refreshing provider catalogs.",
     parameters: Type.Object({}, { additionalProperties: false }),
     outputSchema: Type.Object(catalogFields, { additionalProperties: false }),
