@@ -34,7 +34,7 @@ export function validateProviderAuthParams({ method }: { method: string }, p: Re
   } else if (method === "providerSourceSave") {
     if (!keys(p, ["providerId", "create", "name", "api", "baseUrl", "proxy"]) || !routingIdentifier(p.providerId, limits)
       || typeof p.create !== "boolean" || typeof p.name !== "string" || !p.name.trim()
-      || (p.create && (!p.api || !p.baseUrl || typeof p.providerId !== "string" || p.providerId.trim() !== p.providerId))
+      || (p.create && (!p.api || !p.baseUrl || typeof p.providerId !== "string" || /\s/u.test(p.providerId)))
       || (p.api !== undefined && (typeof p.api !== "string" || !FETCH_APIS.has(p.api)))
       || (p.baseUrl !== undefined && !httpUrl(p.baseUrl, false))
       || (p.proxy !== undefined && p.proxy !== null && p.proxy !== false && !httpUrl(p.proxy, true))) return invalid();
