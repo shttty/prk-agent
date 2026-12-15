@@ -126,6 +126,9 @@ export default {
     tools: "Tools",
   },
   error: {
+    busy: "Instance resources are in use",
+    invalid: "Invalid input",
+    missing: "Instance not found",
     fallback: "Operation failed",
     detail: "{{head}}: {{detail}}",
     headline: "{{head}}.",

@@ -7,7 +7,7 @@ import { TargetUnreachableError } from "../../../target-channel/connection-error
 export function markUnavailable(ctx: HostContext, sessionId: string, message: string, error?: unknown, reason?: WireReason, detail?: string): SessionRecovery {
     const cause = error instanceof TargetUnreachableError || error instanceof WireError ? error : undefined;
     const failure = { code: cause?.code ?? "UNAVAILABLE", details: reason
-      ? { reason, cause: cause?.details, detail }
+      ? { reason, cause: detail === undefined ? undefined : { message: detail, details: cause?.details } }
       : cause?.details };
     const recovery: SessionRecovery = { status: "unavailable", message, ...failure };
     ctx.lifecycle.recoveryStates.set(sessionId, recovery);

@@ -9,8 +9,9 @@ export function summarizeSessionFailure(session: Pick<AgentSession, "messages">,
   const message = latestAssistantFailure(session, after, options);
   const fallbackLine = firstLine(fallback);
   const error = message ? (message.errorMessage?.trim() || fallbackLine).replace(/\s+/g, " ") : fallbackLine;
+  const cause = error || { reason: "unknown-error" as const };
   const detail = error || "Unknown error";
-  if (!message) return { code: "EXECUTION_FAILED", message: `Execution failed: ${detail}`, details: { reason: "execution", error } };
+  if (!message) return { code: "EXECUTION_FAILED", message: `Execution failed: ${detail}`, details: { reason: "execution", cause } };
   const diagnostic = message.diagnostics?.find((entry) => entry.type === "provider_transport_failure");
   const genericTransportError = /^(?:WebSocket error|fetch failed|network error)$/i.test(error);
   if (diagnostic || genericTransportError) {
@@ -22,9 +23,12 @@ export function summarizeSessionFailure(session: Pick<AgentSession, "messages">,
       : rawTransport.toLowerCase() === "http" ? "HTTP"
       : rawTransport;
     const rawPhase = typeof diagnostic?.details?.phase === "string" ? diagnostic.details.phase.trim() : "";
+    const phase = rawPhase === "connect" || rawPhase === "open" || rawPhase === "send" || rawPhase === "receive"
+      ? rawPhase : rawPhase ? "other" : "";
+    const prefix = phase ? `model-connection-${phase}` as const : "model-connection";
     const context = [transport, rawPhase].filter(Boolean).join(" ");
     return { code: "MODEL_CONNECTION_FAILED", message: `Model connection failed${context ? ` (${context})` : ""}: ${detail}`,
-      details: { reason: "model-connection", error, transport, phase: rawPhase } };
+      details: { reason: transport ? `${prefix}-transport` : prefix, cause, transport, phase: rawPhase } };
   }
-  return { code: "MODEL_REQUEST_FAILED", message: `Model request failed: ${detail}`, details: { reason: "model-request", error } };
+  return { code: "MODEL_REQUEST_FAILED", message: `Model request failed: ${detail}`, details: { reason: "model-request", cause } };
 }

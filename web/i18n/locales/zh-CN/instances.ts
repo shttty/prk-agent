@@ -125,6 +125,9 @@ export default {
     tools: "工具",
   },
   error: {
+    busy: "实例有正在使用的资源",
+    invalid: "输入无效",
+    missing: "实例不存在",
     fallback: "操作失败",
     detail: "{{head}}：{{detail}}",
     headline: "{{head}}。",

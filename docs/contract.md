@@ -138,7 +138,7 @@
 - `TGT-57` 连接原文仅本机 `/bin/sh -c` 执行，不得附参；探测/部署(gzip)/exec仅走stdin；pi-env hello须匹配下发版本、v1且含process。
 - `TGT-58` 终端宿主变尺寸或重新可见时必须按实际组内尺寸fit，并向同代PTY发送cols/rows。
 - `TGT-59` 同代终端的HTTP关闭回执与WS终态必须幂等移除视图；旧代终态不得关闭新代视图。
-- `TGT-60` 实例检查含建连，必须早于Web截止并报阶段；TARGET_UNREACHABLE保留reason、目标及已知主机。
+- `TGT-60` 实例检查含建连，必须早于Web截止并报阶段；TARGET_UNREACHABLE保留reason、连接类别、目标及已知主机。
 ## 请求、结果与事件顺序
 - `REQ-1` send/cancel只确认接纳；运行中自动压缩必须准入排队，手动与空闲压缩拒；快照/队列/message_start携接收文本，message_end换含图正文，取回不触同伴箱。
 - `REQ-2` 操作终态必须等SDK调用完成且空闲，不计中途重试。同伴followUp等用户队列结算，与空闲一样用custom开轮；批内按到达排序，忙时steer可先于followUp。

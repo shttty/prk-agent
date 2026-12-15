@@ -44,7 +44,7 @@ type ManagedSessionSnapshot = {
     status: "available" | "unavailable" | "new";
     message: string;
     code?: string; // underlying WireError or TARGET_UNREACHABLE
-    details?: Record<string, unknown>; // reason: kernel-rebuild (cause = underlying details, detail = diagnostic), kernel-orphan, saved-target-missing or original reason
+    details?: Record<string, unknown>; // reason: kernel-rebuild (cause = {message, details?} of underlying failure), kernel-orphan, saved-target-missing or original reason
   };
   derivation?: DerivedSessionInfo;
   startedAt?: number;  // epoch ms the session started its current task
@@ -65,8 +65,8 @@ type OperationCompletion = {
   requestIds: string[];
   error?: { code: string; message: string; details?: Record<string, unknown> };
   // EXECUTION_FAILED / MODEL_REQUEST_FAILED / MODEL_CONNECTION_FAILED:
-  // English message; details.reason = execution / model-request / model-connection,
-  // details.error holds the original text; connection also has transport and phase.
+  // English message; details.reason = execution / model-request / model-connection[-connect|-open|-send|-receive|-other][-transport].
+  // details.cause = original text or {reason:"unknown-error"}; connection also has transport and phase.
 };
 
 type SessionHostSnapshot = {

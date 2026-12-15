@@ -14,7 +14,7 @@ export async function ensureRuntime(ctx: HostContext, sessionId: string): Promis
   if (live && live.state !== "closed" && !rebuild) return;
   // Either way the message is not admitted; say so explicitly (details.submitted) so the client does not guess.
   let reason: string;
-  let cause: unknown;
+  let cause: Record<string, unknown> | undefined;
   try {
    const resumed = await ctx.methods.autoRecover(sessionId);
    if (resumed.session.recovery?.status === "new") return;
@@ -24,5 +24,5 @@ export async function ensureRuntime(ctx: HostContext, sessionId: string): Promis
    if (error instanceof WireError) cause = error.details;
    reason = error instanceof Error ? error.message : String(error);
   }
-  throw new WireError("UNAVAILABLE", `No kernel could be started; this input was not submitted. ${reason}`.trim(), { submitted: false, stage: "kernel", reason: "kernel-failed", detail: reason, cause });
+  throw new WireError("UNAVAILABLE", reason, { ...cause, submitted: false, stage: "kernel" });
  }
