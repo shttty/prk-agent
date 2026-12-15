@@ -13,7 +13,7 @@ const code = (declared = ["kernel_code"]) => ({ mode: "code", declared });
 const direct = (declared, skillReadHidden = false) => ({ mode: "direct", declared, skillReadHidden });
 
 for (const [name, reader, method] of [
-  ["Python code", code(), "call gateway.skill_read(path=absolute_skill_path) as a bare expression"],
+  ["Python code", code(), "read it with gateway.skill_read(path=absolute_skill_path)"],
   ["direct", direct(["skill_read"]), "Call skill_read directly"],
   ["hidden", direct(["tool_search", "tool_call"], true), "Use tool_search to find skill_read, then use tool_call"],
 ]) {

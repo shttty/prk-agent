@@ -17,7 +17,7 @@ class BashResult(_TypedDict):
 
 
 def bash(command: str, timeout: _Optional[float] = None) -> BashResult:
-    """Run a shell command with stdin closed; bare bash(cmd) shows stdout, [stderr] and [exit N], while print(r['stdout']) hides stderr and the exit status. Use the file helpers, not bash, for file reads, writes or searches.
+    """Run a shell command with stdin closed; a bare bash(cmd) shows stdout, stderr and the exit status. Use the file helpers for file reads, writes and searches.
 
     Read fields like result['exit_code'] only when code needs them.
     timeout is in seconds; on expiry the whole process group is killed and timed_out is True.

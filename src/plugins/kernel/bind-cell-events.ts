@@ -49,7 +49,7 @@ export function bindCellEvents(pi: ExtensionAPI, session: AgentSession, client: 
           || current.startedAt !== cell.startedAt) return;
       }
       pi.sendMessage({ customType: "kernel-event", display: true,
-        content: `Cell ${cell.cellId} is running (checkpoint ${reminder.step}). No action is needed to continue. To stop it, call kernel_interrupt with this cell_id; do not poll.\n${output}`,
+        content: `Cell ${cell.cellId} is running (checkpoint ${reminder.step}). It reports completion on its own; to stop it, call kernel_interrupt with this cell_id.\n${output}`,
         details: { ...identity, eventId: `${cell.cellId}:checkpoint:${reminder.step}`, kind: "checkpoint", status: "running",
           sessionId: session.sessionId, step: reminder.step, nextInMs: reminder.nextInMs } }, { triggerTurn: true, deliverAs: "steer" });
     });
@@ -74,7 +74,6 @@ export function bindCellEvents(pi: ExtensionAPI, session: AgentSession, client: 
         cellId, kernelId, toolCallId, startedAt, finishedAt, elapsedMs, activeMs, imageCount, truncated: result.details.truncated,
         ...(result.details.kernelFooter && { kernelFooter: result.details.kernelFooter }),
         ...(!result.details.rawOutput && result.details.kernelResults && { kernelResults: result.details.kernelResults }),
-        ...(result.details.printHint && { printHint: result.details.printHint }),
         outcome, reason, lateCallbacks, callbacksTruncated, ...(cause === undefined ? {} : { cause, affectedCells, initiatorCellId }),
         ...(suggestedMode === undefined ? {} : { suggestedMode }) };
       const imagesNote = imageCount && !session.model?.input.includes("image")

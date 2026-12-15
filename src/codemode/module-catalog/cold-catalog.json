@@ -2,8 +2,8 @@
   {
     "name": "bash",
     "signature": "(command: str, timeout: float | None = None) -> BashResult",
-    "description": "Run a shell command with stdin closed; bare bash(cmd) shows stdout, [stderr] and [exit N], while print(r['stdout']) hides stderr and the exit status. Use the file helpers, not bash, for file reads, writes or searches.",
-    "stub": "def bash(command: str, timeout: float | None = None) -> BashResult:\n    \"\"\"Run a shell command with stdin closed; bare bash(cmd) shows stdout, [stderr] and [exit N], while print(r['stdout']) hides stderr and the exit status. Use the file helpers, not bash, for file reads, writes or searches.\"\"\"",
+    "description": "Run a shell command with stdin closed; a bare bash(cmd) shows stdout, stderr and the exit status. Use the file helpers for file reads, writes and searches.",
+    "stub": "def bash(command: str, timeout: float | None = None) -> BashResult:\n    \"\"\"Run a shell command with stdin closed; a bare bash(cmd) shows stdout, stderr and the exit status. Use the file helpers for file reads, writes and searches.\"\"\"",
     "types": {
       "BashResult": "class BashResult(TypedDict):\n    exit_code: int\n    stdout: str\n    stderr: str\n    duration_ms: int\n    timed_out: bool\n    truncated: bool  # always False: output is returned whole"
     },
@@ -102,9 +102,9 @@
   {
     "name": "read",
     "signature": "(path: str, offset: int | None = None, limit: int | None = None) -> ReadResult",
-    "description": "Read text instead of open(); bare read(path) shows the page under a [path] header with N#hhh refs for edit(); offset=-N reads the last N lines. Use result['text'] only to process the text in code.",
+    "description": "Read a file page; bare read(path) shows the page under a [path] header with N#hhh refs for edit(); offset=-N reads the last N lines. Use result['text'] only to process the text in code.",
     "module": "files",
-    "stub": "def read(path: str, offset: int | None = None, limit: int | None = None) -> ReadResult:\n    \"\"\"Read text instead of open(); bare read(path) shows the page under a [path] header with N#hhh refs for edit(); offset=-N reads the last N lines. Use result['text'] only to process the text in code.\"\"\"",
+    "stub": "def read(path: str, offset: int | None = None, limit: int | None = None) -> ReadResult:\n    \"\"\"Read a file page; bare read(path) shows the page under a [path] header with N#hhh refs for edit(); offset=-N reads the last N lines. Use result['text'] only to process the text in code.\"\"\"",
     "types": {
       "ReadLine": "class ReadLine(TypedDict):\n    number: int\n    ref: str  # N#hhh: use in edit() target anchors\n    text: str | None  # None when the line is too long to show; its ref still edits the whole line\n    omitted: bool\n    bytes: NotRequired[int]  # size of an omitted line",
       "ReadResult": "class ReadResult(TypedDict):\n    path: str\n    total_lines: int | None  # None until a scan reaches the end of the file\n    truncated: bool\n    next_offset: int | None  # line number to pass as offset for the next page; None at the end\n    tool_content: list[dict[str, Any]]\n    text: NotRequired[str]  # original page text; present for text files only\n    lines: NotRequired[list[ReadLine]]  # display rows with editable refs; present for text files only\n    mime_type: NotRequired[str]  # images only; the image is attached to the cell output\n    size_bytes: NotRequired[int]  # images only"

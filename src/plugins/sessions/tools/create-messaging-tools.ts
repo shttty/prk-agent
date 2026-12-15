@@ -37,7 +37,7 @@ function messagingSchemas(gateway: Pick<SessionsGateway, "schemas" | "sessionOpt
     send: Type.Object({
       to: Type.String({ minLength: 1, maxLength: gateway.schemas.limits.identityChars }),
       message: Type.String({ minLength: 1, maxLength: gateway.sessionOptions.maxMessageChars }),
-      delivery: Type.Optional(Type.Union([Type.Literal("steer"), Type.Literal("followUp"), Type.Literal("abort")], { description: "Defaults to followUp toward a strict superior; steer otherwise." })),
+      delivery: Type.Optional(Type.Union([Type.Literal("steer"), Type.Literal("followUp"), Type.Literal("abort")], { description: "Defaults to followUp toward a strict superior (main or owner-chain ancestor); steer otherwise." })),
       replyTo: Type.Optional(Type.String({ minLength: 1, maxLength: gateway.schemas.limits.identityChars })),
       expectReply: Type.Optional(Type.Boolean({ description: `Default: ${gateway.sessionOptions.expectReplyForNewMessages} for new messages, ${gateway.sessionOptions.expectReplyForReplies} for replies` })),
     }, { additionalProperties: false }),

@@ -15,20 +15,18 @@ export function renderSessions(identity: SessionIdentity | undefined, delegation
   return [
     ...(spawn ? [
       "Use sessionId for session operations; sessionName is a display label.",
-      "Waiting on children: end the turn. Inbox results and abnormal run notices wake idle sessions. On a run failure, steer, retry or destroy the unfinished child with session_manage(action=\"destroy\", sessionId=...).",
-      "If a child should become independent, ask the user to promote it. Only the user can promote a child.",
+      "While children work, end the turn and leave their work and files to them; inbox results and abnormal run notices wake idle sessions. On a run failure, steer, retry or destroy the unfinished child with session_manage(action=\"destroy\", sessionId=...).",
+      "Only the user can promote a child to an independent session; ask them when a child should become one.",
       "Control extends to your descendants. Main sessions can control any session.",
     ] : []),
     ...(canDelegate ? [
       "Keep top-level planning yourself: define slices and shared contracts before spawning.",
       "Batch independent slices in one session_spawn call; sequence only real dependencies.",
-      "While children work, do not poll progress, duplicate their work, or edit their files.",
     ] : []),
     ...(spawn && roles ? [renderRoles(roles)] : []),
     ...(callable.includes("session_send") ? [
-      "When missing context affects a decision, ask the sibling, peer, or parent who owns it via session_send before searching the repo.",
-      "Answer peer questions from what you already know. If you don't know, say so without researching for the reply.",
-      "If the answer still leaves a gap, investigate it yourself.",
+      "When missing context affects a decision, ask the sibling, peer, or parent who owns it via session_send before searching the repo; if the reply still leaves a gap, investigate it yourself.",
+      "Answer peer questions from what you already know, and say so when you don't know.",
     ] : []),
     ...(observation.length > 0 ? [`For session observation, ${observation.join("; ")}.`] : []),
     ...(identity ? [`Child session at depth ${identity.depth}; parent: ${JSON.stringify(identity.parentLabel)}.`] : []),

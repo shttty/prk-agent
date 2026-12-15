@@ -40,10 +40,8 @@ def run_kernel(configuration):
     def reject_input(*_):
         raise RuntimeError("Ordinary input() is unsupported; use a Gateway ask callback")
 
-    ctx.repl_print = functools.partial(print_owned, ctx)
-    ctx.print_hint_cooldown = 0
     ctx.namespace["__builtins__"] = {
-        **vars(builtins), "input": reject_input, "print": ctx.repl_print, "help": functools.partial(help_owned, ctx),
+        **vars(builtins), "input": reject_input, "print": functools.partial(print_owned, ctx), "help": functools.partial(help_owned, ctx),
     }
 
     def interrupt(_signal, _frame):

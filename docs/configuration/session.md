@@ -34,7 +34,7 @@ Neither role sets a model or thinking override by default.
 
 Derived target selection and lifecycle are described in [session management](../machine-session-management.md); Python is selected only in instance configuration.
 
-Built-in instructions (`DEFAULT_DERIVED_INSTRUCTIONS`): `Your parent planned the overall work; this piece is yours. Resolve what the repo and tools can answer; message your parent only for decisions you cannot derive or blockers, not progress.` Every child gets `defaultInstructions` (or this built-in value); a role's instructions are appended after it. An empty value adds nothing. The child identity prompt remains mechanism-only; assignment text and role policy are separate.
+Built-in instructions (`DEFAULT_DERIVED_INSTRUCTIONS`): `Your parent planned the overall work; this piece is yours. Resolve what the repo and tools can answer; message your parent only for decisions you cannot derive or for blockers.` Every child gets `defaultInstructions` (or this built-in value); a role's instructions are appended after it. An empty value adds nothing. The child identity prompt remains mechanism-only; assignment text and role policy are separate.
 
 Save via [`GET` / `POST /api/derivation`](../wire/native.md#derived-session-settings). POST replaces this entire group atomically and immediately updates spawn configuration; it does not rewrite existing children. Isolation uses request > role > global > false and preserves the selected base cwd's subdirectory in a detached target-side worktree; [patch delivery and cleanup](../wire/native.md#worktree-isolation-and-patch-results) do not apply changes to the parent automatically.
 

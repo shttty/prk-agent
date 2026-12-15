@@ -94,12 +94,11 @@ test("provider receives the delegation gates, peer etiquette and self-contained 
   const prompt = request.messages.find(({ role }) => role === "system").content;
   assert.match(prompt, /Keep top-level planning yourself/);
   assert.match(prompt, /Batch independent slices in one session_spawn call/);
-  assert.match(prompt, /do not poll progress, duplicate their work, or edit their files/);
+  assert.match(prompt, /end the turn and leave their work and files to them/);
   assert.match(prompt, /ask the sibling, peer, or parent who owns it via session_send/);
   assert.match(prompt, /Answer peer questions from what you already know/);
-  assert.match(prompt, /If the answer still leaves a gap, investigate it yourself/);
+  assert.match(prompt, /if the reply still leaves a gap, investigate it yourself/);
   const spawn = request.tools.find(({ function: fn }) => fn.name === "session_spawn").function;
-  assert.match(spawn.description, /no conversation history.*do not repeat it.*non-overlapping files/);
   assert.match(spawn.parameters.properties.context.description, /no conversation history/);
-  assert.match(spawn.parameters.properties.tasks.items.properties.task.description, /without repeating context.*leave shared changes to the parent/);
+  assert.match(spawn.parameters.properties.tasks.items.properties.task.description, /shared context stays in context.*leave shared changes to the parent/);
 });

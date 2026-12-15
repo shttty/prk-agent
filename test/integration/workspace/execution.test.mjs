@@ -43,7 +43,7 @@ test("awake /reload preserves the Python namespace, cells still interrupt by ide
 
   const save = await call(f, id, "kernel_code", { code: 'print(gateway.memory(operations=[{"action":"add", "target":"user", "content":"Fixture entry"}])["message"])' });
   assert.equal((await f.complete(id, save)).status, "completed");
-  assert.match(text(f.state(id).messages.findLast((message) => message.role === "toolResult")), /Saved; do not repeat this update/);
+  assert.match(text(f.state(id).messages.findLast((message) => message.role === "toolResult")), /Saved; this update is complete/);
   const edited = await f.request("memoryChange", { operations: [
     { action: "replace", target: "user", old_text: "Fixture entry", content: "Updated fixture entry" },
   ] });

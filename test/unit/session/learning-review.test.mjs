@@ -59,7 +59,7 @@ test("learningReviewPrompt reflects only enabled capabilities and never exposes 
   const skillOnly = learningReviewPrompt({ skillEnabled: true, toolEnabled: false });
   assert.match(skillOnly, /skill_manage/);
   assert.doesNotMatch(skillOnly, /prk_library_save/);
-  assert.match(skillOnly, /memory is not editable/);
+  assert.match(skillOnly, /belong to memory, which this review leaves unchanged/);
 
   const toolOnly = learningReviewPrompt({ skillEnabled: false, toolEnabled: true });
   assert.match(toolOnly, /prk_library_save/);

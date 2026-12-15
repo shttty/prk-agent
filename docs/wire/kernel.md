@@ -78,7 +78,6 @@ Python 的唯一控制 reader 接受 `initialize/execute/clear/delete/library/ca
 
 - `ready: {kind:"ready",generation,cellId:null,language:"python",version,pid,pgid,scoped,forkserverPid?}`。严格校验形状和代次；`version` 是 Python 的实际版本字符串，`pid/pgid/scoped` 报实值，已启动 forkserver 时报告其 PID。
 - `cell_admitted: {kind:"cell_admitted",generation,cellId,re,mode}`。`mode` 必须是实际执行模式 `thread|async|isolated`。首个匹配 execute 的帧启动前台等待和执行计时，不释放窗口额度。准入前只占位，不 yield、不写 open；先收到拒绝或终帧则直接结算。
-- `cell_end` 可带 `printHint:true`。Python 共享 REPL 顶层表达式直接调用内置 `print`，且仅有一个普通位置实参时，每个 cell 最多提醒一次；按终帧顺序跳过同代接下来 15 个共享 REPL cell。标记随结果保留，只有模型请求中的原始工具结果或后台 finished 通知附加提醒，读回、Web 输出和标准流不变。
 - `cell_state: {kind:"cell_state",generation,cellId,state:"running"|"stopping",blockedAt?,observedAt?}`。状态与有主输出只按 `generation/cellId` 路由到所属 cell，不猜测归属；仅下述确证的纯定时等待可改变停止截止，不改变执行时钟。
 - `stream: {kind:"stream",generation,cellId,stream:"stdout"|"stderr"|"result",text,shape?}`。仅完整单帧的 `result` 可附 `shape`。每 cell 最多 8 KiB 标注，超限或分帧只送原文。`print` 和普通字符串无标注；不从文本、命令或 trace 反推来源。
 - `diagnostic: {kind:"diagnostic",generation,stream:"stdout"|"stderr",text}`，无 `cellId`。无主诊断不归给任何 cell，只进入内核详情的代级 `diagnostics:{stdout,stderr,truncated}`。每个流独立受 `maxOutputChars` 限额，任一流发生省略即 `truncated:true`。进程物理 stderr 也进入同代同一诊断缓冲，退休代的迟到字节被丢弃。诊断正文不混入错误、cell 输出、预览或结果。

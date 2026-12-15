@@ -27,7 +27,7 @@ test("a switched-off function takes its stub, and the types only it used, out of
   assert.doesNotMatch(withoutEdit, /def edit\(|class (EditResult|EditBatchResult|InsertEdit|ReplaceEdit)\b/);
   assert.match(withoutEdit, /^def write\(/m);
   assert.match(withoutEdit, /write\(\{path: content, \.\.\.\}\)/);
-  assert.match(withoutEdit, /Use the file helpers, not bash, for file reads, writes or searches/);
+  assert.match(withoutEdit, /Use the file helpers for file reads, writes and searches/);
   assert.match(withoutEdit, /^class ReadLine\(/m);
   assert.doesNotMatch(renderKernel(input({ kernelCapabilities: () => false })), /```python|Target files:/);
 });
@@ -36,14 +36,14 @@ test("the global constraints sit before the stubs and name the reserved package"
   const section = renderKernel(input());
   assert.match(section, /^Target files: use the helpers below from the session cwd\..*`__prk__\.<name>` to recover a shadowed helper\.$/m);
   const stubs = section.indexOf("```python");
-  for (const hint of ["Target files:", "NEVER bypass them", "read/write/edit/sub/grep/find", "follow read()'s next_offset through EOF", "gateway.search(query)", "Call gateway.describe(name)"]) {
+  for (const hint of ["Target files:", "read() pages files with N#hhh refs", "edit() changes lines by ref", "follow read()'s next_offset through EOF"]) {
     const at = section.indexOf(hint);
     assert(at >= 0 && at < stubs, hint);
   }
   const native = renderKernel(input({ kernelCapabilities: (name) => !STATIC_KERNEL_HELPERS.some((helper) => helper.name === name && helper.module === "files") }));
   assert.match(native, /^def bash\(/m);
   assert.match(native, /^def find\(/m);
-  assert.doesNotMatch(native, /NEVER bypass|offered helpers:|If a Gateway tool is missing/);
+  assert.doesNotMatch(native, /pages files with N#hhh refs|Edits verify each ref/);
 });
 
 test("the tool-library hint and the CLI line follow the functions they are about", () => {

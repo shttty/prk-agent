@@ -6,7 +6,7 @@ from .file_types import ReadResult
 
 @tool
 def read(path: str, offset: Optional[int] = None, limit: Optional[int] = None) -> ReadResult:
-    """Read text instead of open(); bare read(path) shows the page under a [path] header with N#hhh refs for edit(); offset=-N reads the last N lines. Use result['text'] only to process the text in code.
+    """Read a file page; bare read(path) shows the page under a [path] header with N#hhh refs for edit(); offset=-N reads the last N lines. Use result['text'] only to process the text in code.
 
     result['text'] holds the original UTF-8 lines and endings (excluding the BOM).
     Use result['lines'] for the display rows and their editable refs.

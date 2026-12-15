@@ -82,10 +82,8 @@ function dispatchEvent(ctx: KernelContext, process: KernelProcess, message: Runn
     process.pendingRequests.delete(message.re);
     process.window.confirm(message.re);
     if (message.kind === "ack" || !cell || cell.requestId !== message.re || !ownsFrames(ctx, process, cell)) return;
-    if (message.kind === "cell_end") {
-      if (message.printHint) cell.details.printHint = true;
-      cell.resolve(message.outcome);
-    } else {
+    if (message.kind === "cell_end") cell.resolve(message.outcome);
+    else {
       const reason = message.reason ? `: ${message.reason}` : "";
       const error = cell.rejection = Object.assign(new Error(`Runner rejected command: ${message.code}${reason}`), {
         code: message.code, ...(message.code === "BUSY" ? { transient: true } : {}), submitted: false,

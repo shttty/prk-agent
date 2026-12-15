@@ -39,7 +39,7 @@ export function createDerivedSessionSchemas(limits: LimitsOptions = DEFAULT_LIMI
     sessionId: Type.Optional(identity),
   }, { additionalProperties: false });
   const taskSchema = Type.Object({
-    task: Type.String({ minLength: 1, maxLength: limits.derivedTaskChars, description: "Slice objective, steps and a checkable completion criterion, without repeating context. Keep investigation and edits for the slice together; assign non-overlapping files and leave shared changes to the parent." }),
+    task: Type.String({ minLength: 1, maxLength: limits.derivedTaskChars, description: "Slice objective, steps and a checkable completion criterion; shared context stays in context. Keep investigation and edits for the slice together; assign non-overlapping files and leave shared changes to the parent." }),
     label: Type.String({ minLength: 1, maxLength: limits.labelChars }),
     lifecycle: Type.Optional(Type.Union([Type.Literal("temporary"), Type.Literal("persistent")], { description: "temporary archives on result delivery; persistent stays until destroyed" })),
     role: Type.Optional(Type.String({ ...identity, description: "Best-fit role ID from space_status" })),
@@ -51,7 +51,7 @@ export function createDerivedSessionSchemas(limits: LimitsOptions = DEFAULT_LIMI
     outputSchema: Type.Optional(outputSchema),
   }, { additionalProperties: false });
   const spawnSchema = Type.Object({
-    context: Type.String({ minLength: 1, maxLength: limits.derivedTaskChars, description: "Children start with no conversation history. Give the shared goal, constraints and deliverable; cite files and commits rather than copying them." }),
+    context: Type.String({ minLength: 1, maxLength: limits.derivedTaskChars, description: "Children start with no conversation history. Give the shared goal, constraints and deliverable once; cite files and commits by path or hash." }),
     tasks: Type.Array(taskSchema, { minItems: 1 }),
   }, { additionalProperties: false });
   const spawnResultSchema = Type.Object({

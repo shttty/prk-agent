@@ -11,7 +11,7 @@ export function resourceDefaults(ctx: RuntimeContext) {
       `Session ID: ${JSON.stringify(ctx.sessionManager.getSessionId())}.`,
       "Variables persist between requests to this session.",
       ...(ctx.dependencies.roleInstructions ? [`Role instructions:\n${ctx.dependencies.roleInstructions}`] : []),
-      "Report concrete results or explicit failures without pretending that an uncertain target-side action completed.",
+      "Report concrete results or explicit failures; report an unconfirmed target-side action as unconfirmed.",
     ].join("\n"),
   } as const;
 }

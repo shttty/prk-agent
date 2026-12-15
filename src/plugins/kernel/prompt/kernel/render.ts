@@ -1,15 +1,24 @@
 import type { KernelPromptInput } from "./prompt-types.ts";
 import { renderStubs } from "./render-stubs.ts";
 
+const FILE_ROLES: readonly (readonly [string, string])[] = [
+  ["read", "read() pages files with N#hhh refs"],
+  ["grep", "grep() searches contents"],
+  ["find", "find() searches paths"],
+  ["edit", "edit() changes lines by ref"],
+  ["sub", "sub() replaces known text"],
+  ["write", "write() writes whole files"],
+];
+
 export function renderKernel(input: KernelPromptInput): string {
   const yielded = "Yielded cell: end the turn; completion and running checkpoints wake you. Keep processes attached to the cell for completion tracking.";
   const helpers = input.helpers.filter(({ name, available, moduleOnly }) => available !== false && !moduleOnly && input.kernelCapabilities(name));
   const offered = (name: string) => helpers.some((helper) => helper.name === name);
   const hasFileModule = helpers.some(({ module }) => module === "files");
-  const fileHelpers = ["read", "write", "edit", "sub", "grep", "find"].filter(offered);
-  const shellExamples = offered("bash") ? ", or bash() with cat/head/tail/sed/rg/find/heredocs" : "";
-  const processHint = offered("bash") && offered("pkill") ? "Use pkill() instead of shell pkill or killall." : "";
-  const readFirst = fileHelpers.includes("write") && offered("read")
+  const fileRoles = FILE_ROLES.filter(([name]) => offered(name)).map(([, role]) => role);
+  const refCheck = offered("edit") ? " Edits verify each ref's hash, so they apply only to lines as last shown." : "";
+  const processHint = offered("bash") && offered("pkill") ? "Use pkill() to signal processes." : "";
+  const readFirst = offered("write") && offered("read")
     ? " Before overwriting, follow read()'s next_offset through EOF."
     : "";
   const binLine = input.binaryPrompt();
@@ -21,13 +30,8 @@ export function renderKernel(input: KernelPromptInput): string {
     ...(helpers.length ? ["Target files: use the helpers below from the session cwd. Use help(name) for details and `__prk__.<name>` to recover a shadowed helper."] : []),
     ...(binLine && offered("tool_bin") ? [binLine] : []),
     ...(input.toolLibrary && input.autoTools && offered("tool") ? ["Save only reusable, deterministic, synchronous functions; use a similar name for a new version."] : []),
-    ...(hasFileModule ? [
-      "Prefer preinstalled helpers and Gateway tools. NEVER bypass them with custom put/replace helpers, Path.read_text/Path.write_text, open()" + shellExamples + "." + (processHint ? ` ${processHint}` : ""),
-      "For file reads, writes, searches, and edits, you MUST use the offered helpers: " + fileHelpers.join("/") + "." + readFirst,
-      ...(offered("edit") && offered("sub") ? ["Use edit() when you have refs; use sub() when you know the text to replace."] : []),
-      "If a Gateway tool is missing or unlisted, use gateway.search(query) or gateway.describe() to find it. Call gateway.describe(name) to inspect its stub before calling it.",
-    ] : []),
-    ...(!hasFileModule && processHint ? [processHint] : []),
+    ...(hasFileModule && fileRoles.length ? [`${fileRoles.join("; ")}.${refCheck}${readFirst}${processHint ? ` ${processHint}` : ""}`] : []),
+    ...(!(hasFileModule && fileRoles.length) && processHint ? [processHint] : []),
     ...(helpers.length ? [renderStubs(helpers)] : []),
   ].join("\n");
 }

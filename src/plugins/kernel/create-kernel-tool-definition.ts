@@ -10,13 +10,13 @@ export const CELL_TITLE_HINT = "Give each cell a short title.";
 
 export function createKernelToolDefinition(target: string, codeMode: boolean, execute?: PythonToolClient["tool"]["execute"]): PythonToolClient["tool"] {
   const metadata = pythonToolMetadata(target, codeMode);
-  const description = `${metadata.description} Modes: thread (default, shared variables), async (top-level await, shared loop), isolated (separate process, copies inputs and outputs, same trust boundary). Use isolated for native calls or DNS that may hang. In thread and async cells, every top-level non-None expression displays automatically (not just the last line); omit print(...) for helpers, gateway calls, and bare labels.`;
+  const description = `${metadata.description} Modes: thread (default, shared variables), async (top-level await, shared loop), isolated (separate process, copies inputs and outputs, same trust boundary). Use isolated for native calls or DNS that may hang. In thread and async cells, every top-level non-None expression displays automatically (not just the last line).`;
   return defineTool({
     ...metadata,
     description: `${description} ${CELL_TITLE_HINT}`,
     label: `Python (${target})`,
     promptSnippet: `Execute Python code in the retained ${target} kernel`,
-    promptGuidelines: ["Use a model terminal for interactive input; kernel input() is unsupported."],
+    promptGuidelines: ["Use a model terminal for interactive input."],
     parameters: pythonParameters,
     prepareArguments(args) {
       if (args && typeof args === "object" && !Array.isArray(args)) {

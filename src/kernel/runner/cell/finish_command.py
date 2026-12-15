@@ -17,12 +17,6 @@ def finish_command(ctx, cell, kind, **payload):
             emit_stream(ctx, "result", text, cell.id)
         del ctx.cells[cell.id]
         wake_awaitable_callback(cell)
-        if cell.print_hint is not None:
-            if ctx.print_hint_cooldown:
-                ctx.print_hint_cooldown -= 1
-            elif cell.print_hint:
-                payload["printHint"] = True
-                ctx.print_hint_cooldown = 15
         emit_message(ctx, kind, cellId=cell.id, re=cell.message["id"], **payload)
         # Hold intake until the one write follows successful terminal publication.
         # A failed protocol write cannot leave a newly bound value.

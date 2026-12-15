@@ -12,8 +12,8 @@ export function runningCellResult(ctx: KernelContext, cell: KernelCell, kernelId
   return {
     content: [{ type: "text", text: JSON.stringify({ status: "running", cell_id: cell.id, ...stopping, ...reset, output: compact.output,
       truncated: compact.truncated, image_count: cell.images.length + cell.omittedImages,
-      note: stopping ? 'Continue waiting or use restart:"now" to retire this generation. Do not poll.'
-        : "You can end this turn. Completion or a running reminder will wake you; do not poll." }) }],
+      note: stopping ? 'Continue waiting or use restart:"now" to retire this generation.'
+        : "You can end this turn; completion or a running reminder will wake you." }) }],
     details: { toolCallId, kernelId, startedAt: cell.startedAt, language: "python", ...(stopping && { stopping }), ...reset },
   };
 }

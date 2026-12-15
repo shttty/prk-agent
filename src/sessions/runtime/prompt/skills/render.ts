@@ -16,7 +16,7 @@ export function renderSkills(skills: Skill[], reader?: {
   const { mode, declared } = reader;
   let read: string;
   if (mode === "code" && declared.includes("kernel_code")) {
-    read = "In kernel_code, call gateway.skill_read(path=absolute_skill_path) as a bare expression (or assign and inspect) so the contents are visible.";
+    read = "In kernel_code, read it with gateway.skill_read(path=absolute_skill_path).";
   } else if (mode === "direct" && declared.includes("skill_read")) {
     read = "Call skill_read directly with the advertised absolute path.";
   } else if (mode === "direct" && declared.includes("tool_search") && declared.includes("tool_call") && reader.skillReadHidden) {

@@ -18,5 +18,5 @@ export function apply(ctx: MemoryStoreContext, request: unknown, context: Memory
   }
   commit(edits);
   const usage = planned.documents.map((document) => measureUsage(document.layer, document.entries, context));
-  return { usage, changes: planned.changes, message: "Saved; do not repeat this update." + (usage.some((item) => item.soft && item.overLimit) ? ` ${usage.filter((item) => item.soft && item.overLimit).map((item) => item.target).join(", ")} exceeds its recommended size; this is a reminder, not a hard limit.` : "") };
+  return { usage, changes: planned.changes, message: "Saved; this update is complete." + (usage.some((item) => item.soft && item.overLimit) ? ` ${usage.filter((item) => item.soft && item.overLimit).map((item) => item.target).join(", ")} exceeds its recommended size; this is a reminder, not a hard limit.` : "") };
 }

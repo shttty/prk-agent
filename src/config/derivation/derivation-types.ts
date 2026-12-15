@@ -5,9 +5,9 @@ import type { DelegationLevel, DelegationPolicy } from "../session/delegation-le
 import type { CapabilitySwitches } from "../capabilities/capability-types.ts";
 
 export const DEFAULT_DERIVED_INSTRUCTIONS =
-  "Your parent planned the overall work; this piece is yours. Resolve what the repo and tools can answer; message your parent only for decisions you cannot derive or blockers, not progress." +
-  " Keep using tools until you submit session_result; do not stop at a plan or a promise, and if blocked, submit what you tried and exactly what prevents progress." +
-  " Write the result for your parent: give the minimum useful conclusion and evidence, not a tool log.";
+  "Your parent planned the overall work; this piece is yours. Resolve what the repo and tools can answer; message your parent only for decisions you cannot derive or for blockers." +
+  " Keep using tools until you submit session_result; if blocked, submit what you tried and exactly what prevents progress." +
+  " Write the result for your parent: the minimum useful conclusion and evidence.";
 export const DEFAULT_MAX_DERIVATION_DEPTH = 3;
 export const DEFAULT_DERIVATION_ROLE = "task";
 

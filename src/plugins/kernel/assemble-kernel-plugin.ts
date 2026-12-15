@@ -1,4 +1,4 @@
-import type { AgentSession, ContextWithSystemEvent, ExtensionFactory } from "@earendil-works/pi-coding-agent";
+import type { AgentSession, ExtensionFactory } from "@earendil-works/pi-coding-agent";
 import type { KernelCallbackScope, PythonToolClient } from "../../kernel/kernel-types.ts";
 import { registerCellTools } from "./register-cell-tools.ts";
 import { bindCellEvents } from "./bind-cell-events.ts";
@@ -46,7 +46,7 @@ export function assembleKernelPlugin(tool: PythonToolClient["tool"], runtime?: {
       const kernel = enabled ? renderKernel(runtime.prompt()) : "";
       const gatewayCalls = enabled ? renderGatewayCalls() : "";
       const titled = runtime.titleRequired?.() === true;
-      return { messages: event.messages.map((message) => message.role !== "system" ? withPrintHint(message, tool.name) : {
+      return { messages: event.messages.map((message) => message.role !== "system" ? message : {
         ...message,
         ...(titled && message.toolsAdded ? { toolsAdded: message.toolsAdded.map((added) => added.name === tool.name ? requireCellTitle(added) : added) } : {}),
         sections: { ...message.sections,
@@ -56,13 +56,4 @@ export function assembleKernelPlugin(tool: PythonToolClient["tool"], runtime?: {
       }) };
     });
   };
-}
-
-function withPrintHint(message: ContextWithSystemEvent["messages"][number], toolName: string): ContextWithSystemEvent["messages"][number] {
-  // kernel_read can return the same result again; only the original delivery carries the hint.
-  if (!(message.role === "toolResult" && message.toolName === toolName || message.role === "custom" && message.customType === "kernel-event")) return message;
-  const { details, content } = message;
-  if (!details || typeof details !== "object" || !("printHint" in details) || details.printHint !== true || !Array.isArray(content)) return message;
-  const text = "[PRK] Top-level expressions display automatically. Omit redundant print() wrappers.";
-  return { ...message, content: [...content, { type: "text", text }] };
 }

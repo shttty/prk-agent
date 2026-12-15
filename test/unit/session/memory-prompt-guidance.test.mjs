@@ -37,7 +37,7 @@ test("memory system section requires saving future workflow commitments in the s
   assert.equal(first, second);
   assert.match(first, /future behavior or workflow change/i);
   assert.match(first, /same turn/);
-  assert.match(first, /do not make the commitment/i);
+  assert.match(first, /commit only to what you saved/i);
 });
 
 test("memory review prompt and tool description steer toward dynamic lookup rules, commitment audits and explicit-layer boundaries", () => {
@@ -45,7 +45,7 @@ test("memory review prompt and tool description steer toward dynamic lookup rule
   assert.match(prompt, /resolve it dynamically/);
   assert.match(prompt, /narrowest writable layer/);
   assert.match(prompt, /commitments to change future behavior or workflow/i);
-  assert.match(prompt, /do not duplicate it/i);
+  assert.match(prompt, /leave saved ones as they are/i);
   assert.doesNotMatch(prompt, /control =/);
   assert.doesNotMatch(prompt, /Write to control only/);
 
@@ -55,7 +55,7 @@ test("memory review prompt and tool description steer toward dynamic lookup rule
   assert.match(withControl, /Existing commitment/);
 
   const description = describeMemoryTool(layers);
-  assert.match(description, /dynamic lookup rules/);
+  assert.match(description, /for versioned paths, record the lookup rule/);
   assert.match(description, /Targets: control\(soft\), memory, project\./);
 });
 

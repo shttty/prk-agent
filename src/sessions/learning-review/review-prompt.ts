@@ -13,7 +13,7 @@ export function learningReviewPrompt(input: {
   const { skillEnabled, toolEnabled } = input;
   const parts: string[] = [
     "PRK background skill/tool review",
-    "Review the conversation with a high bar. Save ONLY genuinely reusable takeaways that future sessions will hit again. Do NOT save one-off task logs, single-command lookups, volatile paths, or personal/environment facts (memory is not editable in this review).",
+    "Review the conversation with a high bar: save only takeaways that future sessions will hit again. Facts about the user or environment belong to memory, which this review leaves unchanged.",
   ];
   if (skillEnabled) {
     parts.push(
@@ -26,7 +26,7 @@ export function learningReviewPrompt(input: {
   }
   if (toolEnabled) {
     parts.push(
-      "Python tools (prk_library_save): Save ONLY genuinely reusable, deterministic, synchronous Python functions (single top-level `def <name>(...)`, no `async def`, no decorators, no closures, valid `imports` statements, nonblank `signature`/`docstring`/`reason`). Skip trivial wrappers or task-specific scripts. Saved tools land in staging.",
+      "Python tools (prk_library_save): save reusable, deterministic, synchronous Python functions, each a plain self-contained top-level `def <name>(...)` with valid `imports` statements and nonblank `signature`/`docstring`/`reason`. Saved tools land in staging.",
     );
     const activeTools = (input.existingTools ?? []).filter((entry) => entry.status !== "archived").slice(0, MAX_LISTED);
     if (activeTools.length) {
