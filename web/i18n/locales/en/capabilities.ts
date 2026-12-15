@@ -1,7 +1,15 @@
 export default {
+  builtinGroup: {
+    "group:tools:kernel": "kernel functions",
+    "group:tools:local": "Local tools",
+    "group:tools:library": "Library tools",
+    "group:skills:shared": "Library skills",
+    "group:skills:global": "Global · ~/.agents/skills",
+  },
   group: {
-    kernel: "kernel functions", native: "Native tools", local: "Local tools", global: "Global · ~/.agents/skills",
-    directory: "{{path}} · {{machine}}", localDirectory: "{{path}} · Local",
+    native: "Native tools",
+    directory: "{{path}} · {{machine}}",
+    localDirectory: "{{path}} · Local",
   },
   panel: {
     loadFailed: "Could not load session tool settings.",
@@ -26,8 +34,6 @@ export default {
     description: "Description",
   },
   catalog: {
-    skills: "Library skills",
-    tools: "Library tools",
     noSkills: "No library skills yet. Skills the model creates with skill_manage appear here.",
     noTools: "No library tools yet. Functions the model saves in the kernel with @tool(persist=True) appear here.",
   },

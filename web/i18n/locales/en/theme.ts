@@ -2,16 +2,18 @@ export default {
   contrast: {
     body: "Body text / page",
     secondary: "Secondary text / page",
-    lineNumber: "Line numbers / gutter",
+    "line-number": "Line numbers / gutter",
     comment: "Comments / code background",
-    diffAdd: "Added diff lines / background",
-    diffAddNumber: "Added line numbers / background",
-    diffAddSyntax: "Added line highlighting / background",
-    diffDel: "Deleted diff lines / background",
-    diffDelNumber: "Deleted line numbers / background",
-    diffDelSyntax: "Deleted line highlighting / background",
-    bodySurface: "Body text / {{surface}}",
-    secondarySurface: "Secondary text / {{surface}}",
+    "diff-add": "diff added line / background",
+    "diff-add-number": "diff added line number / background",
+    "diff-add-syntax": "diff added line highlight / background",
+    "diff-del": "diff deleted line / background",
+    "diff-del-number": "diff deleted line number / background",
+    "diff-del-syntax": "diff deleted line highlight / background",
+  },
+  surface: {
+    body: "Body text / {{surface}}",
+    secondary: "Secondary text / {{surface}}",
   },
   library: {
     lightTheme: "Light theme",
@@ -39,5 +41,5 @@ export default {
     contrast: "These contrast ratios fall below the AA threshold of 4.5. You can still use this theme",
     ratio: "{{label}}: {{ratio}}",
     save: "Save and apply",
-  }
+  },
 } as const;

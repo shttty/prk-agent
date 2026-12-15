@@ -10,10 +10,8 @@ import connection from "./connection.ts";
 import debugTools from "./debug-tools.ts";
 import delegation from "./delegation.ts";
 import designSystem from "./design-system.ts";
-import failures from "./failures.ts";
 import diff from "./diff.ts";
 import entries from "./entries.ts";
-import errors from "./errors.ts";
 import extensionUi from "./extension-ui.ts";
 import fileTree from "./file-tree.ts";
 import files from "./files.ts";
@@ -54,6 +52,7 @@ import toolCalls from "./tool-calls.ts";
 import transcript from "./transcript.ts";
 import unreadable from "./unreadable.ts";
 import usage from "./usage.ts";
+import wire from "./wire.ts";
 import workbench from "./workbench.ts";
 import workspace from "./workspace.ts";
 
@@ -71,10 +70,8 @@ export default {
   debugTools,
   delegation,
   designSystem,
-  failures,
   diff,
   entries,
-  errors,
   extensionUi,
   fileTree,
   files,
@@ -115,6 +112,7 @@ export default {
   transcript,
   unreadable,
   usage,
+  wire,
   workbench,
   workspace,
 } as const;

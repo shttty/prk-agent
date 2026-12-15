@@ -1,5 +1,4 @@
 export default {
-  unreachable: { target: "Target unreachable: {{target}}.", host: "Target unreachable: {{target}} ({{host}})." },
   issue: {
     open: "{{label}}, open instance settings",
     notice: "{{issue}}: Complete setup via the instance’s “Incomplete” badge in the sidebar or in instance settings before running.",
@@ -127,23 +126,8 @@ export default {
     tools: "Tools",
   },
   error: {
-    pythonVersion: "Python versions earlier than 3.9 aren’t supported",
-    executable: "This path doesn’t point to a Python executable",
-    connection: "Connection command failed or connection lost",
-    deployment: "Deployment on target failed",
-    timeout: "Connection or probe timed out",
-    unreachable: "Unable to connect to target",
-    busy: "Instance resources in use",
-    invalid: "Invalid input",
-    missing: "Instance not found",
     fallback: "Operation failed",
     detail: "{{head}}: {{detail}}",
     headline: "{{head}}.",
-    referenceMissingTarget: "No instance available for this session",
-    referenceInvalidPath: "Invalid path: backslashes and control characters aren’t allowed",
-    referenceNotDirectory: "Not a directory",
-    referenceNotFound: "Directory missing or unreadable",
-    referenceForbidden: "Target denied access to this directory",
-    referenceUnreachable: "Unable to connect to target",
   },
 } as const;
