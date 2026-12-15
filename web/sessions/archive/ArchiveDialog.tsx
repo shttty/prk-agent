@@ -1,3 +1,4 @@
+import { sessionTitle } from "../session-title.ts";
 import { useTranslation } from "react-i18next";
 import { useState } from "react";
 import { Badge, Box, Button, Flex, Group, SegmentedControl, Stack, Text, TextInput, UnstyledButton } from "@mantine/core";
@@ -44,7 +45,7 @@ export function ArchiveDialog({ actions, onViewHistory }: ArchiveDialogProps) {
   const [viewing, setViewing] = useState<string | null>(null);
   const [error, setError] = useState("");
   const targets = targetMap(targetList);
-  const labels = new Map([...sessions.values(), ...archive.flatMap((group) => group.sessions)].map((node) => [node.sessionId, node.label || node.sessionId]));
+  const labels = new Map([...sessions.values(), ...archive.flatMap((group) => group.sessions)].map((node) => [node.sessionId, sessionTitle(node)]));
   const query = filter.trim().toLocaleLowerCase();
   const groups = archiveGroups(archive, unreadableSessions);
   const items = groups.filter((group) => [...group.sessions, ...group.unreadable].some((node) => [node.label, node.sessionId, sessionTargetLabel(node, targets), node.projectName].some((value) => (value ?? "").toLocaleLowerCase().includes(query))))
@@ -76,7 +77,7 @@ export function ArchiveDialog({ actions, onViewHistory }: ArchiveDialogProps) {
         const sameProject = viewMode === "projects" && section.id === (node.projectId?.trim() || "project:ungrouped");
         const location = [place, sameProject ? "" : node.projectName, node.owner && !members.has(node.owner) && labels.has(node.owner) ? `↳ ${labels.get(node.owner)}` : ""].filter(Boolean).join(t("archive.archiveDialog.separator"));
         return <Group justify="space-between" wrap="nowrap" gap="0.5rem" miw={0} className="management-archive-session" data-archived={node.sessionId} data-archive-target={node.target ?? ""} data-archive-project={node.projectId ?? ""} data-archive-owner={node.owner ?? ""}>
-          <span className="management-affected-node"><strong>{node.label || node.sessionId}</strong>{sessionKindLabel(node) && <Badge component="span" variant="outline" color="gray" size="xs" tt="none" radius="sm" className="management-affected-tag" data-lifecycle={node.lifecycle}>{sessionKindLabel(node)}</Badge>}{location ? <span className="management-archive-location">{location}</span> : null}</span>
+          <span className="management-affected-node"><strong>{sessionTitle(node)}</strong>{sessionKindLabel(node) && <Badge component="span" variant="outline" color="gray" size="xs" tt="none" radius="sm" className="management-affected-tag" data-lifecycle={node.lifecycle}>{sessionKindLabel(node)}</Badge>}{location ? <span className="management-archive-location">{location}</span> : null}</span>
           <Button data-action="view-history" size="compact-xs" variant="subtle" onClick={() => void actions.selectSession(node.sessionId).then((selected: boolean) => { if (selected) onViewHistory?.(); })}>{t("archive.archiveDialog.history")}</Button>
         </Group>;
       }} />}

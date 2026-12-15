@@ -1,3 +1,4 @@
+import { sessionTitle } from "../../sessions/session-title.ts";
 import { isPayload } from "../payload/is-payload.ts";
 import type { Payload } from "../payload/is-payload.ts";
 import { asText } from "./as-text.ts";
@@ -11,7 +12,7 @@ export function sessionListRows(result: Payload | undefined): SessionListRow[] |
   if (!Array.isArray(rows) || !rows.every((row) => isPayload(row) && asText(row.sessionId))) return null;
   return rows.filter(isPayload).map((row) => ({
     sessionId: asText(row.sessionId),
-    sessionName: asText(row.sessionName) || asText(row.sessionId),
+    sessionName: sessionTitle({ label: asText(row.sessionName) }),
     state: asText(row.state),
     parentSessionId: row.parentSessionId === null ? null : asText(row.parentSessionId) || null,
     pendingParentSessionId: asText(row.pendingParentSessionId),

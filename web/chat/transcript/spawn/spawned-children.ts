@@ -1,3 +1,4 @@
+import { sessionTitle } from "../../../sessions/session-title.ts";
 import { isPayload } from "../../payload/is-payload.ts";
 import type { SessionRow } from "../../../workbench/store/store-types.ts";
 
@@ -25,7 +26,7 @@ export function spawnedChildren(parts: readonly MessagePart[], sessions: Map<str
     const sessionRow = sessions?.get(name);
     if (!sessionRow) return [];
     const result: unknown = sessionRow.derivation?.result;
-    return [{ sessionId: sessionRow.sessionId, label: sessionRow.label || name, place: placeOf(sessionRow.target), state: rowState(sessionRow), summary: isPayload(result) && typeof result.summary === "string" ? result.summary : "", startedAt: sessionRow.startedAt, finishedAt: sessionRow.finishedAt }];
+    return [{ sessionId: sessionRow.sessionId, label: sessionTitle(sessionRow), place: placeOf(sessionRow.target), state: rowState(sessionRow), summary: isPayload(result) && typeof result.summary === "string" ? result.summary : "", startedAt: sessionRow.startedAt, finishedAt: sessionRow.finishedAt }];
   });
   return { total: names.length, rows };
 }

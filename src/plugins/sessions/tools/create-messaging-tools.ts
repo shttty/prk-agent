@@ -9,7 +9,7 @@ export type MessagingSchemas = ReturnType<typeof messagingSchemas>;
 
 function messagingSchemas(gateway: Pick<SessionsGateway, "schemas" | "sessionOptions">) {
   const identity = gateway.schemas.identity;
-  const fields = { sessionId: identity, sessionName: Type.String(), state: Type.String(), parentSessionId: Type.Union([identity, Type.Null()]), main: Type.Optional(Type.Literal(true)), subscribed: Type.Optional(Type.Literal(true)) };
+  const fields = { sessionId: identity, sessionName: Type.Optional(Type.String()), state: Type.String(), parentSessionId: Type.Union([identity, Type.Null()]), main: Type.Optional(Type.Literal(true)), subscribed: Type.Optional(Type.Literal(true)) };
   const row = Type.Object({
     ...fields, pendingParentSessionId: Type.Optional(identity), self: Type.Optional(Type.Literal(true)),
   }, { additionalProperties: false });

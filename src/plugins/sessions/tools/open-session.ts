@@ -14,7 +14,7 @@ export function createOpenSessionTool(gateway: SessionsGateway) {
       message: Type.String({ minLength: 1, maxLength: gateway.sessionOptions.maxMessageChars, description: "Handoff body (at most 16 KiB UTF-8): goal, settled decisions, current state with test results, remaining work and action boundary; cite existing paths or commits and redact secret values." }),
       subscribe: Type.Optional(Type.Boolean({ description: "Follow target status before sending. Defaults to false outside main; main uses main.defaultSubscribe." })),
     }, { additionalProperties: false }),
-    outputSchema: Type.Object({ sessionId: gateway.schemas.identity, sessionName: Type.String(), subscribed: Type.Optional(Type.Literal(true)) }, { additionalProperties: false }),
+    outputSchema: Type.Object({ sessionId: gateway.schemas.identity, sessionName: Type.Optional(Type.String()), subscribed: Type.Optional(Type.Literal(true)) }, { additionalProperties: false }),
     async execute(_id, input) { return response(await gateway.open(input)); },
   });
 }

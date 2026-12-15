@@ -1,3 +1,4 @@
+import { sessionTitle } from "../../../sessions/session-title.ts";
 import { useTranslation } from "react-i18next";
 import type { WorkbenchState } from "../page-types.ts";
 import type { PublicExecutionTarget } from "../../../../src/gateway/wire/web-types.ts";
@@ -17,7 +18,7 @@ export function SessionHeading({ sessionRow }: { sessionRow: SelectedRow }) {
   const entryLabels = useWorkbench((state: WorkbenchState) => sessionEntryLabels(state.entries, sessionRow.sessionId));
   const facts = [sessionRow.main ? "main" : sessionRow.derivation ? t("shell.heading.child") : "", instance, model].filter(Boolean);
   return <div className="pi-session-heading" id="session-heading" data-kind={sessionRow.main ? "main" : sessionRow.derivation ? "child" : "session"}>
-    <strong><AnsiText text={pluginTitle || sessionRow.label || sessionRow.sessionId} /></strong>
+    <strong><AnsiText text={pluginTitle || sessionTitle(sessionRow)} /></strong>
     {entryLabels && <span className="pi-session-fact" data-session-entry-labels="" title={entryLabels}>{entryLabels}</span>}
     {facts.map((fact, index) => <span key={index} className="pi-session-fact">{fact}</span>)}
   </div>;

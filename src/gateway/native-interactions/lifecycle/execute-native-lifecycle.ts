@@ -9,7 +9,8 @@ export async function runNativeLifecycle(ctx: HostContext, target: NativeTarget,
   const entryId = action === "fork" && typeof args?.entryId === "string" ? args.entryId.trim() : undefined;
   if (action === "fork" && !entryId) throw new WireError("INVALID_REQUEST", "Fork requires a persisted assistant reply entry ID.");
   const cloneSource = action === "clone" || action === "fork" ? entry : undefined;
-  const label = action === "fork" ? `${entry.label.slice(0, Math.min(ctx.host.config.limits.forkLabelChars, Math.max(0, ctx.host.config.limits.labelChars - " · 分支".length)))} · 分支` : undefined;
+  const { forkLabelChars, labelChars } = ctx.host.config.limits;
+  const label = action === "fork" && typeof args?.label === "string" ? args.label.slice(0, Math.min(forkLabelChars, labelChars)) : undefined;
   const prepare = async (manager: SessionManager) => {
     if (entry.projectId !== undefined && entry.projectName !== undefined) {
       manager.appendCustomEntry("gateway-session-project", { version: 1, project: { id: entry.projectId, name: entry.projectName } });

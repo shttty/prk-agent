@@ -37,7 +37,7 @@ export function createProjectManageTool(admin: WorkbenchAdmin, { identity: proje
 
 function projectArchiveResult(projectId: SessionsGateway["schemas"]["identity"]) {
   const sessions = Type.Array(Type.Object({
-    sessionId: projectId, label: Type.String(), owner: Type.Union([projectId, Type.Null()]), state: Type.String(),
+    sessionId: projectId, label: Type.Optional(Type.String()), owner: Type.Union([projectId, Type.Null()]), state: Type.String(),
     lifecycle: Type.Optional(Type.String()), phase: Type.Optional(Type.String()),
   }, { additionalProperties: false }));
   return Type.Object({

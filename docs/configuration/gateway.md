@@ -88,4 +88,4 @@ Changes to `config.toml` made by hand, and to `stallThresholdMs` and `eventLoopW
 | `derivedSummaryChars` | 32768 | **positive**; derived result summary bound. |
 | `derivedArtifactsMax` | 100 | **positive**; derived result artifact count cap. |
 | `derivedTaskChars` | 65536 | **positive**; derived task instructions bound. |
-| `forkLabelChars` | 190 | **positive**; source-label prefix retained before the fork suffix; also clamped to `labelChars` so the full label fits. |
+| `forkLabelChars` | 190 | **positive**; maximum length of the full fork label supplied by the client, also capped at `labelChars`. |

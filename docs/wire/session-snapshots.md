@@ -33,7 +33,7 @@ type ManagedSessionSnapshot = {
   cwd: string;       // effective absolute execution directory
   model?: string;    // persisted effective model
   thinkingLevel?: string; // persisted effective thinking level
-  label: string;      // display only; never a routing key
+  label?: string;     // display only; never a routing key
   projectId?: string; // optional project membership identity
   projectName?: string;
   projectCreated?: string; // project.json created timestamp, when available

@@ -23,7 +23,7 @@ export async function createManagedSession(ctx: HostContext, request: CreateSess
       let cwd = request.cwd ?? (request.main ? ctx.host.config.main.defaultCwd : undefined) ?? target.kernel.cwd;
       if (!validSessionCwd(cwd, ctx.host.config.limits) || !isAbsoluteCwd(cwd)) throw new WireError("INVALID_REQUEST", ABSOLUTE_CWD_MESSAGE);
       if (!configurationIssue(target)) await ctx.methods.ensureEnvironment(target.id);
-      const label = request.label?.trim() || `新会话 ${ctx.host.history.list().length + 1}`;
+      const label = request.label?.trim() || undefined;
       const checkedProject = project === undefined ? undefined : resolveProject(ctx, project);
       let manager = cloneSource === undefined
         ? ctx.host.history.create(target.id, label, cwd)

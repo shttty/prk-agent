@@ -12,7 +12,7 @@ export function createSubscribeSessionTool(gateway: SessionsGateway) {
     blocked: Type.Optional(Type.Literal(true)), asking: Type.Optional(Type.Literal(true)), stopped: Type.Optional(Type.Literal(true)),
     retryPending: Type.Optional(Type.Literal(true)), background: Type.Optional(Type.Literal(true)),
   }, strict);
-  const entry = { target: identity, sessionName: Type.String(), events: subscriptionEventsSchema, attention };
+  const entry = { target: identity, sessionName: Type.Optional(Type.String()), events: subscriptionEventsSchema, attention };
   // Strict model schemas cannot express uniqueItems; enforce it before subscribing.
   const { minItems, maxItems } = ArrayOptions(subscriptionEventsSchema);
   const eventInput = Type.Array(subscriptionEventsSchema.items, { minItems, maxItems });

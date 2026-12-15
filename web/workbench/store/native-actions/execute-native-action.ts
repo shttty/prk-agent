@@ -1,5 +1,6 @@
 import { t } from "../../../i18n/assemble-i18n.ts";
 import type { StoreContext } from "../store-context-types.ts";
+import { findSessionRow } from "../../payloads/find-session-row.ts";
 import { hostState } from "../selection/host-state.ts";
 import { requestId } from "../requests/request-id.ts";
 import { sessionRequestCurrent } from "../selection/session-request-current.ts";
@@ -18,6 +19,10 @@ const READ_ONLY_ACTIONS = ["help", "hotkeys", "changelog", "session", "export", 
 export async function executeNativeAction(ctx: StoreContext, action: string, args: Record<string, unknown> = {}, { transcript = true }: { transcript?: boolean } = {}): Promise<boolean> {
   const name = ctx.state.selectedSessionId;
   if (!name) return false;
+  if (action === "fork-reply") {
+    const label = findSessionRow(ctx.state, name)?.label;
+    if (label) args = { ...args, label: t("session.create.forkLabel", { label }) };
+  }
   const readOnlyAction = READ_ONLY_ACTIONS.includes(action);
   if (ctx.state.session.connection !== "connected" && !readOnlyAction) return false;
   if (["closed", "closing"].includes(hostState(ctx)) && !readOnlyAction) return false;

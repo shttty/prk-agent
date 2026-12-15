@@ -1,3 +1,4 @@
+import { sessionTitle } from "../session-title.ts";
 import { useTranslation } from "react-i18next";
 import { Box, Flex, Text, UnstyledButton } from "@mantine/core";
 import { IconChevronRight } from "@tabler/icons-react";
@@ -41,7 +42,7 @@ export function SessionRow({ sessionRow, targets, rows, onSelected, onSessionAct
   const { t } = useTranslation();
   const { sessions } = rows;
   const selected = sessionRow.sessionId === rows.selectedSessionId;
-  const sessionLabel = sessionRow.label.trim() || sessionRow.sessionId;
+  const sessionLabel = sessionTitle(sessionRow);
   const entryLabels = sessionEntryLabels(rows.entries, sessionRow.sessionId);
   const temporary = sessionRow.derivation?.lifecycle === "temporary";
   const shownState = rowState(sessionRow);

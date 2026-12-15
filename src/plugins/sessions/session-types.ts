@@ -34,7 +34,7 @@ export interface SpawnableRole {
 
 export interface AgentPeer {
   readonly sessionId: string;
-  readonly label: string;
+  readonly label?: string;
   readonly state: string;
   readonly owner?: string | null;
   readonly createdBy?: string;

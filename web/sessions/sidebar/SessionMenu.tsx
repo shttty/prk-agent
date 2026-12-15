@@ -1,3 +1,4 @@
+import { sessionTitle } from "../session-title.ts";
 import { useTranslation } from "react-i18next";
 import { useState } from "react";
 import { ActionIcon, Menu } from "@mantine/core";
@@ -29,9 +30,9 @@ export function SessionMenu({ sessionRow, rows, onSessionAction }: SessionMenuPr
   return (
     // Long menu: flip to the roomier side and cap to the viewport, scrolling inside (phones).
     <Menu position="bottom-end" withinPortal middlewares={{ flip: { fallbackStrategy: "bestFit" }, shift: true, size: { padding: 8 } }}>
-      <Menu.Target><ActionIcon className="management-session-menu" data-action="session-menu" variant="subtle" color="gray" size={24} radius="md" aria-label={t("sidebar.sessionMenu.label", { name: sessionRow.label || sessionId })}><IconDots size={16} /></ActionIcon></Menu.Target>
+      <Menu.Target><ActionIcon className="management-session-menu" data-action="session-menu" variant="subtle" color="gray" size={24} radius="md" aria-label={t("sidebar.sessionMenu.label", { name: sessionTitle(sessionRow) })}><IconDots size={16} /></ActionIcon></Menu.Target>
       <Menu.Dropdown className="management-session-dropdown">
-        <Menu.Label>{sessionRow.label || sessionId}</Menu.Label>
+        <Menu.Label>{sessionTitle(sessionRow)}</Menu.Label>
         {/* An archived session has nothing to set: the same dialog opens on its details. */}
         <Menu.Item id="session-settings" onClick={act("settings")}>{closed ? t("sidebar.sessionMenu.details") : t("sidebar.sessionMenu.settings")}</Menu.Item>
         {entries.map((entry) => <Menu.Item key={entry.entryId} data-action="bind-entry" data-entry-id={entry.entryId} title={entry.entryId} disabled={binding} onClick={() => void bind(entry.entryId)}>

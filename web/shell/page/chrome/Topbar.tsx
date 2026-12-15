@@ -1,3 +1,4 @@
+import { sessionTitle } from "../../../sessions/session-title.ts";
 import { useTranslation } from "react-i18next";
 import type { ReactNode } from "react";
 import { ActionIcon, Flex, Group, Stack, Text, Title, Tooltip, VisuallyHidden } from "@mantine/core";
@@ -42,7 +43,7 @@ export function Topbar({ mobile, sessionRow, status, place, sidebarOpen, onOpenS
       {mobile && <ActionIcon id="open-sidebar" variant="subtle" color="gray" size="lg" aria-label={t("shell.topbar.openSidebar")} aria-expanded={sidebarOpen} onClick={onOpenSidebar}><IconMenu2 size={20} /></ActionIcon>}
       <Stack gap={2} miw={0}>
         {sessionRow && <Text className="topbar-eyebrow" size="xs" truncate>{entryLabels && <><span data-session-entry-labels="" title={entryLabels}>{entryLabels}</span>{t("shell.topbar.entrySeparator")}</>}{[sessionRow.main ? "main" : sessionRow.derivation ? t("shell.topbar.child") : "", place, sessionRow.projectName].filter(Boolean).join(t("shell.topbar.factSeparator"))}</Text>}
-        <Title order={1} size={mobile ? 18 : 23} fw={500} lh={1.3} ff="var(--pi-font-display)" lineClamp={1} id="topbar-title"><AnsiText text={pluginTitle || sessionRow?.label || t("shell.topbar.title")} /></Title>
+        <Title order={1} size={mobile ? 18 : 23} fw={500} lh={1.3} ff="var(--pi-font-display)" lineClamp={1} id="topbar-title"><AnsiText text={pluginTitle || (sessionRow ? sessionTitle(sessionRow) : t("shell.topbar.title"))} /></Title>
       </Stack>
     </Group>
     <Group gap={mobile ? "clamp(2px, 10vw - 30px, var(--mantine-spacing-xs))" : "xs"} wrap="nowrap">

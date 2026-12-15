@@ -17,7 +17,7 @@ export function RenameDialog({ actions, onClose, sessionRow, project }: RenameDi
   const { t } = useTranslation();
   const renaming = useWorkbench((state: WorkbenchState) => state.session.pending.has("renaming"));
   const [saving, setSaving] = useState(false);
-  const [label, setLabel] = useState(project?.name ?? (sessionRow?.label || sessionRow?.sessionId || ""));
+  const [label, setLabel] = useState(project?.name ?? sessionRow?.label ?? "");
   const field = project ? t("sessionDialogs.renameDialog.project") : t("sessionDialogs.renameDialog.session");
   const [error, setError] = useState("");
   async function submit(event: FormEvent) {

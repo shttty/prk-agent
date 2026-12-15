@@ -17,7 +17,7 @@ The `subscribeSessions` snapshot includes all `entries`. The collection stream p
 
 ## Outbound
 
-A top-level user session can call `entry_send({entry,text})`. `entry` is the entry ID, `text` is non-empty and at most 4000 characters. The Gateway sends `{v:1,entry:{type:"entry_send",details:{entryId,sessionId,label,text}}}` only to the entry's latest live check-in connection. The label is the source session label. The adapter identifies the source in the IM message. This does not change the binding. An unknown or offline entry is an explicit error; no queue or replay. Acceptance confirms the live wire handoff to the adapter, not IM delivery.
+A top-level user session can call `entry_send({entry,text})`. `entry` is the entry ID, `text` is non-empty and at most 4000 characters. The Gateway sends `{v:1,entry:{type:"entry_send",details:{entryId,sessionId,label,text}}}` only to the entry's latest live check-in connection. The label is the source session label, or `""` for an unnamed session. The adapter identifies the source in the IM message. This does not change the binding. An unknown or offline entry is an explicit error; no queue or replay. Acceptance confirms the live wire handoff to the adapter, not IM delivery.
 
 ## Incoming attachments
 

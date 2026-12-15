@@ -10,7 +10,7 @@ import { BINDING_TYPE, BINDING_VERSION } from "../history-protocol.ts";
 import { sessionFile } from "../identity/validate-sdk-file.ts";
 import { openHistoryFile } from "../catalog/open-history-file.ts";
 
-export function cloneSession(ctx: HistoryContext, sourceSessionId: string, label: string, entryId?: string): SessionManager {
+export function cloneSession(ctx: HistoryContext, sourceSessionId: string, label: string | undefined, entryId?: string): SessionManager {
   const { limits, directory, records } = ctx;
   validateMetadataSessionId(sourceSessionId, "source session identity", limits);
   validateLabel(label);
@@ -45,7 +45,7 @@ export function cloneSession(ctx: HistoryContext, sourceSessionId: string, label
     validateMetadataSessionId(sessionId, "clone session id", limits);
     const header = manager.getHeader();
     if (!header || header.id !== sessionId) invalid("clone session identity");
-    manager.appendSessionInfo(label);
+    if (label !== undefined) manager.appendSessionInfo(label);
     manager.appendCustomEntry(BINDING_TYPE, {
       version: BINDING_VERSION, target: source.target, sessionId,
       cwd: source.cwd,

@@ -10,7 +10,7 @@ export async function listSessions(ctx: HostContext, actor: string, request: Ses
   if (request.sessionId === undefined) {
     return ctx.peerMessages.messaging.list().map((peer) => ({
       sessionId: peer.sessionId,
-      sessionName: peer.label,
+      ...(peer.label ? { sessionName: peer.label } : {}),
       state: peer.state,
       parentSessionId: peer.owner ?? null,
       ...(peer.pendingOwner === undefined ? {} : { pendingParentSessionId: peer.pendingOwner }),
@@ -26,7 +26,7 @@ export async function listSessions(ctx: HostContext, actor: string, request: Ses
   const streaming = runtime?.session.state.streamingMessage;
   return {
     sessionId: selected.sessionId,
-    sessionName: selected.label,
+    ...(selected.label ? { sessionName: selected.label } : {}),
     state: snapshot?.state ?? ctx.methods.archivedStream(selected).state,
     parentSessionId: derived?.owner ?? null,
     attention: { blocked: !!blocked, asking: !!asking, stopped: !!stopped, retryPending: !!retryPending, background: !!background },

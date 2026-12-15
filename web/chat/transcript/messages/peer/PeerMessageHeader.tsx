@@ -1,3 +1,4 @@
+import { sessionTitle } from "../../../../sessions/session-title.ts";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import "./peer-message.css";
@@ -21,8 +22,8 @@ export function PeerMessageHeader({ peer, raw }: PeerMessageHeaderProps) {
     : report.kind === "failure" ? failureLabel(t, report.status) : "";
   const context = useContext(PresentationContext);
   const known = useWorkbench((state) => state.sessions.get(peer.sender));
-  const name = known ? known.label || t("session.create.newSession") : peer.label || shortSessionId(peer.sender);
-  const kind = known ? t("transcript.sender.session") : t("transcript.sender.agent");
+  const name = known ? sessionTitle(known) : peer.label || shortSessionId(peer.sender);
+  const kind = known || peer.label ? t("transcript.sender.session") : t("transcript.sender.agent");
   const open = known && context ? () => { void context.actions.selectSession(peer.sender); } : null;
   return <>
     <Group className="pi-peer-header" pr={32} gap={6} wrap="nowrap" data-peer-report={report.kind === "status" ? "status" : undefined}

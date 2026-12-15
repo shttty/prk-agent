@@ -1,3 +1,4 @@
+import { sessionTitle } from "../session-title.ts";
 import { Flex, Highlight, Text, UnstyledButton } from "@mantine/core";
 import StatusDot from "../../design-system/status-dot/StatusDot.tsx";
 import type { SessionRow, SessionRows } from "../../workbench/store/store-types.ts";
@@ -14,7 +15,7 @@ type FlatSessionRowProps = { sessionRow: SessionRow; sessions: SessionRows; targ
 export function FlatSessionRow({ sessionRow, sessions, targets, projectView, selected, query = "", onSelected }: FlatSessionRowProps) {
   const state = rowState(sessionRow);
   const place = sessionPlace(sessionRow, targets, projectView);
-  const label = sessionRow.label.trim() || sessionRow.sessionId;
+  const label = sessionTitle(sessionRow);
   return <SessionRowPreview sessionRow={sessionRow} state={state} sessions={sessions} targets={targets}>
     <Flex component={UnstyledButton} align="center" w="100%" pl={TREE_ROW_INSET} pr={8} mih="var(--tree-row-height)" className={`management-session-row management-flat-row${selected ? " is-selected" : ""}`}
       data-action="select-session" data-session-id={sessionRow.sessionId}

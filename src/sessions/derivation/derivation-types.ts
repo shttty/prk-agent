@@ -8,14 +8,14 @@ export type SessionManagementRequest =
 
 export interface SessionEntry {
   sessionId: string;
-  label: string;
+  label?: string;
   manager: SessionManager;
 }
 
 export interface DerivationEnvironment {
   list(): readonly SessionEntry[];
   get(sessionId: string): SessionEntry;
-  spawn(parent: string, request: SpawnTaskRequest, context: string): Promise<{ sessionId: string; sessionName: string; taskId: string }>;
+  spawn(parent: string, request: SpawnTaskRequest, context: string): Promise<{ sessionId: string; sessionName?: string; taskId: string }>;
   prepareResult(sessionId: string, state: DerivedSessionInfo, resultId: string): Promise<NonNullable<DerivedSessionInfo["result"]>["patch"]>;
   markResultSubmitted?(sessionId: string): void;
   /** Close each session (best effort for kernels) and archive it under `group`; history files are kept. */

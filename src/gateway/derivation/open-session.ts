@@ -60,5 +60,5 @@ export async function openSession(ctx: HostContext, actor: string, { project, la
     }
     throw new Error(`Session ${sessionId} was created but did not accept the handoff: ${String(error)}. Inspect it before retrying.`, { cause: error });
   }
-  return { sessionId, sessionName, ...(shouldSubscribe ? { subscribed: true as const } : {}) };
+  return { sessionId, ...(sessionName ? { sessionName } : {}), ...(shouldSubscribe ? { subscribed: true as const } : {}) };
 }

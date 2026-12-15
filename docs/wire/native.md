@@ -152,7 +152,7 @@ GET returns the configured group with merged built-in `task` / `small` / `resear
 ## Clone, reply fork and authority
 
 规则：[模块约定](native.md#约定)、[模块约定](targets.md#约定)、[模块约定](native.md#约定)。
-`action:"fork-reply",args:{entryId}` 选择 persisted assistant SDK entry。
+`action:"fork-reply",args:{entryId,label?}` 选择 persisted assistant SDK entry。Web 仅在源会话有标题时传入本地化分支名。
 Clone 使用 active SDK branch；reply fork 包含所选 reply，不含后续 turns。
 Native cloned session 的 target/cwd 见 [sessions](sessions.md)；Python 来自实例。
 受管创建绑定 `gateway-session-binding` 的 subject 为 native `sessionId`；分支只读取自身 subject 的权威元数据。

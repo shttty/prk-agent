@@ -12,7 +12,7 @@ import { readNativeSettings } from "../../sessions/history/read-native-settings.
 import { selectedSpeed } from "../../sessions/session-settings/selected-speed.ts";
 import { supportsSpeed } from "../../sessions/session-settings/supports-speed.ts";
 
-export async function spawnDerived(ctx: HostContext, parentSessionId: string, request: SpawnTaskRequest, context: string): Promise<{ sessionId: string; sessionName: string; taskId: string }> {
+export async function spawnDerived(ctx: HostContext, parentSessionId: string, request: SpawnTaskRequest, context: string): Promise<{ sessionId: string; sessionName?: string; taskId: string }> {
   const parent = ctx.host.collection.get(parentSessionId);
   if (!parent?.session.model) throw new Error("The creating session has no active model.");
   if (typeof request.label !== "string" || !request.label.trim()) throw new Error("A non-empty label is required for every child task.");
@@ -75,5 +75,5 @@ export async function spawnDerived(ctx: HostContext, parentSessionId: string, re
   void admission.completion.then((completion) => {
     if (completion.status !== "completed") console.error(`[${new Date().toISOString()}] Derived task ${taskId} in ${created.session.sessionId} ended ${completion.status}; session retained. ${completion.error?.message ?? ""}`);
   });
-  return { sessionId: created.snapshot.sessionId, sessionName: created.session.label, taskId };
+  return { sessionId: created.snapshot.sessionId, ...(created.session.label ? { sessionName: created.session.label } : {}), taskId };
 }
