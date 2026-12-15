@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import type { PageActions } from "../../shell/page/page-types.ts";
 import type { PluginCatalog, PluginList as PluginListData, PluginLocation, PluginPackage, PluginRejection, PluginTools } from "./plugin-types.ts";
 import { toFailure } from "../../shell/page/to-failure.ts";
@@ -36,6 +37,7 @@ type PluginView = { data: PluginListData | null; catalog: PluginCatalog | null }
 let lastPlugins: PluginView | null = null;
 
 export default function PluginsPanel({ actions, gatewayRestartUnit, mobile, onOpenTools }: PluginsPanelProps) {
+  const { t } = useTranslation();
   const [{ data, catalog }, setView] = useState<PluginView>(() => lastPlugins ?? { data: null, catalog: null });
   const applyView = useCallback((view: PluginView) => { lastPlugins = view; setView(view); }, []);
   const [busy, setBusy] = useState(true);
@@ -105,13 +107,13 @@ export default function PluginsPanel({ actions, gatewayRestartUnit, mobile, onOp
     <SplitPage id="plugins-manager" mobile={mobile} aria-busy={busy} sheetOpen={sheetOpen} onCloseSheet={() => setSheetOpen(false)} sheetId="plugin-sheet" backAction="close-plugin" detail={detail}
       list={<PluginList data={data} unloaded={new Set([...loads.values()].filter((entry) => entry.load.enabled === false).map((entry) => entry.source))} busy={busy} waiting={waiting} active={active?.source} mobile={mobile} installing={installing} setInstalling={setInstalling} onInstall={install} onChoose={choose}
         formFailure={failure && failure.source === null ? failure : null} restartNotice={data?.restartRequired ? <GatewayRestartNotice unit={gatewayRestartUnit} api={actions.api} /> : null} />} />
-    <Modal id="plugin-uninstall-dialog" opened={Boolean(removal)} onClose={() => { if (!busy) setRemoval(null); }} title="卸载插件" centered size="sm">
+    <Modal id="plugin-uninstall-dialog" opened={Boolean(removal)} onClose={() => { if (!busy) setRemoval(null); }} title={t("plugins.removal.title")} centered size="sm">
       <Stack gap="md">
         <Text size="sm" className="plugin-uninstall-name">{removal?.name}<br /><code>{removal?.source}</code></Text>
         {removalFailure ? <PluginFailure failure={removalFailure} /> : null}
         <Group justify="flex-end">
-          <Button id="plugin-cancel-uninstall" variant="default" disabled={busy} onClick={() => setRemoval(null)}>取消</Button>
-          <Button id="plugin-confirm-uninstall" color="red" loading={busy} onClick={uninstall}>卸载</Button>
+          <Button id="plugin-cancel-uninstall" variant="default" disabled={busy} onClick={() => setRemoval(null)}>{t("plugins.removal.cancel")}</Button>
+          <Button id="plugin-confirm-uninstall" color="red" loading={busy} onClick={uninstall}>{t("plugins.removal.confirm")}</Button>
         </Group>
       </Stack>
     </Modal>

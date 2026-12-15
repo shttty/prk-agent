@@ -1,3 +1,5 @@
+import type { TFunction } from "i18next";
+import { useTranslation } from "react-i18next";
 import type { CapabilityChange, CapabilityCtx, CapabilityEntry, CapabilityGroup } from "../capability-types.ts";
 import { ActionIcon } from "@mantine/core";
 import { IconRotate } from "@tabler/icons-react";
@@ -6,19 +8,18 @@ import { toolMode } from "./tool-mode.ts";
 import { modeChanges } from "./mode-changes.ts";
 import { PrkTriSwitch } from "../../../design-system/switch/PrkTriSwitch.tsx";
 
-const RESTORE = "恢复默认（跟随上一层）";
 
 /**
  * Why 懒加载 is not offered. The backend reports `lazy.available: false` for every disabled tool/group, but from 关闭
  * picking 懒加载 enables it first, so "off" alone is not a reason: only intrinsic ones (no lazy field, model-only,
  * unsupported while enabled, no lazy-capable member) disable the middle stop.
  */
-function lazyReason(item: CapabilityEntry | CapabilityGroup, group: boolean) {
-  if (!item.lazy) return "不支持懒加载";
-  if ("exposure" in item && item.exposure === "model-only") return "仅模型内部使用的工具不能懒加载";
+function lazyReason(t: TFunction, item: CapabilityEntry | CapabilityGroup, group: boolean) {
+  if (!item.lazy) return t("capabilities.mode.unsupported");
+  if ("exposure" in item && item.exposure === "model-only") return t("capabilities.mode.internal");
   if (item.lazy.available === true || item.enabled === false) return "";
-  if (group) return "组内没有可懒加载的工具";
-  return "该工具不支持懒加载";
+  if (group) return t("capabilities.mode.emptyGroup");
+  return t("capabilities.mode.unavailable");
 }
 
 /** Catalog mode → switch stop: resident (lazy off) and plain on are both the right-hand 开启. */
@@ -31,6 +32,8 @@ const stopOf = (mode: ToolModeName) => (mode === "resident" ? "on" : mode);
 type ModeControlProps = { ctx: Pick<CapabilityCtx, "session" | "instance" | "saving" | "change">; item: CapabilityEntry | CapabilityGroup; group?: boolean; mode?: ToolModeName | null; writes?: (next: ToolModeName) => CapabilityChange[] };
 
 export function ModeControl({ ctx, item, group = false, mode = toolMode(item), writes = (next) => modeChanges(item, next) }: ModeControlProps) {
+  const { t } = useTranslation();
+  const RESTORE = t("capabilities.mode.restore");
   const { session, instance, saving, change } = ctx;
   const locked = "locked" in item && item.locked === true;
   const off = saving || locked || item.available === false || ("groupEnabled" in item && item.groupEnabled === false);
@@ -49,6 +52,6 @@ export function ModeControl({ ctx, item, group = false, mode = toolMode(item), w
     </ActionIcon> : null}
   </span>;
   return <span className="capability-mode" data-mode={mode ?? "mixed"} data-lazy-available={String(item.lazy?.available === true)}>
-    <PrkTriSwitch label={`${item.name} 加载方式`} value={mode === null ? null : stopOf(mode)} lazyReason={lazyReason(item, group) || undefined} disabled={off} leading={reset} onChange={(stop) => void pick(stop)} />
+    <PrkTriSwitch label={t("capabilities.mode.label", { name: item.name })} value={mode === null ? null : stopOf(mode)} lazyReason={lazyReason(t, item, group) || undefined} disabled={off} leading={reset} onChange={(stop) => void pick(stop)} />
   </span>;
 }

@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import type { ConfigField } from "../capability-types.ts";
 import { PrkSwitch } from "../../../design-system/switch/PrkSwitch.tsx";
 import { SettingsSelect } from "../../select/SettingsSelect.tsx";
@@ -14,6 +15,7 @@ type ControlProps = { field: ConfigField; value: unknown; onChange: (value: unkn
 const finite = (next: string | number) => next !== "" && Number.isFinite(Number(next));
 
 export function Control({ field, value, onChange }: ControlProps) {
+  const { t } = useTranslation();
   const scale = field.scale || 1;
   const text = typeof value === "string" ? value : "";
   if (field.type === "boolean") return <PrkSwitch checked={value === true} aria-label={field.label} onChange={(event) => onChange(event.currentTarget.checked)} />;
@@ -31,9 +33,9 @@ export function Control({ field, value, onChange }: ControlProps) {
         {numeric ? <NumberInput className="config-input" value={typeof item === "number" ? item / scale : ""} hideControls aria-label={`${field.label} ${index + 1}`} onChange={(next) => { if (finite(next)) onChange(items.map((old, at) => at === index ? Math.round(Number(next) * scale) : old)); }} />
           : <TextInput className="config-input" value={typeof item === "string" ? item : ""} aria-label={`${field.label} ${index + 1}`} onChange={(event) => onChange(items.map((old, at) => at === index ? event.currentTarget.value : old))} />}
         {field.unit ? <span className="config-unit">{field.unit}</span> : null}
-        <ActionIcon variant="subtle" color="gray" data-action="config-list-remove" aria-label="删除" onClick={() => onChange(items.filter((_, at) => at !== index))}><IconX size={14} /></ActionIcon>
+        <ActionIcon variant="subtle" color="gray" data-action="config-list-remove" aria-label={t("capabilities.list.remove")} onClick={() => onChange(items.filter((_, at) => at !== index))}><IconX size={14} /></ActionIcon>
       </div>)}
-      <Button className="config-list-add" size="compact-xs" variant="subtle" data-action="config-list-add" leftSection={<IconPlus size={13} />} onClick={() => onChange([...items, numeric ? items.at(-1) ?? 0 : ""])}>添加一项</Button>
+      <Button className="config-list-add" size="compact-xs" variant="subtle" data-action="config-list-add" leftSection={<IconPlus size={13} />} onClick={() => onChange([...items, numeric ? items.at(-1) ?? 0 : ""])}>{t("capabilities.list.add")}</Button>
     </div>;
   }
   // Values the form cannot edit (null, arrays of objects) are shown as JSON, read-only.

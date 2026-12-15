@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import type { KeyboardEvent } from "react";
 import type { CapabilityCatalog } from "../capabilities/capability-types.ts";
 import { useCallback } from "react";
@@ -21,12 +22,13 @@ type CapabilityOverridesProps = {
  * frame, so the form behind it keeps its unsaved draft.
  */
 export function CapabilityOverrides({ id, scope, fallback, catalog, capabilities, disabled, onChange }: CapabilityOverridesProps) {
+  const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const [frame, setFrame] = useState<Element | null>(null);
   const rootRef = useCallback((node: HTMLDivElement | null) => setFrame(node?.closest(".mantine-Modal-content") ?? null), []);
   const viewRef = useRef<HTMLDivElement>(null);
   const count = Object.keys(capabilities).length;
-  const summary = count ? `已覆写 ${count} 项` : fallback;
+  const summary = count ? t("subsessions.overrides.summary", { count }) : fallback;
   useEffect(() => {
     if (open) viewRef.current?.querySelector<HTMLElement>('[data-action="close-capabilities"]')?.focus();
   }, [open]);
@@ -38,16 +40,16 @@ export function CapabilityOverrides({ id, scope, fallback, catalog, capabilities
   };
   return <div ref={rootRef} className="subsession-field" data-field="capabilities" data-override-count={count}>
     <div className="subsession-field-label">
-      <span>工具与插件覆写</span>
+      <span>{t("subsessions.overrides.title")}</span>
       <span className="subsession-field-hint">{summary}</span>
     </div>
     <div className="subsession-field-control">
-      <Button size="compact-sm" variant="default" data-action="open-capabilities" data-target={id} onClick={() => setOpen(true)}>调整</Button>
+      <Button size="compact-sm" variant="default" data-action="open-capabilities" data-target={id} onClick={() => setOpen(true)}>{t("subsessions.overrides.edit")}</Button>
     </div>
     {frame ? createPortal(<DetailSheet open={open} onClose={() => setOpen(false)} closeAction="close-capabilities" className="settings-sheet subsession-cap-sheet" onKeyDown={onKeyDown}>
       <div ref={viewRef} className="subsession-cap-view">
-        <DetailHeader title="工具与插件覆写" meta={`${scope} · ${summary}`} onBack={() => setOpen(false)} backAction="close-capabilities">
-          {count ? <Button size="compact-sm" variant="subtle" color="gray" data-action="reset-capabilities" disabled={disabled} onClick={() => onChange({})}>全部恢复</Button> : null}
+        <DetailHeader title={t("subsessions.overrides.header")} meta={`${scope} · ${summary}`} onBack={() => setOpen(false)} backAction="close-capabilities">
+          {count ? <Button size="compact-sm" variant="subtle" color="gray" data-action="reset-capabilities" disabled={disabled} onClick={() => onChange({})}>{t("subsessions.overrides.reset")}</Button> : null}
         </DetailHeader>
         <DerivationCapabilitiesPanel id={id} catalog={catalog} capabilities={capabilities} disabled={disabled} onChange={onChange} />
       </div>

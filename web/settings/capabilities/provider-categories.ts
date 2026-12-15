@@ -8,4 +8,4 @@ export const categoryOf = (id: string): ProviderCategory => id.startsWith("group
 
 export const CATEGORY_ORDER: ProviderCategory[] = ["builtin", "package", "remote", "mcp", "skill"];
 
-export const CATEGORY_LABEL: Record<ProviderCategory, string> = { builtin: "内置", package: "Gateway 插件", remote: "会话宿主插件", mcp: "MCP", skill: "来源" };
+export const CATEGORY_LABEL = { builtin: "capabilities.category.builtin", package: "capabilities.category.package", remote: "capabilities.category.remote", mcp: "capabilities.category.mcp", skill: "capabilities.category.skill" } as const satisfies Record<ProviderCategory, string>;

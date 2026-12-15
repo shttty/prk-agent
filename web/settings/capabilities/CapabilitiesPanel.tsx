@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import type { PageActions, WorkbenchState } from "../../shell/page/page-types.ts";
 import type { CapabilityCtx, CapabilityData, CapabilityEntry, CapabilityGroup, ConfigValues, LibraryEntry, Peek as PeekState, PressState, ProviderConfigView } from "./capability-types.ts";
 import { toFailure } from "../../shell/page/to-failure.ts";
@@ -41,6 +42,7 @@ type CapabilitiesPanelProps = { kind: "tools" | "skills"; actions: PageActions; 
 const lastCapabilities = new Map<string, { data: CapabilityData; library: LibraryEntry[] }>();
 
 export default function CapabilitiesPanel({ kind, actions, session = false, instance = "", sessionKey = "", localTools, mobile = false, initialProvider }: CapabilitiesPanelProps) {
+  const { t } = useTranslation();
   const cacheKey = `${kind}\n${instance}\n${session ? sessionKey : ""}`;
   const targets = useWorkbench((state: WorkbenchState) => state.targets);
   const [data, setData] = useState<CapabilityData | null>(() => lastCapabilities.get(cacheKey)?.data ?? null);
@@ -76,7 +78,7 @@ export default function CapabilitiesPanel({ kind, actions, session = false, inst
         actions.api.post<Record<string, LibraryEntry[]>>(`/${kind}/list`, {}),
       ]);
       if (current !== generation.current) return;
-      if (session && !catalog) throw new Error("会话工具设置读取失败。");
+      if (session && !catalog) throw new Error(t("capabilities.panel.loadFailed"));
       const data = { ...settings, catalog: (session ? catalog : settings.catalog) ?? undefined };
       const library = latest(saved[kind]);
       lastCapabilities.set(cacheKey, { data, library });
@@ -89,7 +91,7 @@ export default function CapabilitiesPanel({ kind, actions, session = false, inst
       else setError(toFailure(cause).message);
     }
     finally { if (current === generation.current) { setLoading(false); setRefreshing(false); } }
-  }, [actions, kind, session, instance, cacheKey]);
+  }, [actions, kind, session, instance, cacheKey, t]);
   useEffect(() => { void load(); return invalidate; }, [load, localTools, invalidate]);
   useRelink(() => void load(), waiting);
   const pending = loading && !data;
@@ -177,8 +179,8 @@ export default function CapabilitiesPanel({ kind, actions, session = false, inst
     <Peek peek={peek} open={peekOpen} frame={frame} onPointerEnter={() => clearTimeout(timers.current.hide)} onPointerLeave={(event) => { if (event.pointerType === "mouse") scheduleHide(); }}>
       <PeekEntry ctx={ctx} />
     </Peek>
-    <Modal id={`${kind}-delete-confirm`} opened={Boolean(deletion)} onClose={() => setDeletion(null)} title="确认删除" centered size={380}>
-      <Stack gap="md"><Text>{deletion?.name}</Text><Group justify="flex-end"><Button id={`${kind}-cancel-delete`} variant="default" onClick={() => setDeletion(null)}>取消</Button><Button id={`${kind}-confirm-delete`} color="red" loading={saving} onClick={() => { if (deletion) void mutateLibrary("delete", deletion); }}>删除</Button></Group></Stack>
+    <Modal id={`${kind}-delete-confirm`} opened={Boolean(deletion)} onClose={() => setDeletion(null)} title={t("capabilities.panel.confirm")} centered size={380}>
+      <Stack gap="md"><Text>{deletion?.name}</Text><Group justify="flex-end"><Button id={`${kind}-cancel-delete`} variant="default" onClick={() => setDeletion(null)}>{t("capabilities.panel.cancel")}</Button><Button id={`${kind}-confirm-delete`} color="red" loading={saving} onClick={() => { if (deletion) void mutateLibrary("delete", deletion); }}>{t("capabilities.panel.remove")}</Button></Group></Stack>
     </Modal>
   </div>;
 }

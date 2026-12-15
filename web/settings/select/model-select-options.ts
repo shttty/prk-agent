@@ -1,3 +1,4 @@
+import { t } from "../../i18n/assemble-i18n.ts";
 import type { ModelOption } from "../subsessions/subsession-types.ts";
 import type { SettingsSelectOption } from "./select-types.ts";
 
@@ -9,7 +10,7 @@ export function modelSelectOptions(
 ): SettingsSelectOption[] {
   const options: SettingsSelectOption[] = [{ value: "", label: emptyLabel }];
   if (current && !models.some((item) => item.value === current)) {
-    options.push({ value: current, label: current, description: "当前已保存（未在当前模型目录中）", keywords: current });
+    options.push({ value: current, label: current, description: t("selectOptions.model.unavailable"), keywords: current });
   }
   for (const model of models) {
     const name = model.label || model.value;

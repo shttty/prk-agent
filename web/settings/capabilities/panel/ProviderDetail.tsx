@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import type { ComponentProps, ReactNode } from "react";
 import type { CapabilityCtx, CapabilityEntry, CapabilityGroup, RowHandlers } from "../capability-types.ts";
 import { ActionIcon } from "@mantine/core";
@@ -29,17 +30,18 @@ const tag = (props: ComponentProps<typeof Badge<"span">> & Record<`data-${string
 
 /** One member line: name, summary, state badges and its own switch (disabled while the group is off). */
 function ProviderRow({ ctx, entry }: { ctx: CapabilityCtx; entry: CapabilityEntry }) {
+  const { t } = useTranslation();
   const { kind, peekOpen, peek, rowHandlers, disabled, change } = ctx;
   return <div className="capability-row capability-line" data-capability={entry.id} data-enabled={String(Boolean(entry.enabled))} data-group-enabled={String(entry.groupEnabled !== false)}
     data-available={String(entry.available !== false)} data-module={entry.module} data-pending={entry.pending ? "true" : undefined} data-overrides-builtin={entry.overridesBuiltin ? "true" : undefined}
     data-peeking={peekOpen && peek?.entry.id === entry.id ? "true" : undefined} id={entry.library ? `${kind}-entry-${encodeURIComponent(entry.library.name)}` : undefined} data-status={entry.library?.status}>
     <Copy name={entry.name} description={firstSentence(entry.description)} handlers={rowHandlers(entry)}>
-      {entry.library ? tag({ "data-status": entry.library.status, "data-manual": String(entry.library.manual) }, statusLabels[entry.library.status] ?? entry.library.status) : null}
-      {entry.shadowedBy ? tag({ variant: "outline", className: "capability-stage capability-shadowed", "data-shadowed": "true" }, "被覆盖") : null}
-      {entry.overridesBuiltin ? tag({ "data-overrides-builtin": "true" }, "覆盖内置") : null}
-      {entry.error ? tag({ color: "red", "data-reason": "module-error" }, "不可用") : null}
-      {entry.pending ? tag({ "data-reason": "pending-inspection" }, "待加载") : null}
-      {entry.locked ? <Badge component="span" variant="transparent" color="gray" size="xs" tt="none" leftSection={<IconLock size={12} />} className="capability-lock" data-locked="true">锁定</Badge> : null}
+      {entry.library ? tag({ "data-status": entry.library.status, "data-manual": String(entry.library.manual) }, Object.hasOwn(statusLabels, entry.library.status) ? t(statusLabels[entry.library.status as keyof typeof statusLabels]) : entry.library.status) : null}
+      {entry.shadowedBy ? tag({ variant: "outline", className: "capability-stage capability-shadowed", "data-shadowed": "true" }, t("capabilities.provider.shadowed")) : null}
+      {entry.overridesBuiltin ? tag({ "data-overrides-builtin": "true" }, t("capabilities.provider.overrides")) : null}
+      {entry.error ? tag({ color: "red", "data-reason": "module-error" }, t("capabilities.provider.unavailable")) : null}
+      {entry.pending ? tag({ "data-reason": "pending-inspection" }, t("capabilities.provider.pending")) : null}
+      {entry.locked ? <Badge component="span" variant="transparent" color="gray" size="xs" tt="none" leftSection={<IconLock size={12} />} className="capability-lock" data-locked="true">{t("capabilities.provider.locked")}</Badge> : null}
     </Copy>
     {!entry.catalogued || entry.moduleOnly ? (entry.overridden ? <OverrideControl ctx={ctx} id={entry.id} overridden={entry.overridden} /> : null)
       : kind === "tools" ? <ModeControl ctx={ctx} item={entry} />
@@ -52,6 +54,7 @@ function ProviderRow({ ctx, entry }: { ctx: CapabilityCtx; entry: CapabilityEntr
  * disagree) and its member lines. `onBack` is set inside the phone sheet.
  */
 export function ProviderDetail({ ctx, item, onBack }: { ctx: CapabilityCtx; item: CapabilityGroup | undefined; onBack?: () => void }) {
+  const { t } = useTranslation();
   const { hits, drafts, counts, configurable, openConfig, kind, loading, saving, change, entries, savedGroup, savedEmpty, needle } = ctx;
   if (!item) return null;
   const { rows } = hits(item);
@@ -63,9 +66,9 @@ export function ProviderDetail({ ctx, item, onBack }: { ctx: CapabilityCtx; item
   return <div className="settings-detail capability-detail" data-scroll="detail">
     <section className="capability-section" data-provider-section={item.id}>
       <DetailHeader title={item.name} onBack={onBack} backAction="close-provider" data-capability-group={item.id} data-state={!item.enabled ? "off" : mode === null ? "mixed" : "on"}
-        meta={<><span className="capability-count" data-count={count}>{count} 项</span>{item.id === "group:tools:local" && item.available === false ? <span data-reason="local-only"> · 仅本机实例可用</span> : null}</>}>
+        meta={<><span className="capability-count" data-count={count}>{t("capabilities.provider.items", { count })}</span>{item.id === "group:tools:local" && item.available === false ? <span data-reason="local-only">{t("capabilities.provider.localOnly")}</span> : null}</>}>
         <PackageLoadControl ctx={ctx} group={item} />
-        {configurable && categoryOf(item.id) !== "remote" ? <Tooltip label="配置"><ActionIcon className="capability-config-open" data-action="open-config" data-provider={item.id} variant="subtle" color="gray" aria-label="配置" onClick={() => openConfig(item)}>
+        {configurable && categoryOf(item.id) !== "remote" ? <Tooltip label={t("capabilities.provider.configure")}><ActionIcon className="capability-config-open" data-action="open-config" data-provider={item.id} variant="subtle" color="gray" aria-label={t("capabilities.provider.configureLabel")} onClick={() => openConfig(item)}>
           <IconSettings size={16} />{drafts[item.id] !== undefined ? <span className="capability-dirty" data-dirty="true" /> : null}
         </ActionIcon></Tooltip> : null}
         {tools ? <ModeControl ctx={ctx} item={grouped.item} group mode={mode} writes={grouped.writes} />
@@ -73,7 +76,7 @@ export function ProviderDetail({ ctx, item, onBack }: { ctx: CapabilityCtx; item
       </DetailHeader>
       <div className="capability-list capability-rows" id={`${kind}-library-list`} data-group-enabled={String(item.enabled !== false)} aria-busy={loading || saving}>
         {rows.map((entry) => <ProviderRow key={entry.id} ctx={ctx} entry={entry} />)}
-        {!rows.length ? <Text size="sm" c="dimmed" data-empty={empty ? "saved" : "match"}>{empty ? savedEmpty : "无匹配"}</Text> : null}
+        {!rows.length ? <Text size="sm" c="dimmed" data-empty={empty ? "saved" : "match"}>{empty ? savedEmpty : t("capabilities.provider.noMatch")}</Text> : null}
       </div>
     </section>
   </div>;

@@ -30,6 +30,12 @@ const UI_TEXT_MIGRATED = [
   "settings/soul/**",
   "settings/theme-library/**",
   "settings/artifacts/**",
+  "settings/capabilities/**",
+  "settings/plugins/**",
+  "settings/provider-auth/**",
+  "settings/provider-policy/**",
+  "settings/subsessions/**",
+  "settings/select/**",
 ];
 
 const reactHookRules = {

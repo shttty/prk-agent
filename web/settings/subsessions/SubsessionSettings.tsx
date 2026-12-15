@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import type { PageActions, WorkbenchState } from "../../shell/page/page-types.ts";
 import type { CapabilityCatalog } from "../capabilities/capability-types.ts";
 import type { DerivationSettings } from "../../../src/gateway/wire/web-types.ts";
@@ -23,6 +24,7 @@ type SaveSection = "defaults" | "roles" | "policies";
 let lastDerivation: { settings: DerivationSettings; models: readonly ModelOption[]; catalog: CapabilityCatalog | null } | null = null;
 
 export default function SubsessionSettings({ actions }: { actions: PageActions; mobile?: boolean }) {
+  const { t } = useTranslation();
   const initialModels = useWorkbench((state: WorkbenchState) => state.modelCatalog?.value?.models);
   const [form, setForm] = useState(() => lastDerivation ? derivationForm(lastDerivation.settings) : null);
   const [models, setModels] = useState<readonly ModelOption[]>(() => initialModels ?? lastDerivation?.models ?? []);
@@ -66,12 +68,12 @@ export default function SubsessionSettings({ actions }: { actions: PageActions; 
     }).catch((cause: unknown) => {
       if (current !== generation.current) return;
       if (isConnectionFailure(cause)) setWaiting(true);
-      else setError({ section: "defaults", message: toFailure(cause).message || "子会话设置读取失败。" });
+      else setError({ section: "defaults", message: toFailure(cause).message || t("subsessions.settings.loadFailed") });
     }).finally(() => {
       if (current === generation.current) setLoading(false);
     });
     return invalidate;
-  }, [actions, applyResponse, invalidate, attempt]);
+  }, [actions, applyResponse, invalidate, attempt, t]);
 
   if (waiting) return <LinkWait />;
   if (loading && !form) {
@@ -94,7 +96,7 @@ export default function SubsessionSettings({ actions }: { actions: PageActions; 
       applyResponse(response);
       onSuccess?.();
     } catch (cause) {
-      if (current === generation.current && pageErrorMessage(cause)) setError({ section, message: toFailure(cause).message || "子会话设置保存失败。" });
+      if (current === generation.current && pageErrorMessage(cause)) setError({ section, message: toFailure(cause).message || t("subsessions.settings.saveFailed") });
     } finally {
       if (current === generation.current) setSaving(false);
     }
@@ -121,12 +123,8 @@ export default function SubsessionSettings({ actions }: { actions: PageActions; 
     return <div className="subsession-settings" aria-busy={busy}>
       <DerivationRoleEditor
         editor={editor}
-        existingNames={Object.keys(roles)}
-        models={models}
-        policies={delegationPolicies}
-        catalog={catalog}
-        busy={busy}
-        saving={saving}
+        existingNames={Object.keys(roles)} models={models}
+        policies={delegationPolicies} catalog={catalog} busy={busy} saving={saving}
         error={errorAt("roles")}
         onCancel={() => { setError(null); setEditor(null); }}
         onSave={(name, rolePayload, originalName) => {
@@ -150,11 +148,7 @@ export default function SubsessionSettings({ actions }: { actions: PageActions; 
   return <div className="subsession-settings" aria-busy={busy}>
     <DerivationDefaultsSection
       draft={draft}
-      defaults={defaults}
-      catalog={catalog}
-      busy={busy}
-      saving={saving}
-      saved={saved}
+      defaults={defaults} catalog={catalog} busy={busy} saving={saving} saved={saved}
       error={errorAt("defaults")}
       onChange={change}
       onSave={() => void persist(draft, roles, "defaults", () => setSaved(true))}
@@ -169,9 +163,9 @@ export default function SubsessionSettings({ actions }: { actions: PageActions; 
       }}
       onDelete={(id) => {
         const usedBy = Object.entries(roles).filter(([, role]) => role.delegation === id).map(([name]) => name);
-        if (draft.delegation === id) usedBy.unshift("全局默认");
+        if (draft.delegation === id) usedBy.unshift(t("subsessions.settings.defaults"));
         if (usedBy.length) {
-          setError({ section: "policies", message: `${id} 正被 ${usedBy.join("、")} 使用。请先切换这些委派档位。` });
+          setError({ section: "policies", message: t("subsessions.settings.inUse", { id, users: usedBy.join(t("subsessions.settings.separator")) }) });
           return;
         }
         const next = { ...delegationPolicies };
@@ -181,8 +175,7 @@ export default function SubsessionSettings({ actions }: { actions: PageActions; 
     />
     <DerivationRolesSection
       roles={roles}
-      builtinRoles={defaults.roles}
-      busy={busy}
+      builtinRoles={defaults.roles} busy={busy}
       error={errorAt("roles")}
       onAdd={() => { setSaved(false); setError(null); setEditor({ mode: "create", name: "", originalName: "", role: {} }); }}
       onEdit={(name) => { setSaved(false); setError(null); setEditor({ mode: "edit", name, originalName: name, role: roles[name] || {}, builtin: Object.hasOwn(defaults.roles, name) }); }}

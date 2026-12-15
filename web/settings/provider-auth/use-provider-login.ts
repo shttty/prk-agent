@@ -1,3 +1,4 @@
+import { t } from "../../i18n/assemble-i18n.ts";
 import type { ProviderAuthType, ProviderLoginSnapshot } from "../../../src/gateway/wire/web-types.ts";
 import type { PageApi } from "../../shell/page/page-types.ts";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -31,7 +32,7 @@ export function useProviderLogin(api: PageApi, request: LoginRequest, onFinished
       if (LOGIN_ACTIVE.has(next.status)) timer = setTimeout(() => void follow(next.loginId), LOGIN_POLL_MS);
       else finished.current();
     };
-    const fail = (cause: unknown) => { if (live) setError(pageErrorMessage(cause) || "连接中断，登录流程仍在 Gateway 上继续，稍后重新打开查看。"); };
+    const fail = (cause: unknown) => { if (live) setError(pageErrorMessage(cause) || t("providerAuth.login.disconnected")); };
     const follow = (loginId: string) => api.get<ProviderLoginSnapshot>(`${base}/${encodeURIComponent(loginId)}`).then(adopt, fail);
     setSnapshot(null); setError("");
     if ("loginId" in flow) void follow(flow.loginId);

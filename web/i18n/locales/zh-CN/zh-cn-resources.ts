@@ -3,6 +3,7 @@ import artifacts from "./artifacts.ts";
 import ask from "./ask.ts";
 import backgroundTasks from "./background-tasks.ts";
 import banners from "./banners.ts";
+import capabilities from "./capabilities.ts";
 import composer from "./composer.ts";
 import connection from "./connection.ts";
 import debugTools from "./debug-tools.ts";
@@ -21,9 +22,12 @@ import memorySettings from "./memory-settings.ts";
 import monitor from "./monitor.ts";
 import nativeActions from "./native-actions.ts";
 import payloads from "./payloads.ts";
+import plugins from "./plugins.ts";
 import prompt from "./prompt.ts";
+import providerAuth from "./provider-auth.ts";
 import references from "./references.ts";
 import requests from "./requests.ts";
+import selectOptions from "./select-options.ts";
 import send from "./send.ts";
 import session from "./session.ts";
 import sessionChildren from "./session-children.ts";
@@ -35,6 +39,7 @@ import sidebar from "./sidebar.ts";
 import soul from "./soul.ts";
 import stage from "./stage.ts";
 import stream from "./stream.ts";
+import subsessions from "./subsessions.ts";
 import targets from "./targets.ts";
 import terminal from "./terminal.ts";
 import theme from "./theme.ts";
@@ -49,6 +54,7 @@ export default {
   ask,
   backgroundTasks,
   banners,
+  capabilities,
   composer,
   connection,
   debugTools,
@@ -67,9 +73,12 @@ export default {
   monitor,
   nativeActions,
   payloads,
+  plugins,
   prompt,
+  providerAuth,
   references,
   requests,
+  selectOptions,
   send,
   session,
   sessionChildren,
@@ -81,6 +90,7 @@ export default {
   soul,
   stage,
   stream,
+  subsessions,
   targets,
   terminal,
   theme,

@@ -1,14 +1,15 @@
+import { t } from "../../../i18n/assemble-i18n.ts";
 
 import type { ConfigSection } from "../capability-types.ts";
 
 // PRK's own terminal timings, rendered with the same form (values from /api/capabilities `terminal`).
-export const TERMINAL_SECTIONS: ConfigSection[] = [{ title: "终端", fields: [
-  { key: "yieldMs", label: "前台等待上限", type: "number", scale: 1000, unit: "秒", min: 0 },
-  { key: "foregroundQuietMs", label: "前台安静判定", type: "number", scale: 1000, unit: "秒", min: 0 },
-  { key: "timeoutMs", label: "命令超时", type: "number", scale: 1000, unit: "秒", min: 0, description: "0 = 不限" },
-  { key: "quietNotifyDefault", label: "默认开启安静提醒", type: "boolean" },
-  { key: "quietLadderMs", label: "安静提醒阶梯", type: "list", itemType: "number", scale: 1000, unit: "秒" },
-  { key: "outputBytes", label: "单次输出上限", type: "number", unit: "字节", min: 4 },
-  { key: "scrollbackLines", label: "回滚行数", type: "number", min: 1 },
-  { key: "historyCommands", label: "命令历史条数", type: "number", min: 1 },
+export const terminalSections = (): ConfigSection[] => [{ title: t("capabilities.terminal.title"), fields: [
+  { key: "yieldMs", label: t("capabilities.terminal.yield"), type: "number", scale: 1000, unit: t("capabilities.terminal.yieldUnit"), min: 0 },
+  { key: "foregroundQuietMs", label: t("capabilities.terminal.quiet"), type: "number", scale: 1000, unit: t("capabilities.terminal.quietUnit"), min: 0 },
+  { key: "timeoutMs", label: t("capabilities.terminal.timeout"), type: "number", scale: 1000, unit: t("capabilities.terminal.timeoutUnit"), min: 0, description: t("capabilities.terminal.unlimited") },
+  { key: "quietNotifyDefault", label: t("capabilities.terminal.notify"), type: "boolean" },
+  { key: "quietLadderMs", label: t("capabilities.terminal.ladder"), type: "list", itemType: "number", scale: 1000, unit: t("capabilities.terminal.ladderUnit") },
+  { key: "outputBytes", label: t("capabilities.terminal.output"), type: "number", unit: t("capabilities.terminal.outputUnit"), min: 4 },
+  { key: "scrollbackLines", label: t("capabilities.terminal.scrollback"), type: "number", min: 1 },
+  { key: "historyCommands", label: t("capabilities.terminal.history"), type: "number", min: 1 },
 ] }];

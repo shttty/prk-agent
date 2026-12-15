@@ -1,3 +1,4 @@
+import { t } from "../../i18n/assemble-i18n.ts";
 import type { CapabilityData, CapabilityEntry, CapabilityGroup, CatalogView, LibraryEntry } from "./capability-types.ts";
 import { CATEGORY_ORDER } from "./provider-categories.ts";
 import { categoryOf } from "./provider-categories.ts";
@@ -5,8 +6,8 @@ import { BUILTIN } from "./provider-categories.ts";
 export function buildCapabilityCatalog(data: CapabilityData | null, kind: "tools" | "skills", library: LibraryEntry[]): CatalogView {
   const catalog = data?.catalog;
   const savedGroup = kind === "skills" ? "group:skills:shared" : "group:tools:library";
-  const savedLabel = kind === "skills" ? "沉淀 Skills" : "沉淀工具";
-  const savedEmpty = kind === "skills" ? "还没有沉淀的 Skills。模型用 skill_manage 创建的 skill 会出现在这里。" : "还没有沉淀的工具。模型在 kernel 里用 @tool(persist=True) 保存的函数会出现在这里。";
+  const savedLabel = kind === "skills" ? t("capabilities.catalog.skills") : t("capabilities.catalog.tools");
+  const savedEmpty = kind === "skills" ? t("capabilities.catalog.noSkills") : t("capabilities.catalog.noTools");
   const entries: CapabilityEntry[] = (catalog?.entries || []).filter((entry) => entry.kind === (kind === "skills" ? "skill" : "tool")).map((entry) => ({
     ...entry, catalogued: true, library: entry.library ? library.find((saved) => saved.name === entry.library?.name) : undefined,
   }));

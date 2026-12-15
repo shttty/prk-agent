@@ -1,8 +1,8 @@
+import { useTranslation } from "react-i18next";
 import type { CapabilityCtx } from "../capability-types.ts";
 import { ActionIcon } from "@mantine/core";
 import { IconRotate } from "@tabler/icons-react";
 
-const RESTORE = "恢复默认（跟随上一层）";
 
 /**
  * Fixed-width slot left of a switch (启用 or 懒加载). Empty unless this instance/session layer holds its own value for
@@ -13,6 +13,8 @@ const RESTORE = "恢复默认（跟随上一层）";
 type OverrideControlProps = { ctx: Pick<CapabilityCtx, "session" | "instance" | "saving" | "change">; id: string; overridden: boolean | undefined; lazy?: boolean; locked?: boolean };
 
 export function OverrideControl({ ctx, id, overridden, lazy = false, locked = false }: OverrideControlProps) {
+  const { t } = useTranslation();
+  const RESTORE = t("capabilities.override.restore");
   const { session, instance, saving, change } = ctx;
   const shown = Boolean(session || instance) && overridden === true;
   return <span className="capability-override" data-slot={lazy ? "lazy" : "enabled"}>

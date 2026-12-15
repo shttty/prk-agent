@@ -1,3 +1,4 @@
+import { t } from "../../../i18n/assemble-i18n.ts";
 import type { CapabilityChange, CapabilityCtx } from "../capability-types.ts";
 import { pageErrorMessage } from "../../../workbench/store/requests/page-error-message.js";
 export async function change(ctx: Pick<CapabilityCtx, "generation" | "setSaving" | "setError" | "session" | "actions" | "instance" | "load">, idOrChanges: string | CapabilityChange[], enabled?: boolean | null) {
@@ -8,7 +9,7 @@ export async function change(ctx: Pick<CapabilityCtx, "generation" | "setSaving"
   setSaving(true); setError("");
   try {
     if (session) {
-      if (!await actions.executeNativeAction("capabilities", { changes }, { transcript: false })) throw new Error("工具设置保存失败。");
+      if (!await actions.executeNativeAction("capabilities", { changes }, { transcript: false })) throw new Error(t("capabilities.change.failed"));
     } else await actions.api.post("/capabilities", instance ? { instance, changes } : { changes });
     if (current === generation.current) await load();
   } catch (cause) { if (current === generation.current) setError(pageErrorMessage(cause)); }

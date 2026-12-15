@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import type { PageApi } from "../../shell/page/page-types.ts";
 import type { LoginRequest } from "./use-provider-login.ts";
 import { useState } from "react";
@@ -14,20 +15,21 @@ type ProviderAuthSettingsProps = { api: PageApi };
 
 /** 设置 → 模型源: model providers with their redacted credential state, and the logins and logouts they offer. */
 export default function ProviderAuthSettings({ api }: ProviderAuthSettingsProps) {
+  const { t } = useTranslation();
   const { providers, loading, waiting, error, notice, pending, load, logout } = useProviderAuthList(api);
   const [query, setQuery] = useState("");
   const [login, setLogin] = useState<LoginRequest | null>(null);
   const shown = providers ? filterProviders(providers, query) : [];
   return <Stack gap="md" id="provider-auth-settings" data-loading={loading ? "true" : undefined}>
-    <Text size="xs" c="dimmed">凭据由 Pi 保存在本机，页面只显示来源，不显示内容。登录或退出后模型列表自动更新。</Text>
+    <Text size="xs" c="dimmed">{t("providerAuth.settings.description")}</Text>
     <Group gap="xs" wrap="nowrap">
-      <TextInput flex={1} size="sm" leftSection={<IconSearch size={14} />} placeholder="按名称或 ID 筛选" data-action="filter-providers" value={query} onChange={(event) => setQuery(event.currentTarget.value)} aria-label="筛选供应商" />
-      <Tooltip label="刷新"><ActionIcon variant="subtle" color="gray" size="lg" data-action="refresh-providers" aria-label="刷新" loading={loading} onClick={() => void load()}><IconRefresh size={16} /></ActionIcon></Tooltip>
+      <TextInput flex={1} size="sm" leftSection={<IconSearch size={14} />} placeholder={t("providerAuth.settings.placeholder")} data-action="filter-providers" value={query} onChange={(event) => setQuery(event.currentTarget.value)} aria-label={t("providerAuth.settings.filter")} />
+      <Tooltip label={t("providerAuth.settings.refresh")}><ActionIcon variant="subtle" color="gray" size="lg" data-action="refresh-providers" aria-label={t("providerAuth.settings.refreshLabel")} loading={loading} onClick={() => void load()}><IconRefresh size={16} /></ActionIcon></Tooltip>
     </Group>
     {error ? <InlineAlert id="provider-auth-error">{error}</InlineAlert> : null}
     {notice ? <InlineAlert color="yellow" id="provider-auth-notice">{notice}</InlineAlert> : null}
-    {waiting && !providers ? <Text size="sm" c="dimmed">等待连接 Gateway…</Text> : null}
-    {providers && !shown.length ? <Text size="sm" c="dimmed">{providers.length ? "没有匹配的供应商。" : "没有可登录的供应商。"}</Text> : null}
+    {waiting && !providers ? <Text size="sm" c="dimmed">{t("providerAuth.settings.waiting")}</Text> : null}
+    {providers && !shown.length ? <Text size="sm" c="dimmed">{providers.length ? t("providerAuth.settings.noMatch") : t("providerAuth.settings.empty")}</Text> : null}
     <div className="provider-auth-list">
       {shown.map((entry) => <ProviderAuthRow key={entry.id} entry={entry} pending={pending === entry.id}
         onLogin={(type) => setLogin({ providerId: entry.id, providerName: entry.name, type })}

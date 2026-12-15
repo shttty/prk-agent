@@ -1,3 +1,4 @@
+import { t } from "../../i18n/assemble-i18n.ts";
 import type { DelegationPolicy } from "../../../src/gateway/wire/web-types.ts";
 import { DELEGATION_UNSET, delegationDescription, delegationOptions } from "../../sessions/delegation/delegation-constants.ts";
 import type { SettingsSelectOption } from "./select-types.ts";
@@ -22,7 +23,7 @@ export function delegationSelectOptions({ policies, current, allowUnset = false 
     list.push({ value, label: value, description: delegationDescription(policy), mono: true });
   }
   if (current && !seen.has(current)) {
-    list.push({ value: current, label: current, description: "此档位不在当前档位表中。", mono: true });
+    list.push({ value: current, label: current, description: t("selectOptions.delegation.unavailable"), mono: true });
   }
   return list;
 }

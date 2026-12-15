@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import type { ProviderAuthPrompt } from "../../../src/gateway/wire/web-types.ts";
 import type { FormEvent } from "react";
 import { useState } from "react";
@@ -10,6 +11,7 @@ type LoginPromptFormProps = { prompt: ProviderAuthPrompt; busy: boolean; onSubmi
  * a choice. The typed value is handed over once and cleared at once; it is never kept in page state afterwards.
  */
 export function LoginPromptForm({ prompt, busy, onSubmit }: LoginPromptFormProps) {
+  const { t } = useTranslation();
   const [value, setValue] = useState("");
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -26,12 +28,12 @@ export function LoginPromptForm({ prompt, busy, onSubmit }: LoginPromptFormProps
       </UnstyledButton>)}
     </Stack>;
   }
-  const label = prompt.type === "manual_code" ? `${prompt.message}（粘贴回调地址或授权码）` : prompt.message;
+  const label = prompt.type === "manual_code" ? t("providerAuth.prompt.manual", { message: prompt.message }) : prompt.message;
   const common = { id: "provider-login-input", label, placeholder: prompt.placeholder, value, autoFocus: true, autoComplete: "off", spellCheck: false, onChange: (event: { currentTarget: HTMLInputElement }) => setValue(event.currentTarget.value) };
   return <form id="provider-login-prompt" data-prompt-type={prompt.type} onSubmit={submit}>
     <Stack gap={8}>
       {prompt.type === "secret" ? <PasswordInput {...common} /> : <TextInput {...common} />}
-      <Group justify="flex-end"><Button type="submit" size="compact-sm" data-action="submit-login-input" loading={busy} disabled={!value.trim()}>提交</Button></Group>
+      <Group justify="flex-end"><Button type="submit" size="compact-sm" data-action="submit-login-input" loading={busy} disabled={!value.trim()}>{t("providerAuth.prompt.submit")}</Button></Group>
     </Stack>
   </form>;
 }

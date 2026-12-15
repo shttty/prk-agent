@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import type { CapabilityCatalog, CapabilityChange, CapabilityEntry, CapabilityGroup } from "../capabilities/capability-types.ts";
 import type { ToolModeName } from "../capabilities/panel/tool-mode.ts";
 import { useState } from "react";
@@ -17,6 +18,7 @@ type DerivationCapabilitiesPanelProps = { id: string; catalog: CapabilityCatalog
 
 /** Tools, Skills and plugin loading for the defaults or one role: each value sits over the global settings. */
 export function DerivationCapabilitiesPanel({ id, catalog, capabilities, disabled = false, onChange }: DerivationCapabilitiesPanelProps) {
+  const { t } = useTranslation();
   const [tab, setTab] = useState("tools");
   const [query, setQuery] = useState("");
   const [collapsed, setCollapsed] = useState(() => new Set<string>());
@@ -56,17 +58,17 @@ export function DerivationCapabilitiesPanel({ id, catalog, capabilities, disable
     <div className="subsession-capabilities-bar">
       <Tabs value={tab} onChange={(next) => { if (next) setTab(next); }} className="subsession-capabilities-tabs">
         <Tabs.List>
-          <Tabs.Tab value="tools" id={`${id}-tab-tools`} data-role-cap-tab="tools">工具</Tabs.Tab>
+          <Tabs.Tab value="tools" id={`${id}-tab-tools`} data-role-cap-tab="tools">{t("subsessions.panel.tools")}</Tabs.Tab>
           <Tabs.Tab value="skills" id={`${id}-tab-skills`} data-role-cap-tab="skills">Skills</Tabs.Tab>
-          <Tabs.Tab value="plugins" id={`${id}-tab-plugins`} data-role-cap-tab="plugins">插件</Tabs.Tab>
+          <Tabs.Tab value="plugins" id={`${id}-tab-plugins`} data-role-cap-tab="plugins">{t("subsessions.panel.plugins")}</Tabs.Tab>
         </Tabs.List>
       </Tabs>
-      <TextInput className="subsession-capabilities-search" size="xs" aria-label="筛选" placeholder="筛选" data-action="filter-capabilities"
+      <TextInput className="subsession-capabilities-search" size="xs" aria-label={t("subsessions.panel.filter")} placeholder={t("subsessions.panel.placeholder")} data-action="filter-capabilities"
         leftSection={<IconSearch size={14} />} value={query} onChange={(event) => setQuery(event.currentTarget.value)} />
     </div>
     <div className="subsession-capabilities-body">
       {tab === "plugins" ? <RolePackageLoadList catalog={catalog} capabilities={capabilities} query={needle} disabled={disabled} onWrites={applyWrites} />
-        : !sections.length ? <Text size="sm" c="dimmed" py="md">{needle ? "没有匹配项" : "暂无可配置项"}</Text>
+        : !sections.length ? <Text size="sm" c="dimmed" py="md">{needle ? t("subsessions.panel.noMatch") : t("subsessions.panel.empty")}</Text>
           : sections.map(({ group, all, shown }) => <CapabilityGroupRows key={group.id} group={group} all={all} shown={shown} tools={tab === "tools"}
             collapsed={!needle && collapsed.has(group.id)} disabled={disabled} onToggle={() => toggleCollapse(group.id)}
             onRestore={restoreIds} onWrites={applyWrites} onPickStop={pickToolStop} />)}
