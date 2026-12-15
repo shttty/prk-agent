@@ -7,7 +7,7 @@ export async function releaseWorktree(ctx: HostContext, sessionId: string, rollb
     const entry = rollbackLease === undefined ? ctx.methods.storedSession(sessionId) : undefined;
     const state = entry && readDerivedSession(entry.manager, ctx.derivation.derivationSchemas);
     if (entry && !state?.isolated) return;
-    const patch = state?.result?.patch;
+    const patch = state?.lifecycle === "temporary" && state.phase === "delivered" ? state.result?.patch : undefined;
     const delivered = patch && { path: patch.path };
     const lease = rollbackLease ?? ctx.host.channels.acquire(entry!.target);
     try {
