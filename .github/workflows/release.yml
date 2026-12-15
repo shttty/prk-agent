@@ -43,6 +43,7 @@ jobs:
     needs: build
     runs-on: ubuntu-latest
     strategy:
+      fail-fast: false
       matrix:
         node: ['22.19.0', '26']
     steps:
@@ -60,7 +61,7 @@ jobs:
             -v "$(dirname "$(dirname "$(command -v node)")"):/opt/node:ro" \
             quay.io/rockylinux/rockylinux:8 bash -eo pipefail <<'SMOKE'
           dnf -y -q install python39 libatomic procps-ng util-linux >/dev/null
-          ldd --version | head -n 1
+          ldd --version | sed -n 1p   # head would close the pipe early: SIGPIPE under pipefail
           useradd -m prk
           runuser -u prk -- bash -eo pipefail <<'USER'
           export PATH=/opt/node/bin:/usr/bin:/bin HOME=/home/prk
