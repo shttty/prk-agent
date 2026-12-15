@@ -1,0 +1,23 @@
+export default {
+  archiveDialog: {
+    separator: " · ",
+    unarchiveFailed: "Unarchive not confirmed.",
+    purgeFailed: "Permanent deletion not confirmed.",
+    archivedAt: "Archived {{time}}",
+    archivedCount_one: " · {{count}} session",
+    archivedCount_other: " · {{count}} sessions",
+    unarchive: "Unarchive",
+    purge: "Delete permanently",
+    history: "View history",
+    orphan: "A kernel did not shut down. You may need to clean it up manually on the target.",
+    warning: "This permanently deletes the history of this group of sessions. You cannot undo this.",
+    cancel: "Cancel",
+    confirm: "Delete permanently",
+    instances: "Instance",
+    projects: "Project",
+    filter: "Filter archives",
+    placeholder: "Filter by session, instance, or project",
+    empty: "No archives yet.",
+    noMatch: "No matching archives.",
+  },
+} as const;

@@ -1,0 +1,26 @@
+export default {
+  panel: {
+    heading: "Remote artifacts",
+    open: "Upload new version",
+    name: "Tool name",
+    version: "Version number",
+    platform: "Platform",
+    file: "File",
+    checksum: "Expected SHA256",
+    optional: "Optional",
+    limit: "Limit: {{limit}}",
+    cancel: "Cancel",
+    upload: "Upload",
+    empty: "No remote artifacts yet.",
+    currentVersion: "Current version of {{name}}",
+    current: "Current",
+    remove: "Delete",
+    deleteTitle: "Delete version",
+    deleteHint: "Files not referenced by other versions will also be deleted.",
+    cancelDelete: "Cancel",
+    confirmDelete: "Delete",
+    x86: "Linux · x86_64",
+    arm: "Linux · aarch64",
+    deleteVersion: "{{name}} · {{version}}",
+  }
+} as const;

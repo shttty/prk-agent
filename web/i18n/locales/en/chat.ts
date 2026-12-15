@@ -1,0 +1,30 @@
+export default {
+  native: {
+    separator: ", ",
+    tokens: "About {{total}} tokens before compaction",
+    version: "Version {{version}}",
+    actions: "Actions: {{list}}",
+    prefixes: "Prefixes: {{list}}",
+    failed: "Can’t display the returned data.",
+  },
+  reference: { file: "File", current: "Current session", quote: "Reference", sessionSeparator: " · ", quoteSeparator: " · " },
+  fold: {
+    failed: "Failed to load tool content.",
+    loading: "Loading…",
+    full_one: "Load full text · {{count}} line · {{size}}", full_other: "Load full text · {{count}} lines · {{size}}",
+    first_one: "Show first {{count}} line", first_other: "Show first {{count}} lines",
+  },
+  surface: { unavailable: "Source session unavailable.", loading: "Loading session history…", empty: "What would you like it to do?", find: "Search loaded history" },
+  send: { failed: "Message not sent." },
+  display: { truncated: "{{text}}\n…Output truncated" },
+  feedback: {
+    completed: "Completed",
+    cancelled: "Canceled",
+    failed: "Failed",
+    unavailable: "Failed",
+    running: "Running",
+    unknown: "Outcome unknown",
+    heading: "/{{command}} · {{status}}",
+  },
+  printable: { failed: "[Can’t display result]" },
+} as const;

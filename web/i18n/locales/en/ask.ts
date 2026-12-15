@@ -1,0 +1,38 @@
+export default {
+  memory: {
+    header: "Temporarily increase kernel memory", question: "{{label}}: Current limit {{current}} bytes, requesting {{max}}. Reason: {{reason}}",
+    approve: "Approve", reject: "Reject",
+  },
+  alert: { title: "● Awaiting answer · {{title}}", body: "A question needs your answer" },
+  review: { remaining_one: "{{count}} unanswered question", remaining_other: "{{count}} unanswered questions", missing: "Unanswered" },
+  collapsed: {
+    progress_one: "Answered {{answered}}/{{count}}", progress_other: "Answered {{answered}}/{{count}}",
+    questions_one: "{{count}} question", questions_other: "{{count}} questions",
+    seconds_one: "{{count}} second", seconds_other: "{{count}} seconds",
+    expand: "Expand pending questions",
+    label: "Questions awaiting answers",
+    action: "Click to expand",
+  },
+  dialog: {
+    timeout_one: "Auto-select in {{count}} second", timeout_other: "Auto-select in {{count}} seconds",
+    review: "Review",
+    collapse: "Collapse questions",
+    collapseTitle: "Collapse dialog (keep draft · Esc)",
+    chat: "Chat first",
+    withdrawTitle: "Withdraw only this question without answering or stopping the task",
+    withdraw: "Withdraw question",
+    stopTitle: "Stop the task and cancel the question",
+    stop: "Stop task",
+    next: "Next",
+    submit: "Submit",
+  },
+  answer: { note: "Note: {{note}}", separator: ", " },
+  source: { local: "Question from this session", kernel: "Kernel · {{id}}", title: "{{source}} · {{kernelId}}/{{cellId}}" },
+  panel: {
+    recommended: "(recommended)",
+    note: "Note",
+    other: "Other…",
+    notePlaceholder: "Note",
+    answerPlaceholder: "Enter your answer",
+  },
+} as const;
