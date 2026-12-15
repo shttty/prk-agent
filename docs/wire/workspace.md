@@ -1,6 +1,6 @@
 # 会话工作区：文件与终端
 
-规则：[TGT-6](../contract.md)、[TGT-7](../contract.md)、[TGT-8](../contract.md)、[TGT-9](../contract.md)、[TGT-10](../contract.md)、[TGT-11](../contract.md)、[TGT-12](../contract.md)、[TGT-13](../contract.md)、[TGT-14](../contract.md)、[TGT-15](../contract.md)、[TGT-16](../contract.md)、[TGT-48](../contract.md)、[REQ-43](../contract.md)、[WEB-4](../contract.md)、[GEN-7](../contract.md)、[LIFE-11](../contract.md)、[LIFE-12](../contract.md)、[LIFE-13](../contract.md)、[LIFE-16](../contract.md)。
+规则：[TGT-6](../contract.md)、[TGT-7](../contract.md)、[TGT-8](../contract.md)、[TGT-10](../contract.md)、[TGT-11](../contract.md)、[TGT-12](../contract.md)、[TGT-13](../contract.md)、[TGT-14](../contract.md)、[TGT-15](../contract.md)、[TGT-16](../contract.md)、[TGT-48](../contract.md)、[REQ-43](../contract.md)、[WEB-4](../contract.md)、[GEN-7](../contract.md)、[LIFE-11](../contract.md)、[LIFE-3](../contract.md)、[TGT-33](../contract.md)、[LIFE-13](../contract.md)、[LIFE-16](../contract.md)。
 ## Files and terminal shapes
 
 ```ts

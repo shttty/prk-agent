@@ -1,6 +1,6 @@
 # Hosted extension UI
 
-规则：[WEB-12](../contract.md)、[ORD-7](../contract.md)、[WEB-13](../contract.md)、[WEB-12](../contract.md)、[ORD-8](../contract.md)、[LIFE-17](../contract.md)、[WEB-15](../contract.md)、[REQ-4](../contract.md)、[模块约定](native.md#约定)、[模块约定](extension-ui.md#约定)、[LIFE-17](../contract.md)、[模块约定](extension-ui.md#约定)、[ORD-1](../contract.md)、[ORD-2](../contract.md)、[ORD-3](../contract.md)、[ORD-4](../contract.md)、[ORD-6](../contract.md)、[LIFE-18](../contract.md)、[模块约定](native.md#约定)。
+规则：[WEB-12](../contract.md)、[ORD-7](../contract.md)、[WEB-13](../contract.md)、[ORD-8](../contract.md)、[LIFE-17](../contract.md)、[WEB-15](../contract.md)、[REQ-4](../contract.md)、[模块约定](native.md#约定)、[模块约定](extension-ui.md#约定)、[ORD-1](../contract.md)、[ORD-3](../contract.md)、[ORD-6](../contract.md)、[LIFE-18](../contract.md)。
 ## UI side channel
 
 `nativeAction {sessionId,requestId,action:"extension-ui",args}`。
@@ -87,7 +87,7 @@ Registered definition 是 `resolveToolRenderers` 的 base。
 `renderShell:"default"` 是 native Web shell；`"self"` 是 plugin region。
 Missing/failed render phase 保留 native Web content 与 visible errors。
 Renderer text 原样运输，browser suppresses TUI colors。
-界面流身份与对话框 UUID 见 [ORD-17](../contract.md)、[ORD-18](../contract.md)；托管模式与 TUI limits 见 [design notes](../design-notes.md#插件配置与宿主限制)。
+界面流身份与对话框 UUID 见 [ORD-17](../contract.md)、[ORD-12](../contract.md)；托管模式与 TUI limits 见 [design notes](../design-notes.md#插件配置与宿主限制)。
 
 `extension-ui` 的 `tools` 按工具自身 `toolCallId` 返回 call/result/shell。运行中嵌套调用按公开执行事件的真实工具名渲染；`agent_end` 仍清理瞬态执行载荷。已完成的 `tool_call` 第一层透传目标从外层结果的 `nestedCalls.calls` 精确选择 `<outer id>/1`，使用其真实名称、参数和耗时及外层透传的 content/details/isError 重建相同渲染；嵌套参数因 SDK 大小限制省略时，从对应持久外层调用的 `args` 读取。每次构建均复用原注册 renderer，外层条目不变，不新增持久字段。
 

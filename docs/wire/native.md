@@ -2,7 +2,7 @@
 
 ## Methods: exact parameters and results
 
-规则：[WEB-5](../contract.md)、[WEB-6](../contract.md)、[WEB-7](../contract.md)、[模块约定](native.md#约定)。
+规则：[WEB-5](../contract.md)、[GEN-7](../contract.md)、[WEB-7](../contract.md)、[模块约定](native.md#约定)。
 - `nativeCapabilities {sessionId}` → versioned command/action/resource/prefix/reference metadata。
 - `nativeAction {sessionId,requestId,action,args}` → transient native result，`status:completed|running|cancelled|failed|unavailable|unknown`。
 
@@ -63,7 +63,7 @@ type ProviderPolicyError = {
 `session_spawn` 创建时若直接来源与新模型都支持速度，子会话复制来源的有效档位，即使两端模型不同。此后各自独立。自动派生不改全局默认；克隆、回复分支和独立顶层会话不复制来源档位。
 
 内建 `/model` 的 `model` 参数不带 `candidates`。客户端在会话醒着或休眠时都通过 Gateway 的 `modelCatalog`（`GET /api/models`）取得可用模型与各自的 `thinkingLevels`，不依赖会话或 kernel。原生目录仍为 `/thinking` 列出当前模型的思考档，为 `/scoped-models` 列出可用模型。
-醒着时轻量设置（model / thinking / speed / tool-mode / delegation）只乐观更新会话快照（网页的唯一来源，[WEB-54](../contract.md)），不占用 nativeActionPending；以 POST completed data 确认，失败或非 completed 回滚对应字段。休眠时不写乐观值或 POST 完成值，只接收服务端推送快照。
+醒着时轻量设置（model / thinking / speed / tool-mode / delegation）只乐观更新会话快照（网页的唯一来源，[WEB-43](../contract.md)），不占用 nativeActionPending；以 POST completed data 确认，失败或非 completed 回滚对应字段。休眠时不写乐观值或 POST 完成值，只接收服务端推送快照。
 设置类操作（轻量设置与 local-tools / capabilities / dequeue / tree / reload）完成后，网页不串行 GET 完整会话或目录：开关与能力由 Gateway 推送的会话快照和 `session_capabilities_changed` 触发的一次目录刷新更新；dequeue 的队列由 `queue_update` 更新；tree 完成后与 reload 后 Gateway 各推送一次轻量 `snapshot` host event，reload 换流时即新流快照；网页切换流，历史锚点变更时主动读取对应历史页。
 
 休眠设置保存后不创建 SDK 会话或 kernel；Gateway 推送的新会话快照提供当前 model、thinkingLevel、speed、toolMode、delegation、localTools、scopedModels。模型与范围必须来自当前可用模型清单，思考档与速度必须由所选模型支持；非法值不追加条目。

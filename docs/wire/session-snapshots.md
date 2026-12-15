@@ -166,7 +166,7 @@ type SessionPresentation = {
 ```
 
 `contextUsage:null` 表示占用不可用，不是零。压缩后 SDK 尚未返回用量时，快照和原生 `session` 统计按当前模型补算摘要、保留消息、合并后的系统提示与工具声明，不重放请求阶段的动态改写。SDK 恢复数值后直接采用。占用不代表账单。
-快照里的 `model`、`thinkingLevel`、`toolMode`、`delegation` 是网页轻量设置的唯一来源：网页只读、只乐观写快照，native 目录 `target.current` 与工作台行的同名字段不再被网页读写（[WEB-54](../contract.md)）。
+快照里的 `model`、`thinkingLevel`、`toolMode`、`delegation` 是网页轻量设置的唯一来源：网页只读、只乐观写快照，native 目录 `target.current` 与工作台行的同名字段不再被网页读写（[WEB-43](../contract.md)）。
 
 前端已支持、后端待实现的可选字段（不发送时网页什么都不显示，不出现占位）：
 - `ManagedSessionSnapshot.startedAt` / `finishedAt`：子会话卡片与监控「子会话」列表显示已运行时长；交付后有 `finishedAt` 才显示总用时。
@@ -192,7 +192,7 @@ assistant 消息结束（SDK `message_end`）时，Gateway 把其余工具 toolc
 
 ## 无法读取的会话
 
-规则：[WEB-29](../contract.md)、[WEB-30](../contract.md)、[WEB-31](../contract.md)。
+规则：[WEB-29](../contract.md)。
 
 `workbench`、`subscribeSessions` 及其他返回工作台快照的请求始终携带 `unreadableSessions`。`sessions` 与 `archive[].sessions` 只包含可读会话；不可读项保留文件定位、可用的原生身份和原因，不伪造正常会话快照。一个坏会话不会使其余会话列表变成 HTTP 503。
 

@@ -35,7 +35,7 @@
 
 ### 分发制品、缓存与导入
 
-关联 [模块约定](../wire/artifacts.md#约定)、[TGT-4](../contract.md)、[TGT-5](../contract.md)、[模块约定](../wire/artifacts.md#约定)、[TGT-2](../contract.md)、[TGT-1](../contract.md)、[TGT-3](../contract.md)、[模块约定](../wire/artifacts.md#约定)。原 199、201、203、205、207、213。
+关联 [模块约定](../wire/artifacts.md#约定)、[TGT-4](../contract.md)、[TGT-2](../contract.md)、[TGT-1](../contract.md)、[TGT-3](../contract.md)。原 199、201、203、205、207、213。
 
 - 上传流写临时文件，边写边算 `SHA-256`，按数据块去重并原子发布清单；删除版本后只回收不再被任何工具版本引用的数据块。网关元数据请求读取清单哈希，不重新计算整个二进制的哈希；分块请求只读需要的字节范围。
 - `tool_bin` 每次重新解析 `current` 和目标体系结构，分块请求固定使用元数据中的 `SHA-256`，所以并发切换 `current` 不会混杂两个版本。目标端完整校验后以 `0755` 权限原子安装；缓存目录按内容哈希分层，回退可复用。验证缓存采用 `size`、`mtime`、`inode`、`ctime` 签名，签名变化或进程重启会触发重新校验哈希。

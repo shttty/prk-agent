@@ -48,7 +48,7 @@ Tool / skill / kernel / workspace 方法按 [HTTP topic index](http.md#topical-e
 | `closeSession` | `{sessionId}` | `{closed:true}` |
 | `shutdown` | `{}` | `{closed:true}` |
 
-规则：[模块约定](native.md#约定)、[WEB-5](../contract.md)、[WEB-6](../contract.md)、[WEB-7](../contract.md)、[模块约定](native.md#约定)、[WEB-9](../contract.md)、[WEB-8](../contract.md)、[模块约定](native.md#约定)、[模块约定](../configuration.md#约定)。
+规则：[模块约定](native.md#约定)、[WEB-5](../contract.md)、[GEN-7](../contract.md)、[WEB-7](../contract.md)、[WEB-9](../contract.md)、[WEB-8](../contract.md)、[模块约定](../configuration.md#约定)。
 `KernelExecutionSettings` 为 `{asyncExecution:boolean,defaultCellMode:"thread"|"async"|"isolated"}`。两者独立：`asyncExecution` 控制前台等待是否可 yield，`defaultCellMode` 是后续 Python cell 的默认模式，不覆盖显式模式或顶层 await（[WEB-32](../contract.md)、[执行选路](kernel.md#execution-and-callbacks)）。
 Model entries：`{value,label,provider,thinkingLevels,contextWindow}`，`value` 为 `provider/id`。
 `createSession.label` 会 trim；省略或空白不写入 SDK 标题。快照与归档省略未设置的 `label`；工具结果与通知省略未设置的 `sessionName`。
@@ -147,7 +147,7 @@ Gateway 准备本轮输入时只读源当前分支，不唤醒源。将源 ID、
 
 ## Recovery and runtime
 
-规则：[KER-8](../contract.md)、[KER-9](../contract.md)、[KER-11](../contract.md)、[REQ-13](../contract.md)、[LIFE-5](../contract.md)、[LIFE-7](../contract.md)、[REQ-14](../contract.md)、[REQ-15](../contract.md)。
+规则：[KER-8](../contract.md)、[KER-9](../contract.md)、[KER-11](../contract.md)、[REQ-13](../contract.md)、[LIFE-5](../contract.md)、[REQ-14](../contract.md)、[REQ-15](../contract.md)。
 `recoverSession {sessionId,mode:"auto"|"new",target?,cwd?}` → `CreatedSession`；new 必填 target，auto 不得更换执行选择。
 `recovery.status` 为 available|unavailable|new，附 message；目标连接失败附 code:"TARGET_UNREACHABLE"。
 Collection events：`session_recovered`、`session_recovery_failed`。
@@ -194,7 +194,7 @@ Collection events：`session_archived`、`session_unarchived`、`session_purged`
 
 ## Session tools and inbox delivery
 
-Rules: [REQ-22](../contract.md), [REQ-23](../contract.md), [REQ-24](../contract.md), [REQ-25](../contract.md), [REQ-26](../contract.md), [REQ-27](../contract.md), [REQ-28](../contract.md), [GEN-9](../contract.md), [REQ-39](../contract.md), [REQ-40](../contract.md), [REQ-41](../contract.md), [REQ-42](../contract.md), [LIFE-26](../contract.md).
+Rules: [REQ-23](../contract.md), [REQ-24](../contract.md), [REQ-25](../contract.md), [REQ-26](../contract.md), [REQ-27](../contract.md), [REQ-28](../contract.md), [GEN-9](../contract.md), [REQ-39](../contract.md), [REQ-40](../contract.md), [REQ-41](../contract.md), [REQ-42](../contract.md), [LIFE-26](../contract.md).
 
 The session tools are `session_spawn`, `session_send`, `session_result`, `session_list`, `session_manage`, `session_open`, `session_subscribe`, `session_read_tool`, and `entry_send`; code mode exposes the same available names through `gateway.*`. They belong to the internal `sessions` plugin (`group:tools:package:<inline:sessions>`), whose tools follow normal plugin lazy defaults. To keep spawn/send/result resident and list/manage hidden but discoverable in direct mode, set the two [global lazy switches](../configuration.md#tool-declaration-lazy-loading).
 

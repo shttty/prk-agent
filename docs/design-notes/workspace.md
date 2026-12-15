@@ -1,6 +1,6 @@
 ## 终端生命周期与重连限制
 
-关联 [TGT-10](../contract.md)、[TGT-12](../contract.md)、[TGT-14](../contract.md)、[TGT-15](../contract.md)、[TGT-16](../contract.md)、[TGT-11](../contract.md)、[TGT-13](../contract.md)、[LIFE-11](../contract.md)、[LIFE-12](../contract.md)、[LIFE-13](../contract.md)、[LIFE-16](../contract.md)。
+关联 [TGT-10](../contract.md)、[TGT-12](../contract.md)、[TGT-14](../contract.md)、[TGT-15](../contract.md)、[TGT-16](../contract.md)、[TGT-11](../contract.md)、[TGT-13](../contract.md)、[LIFE-11](../contract.md)、[LIFE-3](../contract.md)、[TGT-33](../contract.md)、[LIFE-13](../contract.md)、[LIFE-16](../contract.md)。
 来源：原 `gateway-wire.md:511,550-564,577-606`。
 
 - 新 PTY 模块的 owner、实例与连接代次只在 Gateway 内存存在。浏览器断开只退订；Gateway 或目标连接失效后旧 tab 不接回，重新打开必须明确创建新终端。S6 才切换生产装配并删除旧 Jupyter 绑定实现。

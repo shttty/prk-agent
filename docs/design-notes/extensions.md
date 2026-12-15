@@ -1,6 +1,6 @@
 ## 插件配置与宿主限制
 
-关联 [模块约定](../wire/plugin-config.md#约定)、[WEB-12](../contract.md)、[ORD-7](../contract.md)、[WEB-13](../contract.md)、[WEB-12](../contract.md)、[ORD-8](../contract.md)、[LIFE-17](../contract.md)、[WEB-15](../contract.md)、[REQ-4](../contract.md)、[模块约定](../wire/native.md#约定)、[模块约定](../wire/extension-ui.md#约定)、[LIFE-17](../contract.md)、[模块约定](../wire/extension-ui.md#约定)、[ORD-1](../contract.md)、[ORD-2](../contract.md)、[ORD-3](../contract.md)、[ORD-4](../contract.md)。
+关联 [模块约定](../wire/plugin-config.md#约定)、[WEB-12](../contract.md)、[ORD-7](../contract.md)、[WEB-13](../contract.md)、[ORD-8](../contract.md)、[LIFE-17](../contract.md)、[WEB-15](../contract.md)、[REQ-4](../contract.md)、[模块约定](../wire/native.md#约定)、[模块约定](../wire/extension-ui.md#约定)、[ORD-1](../contract.md)、[ORD-3](../contract.md)。
 来源：原 `gateway-wire.md:288,388-401,457-463`。
 
 - 配置描述（`description`）只校验结构，不验证插件是否实际读取某个键；插件更新不修改描述。模型只登记说明或读取，操作者写值；插件在会话重载或网关重启后读取值，没有自动重启。`pluginConfig*` 只登记 Gateway-host 文件，不是目标机插件配置编辑接口；远程安装列表使用独立的包管理路由。
@@ -16,7 +16,7 @@
 
 ### 远程扩展宿主正式接入
 
-关联 [远程包配置](../configuration.md#package-location-and-per-instance-installation)、[包管理协议](../wire/plugin-config.md#remote-extension-packages)、[远程 UI](../wire/extension-ui.md#remote-extension-ui)、[TGT-17](../contract.md)、[TGT-18](../contract.md)、[REQ-16](../contract.md)、[LIFE-19](../contract.md) 至 [LIFE-21](../contract.md)。
+关联 [远程包配置](../configuration.md#package-location-and-per-instance-installation)、[包管理协议](../wire/plugin-config.md#remote-extension-packages)、[远程 UI](../wire/extension-ui.md#remote-extension-ui)、[TGT-17](../contract.md)、[TGT-18](../contract.md)、[REQ-17](../contract.md)、[LIFE-19](../contract.md) 至 [LIFE-21](../contract.md)。
 
 - 正式接入只代理工具、已声明事件和 Pi RPC UI 子集；会话身份、历史、注册、事件链与执行队列仍由 Gateway 的原生 SDK 持有。同步 getter 只读显式传入的上下文快照，不宣传透明或完整 `ExtensionAPI`。远程 slash command 只列声明，provider 注册及通用 TUI 组件不在本次范围。
 - Gateway 在构建侧解析精确 npm 版本或上传 tarball，保存原包、锁文件及完整依赖树，随 host/codec 打成不可变 bundle；Node 也发布为制品。目标机复用既有通道收制品，不访问 registry，不执行 npm install，也不另建插件数据库。本机 target 包同样经本机daemon启动独立宿主；只有 `location:"local"` 包在Gateway加载。

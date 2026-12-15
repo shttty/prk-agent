@@ -45,7 +45,7 @@ Bridge and prompt-construction details are in [design notes](../design-notes.md)
 
 Manage Linux executables in **Settings → 远程工具**: upload name, version, platform (`x86_64` or `aarch64`) and file, optionally with an expected SHA-256; select the current version for rollback.
 Name/version shape: 1–128 ASCII letters, digits, `.`, `_`, `+`, `-`, beginning with a letter or digit.
-Upload/version mutation: [TGT-4](../contract.md)、[TGT-5](../contract.md)、[模块约定](../wire/artifacts.md#约定).
+Upload/version mutation: [TGT-4](../contract.md)、[模块约定](../wire/artifacts.md#约定).
 
 Storage: `<PRK home>/assets/manifest.json` and `<PRK home>/assets/store/<sha256>` ([模块约定](../wire/artifacts.md#约定)).
 Manifest: `{tools:{[name]:{current,versions:{[version]:{platforms:{[platform]:{sha256,size,addedAt}}}}}}`.

@@ -287,7 +287,7 @@ Gateway 在已有 `monitor/watch` 请求中附带 `processes`（会话 ID 到根
 
 沉淀工具与 Skills 的 routes 分别见 [tools](tools.md#methods-and-http) 和 [skills](skills.md#methods-and-http)。
 
-规则：[WEB-4](../contract.md)、[GEN-7](../contract.md)、[ORD-1](../contract.md)、[ORD-2](../contract.md)、[ORD-3](../contract.md)、[ORD-4](../contract.md)。
+规则：[WEB-4](../contract.md)、[GEN-7](../contract.md)、[ORD-1](../contract.md)、[ORD-3](../contract.md)。
 | Method | Path | JSON body | Wire |
 | --- | --- | --- | --- |
 | POST | `/api/sessions/:sessionId/kernel/clear` | `{}` | `kernelClear` |

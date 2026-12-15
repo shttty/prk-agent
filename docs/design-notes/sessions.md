@@ -26,7 +26,7 @@ main、项目、未归类是并列空间。main 名单独立于项目元数据�
 
 ## 会话分支与元数据归属
 
-关联 [WEB-5](../contract.md)、[WEB-6](../contract.md)、[WEB-7](../contract.md)、[模块约定](../wire/native.md#约定)、[模块约定](../wire/targets.md#约定)、[模块约定](../wire/native.md#约定)。
+关联 [WEB-5](../contract.md)、[GEN-7](../contract.md)、[WEB-7](../contract.md)、[模块约定](../wire/native.md#约定)、[模块约定](../wire/targets.md#约定)。
 来源：原 `gateway-wire.md:438,464-467,470-472,479,696`。
 
 - 新建与恢复分别打开独立或已有的受管路由，不提供源身份替换、跨文件事务或回滚。独立的 `SessionManager` 接收实例使原管理器、文件和叶节点不受分支复制影响。
