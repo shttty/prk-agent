@@ -22,4 +22,4 @@
 - 估算和切点入口末尾可传 `{ id, provider }`。Gateway 有目标模型时延迟加载 `scripts/token-meter.cjs`，按编码分片计数，图片仍按 1,200。未知编码首次写时间戳告警，文本按 UTF-8 字节数 ÷ 3.5 估算。不同未知模型不互借 usage。
 - 同编码且来源有效时沿用最近实报，只估增量。编码失配后按目标模型重算当前投影，不向前找别的旧 usage。压缩后首条回复前的未知占用仍用 Pi 原规则。
 - `/shake` 和前台保尾、常驻摘要用前台模型；独立 LCM 的生成窗口及输出检查用生成模型。无模型参数保留原版行为。Workspace 工具宿主只走原接口，不分发分词依赖。
-- 本地包放在 PRK 仓库的同级目录 `utok-node/utok-node-0.1.1.tgz`，再安装根依赖。Gateway 的 `assertTokenMeter` 在载入用户扩展前对照实际分词结果，缺包、未打补丁或行为异常时拒绝启动。
+- 分词依赖是 npm 上的 `utok-node`（`^0.1.1`，linux x64、glibc ≥ 2.28），随根依赖安装，npm 包里随 `bundleDependencies` 打进去。Gateway 的 `assertTokenMeter` 在载入用户扩展前对照实际分词结果，缺包、未打补丁或行为异常时拒绝启动。

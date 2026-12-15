@@ -15,10 +15,6 @@ trap 'rm -rf "$work"' EXIT
 source=$work/source package=$work/package
 mkdir -p "$source" "$package"
 git archive HEAD | tar -x -C "$source"
-# file: dependencies (utok-node) sit beside the checkout; mirror them beside the source and package trees.
-node -e 'const { cpSync } = require("node:fs"); const { resolve } = require("node:path"); const [root, source] = process.argv.slice(1);
-for (const spec of Object.values(require(`${root}/package.json`).dependencies)) if (spec.startsWith("file:"))
-  cpSync(resolve(root, spec.slice(5)), resolve(source, spec.slice(5)), { recursive: true });' "$ROOT" "$source"
 
 # Build in the source tree; the package only receives the output.
 (cd "$source" && env -u NODE_ENV npm ci --include=dev --ignore-scripts --no-audit --no-fund)
