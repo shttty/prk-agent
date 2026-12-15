@@ -101,14 +101,15 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: '24'
-          registry-url: 'https://registry.npmjs.org'
           package-manager-cache: false
       - name: Check tag against packed version
         run: |
           version=$(tar -xOzf prk-agent-*.tgz package/package.json | node -p 'JSON.parse(require("node:fs").readFileSync(0)).version')
           test "$GITHUB_REF_NAME" = "v$version"
-      - name: Publish
-        # First publish uses a token; switch to trusted publishing (OIDC) once the package exists.
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
-        run: npm publish prk-agent-*.tgz --provenance --access public --fetch-timeout=1800000 --fetch-retries=0
+      - name: Publish with npm trusted publishing
+        # OIDC only (id-token: write above); no registry token is configured.
+        run: |
+          npm_version=$(npm --version)
+          echo "npm $npm_version"
+          dpkg --compare-versions "$npm_version" ge 11.5.1
+          npm publish prk-agent-*.tgz --provenance --access public --fetch-timeout=1800000 --fetch-retries=0
