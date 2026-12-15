@@ -24,7 +24,7 @@ export function runtimeLink(
     exited: undefined, closing: undefined, startTimer: undefined,
   };
   return {
-    request: (mod, op, args, signal) => request(ctx, mod, op, args, signal),
+    request: (mod, op, args, signal, timeoutMs) => request(ctx, mod, op, args, signal, timeoutMs),
     close: () => close(ctx),
     start: (command, signal) => start(ctx, command, signal),
   };

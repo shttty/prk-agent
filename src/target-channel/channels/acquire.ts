@@ -26,7 +26,7 @@ export function acquire(ctx: ChannelsContext, id: string): TargetLease {
   if (target.state === "stopped") void ctx.start(target);
   return {
     processWindow: ctx.options.processWindow,
-    request: (mod, op, args) => request(leaseCtx, mod, op, args),
+    request: (mod, op, args, timeoutMs) => request(leaseCtx, mod, op, args, timeoutMs),
     subscribe: (listener) => subscribe(leaseCtx, listener),
     onState: (listener) => onState(leaseCtx, listener),
     state: () => state(leaseCtx),

@@ -82,6 +82,7 @@ Uploads use the existing same-origin API, not a standalone service. Temporary st
 | Key | Default | Range / meaning |
 | --- | --- | --- |
 | `startTimeoutMs` | 15000 | **timer**; target connection/bootstrap budget. |
+| `worktreeCreateTimeoutMs` | 300000 | **timer**; isolated worktree creation, including time queued on the target. |
 | `requestTimeoutMs` | 10000 | **timer**; target file/discovery request deadline; timeout retires the generation. |
 
 The stdlib REPL uses bounded typed stdin/stdout frames. There is no configurable `jupyter` section, server polling, kernel adoption or hostname-probe kernel. Raw output retains bounded head/tail text and an omitted-count marker.

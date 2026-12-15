@@ -1,3 +1,4 @@
+import type { TargetLease } from "../../target-channel/lease/lease-types.ts";
 import type { HostContext } from "../host/host-state.ts";
 import type { SpawnTaskRequest } from "../../plugins/sessions/session-types.ts";
 import { selectDerivationModel } from "../../config/derivation/select-model.ts";
@@ -5,6 +6,7 @@ import { DEFAULT_DERIVATION_ROLE, DEFAULT_MAX_DERIVATION_DEPTH } from "../../con
 import { randomUUID } from "node:crypto";
 import { DERIVED_SESSION_TYPE } from "../../plugins/sessions/derivation-protocol.ts";
 import { readSessionIdentity } from "./read-session-identity.ts";
+import { releaseWorktree } from "./worktrees/release-worktree.ts";
 import { createWorktree } from "./worktrees/create-worktree.ts";
 import { readSpawnableRoles } from "./read-spawnable-roles.ts";
 import { resolveDerivedCapabilities } from "./resolve-derived-capabilities.ts";
@@ -48,8 +50,11 @@ export async function spawnDerived(ctx: HostContext, parentSessionId: string, re
   // A child joins its creator's project; session_manage or the user can move it afterwards.
   const project = parentEntry.projectId !== undefined && parentEntry.projectName !== undefined ? { id: parentEntry.projectId, name: parentEntry.projectName } : null;
   const taskId = randomUUID();
+  // Hold the target channel through rollback so release queues behind a timed-out create.
+  let checkout: { sessionId: string; lease: TargetLease } | undefined;
   const created = await ctx.methods.createManagedSession({ target, cwd: baseCwd, label: request.label }, async (manager) => {
-    const worktree = isolated ? await createWorktree(ctx, target, baseCwd!, manager.getSessionId()) : undefined;
+    if (isolated) checkout = { sessionId: manager.getSessionId(), lease: ctx.host.channels.acquire(target) };
+    const worktree = checkout ? await createWorktree(ctx, checkout.lease, baseCwd!, checkout.sessionId) : undefined;
     manager.appendCustomEntry("gateway-native-session-state", { version: 1, toolMode,
       ...(level === undefined ? {} : { speed: { sessionId: manager.getSessionId(), model, level } }),
       ...(capabilities ? { capabilities } : {}) });
@@ -66,7 +71,12 @@ export async function spawnDerived(ctx: HostContext, parentSessionId: string, re
     manager.appendModelChange(chosen.model.provider, chosen.model.id);
     manager.appendThinkingLevelChange(chosen.thinkingLevel);
     return worktree?.cwd;
-  });
+  }).catch(async (error) => {
+    if (checkout && !ctx.host.history.get(checkout.sessionId)) await releaseWorktree(ctx, checkout.sessionId, checkout.lease);
+    throw error;
+  }).finally(() => checkout?.lease.release().catch((error) => {
+    console.error(`[${new Date().toISOString()}] Worktree ${checkout?.sessionId} channel close failed.`, error);
+  }));
   const admission = await ctx.methods.sessionHost(created.session.sessionId).submit({
     requestId: `derived-task:${taskId}`,
     message: `[Task from parent session ${parentEntry.sessionId} / task=${taskId}]\n# Shared context\n${context}\n# Your assignment\n${request.task}\n${request.outputSchema === undefined ? "" : `# Required structured output\nSubmit session_result output matching this JSON Schema: ${JSON.stringify(request.outputSchema)}\n`}Submit the result with session_result. Cite file:line and commands with exit codes.`,

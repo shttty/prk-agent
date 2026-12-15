@@ -6,7 +6,7 @@ import { randomUUID } from "node:crypto";
 import { onSessionArchived } from "../session-subscriptions/on-session-archived.ts";
 import { finishTemporarySession } from "./finish-temporary-session.ts";
 import { prepareResultPatch } from "./worktrees/prepare-result-patch.ts";
-import { removeWorktree } from "./worktrees/remove-worktree.ts";
+import { releaseWorktree } from "./worktrees/release-worktree.ts";
 
 export function openDerivation(ctx: HostContext): void {
   ctx.derivation.derivation = createSessionDerivation({
@@ -35,7 +35,7 @@ export function openDerivation(ctx: HostContext): void {
           }
           await ctx.methods.closeModelTerminals(sessionId);
           await ctx.workspace.terminals.closeSession(sessionId);
-          await removeWorktree(ctx, sessionId);
+          await releaseWorktree(ctx, sessionId);
           ctx.host.history.setSleeping(sessionId, false);
           await onSessionArchived(ctx, sessionId, batch);
           ctx.methods.unbindSessionEntries(sessionId);
