@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { Box, Flex, Text, UnstyledButton } from "@mantine/core";
 import { IconChevronRight } from "@tabler/icons-react";
 import StatusDot from "../../design-system/status-dot/StatusDot.tsx";
@@ -37,6 +38,7 @@ type SessionRowProps = {
 /** One session on one line: caret (top-level rows and parents), status dot, title, the marks worth showing, and the "…"
  * menu over the row's end while it is hovered, focused or current. Children hang below on elbow guides. */
 export function SessionRow({ sessionRow, targets, rows, onSelected, onSessionAction, projectView, tree, x = 0, depth = 0, drag = null }: SessionRowProps) {
+  const { t } = useTranslation();
   const { sessions } = rows;
   const selected = sessionRow.sessionId === rows.selectedSessionId;
   const sessionLabel = sessionRow.label.trim() || sessionRow.sessionId;
@@ -77,7 +79,7 @@ export function SessionRow({ sessionRow, targets, rows, onSelected, onSessionAct
       className={`management-session-row${selected ? " is-selected" : ""}${CLOSED_STATES.has(sessionRow.state) ? " is-closed" : ""}${temporary ? " is-temporary" : ""}${depth > 0 ? " is-child" : ""}${dragging ? " is-dragging" : ""}`}
     >
       {children.length > 0
-        ? <Flex component={UnstyledButton} align="center" justify="center" className="management-tree-toggle" w={TREE_CARET} h={22} flex="none" data-action="toggle-session-children" aria-expanded={expanded} aria-label={`${expanded ? "折叠" : "展开"}${sessionLabel}的子会话`} onClick={() => tree.toggle(sessionRow.sessionId)}>
+        ? <Flex component={UnstyledButton} align="center" justify="center" className="management-tree-toggle" w={TREE_CARET} h={22} flex="none" data-action="toggle-session-children" aria-expanded={expanded} aria-label={expanded ? t("sidebar.sessionRow.collapse", { owner: sessionLabel }) : t("sidebar.sessionRow.expand", { owner: sessionLabel })} onClick={() => tree.toggle(sessionRow.sessionId)}>
           <IconChevronRight size={12} stroke={2.2} aria-hidden="true" />
         </Flex>
         : caret && <Box w={TREE_CARET} flex="none" />}
@@ -94,7 +96,7 @@ export function SessionRow({ sessionRow, targets, rows, onSelected, onSessionAct
       </SessionRowPreview>
       <SessionMenu sessionRow={sessionRow} rows={rows} onSessionAction={onSessionAction} />
     </Flex>
-    {expanded && <Box className="management-tree-branch" role="group" aria-label={`${sessionLabel}的子会话`} __vars={{ "--tree-guide": `${guide}px`, "--tree-elbow": `${TREE_ELBOW}px` }}>
+    {expanded && <Box className="management-tree-branch" role="group" aria-label={t("sidebar.sessionRow.children", { owner: sessionLabel })} __vars={{ "--tree-guide": `${guide}px`, "--tree-elbow": `${TREE_ELBOW}px` }}>
       {children.map((childRow) => <SessionRow key={childRow.sessionId} sessionRow={childRow} targets={targets} rows={rows} onSelected={onSelected} onSessionAction={onSessionAction} projectView={projectView} tree={tree} x={guide + TREE_ELBOW} depth={depth + 1} drag={drag} />)}
     </Box>}
   </Box>;

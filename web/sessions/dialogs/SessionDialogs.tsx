@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { memo, Fragment, type ReactNode } from "react";
 import { Modal } from "@mantine/core";
 import { useWorkbench } from "../../workbench/subscription/use-workbench.js";
@@ -20,6 +21,7 @@ import type { WorkbenchState } from "../../workbench/store/store-types.ts";
 type SessionDialogsProps = { actions: WorkbenchActions; dialog: DialogRequest | null; mobile: boolean; onClose: () => void; contentKey: number | string };
 
 function SessionDialogs({ actions, dialog, mobile, onClose, contentKey }: SessionDialogsProps) {
+  const { t } = useTranslation();
   const type = dialog?.type;
   const sessionRow: SessionRow | undefined = useWorkbench((state: WorkbenchState) => (dialog?.targetName || state.selectedSessionId) ? state.sessions.get(dialog?.targetName || state.selectedSessionId || "") : undefined);
   const content = (): ReactNode => {
@@ -42,6 +44,6 @@ function SessionDialogs({ actions, dialog, mobile, onClose, contentKey }: Sessio
     }
   };
   const wide = type === "archive" || type === "archive-project" || type === "project-memory";
-  return <Modal.Stack><Modal stackId="session-management" id="management-dialog" data-kind={type} opened={Boolean(type)} onClose={onClose} closeButtonProps={{ "aria-label": "关闭管理对话框", id: "close-management-dialog" }} title={dialogTitle(dialog)} fullScreen={mobile && type === "project-memory"} size={wide ? 540 : 460} className="management-modal"><Fragment key={contentKey}>{content()}</Fragment></Modal></Modal.Stack>;
+  return <Modal.Stack><Modal stackId="session-management" id="management-dialog" data-kind={type} opened={Boolean(type)} onClose={onClose} closeButtonProps={{ "aria-label": t("sessionDialogs.sessionDialogs.close"), id: "close-management-dialog" }} title={dialogTitle(dialog)} fullScreen={mobile && type === "project-memory"} size={wide ? 540 : 460} className="management-modal"><Fragment key={contentKey}>{content()}</Fragment></Modal></Modal.Stack>;
 }
 export default memo(SessionDialogs);

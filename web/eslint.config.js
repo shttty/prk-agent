@@ -6,7 +6,11 @@ import tseslint from "typescript-eslint";
 // Covers the directories migrated so far; it becomes all of web/ once every batch is done.
 const CJK = "[\\u3000-\\u303f\\u3400-\\u4dbf\\u4e00-\\u9fff\\uf900-\\ufaff\\uff00-\\uffef]";
 const CJK_MESSAGE = "Put UI text in web/i18n/locales and read it with t().";
-const UI_TEXT_MIGRATED = ["shell/page/banners/**", "workbench/store/messages/**"];
+const UI_TEXT_MIGRATED = [
+  "shell/page/banners/**",
+  "workbench/store/messages/**",
+  "sessions/**",
+];
 
 const reactHookRules = {
   "react-hooks/rules-of-hooks": "error",

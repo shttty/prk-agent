@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useState, type FormEvent } from "react";
 import type { SessionRow } from "../../workbench/store/store-types.ts";
 import type { WorkbenchActions } from "../workbench-actions-types.ts";
@@ -14,6 +15,7 @@ import type { WorkbenchState } from "../../workbench/store/store-types.ts";
 type ProjectDialogProps = { actions: WorkbenchActions; onClose: () => void; sessionRow: SessionRow | undefined };
 
 export function ProjectDialog({ actions, onClose, sessionRow }: ProjectDialogProps) {
+  const { t } = useTranslation();
   const store = useWorkbenchStore();
   const saving = useWorkbench((state: WorkbenchState) => state.pending.has("projectMutating"));
   const choice = useProjectChoice(sessionRow?.projectId);
@@ -25,7 +27,7 @@ export function ProjectDialog({ actions, onClose, sessionRow }: ProjectDialogPro
     const project = resolved.name ? { id: makeId("project"), name: resolved.name } : resolved.project;
     setError("");
     if (await actions.assignProject(project ?? null)) onClose();
-    else setError(store.getSnapshot().session.error || "项目归属保存失败。");
+    else setError(store.getSnapshot().session.error || t("sessionDialogs.projectDialog.failed"));
   }
-  return <form onSubmit={(event) => void submit(event)}><Stack gap="md"><ProjectSelector choice={choice} disabled={saving} /><FormError id="project-assignment-error">{error}</FormError><Group justify="flex-end"><Button variant="default" onClick={onClose}>取消</Button><Button type="submit" loading={saving}>保存</Button></Group></Stack></form>;
+  return <form onSubmit={(event) => void submit(event)}><Stack gap="md"><ProjectSelector choice={choice} disabled={saving} /><FormError id="project-assignment-error">{error}</FormError><Group justify="flex-end"><Button variant="default" onClick={onClose}>{t("sessionDialogs.projectDialog.cancel")}</Button><Button type="submit" loading={saving}>{t("sessionDialogs.projectDialog.save")}</Button></Group></Stack></form>;
 }

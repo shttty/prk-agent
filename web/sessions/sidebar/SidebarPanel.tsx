@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useMemo, useState } from "react";
 import { Box, Flex, Text } from "@mantine/core";
 import type { ProjectSnapshot, PublicExecutionTarget } from "../../../src/gateway/wire/web-types.ts";
@@ -23,6 +24,7 @@ type SidebarPanelProps = {
 
 /** The sidebar's list column: the broken-link strip, search, status filter bar, then the grouped list (or, while searching, the matches). */
 export function SidebarPanel({ mobile, projectView, sessions, targetList, projects, unreadableSessions, service, statusCounts, broken, rows, creating, actions, onOpen, onSelected, onSessionAction, onViewUnreadable }: SidebarPanelProps) {
+  const { t } = useTranslation();
   const [query, setQuery] = useState("");
   const [searchFocused, setSearchFocused] = useState(false);
   const [statusFilter, setStatusFilter] = useState<StatusBucket | null>(null);
@@ -60,13 +62,13 @@ export function SidebarPanel({ mobile, projectView, sessions, targetList, projec
         <StatusFilterBar counts={statusCounts} active={statusFilter} onChange={changeStatusFilter} hidden={searchExpanded} />
       </div>
     </Flex>
-    <Box flex={1} mih={0} px={6} pt={6} pb={10} className="management-sidebar-list" data-session-list="" aria-label={searching ? "搜索结果" : projectView ? "按项目分组的会话" : "按实例分组的会话"}>
+    <Box flex={1} mih={0} px={6} pt={6} pb={10} className="management-sidebar-list" data-session-list="" aria-label={searching ? t("sidebar.sidebarPanel.results") : projectView ? t("sidebar.sidebarPanel.projects") : t("sidebar.sidebarPanel.instances")}>
       {searching
         ? <SearchResults query={query} statusFilter={statusFilter} sessions={sessions} targets={targets} projectView={projectView} selectedSessionId={rows.selectedSessionId} onSelected={onSelected} />
         : filtered && filtered.groups.length === 0
-          ? <Text size="sm" c="var(--pi-sidebar-dim)" px="xs" py="md" data-status-filter-empty={statusFilter ?? undefined}>没有{activeLabel}的会话。</Text>
+          ? <Text size="sm" c="var(--pi-sidebar-dim)" px="xs" py="md" data-status-filter-empty={statusFilter ?? undefined}>{t("sidebar.sidebarPanel.noStatus", { activeLabel })}</Text>
           : <>
-            {!filtered && groups.length === 1 && !sessionCount && <Text size="sm" c="var(--pi-sidebar-dim)" px="xs" py="md">{service === "error" ? "无法读取会话列表。" : "暂无会话。"}</Text>}
+            {!filtered && groups.length === 1 && !sessionCount && <Text size="sm" c="var(--pi-sidebar-dim)" px="xs" py="md">{service === "error" ? t("sidebar.sidebarPanel.failed") : t("sidebar.sidebarPanel.empty")}</Text>}
             <SessionGroupList groups={shownGroups} roots={roots} ungroupedPresent={ungroupedPresent} projectView={projectView} filtering={Boolean(filtered)} filterOpenGroups={filterOpenGroups} onToggleFilterGroup={toggleFilterGroup}
               sessions={sessions} targetList={targetList} targets={targets} rows={rows} tree={activeTree}
               creating={creating} actions={actions} onOpen={onOpen} onSelected={onSelected} onSessionAction={onSessionAction} onViewUnreadable={onViewUnreadable} />

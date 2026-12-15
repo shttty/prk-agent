@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import type { DelegationLevel, DelegationPolicy } from "../../../src/gateway/wire/web-types.ts";
 import type { KeyboardEvent } from "react";
 import { useState } from "react";
@@ -12,9 +13,10 @@ type DelegationHintProps = {
 };
 
 export function DelegationHint({ level, id, policies }: DelegationHintProps) {
+  const { t } = useTranslation();
   const [opened, setOpened] = useState(false);
   const policy = Object.hasOwn(policies, level) ? policies[level] : undefined;
-  const text = policy ? delegationDescription(policy) : level ? "此档位不在当前档位表中。" : DELEGATION_UNSET.text;
+  const text = policy ? delegationDescription(policy) : level ? t("delegation.delegationHint.unknown") : DELEGATION_UNSET.text;
   const closeOnEscape = (event: KeyboardEvent<HTMLElement>) => {
     if (event.key !== "Escape" || event.nativeEvent.isComposing || !opened) return;
     event.stopPropagation();

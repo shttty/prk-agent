@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useState } from "react";
 import { Alert, Button, Flex, Text } from "@mantine/core";
 import { IconInfoCircle } from "@tabler/icons-react";
@@ -10,6 +11,7 @@ type SessionReloadNoticeProps = { actions: WorkbenchActions; sessionId: string }
 
 /** Quiet pending-reload notice inside 会话设置; triggers the existing idle-only `reload` native action. */
 export function SessionReloadNotice({ actions, sessionId }: SessionReloadNoticeProps) {
+  const { t } = useTranslation();
   const [reloading, setReloading] = useState(false);
   const sessionRow = useWorkbench((state: WorkbenchState) => state.sessions.get(sessionId));
   const snapshotRequiresReload = useWorkbench((state: WorkbenchState) =>
@@ -39,10 +41,10 @@ export function SessionReloadNotice({ actions, sessionId }: SessionReloadNoticeP
   return <Alert id="session-reload-notice" color="gray" variant="light" icon={<IconInfoCircle size={18} />} data-requires-reload="true" role="status">
     <Flex justify="space-between" align="center" gap="sm" wrap="wrap">
       <Text size="sm" flex="1 1 220px" miw={0}>
-        会话资源有更新，重载会话后生效（可能丢失缓存命中）。{notice.background ? "等后台任务结束后可重载。" : null}
+        {t("sessionDetails.sessionReloadNotice.pending")}{notice.background ? t("sessionDetails.sessionReloadNotice.background") : null}
       </Text>
       <Button id="reload-capabilities" size="compact-xs" variant="default" disabled={!notice.canReload || reloading} loading={reloading} onClick={() => void reload()}>
-        重载会话
+        {t("sessionDetails.sessionReloadNotice.reload")}
       </Button>
     </Flex>
   </Alert>;

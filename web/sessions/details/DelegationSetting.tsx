@@ -2,7 +2,7 @@ import type { DelegationLevel, DelegationPolicy } from "../../../src/gateway/wir
 import { Select } from "@mantine/core";
 import { Stack } from "@mantine/core";
 import type { WorkbenchActions } from "../workbench-actions-types.ts";
-import { DELEGATION_LABEL, delegationOptions } from "../delegation/delegation-constants.ts";
+import { delegationLabel, delegationOptions } from "../delegation/delegation-constants.ts";
 import { DelegationHint } from "../delegation/DelegationHint.tsx";
 
 /** Delegation level of this session (only rendered when the session reports `delegation`). A change calls native
@@ -20,7 +20,7 @@ export function DelegationSetting({ level, policies, disabled, actions }: Delega
   return <Stack gap={4}>
     <Select
       id="chat-delegation-select"
-      label={DELEGATION_LABEL}
+      label={delegationLabel()}
       size="sm"
       data={options}
       renderOption={({ option }) => <span data-delegation={option.value}>{option.label}</span>}

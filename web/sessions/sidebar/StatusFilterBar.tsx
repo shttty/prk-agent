@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { Flex, Text, Tooltip, UnstyledButton } from "@mantine/core";
 import StatusDot from "../../design-system/status-dot/StatusDot.tsx";
 import type { FoldCount } from "./grouping/fold-counts.ts";
@@ -12,10 +13,11 @@ type StatusFilterBarProps = {
 
 /** Inline status summary and filter pills beside search: waiting, stopped on an error, and running. */
 export function StatusFilterBar({ counts, active, onChange, hidden = false }: StatusFilterBarProps) {
-  return <Flex align="center" gap={2} flex="none" className="management-triage-bar" role="toolbar" aria-label="按状态筛选会话" data-status-filter={active ?? ""} data-has-filter={active ? "true" : undefined}>
+  const { t } = useTranslation();
+  return <Flex align="center" gap={2} flex="none" className="management-triage-bar" role="toolbar" aria-label={t("sidebar.statusFilterBar.label")} data-status-filter={active ?? ""} data-has-filter={active ? "true" : undefined}>
     {counts.map(({ key, label, tone, count }) => {
       const selected = active === key;
-      const tip = selected ? `${label} ${count} 个（点击显示全部）` : `${label} ${count} 个（点击筛选）`;
+      const tip = selected ? t("sidebar.statusFilterBar.showAll", { label, count }) : t("sidebar.statusFilterBar.filter", { label, count });
       return <Tooltip key={key} label={tip} openDelay={350}>
         <Flex
           component={UnstyledButton}

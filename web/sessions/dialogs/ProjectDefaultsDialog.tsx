@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useMemo, useState, type FormEvent } from "react";
 import { Button, CloseButton, Group, Loader, Select, Stack, Text, TextInput } from "@mantine/core";
 import type { ProjectSnapshot, PublicExecutionTarget } from "../../../src/gateway/wire/web-types.ts";
@@ -12,12 +13,13 @@ import type { ProjectPayload } from "../sidebar/sidebar-types.ts";
 import type { WorkbenchActions } from "../workbench-actions-types.ts";
 import { useSessionEnvironment } from "./environment/use-session-environment.ts";
 
-const CLEAR_TARGET_BUTTON = { "aria-label": "清除默认实例", "data-action": "clear-project-target" };
 
 type ProjectDefaultsDialogProps = { actions: WorkbenchActions; onClose: () => void; project?: ProjectPayload };
 
 /** Create a standalone project or update an existing project's optional default instance and working directory. */
 export function ProjectDefaultsDialog({ actions, onClose, project }: ProjectDefaultsDialogProps) {
+  const { t } = useTranslation();
+  const CLEAR_TARGET_BUTTON = { "aria-label": t("sessionDialogs.projectDefaultsDialog.clearTarget"), "data-action": "clear-project-target" };
   const isEdit = Boolean(project);
   const projects: ProjectSnapshot[] = useWorkbench((state: WorkbenchState) => state.projects);
   const targetList: PublicExecutionTarget[] = useWorkbench((state: WorkbenchState) => state.targets);
@@ -50,14 +52,14 @@ export function ProjectDefaultsDialog({ actions, onClose, project }: ProjectDefa
     const nextCwd = nextTarget && cwd.trim() ? cwd.trim() : null;
     if (!isEdit) {
       const trimmed = name.trim();
-      if (!trimmed) return setFormError("项目名称不能为空。");
-      if (projects.some((item) => item.name === trimmed)) return setFormError(`已有活跃项目「${trimmed}」。`);
+      if (!trimmed) return setFormError(t("sessionDialogs.projectDefaultsDialog.required"));
+      if (projects.some((item) => item.name === trimmed)) return setFormError(t("sessionDialogs.projectDefaultsDialog.duplicate", { trimmed }));
       setSaving(true);
       try {
         await actions.createProject({ name: trimmed, defaultTarget: nextTarget, defaultCwd: nextCwd });
         onClose();
       } catch (cause) {
-        if (mountedRef.current) setFormError(cause instanceof Error ? cause.message : "新建项目失败。");
+        if (mountedRef.current) setFormError(cause instanceof Error ? cause.message : t("sessionDialogs.projectDefaultsDialog.createFailed"));
       } finally {
         if (mountedRef.current) setSaving(false);
       }
@@ -69,7 +71,7 @@ export function ProjectDefaultsDialog({ actions, onClose, project }: ProjectDefa
       await actions.updateProjectDefaults(project.id, { defaultTarget: nextTarget, defaultCwd: nextCwd });
       onClose();
     } catch (cause) {
-      if (mountedRef.current) setFormError(cause instanceof Error ? cause.message : "默认目录保存失败。");
+      if (mountedRef.current) setFormError(cause instanceof Error ? cause.message : t("sessionDialogs.projectDefaultsDialog.saveFailed"));
     } finally {
       if (mountedRef.current) setSaving(false);
     }
@@ -96,7 +98,7 @@ export function ProjectDefaultsDialog({ actions, onClose, project }: ProjectDefa
         {!isEdit && (
           <TextInput
             id="project-name-input"
-            label="项目名称"
+            label={t("sessionDialogs.projectDefaultsDialog.name")}
             value={name}
             maxLength={200}
             data-autofocus
@@ -105,14 +107,14 @@ export function ProjectDefaultsDialog({ actions, onClose, project }: ProjectDefa
           />
         )}
         {savedTargetMissing && (
-          <InlineAlert color="yellow" title="原默认实例已不可用">
-            实例「{savedTarget}」不在当前配置中；可重新选择实例，或直接保存以清空默认设置。
+          <InlineAlert color="yellow" title={t("sessionDialogs.projectDefaultsDialog.unavailable")}>
+            {t("sessionDialogs.projectDefaultsDialog.missing", { savedTarget })}
           </InlineAlert>
         )}
         <Select
           id="project-default-target"
-          label="默认实例（可选）"
-          placeholder={targets.length ? "不预设" : "暂无可用实例"}
+          label={t("sessionDialogs.projectDefaultsDialog.target")}
+          placeholder={targets.length ? t("sessionDialogs.projectDefaultsDialog.unset") : t("sessionDialogs.projectDefaultsDialog.empty")}
           data={targets.map((item) => ({ value: item.id, label: labelForTarget(item) }))}
           value={targetName || null}
           clearable
@@ -122,7 +124,7 @@ export function ProjectDefaultsDialog({ actions, onClose, project }: ProjectDefa
             setTargetName(value || "");
             setFormError("");
           }}
-          rightSection={loading ? <Loader size="xs" aria-label="正在读取实例配置" /> : undefined}
+          rightSection={loading ? <Loader size="xs" aria-label={t("sessionDialogs.projectDefaultsDialog.loading")} /> : undefined}
           disabled={saving || !targets.length}
         />
         <ConfigurationIssueNotice issue={configurationIssue} />
@@ -130,8 +132,8 @@ export function ProjectDefaultsDialog({ actions, onClose, project }: ProjectDefa
           <TextInput
             id="project-default-cwd"
             flex={1}
-            label="默认工作目录（可选）"
-            placeholder={targetName ? "留空则使用实例默认目录" : "请先选择默认实例"}
+            label={t("sessionDialogs.projectDefaultsDialog.cwd")}
+            placeholder={targetName ? t("sessionDialogs.projectDefaultsDialog.defaultDirectory") : t("sessionDialogs.projectDefaultsDialog.choose")}
             value={cwd}
             readOnly
             disabled={!targetName || loading || !targetConfig}
@@ -141,7 +143,7 @@ export function ProjectDefaultsDialog({ actions, onClose, project }: ProjectDefa
                 id="clear-project-cwd"
                 data-action="clear-project-cwd"
                 size="sm"
-                aria-label="清除默认工作目录"
+                aria-label={t("sessionDialogs.projectDefaultsDialog.clearDirectory")}
                 onClick={() => { setPreferredCwd(null); setCwd(""); }}
                 disabled={saving}
               />
@@ -154,13 +156,13 @@ export function ProjectDefaultsDialog({ actions, onClose, project }: ProjectDefa
             onClick={() => void openDirectory()}
             disabled={!targetName || loading || !targetConfig}
           >
-            浏览
+            {t("sessionDialogs.projectDefaultsDialog.browse")}
           </Button>
         </Group>
-        {isEdit && <Text size="xs" c="dimmed">只影响后续在该项目下新建的会话，不修改已有会话。</Text>}
+        {isEdit && <Text size="xs" c="dimmed">{t("sessionDialogs.projectDefaultsDialog.hint")}</Text>}
         <FormError id="project-defaults-error">{formError || error}</FormError>
         <Group justify="flex-end">
-          <Button variant="default" onClick={onClose} disabled={saving}>取消</Button>
+          <Button variant="default" onClick={onClose} disabled={saving}>{t("sessionDialogs.projectDefaultsDialog.cancel")}</Button>
           <Button
             id={isEdit ? "confirm-project-defaults" : "confirm-create-project"}
             data-action={isEdit ? "save-project-defaults" : "confirm-create-project"}
@@ -168,7 +170,7 @@ export function ProjectDefaultsDialog({ actions, onClose, project }: ProjectDefa
             loading={saving}
             disabled={loading}
           >
-            {isEdit ? "保存" : "创建项目"}
+            {isEdit ? t("sessionDialogs.projectDefaultsDialog.save") : t("sessionDialogs.projectDefaultsDialog.create")}
           </Button>
         </Group>
       </Stack>

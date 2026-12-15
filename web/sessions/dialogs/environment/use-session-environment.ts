@@ -1,3 +1,4 @@
+import { t } from "../../../i18n/assemble-i18n.ts";
 import { useState } from "react";
 import { EMPTY_DIRECTORY } from "../../../instances/directory-picker/empty-directory.ts";
 import { useRef } from "react";
@@ -43,7 +44,7 @@ export function useSessionEnvironment(actions: WorkbenchActions, targetName: str
         setDirectory(EMPTY_DIRECTORY);
         setDirectoryOpen(false);
       } else {
-        setError(create ? "实例不存在或已被删除。" : "没有可用的实例，请先在“实例”中添加。");
+        setError(create ? t("sessionDialogs.useSessionEnvironment.missing") : t("sessionDialogs.useSessionEnvironment.empty"));
       }
       return undefined;
     }
@@ -70,7 +71,7 @@ export function useSessionEnvironment(actions: WorkbenchActions, targetName: str
       setCwd(nextCwd);
       setDirectory(EMPTY_DIRECTORY);
     }).catch((cause: unknown) => {
-      if (request === requestRef.current) setError(cause instanceof Error ? cause.message : "读取实例配置失败。");
+      if (request === requestRef.current) setError(cause instanceof Error ? cause.message : t("sessionDialogs.useSessionEnvironment.failed"));
     }).finally(() => {
       if (request === requestRef.current) setLoading(false);
     });
@@ -80,7 +81,7 @@ export function useSessionEnvironment(actions: WorkbenchActions, targetName: str
   const sshCommand = targetConfig?.sshCommand ?? "";
   async function browse(path: string) {
     if (!local && !sshCommand.trim()) {
-      setDirectory((current) => ({ ...current, error: "该实例还没有连接命令，请先在实例设置中补全。" }));
+      setDirectory((current) => ({ ...current, error: t("sessionDialogs.useSessionEnvironment.command") }));
       return;
     }
     await browseDirectory(actions, { local, ...(local ? {} : { sshCommand }) }, path, setDirectory, mountedRef, browseSerial);
@@ -90,7 +91,7 @@ export function useSessionEnvironment(actions: WorkbenchActions, targetName: str
     setDirectoryOpen(true);
     const start = isAbsolutePath(cwd) ? cwd : targetConfig?.cwd?.trim() ?? "";
     if (!isAbsolutePath(start)) {
-      setDirectory({ ...EMPTY_DIRECTORY, error: "实例未设置绝对路径的工作目录。" });
+      setDirectory({ ...EMPTY_DIRECTORY, error: t("sessionDialogs.useSessionEnvironment.directory") });
       return;
     }
     await browse(start);

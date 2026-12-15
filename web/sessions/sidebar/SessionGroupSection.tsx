@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { ActionIcon, Box, Flex, Tooltip } from "@mantine/core";
 import { IconPlus } from "@tabler/icons-react";
 import type { DragEvent } from "react";
@@ -24,6 +25,7 @@ type SessionGroupSectionProps = {
 
 /** One group of the list: its heading with the group's actions, then its top-level rows (closed ones folded into one line). */
 export function SessionGroupSection(props: SessionGroupSectionProps) {
+  const { t } = useTranslation();
   const { group, top, projectView, open, droppable, rows, targets, tree, drag, onSelected, onSessionAction } = props;
   const kind = groupKind(group, projectView);
   const isMain = kind === "main";
@@ -35,7 +37,7 @@ export function SessionGroupSection(props: SessionGroupSectionProps) {
     ? <UnreadableRow key={item.key} item={item} targets={targets} onOpen={props.onViewUnreadable} />
     : <SessionRow key={item.sessionId} sessionRow={item} targets={targets} rows={rows} onSelected={onSelected} onSessionAction={onSessionAction} projectView={projectView} tree={tree} drag={drag} />;
   const actionsOf = isMain
-    ? props.canCreateMain && <Tooltip label="新建 main 会话"><ActionIcon data-action="create-main-session" variant="subtle" color="gray" size={24} aria-label="新建 main 会话" onClick={props.onCreateMain} disabled={props.creating}><IconPlus size={15} /></ActionIcon></Tooltip>
+    ? props.canCreateMain && <Tooltip label={t("sidebar.sessionGroupSection.tooltip")}><ActionIcon data-action="create-main-session" variant="subtle" color="gray" size={24} aria-label={t("sidebar.sessionGroupSection.label")} onClick={props.onCreateMain} disabled={props.creating}><IconPlus size={15} /></ActionIcon></Tooltip>
     : project ? <ProjectGroupActions project={project} empty={top.length === 0} creating={props.creating} onOpen={props.onOpen} />
       : !projectView && <InstanceGroupActions group={group} actions={props.actions} creating={props.creating} onOpen={props.onOpen} />;
   return <section className="management-group" data-group={group.id} data-group-kind={kind === "main" || kind === "ungrouped" || kind === "project" ? kind : undefined}

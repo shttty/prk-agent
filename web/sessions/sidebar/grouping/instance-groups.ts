@@ -1,3 +1,4 @@
+import { t } from "../../../i18n/assemble-i18n.ts";
 import type { PublicExecutionTarget } from "../../../../src/gateway/wire/web-types.ts";
 import type { Groupable, SessionGroup } from "../sidebar-types.ts";
 import { labelForTarget } from "../labels/label-for-target.ts";
@@ -9,7 +10,7 @@ export function instanceGroups<Item extends Groupable>(items: readonly Item[], t
   for (const sessionRow of items) {
     const targetName = (sessionRow.target ?? "").trim();
     const id = groups.has(targetName) ? targetName : `missing:${targetName || itemIdentity(sessionRow)}`;
-    const group = groups.get(id) ?? { id, name: "已删除实例", target: null, sessions: [] };
+    const group = groups.get(id) ?? { id, name: t("sidebar.instanceGroups.deleted"), target: null, sessions: [] };
     group.sessions.push(sessionRow);
     groups.set(id, group);
   }

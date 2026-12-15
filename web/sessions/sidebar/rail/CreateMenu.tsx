@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useState } from "react";
 import { ActionIcon, Menu } from "@mantine/core";
 import { IconFolderPlus, IconMessagePlus, IconPlugConnected, IconPlus } from "@tabler/icons-react";
@@ -12,6 +13,7 @@ type CreateMenuProps = {
 
 /** Left rail / phone bar `+` button: desktop opens a hover menu while clicking `+` directly starts a session; phone opens the same menu on tap. */
 export function CreateMenu({ mobile = false, creating, onCreate, onCreateProject, onAddTarget }: CreateMenuProps) {
+  const { t } = useTranslation();
   const [opened, setOpened] = useState(false);
   const triggerProps = mobile
     ? { position: "bottom-end" as const, offset: 6, trigger: "click" as const }
@@ -33,7 +35,7 @@ export function CreateMenu({ mobile = false, creating, onCreate, onCreateProject
           className="management-primary-action"
           variant="default"
           size={mobile ? 36 : 32}
-          aria-label={mobile ? "新建会话、项目或连接新实例" : "新建会话"}
+          aria-label={mobile ? t("sidebar.createMenu.mobile") : t("sidebar.createMenu.desktop")}
           disabled={creating}
           onClick={mobile ? undefined : () => { setOpened(false); onCreate(); }}
         >
@@ -42,13 +44,13 @@ export function CreateMenu({ mobile = false, creating, onCreate, onCreateProject
       </Menu.Target>
       <Menu.Dropdown className="management-create-menu" data-menu="create">
         <Menu.Item data-action="create-session" leftSection={<IconMessagePlus size={14} />} disabled={creating} onClick={() => { setOpened(false); onCreate(); }}>
-          新建会话
+          {t("sidebar.createMenu.session")}
         </Menu.Item>
         <Menu.Item data-action="create-project" leftSection={<IconFolderPlus size={14} />} onClick={() => { setOpened(false); onCreateProject(); }}>
-          新建项目
+          {t("sidebar.createMenu.project")}
         </Menu.Item>
         <Menu.Item data-action="add-target" leftSection={<IconPlugConnected size={14} />} onClick={() => { setOpened(false); onAddTarget(); }}>
-          连接新实例
+          {t("sidebar.createMenu.connect")}
         </Menu.Item>
       </Menu.Dropdown>
     </Menu>

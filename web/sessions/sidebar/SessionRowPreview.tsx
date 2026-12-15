@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import type { ReactElement } from "react";
 import { Flex, Stack, Text, Tooltip } from "@mantine/core";
 import StatusDot from "../../design-system/status-dot/StatusDot.tsx";
@@ -23,6 +24,7 @@ export function SessionRowPreview({ children, disabled, ...facts }: SessionRowPr
 }
 
 function SessionFacts({ sessionRow, state, sessions, targets, entryLabels }: SessionFactsProps) {
+  const { t } = useTranslation();
   const { sessionId, derivation, configurationIssue, recovery } = sessionRow;
   const issue = configurationIssue ? issueLabel(configurationIssue) : recovery?.status === "unavailable" ? recovery.message : "";
   const task = derivation?.task.trim();
@@ -31,18 +33,18 @@ function SessionFacts({ sessionRow, state, sessions, targets, entryLabels }: Ses
       <Text size="sm" fw={600} flex={1} miw={0} lineClamp={3}>{sessionLabelById(sessions, sessionId)}</Text>
       <Flex align="center" gap={6} flex="none" data-state={state.key}>
         <StatusDot tone={state.tone} size={7} />
-        <Text size="xs">{statusText(sessionRow, state)}</Text>
+        <Text size="xs">{statusText(sessionRow, state, t)}</Text>
       </Flex>
     </Flex>
     {issue && <Text size="xs" c="var(--pi-warn)" lineClamp={3}>{issue}</Text>}
-    {task && <Text fz={13} c="var(--pi-ink-2)" lineClamp={4}><Text span inherit c="dimmed" mr={8}>任务</Text>{task}</Text>}
+    {task && <Text fz={13} c="var(--pi-ink-2)" lineClamp={4}><Text span inherit c="dimmed" mr={8}>{t("sidebar.sessionRowPreview.task")}</Text>{task}</Text>}
     <Flex component="dl" direction="column" gap={4} m={0} pt={8} style={{ borderTop: "1px solid var(--pi-line)" }}>
-      <Fact label="来源" value={derivation ? sessionLabelById(sessions, derivation.createdBy) : "独立会话"} />
-      <Fact label="管理者" value={derivation?.owner ? sessionLabelById(sessions, derivation.owner) : "用户"} />
-      {derivation?.pendingOwner && <Fact label="待接收" value={sessionLabelById(sessions, derivation.pendingOwner)} />}
-      {entryLabels && <Fact label="入口" value={entryLabels} />}
-      <Fact label="实例" value={sessionTargetLabel(sessionRow, targets)} />
-      <Fact label="工作目录" value={sessionRow.cwd || "—"} path />
+      <Fact label={t("sidebar.sessionRowPreview.source")} value={derivation ? sessionLabelById(sessions, derivation.createdBy) : t("sidebar.sessionRowPreview.independent")} />
+      <Fact label={t("sidebar.sessionRowPreview.owner")} value={derivation?.owner ? sessionLabelById(sessions, derivation.owner) : t("sidebar.sessionRowPreview.user")} />
+      {derivation?.pendingOwner && <Fact label={t("sidebar.sessionRowPreview.pending")} value={sessionLabelById(sessions, derivation.pendingOwner)} />}
+      {entryLabels && <Fact label={t("sidebar.sessionRowPreview.entry")} value={entryLabels} />}
+      <Fact label={t("sidebar.sessionRowPreview.target")} value={sessionTargetLabel(sessionRow, targets)} />
+      <Fact label={t("sidebar.sessionRowPreview.cwd")} value={sessionRow.cwd || "—"} path />
     </Flex>
   </Stack>;
 }
@@ -56,10 +58,10 @@ function Fact({ label, value, path }: FactProps) {
   </Flex>;
 }
 
-function statusText(row: SessionRow, state: RowState) {
-  if (row.asking) return row.blocked ? "等待回答" : `${state.label} · 有待答提问`;
-  if (row.blocked) return "等待用户操作";
-  if (row.retryPending) return "重试宽限中";
-  if (state.key === "done" || state.key === "delivered" || state.key === "detached") return `${stateLabel(row.state)} · ${state.label}`;
+function statusText(row: SessionRow, state: RowState, t: import("i18next").TFunction) {
+  if (row.asking) return row.blocked ? t("sidebar.sessionRowPreview.answer") : t("sidebar.sessionRowPreview.asking", { label: state.label });
+  if (row.blocked) return t("sidebar.sessionRowPreview.blocked");
+  if (row.retryPending) return t("sidebar.sessionRowPreview.retry");
+  if (state.key === "done" || state.key === "delivered" || state.key === "detached") return t("sidebar.sessionRowPreview.status", { state: stateLabel(row.state), label: state.label });
   return state.label;
 }

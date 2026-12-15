@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { Modal } from "@mantine/core";
 import { Stack } from "@mantine/core";
 import { Text } from "@mantine/core";
@@ -8,7 +9,8 @@ import "./unreadable.css";
 type UnreadableReasonProps = { issue: UnreadableSession | undefined; onClose: () => void };
 
 export function UnreadableReason({ issue, onClose }: UnreadableReasonProps) {
-  return <Modal opened={Boolean(issue)} onClose={onClose} title="无法读取会话" centered size={460} closeButtonProps={{ id: "close-unreadable-session-reason", "aria-label": "关闭" }}>
+  const { t } = useTranslation();
+  return <Modal opened={Boolean(issue)} onClose={onClose} title={t("unreadable.unreadableReason.title")} centered size={460} closeButtonProps={{ id: "close-unreadable-session-reason", "aria-label": t("unreadable.unreadableReason.close") }}>
     {issue && <Stack id="unreadable-session-reason" data-session-file={issue.sessionFile} data-session-id={issue.sessionId || undefined} gap="xs">
       {unreadableIdentity(issue) && <Text fw={600} className="unreadable-reason-identity">{unreadableIdentity(issue)}</Text>}
       <Text size="sm" className="unreadable-reason-text">{issue.reason}</Text>

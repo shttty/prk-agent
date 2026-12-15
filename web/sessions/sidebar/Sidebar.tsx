@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { memo, useCallback, useMemo, useState, type KeyboardEvent } from "react";
 import { Flex } from "@mantine/core";
 import type { ProjectSnapshot, PublicExecutionTarget } from "../../../src/gateway/wire/web-types.ts";
@@ -40,6 +41,7 @@ type SidebarProps = {
 
 /** Session sidebar: subscribes to the fields below only, so stream deltas, typing and telemetry leave it alone. */
 export const Sidebar = memo(function Sidebar({ actions, mobile, compact, collapsed, panelMounted = !collapsed, onToggleCollapse, onClose, onOpen, onSettings, onSelected, onSessionAction }: SidebarProps) {
+  const { t } = useTranslation();
   const viewMode: WorkbenchState["viewMode"] = useWorkbench((state: WorkbenchState) => state.viewMode);
   const sessions: SessionRows = useWorkbench((state: WorkbenchState) => state.sessions);
   const targetList: PublicExecutionTarget[] = useWorkbench((state: WorkbenchState) => state.targets);
@@ -54,9 +56,9 @@ export const Sidebar = memo(function Sidebar({ actions, mobile, compact, collaps
     try {
       await actions.api.post(`/entries/${encodeURIComponent(entryId)}/bind`, { sessionId });
     } catch (error) {
-      actions.setNotice(error instanceof Error ? error.message : "入口绑定失败。", "error");
+      actions.setNotice(error instanceof Error ? error.message : t("sidebar.sidebar.failed"), "error");
     }
-  }, [actions]);
+  }, [actions, t]);
   const nativeActionPending = useWorkbench((state: WorkbenchState) => state.session.pending.has("nativeActionPending"));
   const renaming = useWorkbench((state: WorkbenchState) => state.session.pending.has("renaming"));
   const sessionManaging = useWorkbench((state: WorkbenchState) => state.session.pending.has("sessionManaging"));
@@ -90,7 +92,7 @@ export const Sidebar = memo(function Sidebar({ actions, mobile, compact, collaps
     document.getElementById("toggle-session-sidebar")?.focus();
   };
   return (
-    <Flex component="aside" direction={mobile ? "column" : "row"} className="management-sidebar" data-collapsed={showList ? undefined : "true"} aria-label="实例与会话列表"
+    <Flex component="aside" direction={mobile ? "column" : "row"} className="management-sidebar" data-collapsed={showList ? undefined : "true"} aria-label={t("sidebar.sidebar.label")}
       onKeyDown={closeCompact} onKeyDownCapture={(event) => {
         // The focused row's preview consumes Escape before it can bubble to the sidebar.
         if (event.target instanceof HTMLElement && event.target.dataset.action === "select-session") closeCompact(event);

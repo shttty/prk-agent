@@ -3,7 +3,7 @@ import type { GroupKind } from "./grouping/group-kind.ts";
 
 const ICONS = { main: IconAffiliate, ungrouped: IconInbox, project: IconFolder, local: IconDeviceDesktop, remote: IconServer2, missing: IconServerOff, unknown: IconAlertTriangle };
 
-export const GROUP_KIND_LABELS: Record<GroupKind, string> = { main: "main：常驻主会话", ungrouped: "未归类的会话", project: "项目", local: "本机实例", remote: "远端实例", missing: "已删除的实例", unknown: "位置未知" };
+export const GROUP_KIND_LABELS = { main: "sidebar.groupIcon.main", ungrouped: "sidebar.groupIcon.ungrouped", project: "sidebar.groupIcon.project", local: "sidebar.groupIcon.local", remote: "sidebar.groupIcon.remote", missing: "sidebar.groupIcon.missing", unknown: "sidebar.groupIcon.unknown" } as const satisfies Record<GroupKind, string>;
 
 type GroupIconProps = { kind: GroupKind; size?: number };
 

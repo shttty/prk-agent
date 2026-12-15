@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useState } from "react";
 import { Badge, Box, Button, Flex, Group, SegmentedControl, Stack, Text, TextInput, UnstyledButton } from "@mantine/core";
 import { IconChevronRight } from "@tabler/icons-react";
@@ -28,6 +29,7 @@ type ArchiveDialogProps = { actions: WorkbenchActions; onViewHistory?: () => voi
 type ViewMode = "instances" | "projects";
 
 export function ArchiveDialog({ actions, onViewHistory }: ArchiveDialogProps) {
+  const { t } = useTranslation();
   const store = useWorkbenchStore();
   const targetList: PublicExecutionTarget[] = useWorkbench((state: WorkbenchState) => state.targets);
   const sessions: SessionRows = useWorkbench((state: WorkbenchState) => state.sessions);
@@ -55,7 +57,7 @@ export function ArchiveDialog({ actions, onViewHistory }: ArchiveDialogProps) {
   async function run(kind: "unarchive" | "purge", group: string) {
     setError("");
     const ok = kind === "unarchive" ? await actions.unarchive(group) : await actions.purgeArchive(group);
-    if (!ok) setError(kind === "unarchive" ? "取消归档未确认。" : "永久删除未确认。");
+    if (!ok) setError(kind === "unarchive" ? t("archive.archiveDialog.unarchiveFailed") : t("archive.archiveDialog.purgeFailed"));
     else setConfirming(null);
   }
   const showGroup = (group: ArchiveGroupView, section: { id: string }) => {
@@ -64,31 +66,31 @@ export function ArchiveDialog({ actions, onViewHistory }: ArchiveDialogProps) {
     const count = group.sessions.length + group.unreadable.length;
     return <Stack key={group.group} gap={4} px={12} py={8} className="management-archive-group" data-archive-group={group.group}>
       <Group justify="space-between" wrap="nowrap" gap={10} miw={0} className="management-archive-heading">
-        <span className="management-archive-meta">{formatArchiveTime(group.at)} 归档{count > 1 ? ` · ${count} 个会话` : ""}</span>
-        {root && <Group gap={6} wrap="nowrap"><Button data-action="unarchive" size="compact-sm" variant="default" disabled={mutating || group.unreadable.length > 0} onClick={() => void run("unarchive", group.group)}>取消归档</Button><Button data-action="purge-archive" size="compact-sm" variant="subtle" color="red" disabled={mutating || group.unreadable.length > 0} onClick={() => setConfirming(group.group)}>永久删除</Button></Group>}
+        <span className="management-archive-meta">{t("archive.archiveDialog.archivedAt", { time: formatArchiveTime(group.at) })}{count > 1 ? t("archive.archiveDialog.archivedCount", { count }) : ""}</span>
+        {root && <Group gap={6} wrap="nowrap"><Button data-action="unarchive" size="compact-sm" variant="default" disabled={mutating || group.unreadable.length > 0} onClick={() => void run("unarchive", group.group)}>{t("archive.archiveDialog.unarchive")}</Button><Button data-action="purge-archive" size="compact-sm" variant="subtle" color="red" disabled={mutating || group.unreadable.length > 0} onClick={() => setConfirming(group.group)}>{t("archive.archiveDialog.purge")}</Button></Group>}
       </Group>
       {root && <SessionTree nodes={group.sessions} root={root.sessionId} renderNode={(node) => {
         // The section already names the instance (space view) or project (project view); rows repeat only what differs.
         const sameInstance = viewMode !== "projects" && section.id === node.target;
         const place = sameInstance ? "" : sessionTargetLabel(node, targets);
         const sameProject = viewMode === "projects" && section.id === (node.projectId?.trim() || "project:ungrouped");
-        const location = [place, sameProject ? "" : node.projectName, node.owner && !members.has(node.owner) && labels.has(node.owner) ? `↳ ${labels.get(node.owner)}` : ""].filter(Boolean).join(" · ");
+        const location = [place, sameProject ? "" : node.projectName, node.owner && !members.has(node.owner) && labels.has(node.owner) ? `↳ ${labels.get(node.owner)}` : ""].filter(Boolean).join(t("archive.archiveDialog.separator"));
         return <Group justify="space-between" wrap="nowrap" gap="0.5rem" miw={0} className="management-archive-session" data-archived={node.sessionId} data-archive-target={node.target ?? ""} data-archive-project={node.projectId ?? ""} data-archive-owner={node.owner ?? ""}>
           <span className="management-affected-node"><strong>{node.label || node.sessionId}</strong>{sessionKindLabel(node) && <Badge component="span" variant="outline" color="gray" size="xs" tt="none" radius="sm" className="management-affected-tag" data-lifecycle={node.lifecycle}>{sessionKindLabel(node)}</Badge>}{location ? <span className="management-archive-location">{location}</span> : null}</span>
-          <Button data-action="view-history" size="compact-xs" variant="subtle" onClick={() => void actions.selectSession(node.sessionId).then((selected: boolean) => { if (selected) onViewHistory?.(); })}>查看历史</Button>
+          <Button data-action="view-history" size="compact-xs" variant="subtle" onClick={() => void actions.selectSession(node.sessionId).then((selected: boolean) => { if (selected) onViewHistory?.(); })}>{t("archive.archiveDialog.history")}</Button>
         </Group>;
       }} />}
       {group.unreadable.length > 0 && <ul className="management-affected-tree">{group.unreadable.map((item) => <li key={item.key}><ArchiveUnreadableRow item={item} targets={targets} onOpen={setViewing} /></li>)}</ul>}
-      {(group.sessions.some((node) => node.kernelOrphan) || group.unreadable.some((item) => item.unreadable.archived?.kernelOrphan)) && <InlineAlert color="yellow">有 kernel 未关闭，可能需要在目标机上手动清理。</InlineAlert>}
-      {confirming === group.group && <InlineAlert size="sm">永久删除这组会话的历史，不能撤销。<Group justify="flex-end" gap="xs" mt="xs"><Button data-action="cancel" size="compact-sm" variant="default" onClick={() => setConfirming(null)}>取消</Button><Button data-action="confirm-purge-archive" size="compact-sm" color="red" loading={mutating} onClick={() => void run("purge", group.group)}>永久删除</Button></Group></InlineAlert>}
+      {(group.sessions.some((node) => node.kernelOrphan) || group.unreadable.some((item) => item.unreadable.archived?.kernelOrphan)) && <InlineAlert color="yellow">{t("archive.archiveDialog.orphan")}</InlineAlert>}
+      {confirming === group.group && <InlineAlert size="sm">{t("archive.archiveDialog.warning")}<Group justify="flex-end" gap="xs" mt="xs"><Button data-action="cancel" size="compact-sm" variant="default" onClick={() => setConfirming(null)}>{t("archive.archiveDialog.cancel")}</Button><Button data-action="confirm-purge-archive" size="compact-sm" color="red" loading={mutating} onClick={() => void run("purge", group.group)}>{t("archive.archiveDialog.confirm")}</Button></Group></InlineAlert>}
     </Stack>;
   };
   return <Stack gap="md">
     <Group justify="space-between" className="management-archive-tools">
-      <SegmentedControl id="archive-view-switch" value={viewMode} onChange={(value) => setViewMode(value === "projects" ? "projects" : "instances")} data={[{ label: "实例", value: "instances" }, { label: "项目", value: "projects" }]} />
-      <TextInput id="archive-filter-text" className="management-archive-filter" aria-label="筛选归档" placeholder="按会话、实例或项目筛选" value={filter} onChange={(event) => setFilter(event.currentTarget.value)} />
+      <SegmentedControl id="archive-view-switch" value={viewMode} onChange={(value) => setViewMode(value === "projects" ? "projects" : "instances")} data={[{ label: t("archive.archiveDialog.instances"), value: "instances" }, { label: t("archive.archiveDialog.projects"), value: "projects" }]} />
+      <TextInput id="archive-filter-text" className="management-archive-filter" aria-label={t("archive.archiveDialog.filter")} placeholder={t("archive.archiveDialog.placeholder")} value={filter} onChange={(event) => setFilter(event.currentTarget.value)} />
     </Group>
-    {!groups.length ? <Text size="sm" c="dimmed" data-state="empty">暂无归档。</Text> : !items.length ? <Text size="sm" c="dimmed" data-state="no-match">没有匹配的归档。</Text> : sections.map((section) => {
+    {!groups.length ? <Text size="sm" c="dimmed" data-state="empty">{t("archive.archiveDialog.empty")}</Text> : !items.length ? <Text size="sm" c="dimmed" data-state="no-match">{t("archive.archiveDialog.noMatch")}</Text> : sections.map((section) => {
       const open = openGroups[section.id] !== false;
       return <section key={section.id} data-archive-section={section.id}>
         <Flex component={UnstyledButton} align="center" w="100%" className="management-group-header" aria-expanded={open} onClick={() => setOpenGroups((current) => ({ ...current, [section.id]: !open }))}><IconChevronRight className="management-group-caret" size={14} /><Text component="span" truncate="end" flex={1} miw={0} className="management-group-name">{section.name}</Text><Box component="span" ml={6} flex="none" className="management-count">{section.sessions.length}</Box></Flex>

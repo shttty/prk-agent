@@ -1,5 +1,9 @@
+import { t } from "../../i18n/assemble-i18n.ts";
 import { stateLabel } from "../sidebar/labels/state-label.ts";
 
-export const labels: Record<string, string> = { idle: "就绪", sleeping: "休眠", running: "执行中", background: stateLabel("background"), starting: "启动中", closing: "正在结束", closed: "已结束", unavailable: "不可用", failed: "不可用", cancel_requested: "正在停止", connected: "已连接", connecting: "正在连接", disconnected: "未连接", not_started: "未启动", busy: "忙碌", unknown: "结果未知", dead: "已退出" };
+export const labels = { idle: "sessionDetails.statusLabel.idle", sleeping: "sessionDetails.statusLabel.sleeping", running: "sessionDetails.statusLabel.running", starting: "sessionDetails.statusLabel.starting", closing: "sessionDetails.statusLabel.closing", closed: "sessionDetails.statusLabel.closed", unavailable: "sessionDetails.statusLabel.unavailable", failed: "sessionDetails.statusLabel.failed", cancel_requested: "sessionDetails.statusLabel.cancelling", connected: "sessionDetails.statusLabel.connected", connecting: "sessionDetails.statusLabel.connecting", disconnected: "sessionDetails.statusLabel.disconnected", not_started: "sessionDetails.statusLabel.notStarted", busy: "sessionDetails.statusLabel.busy", unknown: "sessionDetails.statusLabel.unknown", dead: "sessionDetails.statusLabel.dead" } as const;
 
-export const label = (value: string | undefined): string => (value && labels[value]) || value || "—";
+export function label(value: string | undefined): string {
+  if (value === "background") return stateLabel(value);
+  return value && Object.hasOwn(labels, value) ? t(labels[value as keyof typeof labels]) : value || "—";
+}

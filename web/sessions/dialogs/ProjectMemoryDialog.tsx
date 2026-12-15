@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { Stack } from "@mantine/core";
 import { Text } from "@mantine/core";
 import InlineAlert from "../../design-system/inline-alert/InlineAlert.tsx";
@@ -13,6 +14,7 @@ import "../../settings/memory/memory.css";
 type ProjectMemoryDialogProps = { actions: WorkbenchActions; project: ProjectPayload };
 
 export function ProjectMemoryDialog({ actions, project }: ProjectMemoryDialogProps) {
+  const { t } = useTranslation();
   const memory = useMemoryListing(actions.api);
   const { busy, error } = memory;
   const { listing } = memory;
@@ -24,8 +26,8 @@ export function ProjectMemoryDialog({ actions, project }: ProjectMemoryDialogPro
     <Stack gap="sm" id="project-memory" data-project={project.id} aria-busy={busy}>
       {listing.error ? <InlineAlert size="sm">{listing.error}</InlineAlert> : null}
       {error ? <InlineAlert id="memory-error" size="sm">{error}</InlineAlert> : null}
-      {memory.waiting ? <LinkWait /> : document ? <MemoryDocument document={document} memory={memory} empty="这个项目还没有记忆。" />
-        : busy ? null : <Text size="sm" c="dimmed" data-empty="true">记忆配置里没有项目层。</Text>}
+      {memory.waiting ? <LinkWait /> : document ? <MemoryDocument document={document} memory={memory} empty={t("sessionDialogs.projectMemoryDialog.empty")} />
+        : busy ? null : <Text size="sm" c="dimmed" data-empty="true">{t("sessionDialogs.projectMemoryDialog.missing")}</Text>}
     </Stack>
     <MemoryDeleteDialog memory={memory} />
   </>;

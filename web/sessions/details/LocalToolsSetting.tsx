@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { PrkSwitch } from "../../design-system/switch/PrkSwitch.tsx";
 import { useWorkbench } from "../../workbench/subscription/use-workbench.ts";
 import { transcriptSnapshot } from "../../workbench/subscription/transcript-snapshot.ts";
@@ -9,6 +10,7 @@ import type { WorkbenchActions } from "../workbench-actions-types.ts";
 type LocalToolsSettingProps = { actions: WorkbenchActions; blocked: boolean };
 
 export function LocalToolsSetting({ actions, blocked }: LocalToolsSettingProps) {
+  const { t } = useTranslation();
   const local = useWorkbench((state) => state.session.nativeCatalog.value?.target.local
     ?? state.targets.find((target) => target.id === selectedListedRow(state)?.target)?.local);
   const localTools = useWorkbench((state) => transcriptSnapshot(state)?.localTools);
@@ -18,8 +20,8 @@ export function LocalToolsSetting({ actions, blocked }: LocalToolsSettingProps) 
     id="chat-local-tools"
     data-local={local ? "true" : "false"}
     className="pi-local-tools"
-    label={local ? "本机工具" : "原生工具"}
-    description="立即切权限，下一请求生效"
+    label={local ? t("sessionDetails.localToolsSetting.local") : t("sessionDetails.localToolsSetting.native")}
+    description={t("sessionDetails.localToolsSetting.hint")}
     checked={localTools === true}
     disabled={blocked || !action || action.enabled === false}
     onChange={(event) => void actions.executeNativeAction("local-tools", { enabled: event.currentTarget.checked }, { transcript: false })}

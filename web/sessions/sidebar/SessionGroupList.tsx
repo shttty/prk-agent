@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { Fragment, useState } from "react";
 import type { PublicExecutionTarget } from "../../../src/gateway/wire/web-types.ts";
 import type { SessionRows } from "../../workbench/store/store-types.ts";
@@ -16,11 +17,12 @@ type SessionGroupListProps = {
   actions: WorkbenchActions; onOpen: OpenDialog; onSelected: (sessionId: string) => void; onSessionAction: SessionAction; onViewUnreadable: (key: string) => void;
 };
 
-const UNGROUPED_ZONE = { id: "project:ungrouped", name: "未归类" };
 
 /** The grouped list: main first, then (projects view) the ungrouped inbox and the projects, or (instances view) the
  * instances. Groups and closed-session lines fold; in the projects view a row can be dragged onto another group. */
 export function SessionGroupList({ groups, roots, ungroupedPresent, projectView, filtering = false, filterOpenGroups, onToggleFilterGroup, sessions, targetList, targets, rows, tree, creating, actions, onOpen, onSelected, onSessionAction, onViewUnreadable }: SessionGroupListProps) {
+  const { t } = useTranslation();
+  const UNGROUPED_ZONE = { id: "project:ungrouped", name: t("sidebar.sessionGroupList.ungrouped") };
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({});
   const [openClosed, setOpenClosed] = useState<Record<string, boolean>>({});
   const { draggedSession, dropGroupId, drag, dropProps } = useSessionDrag(actions, sessions);
@@ -49,7 +51,7 @@ export function SessionGroupList({ groups, roots, ungroupedPresent, projectView,
         targets={targets} rows={rows} tree={tree} drag={drag} onSelected={onSelected} onSessionAction={onSessionAction} onViewUnreadable={onViewUnreadable} />
       {main && showUngroupedDrop && (
         <section className="management-group management-drop-ungrouped" data-group="project:ungrouped" data-droppable="true" data-drop-target={dropGroupId === "project:ungrouped" ? "true" : undefined} {...dropProps(UNGROUPED_ZONE, true)}>
-          <div className="management-drop-zone-label">拖到此处移出项目（未归类）</div>
+          <div className="management-drop-zone-label">{t("sidebar.sessionGroupList.drop")}</div>
         </section>
       )}
     </Fragment>;

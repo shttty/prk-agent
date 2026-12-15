@@ -1,9 +1,10 @@
+import { t } from "../../i18n/assemble-i18n.ts";
 import type { DialogRequest } from "./dialog-request-types.ts";
 
-const TITLES: Record<string, string> = { create: "新建会话", "create-main": "新建 main 会话", "create-project": "新建项目", project: "所属项目", rename: "重命名会话", "rename-project": "重命名项目", derivation: "派生会话管理", archive: "归档会话", "archive-project": "归档项目内全部会话", retarget: "换到新的执行环境", "switch-cwd": "切换工作目录" };
+const TITLES = { create: "sessionDialogs.dialogTitle.create", "create-main": "sessionDialogs.dialogTitle.createMain", "create-project": "sessionDialogs.dialogTitle.createProject", project: "sessionDialogs.dialogTitle.project", rename: "sessionDialogs.dialogTitle.rename", "rename-project": "sessionDialogs.dialogTitle.renameProject", derivation: "sessionDialogs.dialogTitle.derivation", archive: "sessionDialogs.dialogTitle.archive", "archive-project": "sessionDialogs.dialogTitle.archiveProject", retarget: "sessionDialogs.dialogTitle.retarget", "switch-cwd": "sessionDialogs.dialogTitle.switchCwd" } as const;
 
 export function dialogTitle(dialog: DialogRequest | null): string {
-  if (dialog?.type === "project-memory") return `${dialog.project.name} · 项目记忆`;
-  if (dialog?.type === "project-defaults") return `${dialog.project.name} · 默认目录设置`;
-  return (dialog && TITLES[dialog.type]) || "管理";
+  if (dialog?.type === "project-memory") return t("sessionDialogs.dialogTitle.memory", { name: dialog.project.name });
+  if (dialog?.type === "project-defaults") return t("sessionDialogs.dialogTitle.defaults", { name: dialog.project.name });
+  return dialog ? t(TITLES[dialog.type]) : t("sessionDialogs.dialogTitle.fallback");
 }

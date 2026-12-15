@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { Stack } from "@mantine/core";
 import { Text } from "@mantine/core";
 import { SessionTree } from "./SessionTree.tsx";
@@ -20,9 +21,10 @@ function Listed({ title, kind, nodes }: ListedProps) {
 }
 /** Result of a project archive that stopped early (`error`): what was archived, what was not, and why. `unknown` = the request outcome is not confirmed. */
 export function ArchiveProjectOutcome({ outcome }: { outcome: ProjectOutcome }) {
+  const { t } = useTranslation();
   return <Stack gap="sm" id="archive-project-result" data-status={outcome.unknown ? "unknown" : "failed"} data-error-code={outcome.error.code || undefined} data-archived-count={outcome.archived.length} data-unarchived-count={outcome.unarchived.length}>
     <InlineAlert size="sm">{outcome.error.message}</InlineAlert>
-    <Listed title="已归档：" kind="archived" nodes={outcome.archived} />
-    <Listed title="未归档：" kind="unarchived" nodes={outcome.unarchived} />
+    <Listed title={t("sessionDialogs.archiveProjectOutcome.archived")} kind="archived" nodes={outcome.archived} />
+    <Listed title={t("sessionDialogs.archiveProjectOutcome.unarchived")} kind="unarchived" nodes={outcome.unarchived} />
   </Stack>;
 }

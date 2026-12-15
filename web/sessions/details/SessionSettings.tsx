@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useState } from "react";
 import { useEffect } from "react";
 import { Text } from "@mantine/core";
@@ -13,14 +14,15 @@ import { useWorkbench } from "../../workbench/subscription/use-workbench.js";
 import { resolveSessionSettingsFlags } from "./resolve-session-settings-flags.ts";
 import { resolveSettingValues, type LoadedSettings, type SettingValues } from "./resolve-setting-values.ts";
 import type { WorkbenchState } from "../../workbench/store/store-types.ts";
-const SETTING_ROWS: [keyof SettingValues, string, string][] = [
-  ["autoCompaction", "自动压缩", "快满时把早先的对话压成摘要。"],
-  ["autoRetry", "自动重试", "过载、限流等临时错误自动重试。"],
-];
+const SETTING_ROWS = [
+  ["autoCompaction", "sessionDetails.sessionSettings.compaction", "sessionDetails.sessionSettings.compactionHint"],
+  ["autoRetry", "sessionDetails.sessionSettings.retry", "sessionDetails.sessionSettings.retryHint"],
+] as const;
 
 type SessionSettingsProps = { actions: WorkbenchActions; sessionId: string; opened: boolean };
 
 export function SessionSettings({ actions, sessionId, opened }: SessionSettingsProps) {
+  const { t } = useTranslation();
   const [loaded, setLoaded] = useState<LoadedSettings | null>(null);
   const [saving, setSaving] = useState("");
   const hostState = useWorkbench((state: WorkbenchState) => state.session.snapshot?.state);
@@ -49,13 +51,13 @@ export function SessionSettings({ actions, sessionId, opened }: SessionSettingsP
       if (ok) setLoaded((prev) => ({ key: sessionKey, data: { ...((prev?.key === sessionKey ? prev.data : values) || {}), [key]: checked } }));
     } finally { setSaving(""); }
   };
-  return <Stack component="section" aria-label="会话设置" gap="md">
+  return <Stack component="section" aria-label={t("sessionDetails.sessionSettings.label")} gap="md">
       <SessionReloadNotice actions={actions} sessionId={sessionId} />
       <QueueSetting queue={queue} disabled={!selectedSessionId} actions={actions} />
       {delegation ? <DelegationSetting level={delegation} policies={delegationPolicies} disabled={!live} actions={actions} /> : null}
       <LocalToolsSetting actions={actions} blocked={!live} />
-      {SETTING_ROWS.map(([key, title, description]) => <PrkSwitch key={key} id={`setting-${key}`} label={title} description={description} checked={values?.[key] === true} disabled={!idle || !values || Boolean(saving)} onChange={(event) => void change(key, event.currentTarget.checked)} />)}
-      <Text size="xs" c="dimmed">{idle ? "只影响这个会话。" : "会话空闲时可以修改。"}</Text>
+      {SETTING_ROWS.map(([key, title, description]) => <PrkSwitch key={key} id={`setting-${key}`} label={t(title)} description={t(description)} checked={values?.[key] === true} disabled={!idle || !values || Boolean(saving)} onChange={(event) => void change(key, event.currentTarget.checked)} />)}
+      <Text size="xs" c="dimmed">{idle ? t("sessionDetails.sessionSettings.scope") : t("sessionDetails.sessionSettings.idle")}</Text>
   </Stack>;
 }
 

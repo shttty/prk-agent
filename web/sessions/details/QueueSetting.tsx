@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { Select } from "@mantine/core";
 import type { WorkbenchActions } from "../workbench-actions-types.ts";
 import type { SendQueue } from "../../workbench/store/messages/message-types.ts";
@@ -8,10 +9,11 @@ import { QUEUE_LABELS } from "../../chat/composer/composer-constants.js";
 type QueueSettingProps = { queue: SendQueue; disabled: boolean; actions: WorkbenchActions };
 
 export function QueueSetting({ queue, disabled, actions }: QueueSettingProps) {
+  const { t } = useTranslation();
   return <Select
     id="queue-select"
-    label="运行中发消息"
-    description="Ctrl/Cmd+Enter 单条反转"
+    label={t("sessionDetails.queueSetting.label")}
+    description={t("sessionDetails.queueSetting.hint")}
     size="sm"
     value={queue}
     onChange={(value) => { if (value === "steer" || value === "followUp") actions.setQueue(value); }}

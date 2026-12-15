@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useMemo } from "react";
 import { useState } from "react";
 import { useSessionEnvironment } from "./environment/use-session-environment.ts";
@@ -30,6 +31,7 @@ import type { WorkbenchState } from "../../workbench/store/store-types.ts";
 type CreateDialogProps = { actions: WorkbenchActions; onClose: () => void; initialTarget?: string; initialProject?: ProjectPayload; main?: boolean };
 
 export function CreateDialog({ actions, onClose, initialTarget, initialProject, main = false }: CreateDialogProps) {
+  const { t } = useTranslation();
   const store = useWorkbenchStore();
   const targetList: PublicExecutionTarget[] = useWorkbench((state: WorkbenchState) => state.targets);
   const activeProjects: ProjectSnapshot[] = useWorkbench((state: WorkbenchState) => state.projects);
@@ -62,9 +64,9 @@ export function CreateDialog({ actions, onClose, initialTarget, initialProject, 
       // The deployment's own error (code, reason) is more precise than the create's DEPLOYMENT_FAILED wrapper.
       if (result instanceof RequestError && result.code === "DEPLOYMENT_FAILED") setFailure(deploymentFailure(result));
       else if (result) onClose();
-      else setError(store.getSnapshot().session.error || "新会话创建失败。");
+      else setError(store.getSnapshot().session.error || t("sessionDialogs.createDialog.failure"));
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "新会话创建失败。");
+      setError(cause instanceof Error ? cause.message : t("sessionDialogs.createDialog.fallback"));
     } finally {
       setCreating(false);
     }
@@ -88,17 +90,17 @@ export function CreateDialog({ actions, onClose, initialTarget, initialProject, 
 
   return (
     <Stack gap="md">
-      <Select id="create-session-target" label="实例" data={targets.map((item) => ({ value: item.id, label: labelForTarget(item) }))} value={targetName || null} onChange={(value) => { const next = value || ""; if (next === targetName) return; setPreferredCwd(undefined); setTargetName(next); setFailure(null); }} rightSection={loading ? <Loader size="xs" aria-label="正在读取实例配置" /> : undefined} allowDeselect={false} disabled={busy || !targets.length} />
+      <Select id="create-session-target" label={t("sessionDialogs.createDialog.instance")} data={targets.map((item) => ({ value: item.id, label: labelForTarget(item) }))} value={targetName || null} onChange={(value) => { const next = value || ""; if (next === targetName) return; setPreferredCwd(undefined); setTargetName(next); setFailure(null); }} rightSection={loading ? <Loader size="xs" aria-label={t("sessionDialogs.createDialog.loading")} /> : undefined} allowDeselect={false} disabled={busy || !targets.length} />
       <ConfigurationIssueNotice issue={configurationIssue} />
-      <TextInput id="create-session-label" label="会话名称" placeholder="可选" value={label} onChange={(event) => setLabel(event.currentTarget.value)} maxLength={200} disabled={loading || !targetConfig} />
-      <Group align="flex-end" wrap="nowrap"><TextInput id="create-session-cwd" flex={1} label="工作目录" value={cwd} readOnly disabled={loading || !targetConfig} /><Button id="browse-session-directory" variant="default" onClick={() => void openDirectory()} disabled={loading || !targetConfig}>浏览</Button></Group>
+      <TextInput id="create-session-label" label={t("sessionDialogs.createDialog.name")} placeholder={t("sessionDialogs.createDialog.optional")} value={label} onChange={(event) => setLabel(event.currentTarget.value)} maxLength={200} disabled={loading || !targetConfig} />
+      <Group align="flex-end" wrap="nowrap"><TextInput id="create-session-cwd" flex={1} label={t("sessionDialogs.createDialog.cwd")} value={cwd} readOnly disabled={loading || !targetConfig} /><Button id="browse-session-directory" variant="default" onClick={() => void openDirectory()} disabled={loading || !targetConfig}>{t("sessionDialogs.createDialog.browse")}</Button></Group>
       {!main && <ProjectSelector choice={projectChoice} disabled={busy} />}
       {showEnvironment ? <EnvironmentProgress environment={environment} failure={failure} onDeploy={() => void create()} deploying={creating} linked={linked} /> : null}
-      {creating && <Text size="sm" c="dimmed">正在创建会话…</Text>}
+      {creating && <Text size="sm" c="dimmed">{t("sessionDialogs.createDialog.creating")}</Text>}
       <FormError>{error}</FormError>
       <Group justify="flex-end">
-        <Button data-action="cancel" variant="default" onClick={onClose}>取消</Button>
-        <Button id="confirm-create-session" onClick={() => void create()} loading={busy} disabled={loading || !targetConfig || !cwd.trim()}>创建并打开</Button>
+        <Button data-action="cancel" variant="default" onClick={onClose}>{t("sessionDialogs.createDialog.cancel")}</Button>
+        <Button id="confirm-create-session" onClick={() => void create()} loading={busy} disabled={loading || !targetConfig || !cwd.trim()}>{t("sessionDialogs.createDialog.confirm")}</Button>
       </Group>
     </Stack>
   );

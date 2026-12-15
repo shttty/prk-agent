@@ -1,19 +1,20 @@
-export const STATUS_LABELS: Record<string, string> = {
-  idle: "空闲",
-  sleeping: "休眠",
-  waking: "唤醒中",
-  starting: "启动中",
-  running: "执行中",
-  background: "后台运行中",
-  detached: "脱管进程",
-  cancel_requested: "取消请求中",
-  closing: "关闭中",
-  closed: "已关闭",
-  ended: "已结束",
-  unavailable: "不可用",
-  not_started: "未启动",
-};
+import { t } from "../../../i18n/assemble-i18n.ts";
+export const STATUS_LABELS = {
+  idle: "sidebar.stateLabel.idle",
+  sleeping: "sidebar.stateLabel.sleeping",
+  waking: "sidebar.stateLabel.waking",
+  starting: "sidebar.stateLabel.starting",
+  running: "sidebar.stateLabel.running",
+  background: "sidebar.stateLabel.background",
+  detached: "sidebar.stateLabel.detached",
+  cancel_requested: "sidebar.stateLabel.cancelling",
+  closing: "sidebar.stateLabel.closing",
+  closed: "sidebar.stateLabel.closed",
+  ended: "sidebar.stateLabel.ended",
+  unavailable: "sidebar.stateLabel.unavailable",
+  not_started: "sidebar.stateLabel.notStarted",
+} as const;
 
 export function stateLabel(value: string | undefined): string {
-  return (value && STATUS_LABELS[value]) || value || "—";
+  return value && Object.hasOwn(STATUS_LABELS, value) ? t(STATUS_LABELS[value as keyof typeof STATUS_LABELS]) : value || "—";
 }

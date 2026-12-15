@@ -1,0 +1,22 @@
+export default {
+  archiveDialog: {
+    separator: " · ",
+    unarchiveFailed: "取消归档未确认。",
+    purgeFailed: "永久删除未确认。",
+    archivedAt: "{{time}} 归档",
+    archivedCount_other: " · {{count}} 个会话",
+    unarchive: "取消归档",
+    purge: "永久删除",
+    history: "查看历史",
+    orphan: "有 kernel 未关闭，可能需要在目标机上手动清理。",
+    warning: "永久删除这组会话的历史，不能撤销。",
+    cancel: "取消",
+    confirm: "永久删除",
+    instances: "实例",
+    projects: "项目",
+    filter: "筛选归档",
+    placeholder: "按会话、实例或项目筛选",
+    empty: "暂无归档。",
+    noMatch: "没有匹配的归档。",
+  },
+} as const;

@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { Stack } from "@mantine/core";
 import { Text } from "@mantine/core";
 import { Group } from "@mantine/core";
@@ -14,6 +15,7 @@ type SessionDetailsProps = { actions: WorkbenchActions; sessionId: string; opene
 
 /** The read-only 会话详情 of `sessionId`: facts, usage, loaded resources and the activity log. */
 export function SessionDetails({ actions, sessionId, opened }: SessionDetailsProps) {
+  const { t } = useTranslation();
   const sessionRow = useWorkbench((state: WorkbenchState) => state.sessions.get(sessionId));
   const sessions = useWorkbench((state: WorkbenchState) => state.sessions);
   const targets: PublicExecutionTarget[] = useWorkbench((state: WorkbenchState) => state.targets);
@@ -29,32 +31,32 @@ export function SessionDetails({ actions, sessionId, opened }: SessionDetailsPro
   const kernel = useWorkbench((state: WorkbenchState) => state.session.snapshot?.kernel) || sessionRow?.kernel;
   const target = targets.find((item) => item.id === sessionRow?.target);
   const derivation = sessionRow?.derivation;
-  const origin = derivation?.createdBy ? sessions.get(derivation.createdBy)?.label || derivation.createdBy : "独立会话";
-  const owner = derivation?.owner ? sessions.get(derivation.owner)?.label || derivation.owner : "用户";
+  const origin = derivation?.createdBy ? sessions.get(derivation.createdBy)?.label || derivation.createdBy : t("sessionDetails.sessionDetails.independent");
+  const owner = derivation?.owner ? sessions.get(derivation.owner)?.label || derivation.owner : t("sessionDetails.sessionDetails.user");
   const pendingOwner = derivation?.pendingOwner ? sessions.get(derivation.pendingOwner)?.label || derivation.pendingOwner : "";
   return <Stack gap="md">
     <dl className="session-facts">
-      <dt>会话</dt><dd id="session-name">{sessionRow?.label || sessionRow?.sessionId || "—"}</dd>
-      <dt>执行位置</dt><dd>{target?.label || "已删除实例"}</dd>
-      <dt>工作目录</dt><dd id="session-cwd">{sessionRow?.cwd || "—"}</dd>
+      <dt>{t("sessionDetails.sessionDetails.session")}</dt><dd id="session-name">{sessionRow?.label || sessionRow?.sessionId || "—"}</dd>
+      <dt>{t("sessionDetails.sessionDetails.target")}</dt><dd>{target?.label || t("sessionDetails.sessionDetails.deleted")}</dd>
+      <dt>{t("sessionDetails.sessionDetails.cwd")}</dt><dd id="session-cwd">{sessionRow?.cwd || "—"}</dd>
       <dt>Python</dt>
       {/* The instance's interpreter (no per-session one): unavailable without the instance, its pending mark without an interpreter. */}
-      <dd id="kernel-state" data-python={target?.python || undefined} data-configuration-issue={sessionRow?.configurationIssue?.code}>{!target ? "不可用" : target.python || issueLabel(target.configurationIssue)} · {kernel?.lastOutcome === "unknown" ? "结果未知" : label(kernel?.state || "not_started")}{kernel?.connectionStatus ? ` · ${label(kernel.connectionStatus)}` : ""}</dd>
-      <dt>会话状态</dt><dd id="host-state">{label(hostState || sessionRow?.state)}</dd>
-      <dt>会话标识</dt><dd id="session-id">{snapshotSessionId || sessionRow?.sessionId || "—"}</dd>
-      <dt>事件序号</dt><dd id="sequence-state" data-stream-id={streamId || undefined}>{sequence ?? "—"}</dd>
-      <dt>模型</dt><dd>{model || "—"}</dd><dt>Thinking</dt><dd>{thinkingLevel || "—"}</dd>
-      <dt>派生来源</dt><dd>{origin}</dd>
-      <dt>当前管理者</dt><dd>{owner}</dd>
-      {pendingOwner ? <><dt>待接收</dt><dd id="session-pending-owner" data-session-id={derivation?.pendingOwner}>{pendingOwner}</dd></> : null}
-      <dt>{sessionRow?.main ? "空间" : "项目"}</dt><dd id="session-project">{sessionRow?.main ? "main" : sessionRow?.projectName || "—"}</dd>
-      {derivation && <><dt>生命周期</dt><dd>{derivation.lifecycle || "—"} · {derivation.phase || "—"} · {derivation.model || "—"}</dd></>}
+      <dd id="kernel-state" data-python={target?.python || undefined} data-configuration-issue={sessionRow?.configurationIssue?.code}>{!target ? t("sessionDetails.sessionDetails.unavailable") : target.python || issueLabel(target.configurationIssue)}{t("sessionDetails.sessionDetails.kernelSeparator")}{kernel?.lastOutcome === "unknown" ? t("sessionDetails.sessionDetails.unknown") : label(kernel?.state || "not_started")}{kernel?.connectionStatus ? t("sessionDetails.sessionDetails.connection", { status: label(kernel.connectionStatus) }) : ""}</dd>
+      <dt>{t("sessionDetails.sessionDetails.status")}</dt><dd id="host-state">{label(hostState || sessionRow?.state)}</dd>
+      <dt>{t("sessionDetails.sessionDetails.id")}</dt><dd id="session-id">{snapshotSessionId || sessionRow?.sessionId || "—"}</dd>
+      <dt>{t("sessionDetails.sessionDetails.sequence")}</dt><dd id="sequence-state" data-stream-id={streamId || undefined}>{sequence ?? "—"}</dd>
+      <dt>{t("sessionDetails.sessionDetails.model")}</dt><dd>{model || "—"}</dd><dt>Thinking</dt><dd>{thinkingLevel || "—"}</dd>
+      <dt>{t("sessionDetails.sessionDetails.origin")}</dt><dd>{origin}</dd>
+      <dt>{t("sessionDetails.sessionDetails.owner")}</dt><dd>{owner}</dd>
+      {pendingOwner ? <><dt>{t("sessionDetails.sessionDetails.pending")}</dt><dd id="session-pending-owner" data-session-id={derivation?.pendingOwner}>{pendingOwner}</dd></> : null}
+      <dt>{sessionRow?.main ? t("sessionDetails.sessionDetails.space") : t("sessionDetails.sessionDetails.project")}</dt><dd id="session-project">{sessionRow?.main ? "main" : sessionRow?.projectName || "—"}</dd>
+      {derivation && <><dt>{t("sessionDetails.sessionDetails.lifecycle")}</dt><dd>{t("sessionDetails.sessionDetails.derivation", { lifecycle: derivation.lifecycle || "—", phase: derivation.phase || "—", model: derivation.model || "—" })}</dd></>}
     </dl>
     <SessionUsage actions={actions} opened={opened} sessionKey={`${sessionRow?.sessionId || ""}:${streamId || ""}:${snapshotSessionId || ""}`} contextUsage={contextUsage} />
     {sessionRow?.sessionId === selectedSessionId && sessionRow?.state !== "closed" ? <SessionResources /> : null}
-    <details className="diagnostics"><summary>运行记录</summary>
-      <div id="activity-feed" className="activity-feed" aria-label="运行记录">
-        {!activities.length && <Text size="sm" c="dimmed">暂无运行记录</Text>}
+    <details className="diagnostics"><summary>{t("sessionDetails.sessionDetails.activity")}</summary>
+      <div id="activity-feed" className="activity-feed" aria-label={t("sessionDetails.sessionDetails.activityLabel")}>
+        {!activities.length && <Text size="sm" c="dimmed">{t("sessionDetails.sessionDetails.empty")}</Text>}
         {activities.map((item) => <article className={`activity-card is-${item.tone || "info"}`} key={item.id}>
           <Group justify="space-between" gap="xs"><Text size="sm" fw={500}>{item.title}</Text><Text component="time" size="xs" c="dimmed">{item.time ? new Date(item.time).toLocaleTimeString("zh-CN") : ""}</Text></Group>
           {item.meta && <Text size="xs" c="dimmed">{item.meta}</Text>}

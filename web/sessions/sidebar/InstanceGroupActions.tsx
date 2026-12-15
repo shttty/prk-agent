@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useState } from "react";
 import { ActionIcon } from "@mantine/core";
 import { Menu } from "@mantine/core";
@@ -19,27 +20,28 @@ import type { WorkbenchState } from "../../workbench/store/store-types.ts";
 type InstanceGroupActionsProps = { group: SessionGroup; actions: WorkbenchActions; creating: boolean; onOpen: OpenDialog };
 
 export function InstanceGroupActions({ group, actions, creating, onOpen }: InstanceGroupActionsProps) {
+  const { t } = useTranslation();
   const targetMutating = useWorkbench((state: WorkbenchState) => state.pending.has("targetMutating"));
   const [pendingDelete, setPendingDelete] = useState<PublicExecutionTarget | null>(null);
   const [deleteError, setDeleteError] = useState("");
   const closeDelete = () => { setPendingDelete(null); setDeleteError(""); };
-  const removeInstance = () => pendingDelete && runDialogAction(() => actions.deleteTarget(pendingDelete.id), closeDelete, setDeleteError, "实例删除失败。", "实例删除失败。");
+  const removeInstance = () => pendingDelete && runDialogAction(() => actions.deleteTarget(pendingDelete.id), closeDelete, setDeleteError, t("sidebar.instanceGroupActions.failed"), t("sidebar.instanceGroupActions.fallback"));
   const { target } = group;
   if (!target) return null;
   return <>
-    <ActionIcon className="management-group-add" data-action="create-session" data-target={target.id} variant="subtle" color="gray" size={24} aria-label={`在${group.name}新建会话`} title={`在${group.name}新建会话`} disabled={creating} onClick={() => onOpen("create", target.id)}><IconPlus size={15} /></ActionIcon>
+    <ActionIcon className="management-group-add" data-action="create-session" data-target={target.id} variant="subtle" color="gray" size={24} aria-label={t("sidebar.instanceGroupActions.createLabel", { name: group.name })} title={t("sidebar.instanceGroupActions.createTitle", { name: group.name })} disabled={creating} onClick={() => onOpen("create", target.id)}><IconPlus size={15} /></ActionIcon>
     <Menu position="bottom-end" withinPortal>
-      <Menu.Target><ActionIcon className="management-group-menu" data-action="instance-menu" data-target={target.id} variant="subtle" color="gray" size={24} aria-label={`${group.name}的实例设置`}><IconDots size={15} /></ActionIcon></Menu.Target>
+      <Menu.Target><ActionIcon className="management-group-menu" data-action="instance-menu" data-target={target.id} variant="subtle" color="gray" size={24} aria-label={t("sidebar.instanceGroupActions.settingsLabel", { name: group.name })}><IconDots size={15} /></ActionIcon></Menu.Target>
       <Menu.Dropdown>
-        <Menu.Item data-action="instance-settings" data-target={target.id} onClick={() => onOpen("instance", target.id)}>设置</Menu.Item>
-        <Menu.Item data-action="delete-instance" data-target={target.id} color="red" disabled={targetMutating} onClick={() => setPendingDelete(target)}>删除实例</Menu.Item>
+        <Menu.Item data-action="instance-settings" data-target={target.id} onClick={() => onOpen("instance", target.id)}>{t("sidebar.instanceGroupActions.settings")}</Menu.Item>
+        <Menu.Item data-action="delete-instance" data-target={target.id} color="red" disabled={targetMutating} onClick={() => setPendingDelete(target)}>{t("sidebar.instanceGroupActions.remove")}</Menu.Item>
       </Menu.Dropdown>
     </Menu>
-    <Modal id="delete-instance-confirm" opened={Boolean(pendingDelete)} onClose={closeDelete} title="删除实例" centered size={380}>
+    <Modal id="delete-instance-confirm" opened={Boolean(pendingDelete)} onClose={closeDelete} title={t("sidebar.instanceGroupActions.title")} centered size={380}>
       <Stack gap="md">
         <Text>{pendingDelete?.label}</Text>
         <FormError>{deleteError}</FormError>
-        <Group justify="flex-end"><Button data-action="cancel-delete-instance" variant="default" onClick={closeDelete}>取消</Button><Button data-action="confirm-delete-instance" color="red" loading={targetMutating} onClick={() => void removeInstance()}>删除</Button></Group>
+        <Group justify="flex-end"><Button data-action="cancel-delete-instance" variant="default" onClick={closeDelete}>{t("sidebar.instanceGroupActions.cancel")}</Button><Button data-action="confirm-delete-instance" color="red" loading={targetMutating} onClick={() => void removeInstance()}>{t("sidebar.instanceGroupActions.confirm")}</Button></Group>
       </Stack>
     </Modal>
   </>;

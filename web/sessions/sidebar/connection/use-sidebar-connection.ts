@@ -1,3 +1,4 @@
+import { t } from "../../../i18n/assemble-i18n.ts";
 import type { StatusTone } from "../../../design-system/status-dot/StatusDot.tsx";
 import { useWorkbench } from "../../../workbench/subscription/use-workbench.js";
 import type { Connection, WorkbenchState } from "../../../workbench/store/store-types.ts";
@@ -12,8 +13,8 @@ export function useSidebarConnection(): SidebarConnection {
   const selected = useWorkbench((state: WorkbenchState) => Boolean(state.selectedSessionId));
   const sessionConnection: Connection = useWorkbench((state: WorkbenchState) => state.session.connection);
   const linkLost = useWorkbench((state: WorkbenchState) => state.linkLost);
-  const broken = service === "error" ? "无法连接服务" : linkLost === "workbench" ? "会话列表连接已断开 · 正在重连…" : linkLost === "session" ? "连接已断开 · 正在重连…" : "";
+  const broken = service === "error" ? t("sidebar.useSidebarConnection.failed") : linkLost === "workbench" ? t("sidebar.useSidebarConnection.listLost") : linkLost === "session" ? t("sidebar.useSidebarConnection.lost") : "";
   if (broken) return { status: "disconnected", tone: "error", label: broken, broken };
-  if (service === "loading" || (selected && sessionConnection === "connecting")) return { status: "connecting", tone: "run", label: "正在连接…", broken: "" };
-  return { status: "connected", tone: "ok", label: "实时更新", broken: "" };
+  if (service === "loading" || (selected && sessionConnection === "connecting")) return { status: "connecting", tone: "run", label: t("sidebar.useSidebarConnection.connecting"), broken: "" };
+  return { status: "connected", tone: "ok", label: t("sidebar.useSidebarConnection.connected"), broken: "" };
 }
