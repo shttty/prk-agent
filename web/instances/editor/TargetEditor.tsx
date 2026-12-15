@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Button, Card, Group, Stack, Text, TextInput } from "@mantine/core";
 import type { EditableExecutionTarget } from "../../../src/gateway/wire/web-types.ts";
@@ -27,10 +28,10 @@ import type { WorkbenchState } from "../../workbench/store/store-types.ts";
 // A complete connection starts deployment, using an explicit Python or its managed environment (docs/wire/targets.md).
 const DEPLOYING = new Set(["checking", "transferring", "failed"]);
 const BLOCKERS = {
-  label: "实例显示名为必填项。",
-  cwd: "工作目录需为绝对路径。",
-  "python-path": "Python 解释器需为目标机上的绝对路径。",
-};
+  label: "instances.editor.missingLabel",
+  cwd: "instances.editor.invalidCwd",
+  "python-path": "instances.editor.invalidPython",
+} as const;
 
 type TargetEditorProps = { actions: WorkbenchActions; existingId: string | null; initialConfig: EditorConfig | null; onClose: () => void };
 
@@ -40,12 +41,14 @@ export function TargetEditor({ initialConfig, onClose, ...rest }: TargetEditorPr
 }
 
 function LoadFailure({ failure, onClose }: { failure: ConfigLoadFailure; onClose: () => void }) {
-  return <Stack gap="md"><InlineAlert size="sm">{failure.loadError}</InlineAlert><Group justify="flex-end"><Button variant="default" onClick={onClose}>关闭</Button></Group></Stack>;
+  const { t } = useTranslation();
+  return <Stack gap="md"><InlineAlert size="sm">{failure.loadError}</InlineAlert><Group justify="flex-end"><Button variant="default" onClick={onClose}>{t("instances.editor.closeFailure")}</Button></Group></Stack>;
 }
 
 type TargetFormProps = { actions: WorkbenchActions; existingId: string | null; initialConfig: EditableExecutionTarget | null; onClose: () => void };
 
 function TargetForm({ actions, existingId, initialConfig, onClose }: TargetFormProps) {
+  const { t } = useTranslation();
   const store = useWorkbenchStore();
   const sessionError: string | null = useWorkbench((state: WorkbenchState) => state.session.error);
   const mutating = useWorkbench((state: WorkbenchState) => state.pending.has("targetMutating"));
@@ -86,7 +89,7 @@ function TargetForm({ actions, existingId, initialConfig, onClose }: TargetFormP
   /** Browses the draft connection's file system; every path is absolute, so no cwd rides along. */
   async function browse(path: string) {
     if (!inspection.connection) {
-      setDirectory((current) => ({ ...current, error: "请先填写连接命令。" }));
+      setDirectory((current) => ({ ...current, error: t("instances.editor.missingCommand") }));
       return;
     }
     await browseDirectory(actions, inspection.connection, path, setDirectory, mountedRef, browseSerial);
@@ -110,7 +113,7 @@ function TargetForm({ actions, existingId, initialConfig, onClose }: TargetFormP
   function save(event: FormEvent) {
     event.preventDefault();
     const blocker = saveBlocker(form);
-    if (blocker) return setError({ text: BLOCKERS[blocker] });
+    if (blocker) return setError({ text: t(BLOCKERS[blocker]) });
     const target = targetPayload(form, existingId ? initialConfig : null);
     setError({});
     actions.saveTarget(target, existingId || null).then((result: unknown) => {
@@ -135,33 +138,33 @@ function TargetForm({ actions, existingId, initialConfig, onClose }: TargetFormP
   if (picker) return <DirectoryPicker mode={picker} directory={directory} onBrowse={browse} onBack={closePicker} selectDisabled={!inspection.connection} onSelect={choose} />;
   if (savedId) return <Stack gap="md" id="target-environment" data-target={savedId}>
     <EnvironmentProgress environment={gate.environment} failure={gate.failure} onDeploy={retryEnvironment} deploying={gate.waiting} linked={gate.linked} />
-    <Group justify="flex-end"><Button data-action="close-environment" variant="default" onClick={onClose}>关闭</Button></Group>
+    <Group justify="flex-end"><Button data-action="close-environment" variant="default" onClick={onClose}>{t("instances.editor.close")}</Button></Group>
   </Stack>;
 
   return (
     <form onSubmit={save}>
       <Stack gap="md">
         <ConfigurationIssueNotice issue={issue} />
-        <TextInput id="target-label" label="实例显示名" value={form.label} onChange={(event) => update({ label: event.currentTarget.value, labelTouched: true })} maxLength={200} required />
-        <TextInput label="标签（可选）" description="多个标签用逗号分隔" value={form.tags} onChange={(event) => update({ tags: event.currentTarget.value })} maxLength={2048} />
+        <TextInput id="target-label" label={t("instances.editor.label")} value={form.label} onChange={(event) => update({ label: event.currentTarget.value, labelTouched: true })} maxLength={200} required />
+        <TextInput label={t("instances.editor.tags")} description={t("instances.editor.tagsHint")} value={form.tags} onChange={(event) => update({ tags: event.currentTarget.value })} maxLength={2048} />
         <ConnectionFields form={form} update={update} inspection={inspection} />
         <PythonField form={form} update={update} inspection={inspection} connected={connected} onBrowse={openPicker} />
-        <TextInput id="target-python-index-url" label="PyPI 镜像" type="url" placeholder="留空继承全局设置" value={form.pythonIndexUrl} onChange={(event) => update({ pythonIndexUrl: event.currentTarget.value })} />
+        <TextInput id="target-python-index-url" label={t("instances.editor.mirror")} type="url" placeholder={t("instances.editor.inherit")} value={form.pythonIndexUrl} onChange={(event) => update({ pythonIndexUrl: event.currentTarget.value })} />
         <Group align="flex-end" wrap="nowrap">
-          <TextInput id="target-cwd" flex={1} label="工作目录" placeholder="/绝对路径" value={form.cwd} onChange={(event) => update({ cwd: event.currentTarget.value })} maxLength={4096} />
+          <TextInput id="target-cwd" flex={1} label={t("instances.editor.cwd")} placeholder={t("instances.editor.absolute")} value={form.cwd} onChange={(event) => update({ cwd: event.currentTarget.value })} maxLength={4096} />
           <BrowsePathButton mode="directory" connected={connected} onBrowse={openPicker} />
         </Group>
         {initialConfig?.customMetrics?.length ? <section id="instance-custom-metrics" data-count={initialConfig.customMetrics.length}>
-          <Text size="sm" fw={600}>自定义指标</Text>
+          <Text size="sm" fw={600}>{t("instances.editor.metrics")}</Text>
           <Stack gap="xs" mt="xs">{initialConfig.customMetrics.map((metric) => <Card key={metric.name} withBorder padding="xs" data-metric={metric.name}>
-            <Text size="sm" fw={500}>{metric.name}{metric.unit ? ` · ${metric.unit}` : ""}</Text>
-            <Text size="xs" c="dimmed">{metric.interval_s} s · {metric.parse} · {metric.chart ?? "line"}</Text>
+            <Text size="sm" fw={500}>{metric.name}{metric.unit ? t("instances.editor.unit", { unit: metric.unit }) : ""}</Text>
+            <Text size="xs" c="dimmed">{t("instances.editor.metricDescription", { interval: metric.interval_s, parse: metric.parse, chart: metric.chart ?? "line" })}</Text>
             <Text size="xs" component="code" style={{ overflowWrap: "anywhere", whiteSpace: "pre-wrap" }}>{metric.command}</Text>
           </Card>)}</Stack>
         </section> : null}
         {existingId && (gate.failure || (gate.environment && DEPLOYING.has(gate.environment.status))) ? <EnvironmentProgress environment={gate.environment} failure={gate.failure} onDeploy={retryEnvironment} deploying={gate.waiting} linked={gate.linked} /> : null}
         {error.text || sessionError ? <InlineAlert id="target-editor-error" size="sm" data-code={error.code || undefined} data-reason={error.reason || undefined}>{error.text || sessionError}</InlineAlert> : null}
-        <Group justify="flex-end"><Button data-action="cancel" variant="default" onClick={onClose}>取消</Button><Button id="save-target" type="submit" loading={mutating}>保存</Button></Group>
+        <Group justify="flex-end"><Button data-action="cancel" variant="default" onClick={onClose}>{t("instances.editor.cancel")}</Button><Button id="save-target" type="submit" loading={mutating}>{t("instances.editor.save")}</Button></Group>
       </Stack>
     </form>
   );

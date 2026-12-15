@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { IconPlayerStopFilled } from "@tabler/icons-react";
 import StatusDot from "../../design-system/status-dot/StatusDot.tsx";
 import { RunTime } from "../../sessions/children/RunTime.tsx";
@@ -19,6 +20,7 @@ type ChildSessionRowProps = {
 
 /** One child session row in MonitorPanel with hover-revealed (or mobile-visible) two-step inline stop. */
 export function ChildSessionRow({ child, now, stoppable, phase, onSelect, onArm, onDisarm, onConfirmStop }: ChildSessionRowProps) {
+  const { t } = useTranslation();
   const status = <>{child.state.label}<RunTime startedAt={child.startedAt} finishedAt={child.finishedAt} delivered={child.state.key === "delivered"} now={now} /></>;
   return (
     <li
@@ -31,9 +33,9 @@ export function ChildSessionRow({ child, now, stoppable, phase, onSelect, onArm,
       }}
     >
       <MonitorDetails heading={child.label} rows={[
-        ["状态", status], ["实例", child.place], ["项目", child.projectName],
-        ["工作目录", child.cwd && <code>{child.cwd}</code>],
-        ["会话 ID", child.label === child.sessionId ? null : <code>{child.sessionId}</code>],
+        [t("monitor.child.status"), status], [t("monitor.child.instance"), child.place], [t("monitor.child.project"), child.projectName],
+        [t("monitor.child.cwd"), child.cwd && <code>{child.cwd}</code>],
+        [t("monitor.child.id"), child.label === child.sessionId ? null : <code>{child.sessionId}</code>],
       ]}>
         <button type="button" className="pi-monitor-child-select" data-action="select-child" data-child={child.sessionId} data-state={child.state.key} onClick={() => { if (phase === "armed") onDisarm(child.sessionId); onSelect?.(child.sessionId); }}>
           <StatusDot tone={child.state.tone} size={6} />
@@ -50,8 +52,8 @@ export function ChildSessionRow({ child, now, stoppable, phase, onSelect, onArm,
           data-child={child.sessionId}
           data-stop-phase={phase}
           disabled={phase === "stopping"}
-          aria-label={phase === "armed" ? `确认停止子会话 ${child.label}` : `停止子会话 ${child.label}`}
-          title={phase === "armed" ? "再次点击确认停止" : phase === "stopping" ? "正在停止…" : "停止子会话"}
+          aria-label={phase === "armed" ? t("monitor.child.confirmLabel", { label: child.label }) : t("monitor.child.stopLabel", { label: child.label })}
+          title={phase === "armed" ? t("monitor.child.confirmTitle") : phase === "stopping" ? t("monitor.child.stoppingTitle") : t("monitor.child.stopTitle")}
           onClick={(event) => {
             event.stopPropagation();
             if (phase === "idle") onArm(child.sessionId);
@@ -66,7 +68,7 @@ export function ChildSessionRow({ child, now, stoppable, phase, onSelect, onArm,
           }}
         >
           <IconPlayerStopFilled size={11} />
-          {phase === "armed" ? <span>确认停止</span> : phase === "stopping" ? <span>停止中</span> : null}
+          {phase === "armed" ? <span>{t("monitor.child.confirm")}</span> : phase === "stopping" ? <span>{t("monitor.child.stopping")}</span> : null}
         </button>
       ) : null}
     </li>

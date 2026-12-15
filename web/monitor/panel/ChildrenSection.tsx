@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useCallback, useEffect, useRef, useState } from "react";
 import InlineAlert from "../../design-system/inline-alert/InlineAlert.tsx";
 import { useWorkbench } from "../../workbench/subscription/use-workbench.js";
@@ -20,6 +21,7 @@ type ChildrenSectionProps = {
 /** Child sessions this one manages: name, machine, state ("已交付" once the result is handed in), run time and
  * inline two-step stop for running children. A click selects the child; the heading counts them by state. */
 export function ChildrenSection({ actions, sessionId, now, onSelect }: ChildrenSectionProps) {
+  const { t } = useTranslation();
   const sessions: SessionRows = useWorkbench((state: WorkbenchState) => state.sessions);
   const targets: PublicExecutionTarget[] = useWorkbench((state: WorkbenchState) => state.targets);
   const children = childSessions(sessions, sessionId, targets);
@@ -88,7 +90,7 @@ export function ChildrenSection({ actions, sessionId, now, onSelect }: ChildrenS
       const result = await stopChildSession(actions.api, childId);
       if (mountedRef.current && !result.ok) showError(result.message);
     } catch (failure) {
-      if (mountedRef.current) showError(failure instanceof Error ? failure.message : "停止子会话失败。");
+      if (mountedRef.current) showError(failure instanceof Error ? failure.message : t("monitor.children.stopFailed"));
     } finally {
       if (mountedRef.current) {
         setStoppingIds((previous) => {
@@ -99,7 +101,7 @@ export function ChildrenSection({ actions, sessionId, now, onSelect }: ChildrenS
         });
       }
     }
-  }, [actions.api, clearErrorTimer, disarm, showError]);
+  }, [actions.api, clearErrorTimer, disarm, showError, t]);
 
   const armedStillStoppable = armedId !== null
     && children.some((child) => child.sessionId === armedId && STOPPABLE_CHILD_STATES.has(child.state.key));
@@ -110,7 +112,7 @@ export function ChildrenSection({ actions, sessionId, now, onSelect }: ChildrenS
 
   if (!children.length) return null;
   const { counts, text, details } = childrenSummary(children);
-  return <FoldSection name="children" title="子会话" summary={text} details={details} id="monitor-children" data-count={children.length} data-running={counts.running ?? 0} data-delivered={counts.delivered ?? 0} aria-label="子会话">
+  return <FoldSection name="children" title={t("monitor.children.title")} summary={text} details={details} id="monitor-children" data-count={children.length} data-running={counts.running ?? 0} data-delivered={counts.delivered ?? 0} aria-label={t("monitor.children.label")}>
     <ul className="pi-monitor-children">
       {children.map((child) => {
         const stoppable = STOPPABLE_CHILD_STATES.has(child.state.key);

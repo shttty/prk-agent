@@ -19,6 +19,8 @@ const UI_TEXT_MIGRATED = [
   "chat/ask-alert/**",
   "chat/background-tasks/**",
   "chat/extension-ui/**",
+  "monitor/**",
+  "instances/**",
 ];
 
 const reactHookRules = {

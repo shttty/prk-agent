@@ -1,3 +1,4 @@
+import { t } from "../../i18n/assemble-i18n.ts";
 import type { SessionHostSnapshot } from "../../../src/gateway/wire/web-types.ts";
 import { enc } from "./monitor-panel-constants.ts";
 
@@ -21,7 +22,7 @@ export async function stopChildSession(api: ChildStopApi, sessionId: string): Pr
     const cell = lone ? { kernelId: lone.kernelId, cellId: lone.cellId } : undefined;
     const reply = await api.post<{ status?: string }>(`${base}/cancel`, { operationId, ...(cell ? { cell } : {}) });
     if (reply?.status === "requested" || reply?.status === "already_complete") return { ok: true };
-    return { ok: false, message: "该子会话已不在运行。" };
+    return { ok: false, message: t("monitor.stop.unavailable") };
   }
   if (activeCells.length) {
     const replies = await Promise.all(activeCells.map((cell) => api.post<{ status?: string }>(`${base}/kernel/interrupt`, {
@@ -29,7 +30,7 @@ export async function stopChildSession(api: ChildStopApi, sessionId: string): Pr
       cellId: cell.cellId,
     })));
     if (replies.some((reply) => reply?.status === "requested")) return { ok: true };
-    return { ok: false, message: "该子会话已不在运行。" };
+    return { ok: false, message: t("monitor.stop.inactive") };
   }
-  return { ok: false, message: "该子会话已不在运行。" };
+  return { ok: false, message: t("monitor.stop.gone") };
 }

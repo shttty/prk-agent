@@ -1,15 +1,20 @@
-import { REFERENCE_ERROR_TEXT } from "../../workbench/store/references/reference-error.js";
+import { t } from "../../i18n/assemble-i18n.ts";
 
 // Target connection, interpreter and browse failures, told by `code` and `details.reason` (never by the message).
-const REASONS: Record<string, string> = {
-  "python-version": "Python 版本低于 3.9，不能使用",
-  "python-executable": "该路径不是可执行的 Python",
-  connection: "连接命令执行失败或连接中断",
-  deployment: "目标机上的部署失败",
-  timeout: "连接或探测超时",
-};
-const CODES: Record<string, string> = { TARGET_UNREACHABLE: "无法连接目标机", BUSY: "实例有正在使用的资源", INVALID_REQUEST: "输入无效", NOT_FOUND: "实例不存在" };
-const REFERENCE_REASONS: Record<string, string> = REFERENCE_ERROR_TEXT;
+const REASONS = new Map(Object.entries({
+  "python-version": "instances.error.pythonVersion",
+  "python-executable": "instances.error.executable",
+  connection: "instances.error.connection",
+  deployment: "instances.error.deployment",
+  timeout: "instances.error.timeout",
+  "missing-target": "instances.error.referenceMissingTarget",
+  "invalid-path": "instances.error.referenceInvalidPath",
+  "not-directory": "instances.error.referenceNotDirectory",
+  "not-found": "instances.error.referenceNotFound",
+  "forbidden": "instances.error.referenceForbidden",
+  "unreachable": "instances.error.referenceUnreachable",
+} as const));
+const CODES = new Map(Object.entries({ TARGET_UNREACHABLE: "instances.error.unreachable", BUSY: "instances.error.busy", INVALID_REQUEST: "instances.error.invalid", NOT_FOUND: "instances.error.missing" } as const));
 
 /** A failed inspect/browse/save as the editor shows it. */
 export type TargetErrorText = { code: string; reason: string; text: string };
@@ -23,7 +28,7 @@ export function targetError(cause: unknown): TargetErrorText {
   const reason = field(field(cause, "details"), "reason");
   const codeText = typeof code === "string" ? code : "";
   const reasonText = typeof reason === "string" ? reason : "";
-  const head = REASONS[reasonText] || REFERENCE_REASONS[reasonText]?.replace(/。$/, "") || CODES[codeText] || "操作失败";
+  const head = t(REASONS.get(reasonText) ?? CODES.get(codeText) ?? "instances.error.fallback");
   const detail = cause instanceof Error ? cause.message.trim() : "";
-  return { code: codeText, reason: reasonText, text: detail ? `${head}：${detail}` : `${head}。` };
+  return { code: codeText, reason: reasonText, text: detail ? t("instances.error.detail", { head, detail }) : t("instances.error.headline", { head }) };
 }

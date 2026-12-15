@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { Button, Card, Group, Text, Textarea } from "@mantine/core";
 import "./editor.css";
 import { PrkSwitch } from "../../design-system/switch/PrkSwitch.tsx";
@@ -11,15 +12,16 @@ type ConnectionFieldsProps = { form: DraftForm; update: (patch: Partial<DraftFor
  * test. An empty command saves the instance as pending (a stored one is cleared).
  */
 export function ConnectionFields({ form, update, inspection }: ConnectionFieldsProps) {
+  const { t } = useTranslation();
   const { connection, probed, testConnection } = inspection;
   const state = probed?.status || "idle";
-  const title = state === "pending" ? "正在测试连接" : state === "error" ? "连接测试失败" : state === "success" ? "已测试连接" : "尚未测试连接";
-  const note = probed?.status === "success" ? [probed.platform, `${probed.candidates.length} 个 Python 候选`].filter(Boolean).join(" · ")
-    : form.local ? "在 Gateway 本机启动目标进程。" : "执行连接命令并在目标机启动目标进程。";
+  const title = state === "pending" ? t("instances.connection.pending") : state === "error" ? t("instances.connection.failed") : state === "success" ? t("instances.connection.success") : t("instances.connection.idle");
+  const note = probed?.status === "success" ? [probed.platform, t("instances.connection.candidates", { count: probed.candidates.length })].filter(Boolean).join(t("instances.connection.separator"))
+    : form.local ? t("instances.connection.localHint") : t("instances.connection.remoteHint");
   return <>
-    <PrkSwitch id="target-local" label="Gateway 本机" checked={form.local} onChange={(event) => update({ local: event.currentTarget.checked })} />
-    {!form.local && <Textarea id="target-ssh-command" label="连接命令" autosize minRows={1} maxRows={6} spellCheck={false} autoComplete="off"
-      description="本机用 /bin/sh -c 原样执行；跑完后须连到目标机上读 stdin 的非交互 shell。不支持交互密码、OTP 或 MFA 菜单。留空则保存为待补。"
+    <PrkSwitch id="target-local" label={t("instances.connection.local")} checked={form.local} onChange={(event) => update({ local: event.currentTarget.checked })} />
+    {!form.local && <Textarea id="target-ssh-command" label={t("instances.connection.command")} autosize minRows={1} maxRows={6} spellCheck={false} autoComplete="off"
+      description={t("instances.connection.description")}
       placeholder="ssh -T -oBatchMode=yes user@host" value={form.sshCommand}
       onChange={(event) => update({ sshCommand: event.currentTarget.value })}
       onKeyDown={(event) => { if (event.key === "Enter") event.preventDefault(); }}
@@ -27,9 +29,9 @@ export function ConnectionFields({ form, update, inspection }: ConnectionFieldsP
     <Card id="target-inspection" data-state={state} withBorder padding="sm">
       <Group justify="space-between" align="flex-start">
         <div className="management-inspection-copy"><Text size="sm" fw={600}>{title}</Text><Text size="xs" c="dimmed">{note}</Text></div>
-        <Button id="inspect-target" variant="default" onClick={() => void testConnection()} loading={state === "pending"} disabled={!connection}>测试连接</Button>
+        <Button id="inspect-target" variant="default" onClick={() => void testConnection()} loading={state === "pending"} disabled={!connection}>{t("instances.connection.test")}</Button>
       </Group>
-      {probed && <Text id="target-inspection-feedback" size="sm" mt={8} c={feedbackColor(probed.status)} style={{ overflowWrap: "anywhere" }} data-state={state} role={state === "error" ? "alert" : "status"} data-code={probed.status === "error" ? probed.error.code || undefined : undefined} data-reason={probed.status === "error" ? probed.error.reason || undefined : undefined}  >{probed.status === "pending" ? "正在测试连接…" : probed.status === "success" ? `可连接 · ${probed.hostname}` : probed.error.text}</Text>}
+      {probed && <Text id="target-inspection-feedback" size="sm" mt={8} c={feedbackColor(probed.status)} style={{ overflowWrap: "anywhere" }} data-state={state} role={state === "error" ? "alert" : "status"} data-code={probed.status === "error" ? probed.error.code || undefined : undefined} data-reason={probed.status === "error" ? probed.error.reason || undefined : undefined}  >{probed.status === "pending" ? t("instances.connection.testing") : probed.status === "success" ? t("instances.connection.reachable", { hostname: probed.hostname }) : probed.error.text}</Text>}
     </Card>
   </>;
 }

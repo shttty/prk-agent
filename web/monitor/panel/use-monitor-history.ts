@@ -1,3 +1,4 @@
+import { t } from "../../i18n/assemble-i18n.ts";
 import { useEffect, useEffectEvent, useState } from "react";
 import type { MetricView, MonitorHistory } from "../../../src/gateway/wire/web-types.ts";
 import type { WorkbenchActions } from "../../sessions/workbench-actions-types.ts";
@@ -52,7 +53,7 @@ export default function useMonitorHistory(actions: WorkbenchActions, sessionId: 
       if (!live) return;
       ingest(reply);
       void beat();
-    }).catch((failure: unknown) => { if (live) setError(failure instanceof Error ? failure.message : "历史读取失败。"); });
+    }).catch((failure: unknown) => { if (live) setError(failure instanceof Error ? failure.message : t("monitor.history.failed")); });
     return () => {
       live = false;
       clearTimeout(timer);

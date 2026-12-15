@@ -1,3 +1,4 @@
+import { t } from "../../i18n/assemble-i18n.ts";
 import { useEffect, useRef, useState } from "react";
 import type { InspectTargetResult } from "../../../src/gateway/wire/web-types.ts";
 import type { WorkbenchActions } from "../../sessions/workbench-actions-types.ts";
@@ -43,7 +44,7 @@ export function useDraftInspection(actions: WorkbenchActions, form: DraftForm, o
     setCheck({ key, status: "pending" });
     try {
       const result: InspectTargetResult = await actions.inspectTarget({ ...connection, python: path });
-      if (!result.python) throw new Error("目标机没有返回解释器信息。");
+      if (!result.python) throw new Error(t("instances.inspection.missingPython"));
       settleCheck(serial, key, { key, status: "success", path: result.python.path, version: result.python.version });
     } catch (cause) {
       settleCheck(serial, key, { key, status: "error", error: targetError(cause) });

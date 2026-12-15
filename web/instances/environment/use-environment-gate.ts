@@ -1,3 +1,4 @@
+import { t } from "../../i18n/assemble-i18n.ts";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import type { WorkbenchActions } from "../../sessions/workbench-actions-types.ts";
 import { useWorkbench } from "../../workbench/subscription/use-workbench.js";
@@ -6,10 +7,10 @@ import type { WorkbenchState } from "../../workbench/store/store-types.ts";
 
 // This page's own reasons to stop waiting; the Gateway's own failures arrive as the snapshot's `error`.
 const STOPPED = {
-  "link-lost": "与 Gateway 的连接已断开，下发结果未确认。",
-  restarted: "Gateway 已重启，下发已中断。",
-  stopped: "下发已停止。",
-};
+  "link-lost": "instances.deployment.lost",
+  restarted: "instances.deployment.restarted",
+  stopped: "instances.deployment.stopped",
+} as const;
 
 type Intent = { streamId: string; revision: number; losses: number; onReady: () => void };
 type Held = { streamId: string; revision: number };
@@ -28,7 +29,7 @@ export function useEnvironmentGate(actions: WorkbenchActions, targetName: string
   const [posting, setPosting] = useState(false);
   const serial = useRef(0);
   useEffect(() => () => { serial.current += 1; }, []);
-  const stop = (kind: keyof typeof STOPPED) => { setIntent(null); setFailure({ kind, message: STOPPED[kind] }); };
+  const stop = (kind: keyof typeof STOPPED) => { setIntent(null); setFailure({ kind, message: t(STOPPED[kind]) }); };
   // The POST answer may still show the state before the task (idle, or a previous task's ready/failed); only states after
   // it (higher revision) end the intent, except a ready answer itself, which lets the create run at once.
   const settle = useEffectEvent(() => {
@@ -42,7 +43,7 @@ export function useEnvironmentGate(actions: WorkbenchActions, targetName: string
     }
     if (settled?.status === "failed" && settled.revision > intent.revision) {
       setIntent(null);
-      return setFailure({ kind: "deploy", code: settled.error?.code, message: settled.error?.message || "远端环境下发失败。", details: settled.error?.details });
+      return setFailure({ kind: "deploy", code: settled.error?.code, message: settled.error?.message || t("instances.deployment.failed"), details: settled.error?.details });
     }
     if (environment.status === "idle" && environment.revision > intent.revision) stop("stopped");
   });
@@ -81,7 +82,7 @@ function requestFailure(cause: unknown): EnvironmentFailure {
   return {
     kind: "request",
     ...(typeof code === "string" ? { code } : {}),
-    message: cause instanceof Error ? cause.message : "下发请求失败。",
+    message: cause instanceof Error ? cause.message : t("instances.deployment.requestFailed"),
     ...(typeof details === "object" && details !== null ? { details: Object.fromEntries(Object.entries(details)) } : {}),
   };
 }

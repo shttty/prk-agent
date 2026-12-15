@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useEffect, useState } from "react";
 import { ActionIcon, Flex, Loader, Tabs, Text } from "@mantine/core";
 import { IconChevronLeft } from "@tabler/icons-react";
@@ -15,23 +16,24 @@ type InstanceSettingsProps = { actions: WorkbenchActions; id: string; mobile: bo
 /** One instance's settings: its connection config (the same editor) and default tool/Skills switches. Opened from the
  * sidebar group menu (a dialog) and from the settings window's instance page (`onBack` set: embedded with a back button). */
 export function InstanceSettings({ actions, id, mobile, onClose, onBack }: InstanceSettingsProps) {
+  const { t } = useTranslation();
   const target = useWorkbench((state: WorkbenchState) => state.targets.find((item) => item.id === id));
   const [tab, setTab] = useState<"connection" | "tools" | "skills">("connection");
   const [config, setConfig] = useState<EditorConfig | null>(null);
   useEffect(() => {
     let live = true;
     actions.getTarget(id).then((loaded: EditorConfig) => { if (live) setConfig(loaded); },
-      (cause: unknown) => { if (live) setConfig({ id, label: id, loadError: cause instanceof Error ? cause.message : "实例配置读取失败。" }); });
+      (cause: unknown) => { if (live) setConfig({ id, label: id, loadError: cause instanceof Error ? cause.message : t("instances.settings.loadFailed") }); });
     return () => { live = false; };
-  }, [actions, id]);
+  }, [actions, id, t]);
   return <Flex id="instance-settings" className="instance-settings" direction="column" miw={0} mih={0} data-instance={id} data-embedded={onBack ? "true" : undefined}>
     <Flex component="header" align="center" gap={8} className="instance-settings-head">
-      {onBack && <ActionIcon data-action="close-instance-settings" variant="subtle" color="gray" aria-label="返回" onClick={onBack}><IconChevronLeft size={18} /></ActionIcon>}
+      {onBack && <ActionIcon data-action="close-instance-settings" variant="subtle" color="gray" aria-label={t("instances.settings.back")} onClick={onBack}><IconChevronLeft size={18} /></ActionIcon>}
       {onBack && <Text component="strong" fw={700} truncate miw={0} className="instance-settings-name">{labelForTarget(target)}</Text>}
       <Tabs value={tab} onChange={(value) => setTab(value === "tools" || value === "skills" ? value : "connection")} flex={1} miw={0}>
         <Tabs.List>
-          <Tabs.Tab value="connection" data-instance-tab="connection">连接</Tabs.Tab>
-          <Tabs.Tab value="tools" data-instance-tab="tools">工具</Tabs.Tab>
+          <Tabs.Tab value="connection" data-instance-tab="connection">{t("instances.settings.connection")}</Tabs.Tab>
+          <Tabs.Tab value="tools" data-instance-tab="tools">{t("instances.settings.tools")}</Tabs.Tab>
           <Tabs.Tab value="skills" data-instance-tab="skills">Skills</Tabs.Tab>
         </Tabs.List>
       </Tabs>

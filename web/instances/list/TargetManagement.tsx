@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useEffect, useRef, useState } from "react";
 import type { WorkbenchActions } from "../../sessions/workbench-actions-types.ts";
 import { TargetEditor } from "../editor/TargetEditor.tsx";
@@ -9,6 +10,7 @@ type TargetManagementProps = { actions: WorkbenchActions; mobile?: boolean; init
 type Editing = { id: string | null; config: EditorConfig | null };
 
 export function TargetManagement({ actions, mobile = false, initialAdd = false }: TargetManagementProps) {
+  const { t } = useTranslation();
   const [editor, setEditor] = useState<Editing | null>(() => (initialAdd ? { id: null, config: null } : null));
   const [settings, setSettings] = useState<string | null>(null);
   const [loadingId, setLoadingId] = useState<string | null>(null);
@@ -28,7 +30,7 @@ export function TargetManagement({ actions, mobile = false, initialAdd = false }
       setEditor({ id, config });
     } catch (cause) {
       if (!mountedRef.current || request !== requestRef.current) return;
-      setEditor({ id, config: { id, label: id, loadError: cause instanceof Error ? cause.message : "实例配置读取失败。" } });
+      setEditor({ id, config: { id, label: id, loadError: cause instanceof Error ? cause.message : t("instances.management.loadFailed") } });
     } finally {
       if (mountedRef.current && request === requestRef.current) setLoadingId(null);
     }

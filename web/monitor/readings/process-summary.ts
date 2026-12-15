@@ -1,3 +1,4 @@
+import { t } from "../../i18n/assemble-i18n.ts";
 import type { MonitoredProcess } from "../../../src/gateway/wire/web-types.ts";
 
 /** The session's background processes, everything under a kernel or model terminal except the root itself and the
@@ -10,7 +11,7 @@ export function processSummary(processes: readonly MonitoredProcess[], truncated
   const count = background.length;
   const detached = background.filter(({ ownership }) => ownership === "detached").length;
   const cpuPercent = cpu.length ? cpu.reduce((total, { cpuPercent }) => total + (cpuPercent ?? 0), 0) : null;
-  const parts = [`${count}${truncated ? "+" : ""}`, detached ? `${detached} 脱管` : null,
+  const parts = [`${count}${truncated ? "+" : ""}`, detached ? t("monitor.processSummary.detached", { count: detached }) : null,
     `CPU ${cpuPercent === null ? "—" : `${Math.round(cpuPercent)}%`}`];
-  return { count, detached, cpuPercent, cpuCount: cpu.length, text: parts.filter(Boolean).join(" · ") };
+  return { count, detached, cpuPercent, cpuCount: cpu.length, text: parts.filter(Boolean).join(t("monitor.processSummary.separator")) };
 }

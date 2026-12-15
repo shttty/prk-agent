@@ -11,7 +11,9 @@ import diff from "./diff.ts";
 import extensionUi from "./extension-ui.ts";
 import fileTree from "./file-tree.ts";
 import files from "./files.ts";
+import instances from "./instances.ts";
 import layout from "./layout.ts";
+import monitor from "./monitor.ts";
 import nativeActions from "./native-actions.ts";
 import payloads from "./payloads.ts";
 import prompt from "./prompt.ts";
@@ -47,7 +49,9 @@ export default {
   extensionUi,
   fileTree,
   files,
+  instances,
   layout,
+  monitor,
   nativeActions,
   payloads,
   prompt,

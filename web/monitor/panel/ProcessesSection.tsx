@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { Flex } from "@mantine/core";
 import type { MonitoredProcess } from "../../../src/gateway/wire/web-types.ts";
 import { formatBytes } from "../readings/format-bytes.ts";
@@ -6,9 +7,9 @@ import { FoldSection } from "./FoldSection.tsx";
 import { MonitorDetails } from "./MonitorDetails.tsx";
 import { SectionTitle } from "./SectionTitle.tsx";
 
-const OWNER_LABELS: Record<MonitoredProcess["ownership"], string> = {
-  root: "根进程", infrastructure: "辅助进程", managed: "受管", detached: "脱管", unknown: "归属未定",
-};
+const OWNER_LABELS = {
+  root: "monitor.processes.root", infrastructure: "monitor.processes.infrastructure", managed: "monitor.processes.managed", detached: "monitor.processes.detached", unknown: "monitor.processes.unknown",
+} as const;
 
 function cpuReading(percent: number | null) {
   return percent === null ? "—" : `${percent.toFixed(1)}%`;
@@ -18,23 +19,24 @@ type ProcessesSectionProps = { processes: readonly MonitoredProcess[] | undefine
 
 /** The folded summary excludes roots and runner helpers; the expanded tree includes them. */
 export function ProcessesSection({ processes, truncated }: ProcessesSectionProps) {
+  const { t } = useTranslation();
   if (!processes) return null;
   const { count, detached, text, cpuPercent: totalCpu, cpuCount } = processSummary(processes, truncated);
-  if (!count) return <section className="pi-monitor-section" id="monitor-processes" data-count={0} aria-label="后台进程"><SectionTitle flush>后台进程 <span className="pi-monitor-summary">无</span></SectionTitle></section>;
-  return <FoldSection name="processes" title="后台进程" summary={text} id="monitor-processes" data-count={count} data-detached={detached} aria-label="后台进程" details={[
-    ["进程数", `${count} 个${truncated ? "（部分进程）" : ""}`], ["脱管", `${detached} 个`],
-    ["CPU 合计（1 核 = 100%）", cpuReading(totalCpu)],
-    ["CPU 采样", cpuCount < count ? `${cpuCount} / ${count} 个进程` : null],
+  if (!count) return <section className="pi-monitor-section" id="monitor-processes" data-count={0} aria-label={t("monitor.processes.emptyLabel")}><SectionTitle flush>{t("monitor.processes.emptyTitle")} <span className="pi-monitor-summary">{t("monitor.processes.none")}</span></SectionTitle></section>;
+  return <FoldSection name="processes" title={t("monitor.processes.title")} summary={text} id="monitor-processes" data-count={count} data-detached={detached} aria-label={t("monitor.processes.label")} details={[
+    [t("monitor.processes.total"), truncated ? t("monitor.processes.partialCount", { count }) : t("monitor.processes.count", { count })], [t("monitor.processes.detachedLabel"), t("monitor.processes.detachedCount", { count: detached })],
+    [t("monitor.processes.cpuTotal"), cpuReading(totalCpu)],
+    [t("monitor.processes.sample"), cpuCount < count ? t("monitor.processes.sampled", { sampled: cpuCount, count }) : null],
   ]}>
-    <div className="pi-monitor-process-grid pi-monitor-process-head"><span>PID</span><span>命令</span><span>CPU</span><span>内存</span></div>
+    <div className="pi-monitor-process-grid pi-monitor-process-head"><span>PID</span><span>{t("monitor.processes.command")}</span><span>CPU</span><span>{t("monitor.processes.memory")}</span></div>
     <ul className="pi-monitor-processes">
       {processes.map(({ pid, command, cpuPercent, rssBytes, depth, kind, ownership }) => {
-        const source = kind === "kernel" ? "Kernel" : "模型终端";
-        const owner = OWNER_LABELS[ownership];
+        const source = kind === "kernel" ? "Kernel" : t("monitor.processes.terminal");
+        const owner = t(OWNER_LABELS[ownership]);
         const rss = formatBytes(rssBytes);
-        return <MonitorDetails key={pid} touch heading={`PID ${pid} · ${source} · ${owner}`} rows={[
-          ["CPU（1 核 = 100%）", cpuReading(cpuPercent)], ["常驻内存（RSS）", rss],
-          ["命令", command && <code>{command}</code>],
+        return <MonitorDetails key={pid} touch heading={t("monitor.processes.heading", { pid, source, owner })} rows={[
+          [t("monitor.processes.cpu"), cpuReading(cpuPercent)], [t("monitor.processes.rss"), rss],
+          [t("monitor.processes.commandDetail"), command && <code>{command}</code>],
         ]}>
           <li className="pi-monitor-process-grid" tabIndex={0} data-pid={pid} data-process-owner={ownership} data-depth={depth}>
             <span>{pid}</span>
@@ -48,6 +50,6 @@ export function ProcessesSection({ processes, truncated }: ProcessesSectionProps
         </MonitorDetails>;
       })}
     </ul>
-    {truncated ? <span className="pi-monitor-age">仅显示部分进程。</span> : null}
+    {truncated ? <span className="pi-monitor-age">{t("monitor.processes.partial")}</span> : null}
   </FoldSection>;
 }
