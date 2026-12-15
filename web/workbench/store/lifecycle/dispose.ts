@@ -20,6 +20,7 @@ export function dispose(ctx: StoreContext) {
     globalThis.document?.removeEventListener("visibilitychange", flush);
   }
   clearTimeout(ctx.connectionGraceTimer);
+  clearTimeout(ctx.reconnectTimer);
   ctx.connectionGraceTimer = undefined;
   ctx.locationListenerInstalled = false;
   closeEventSource(ctx);

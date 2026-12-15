@@ -13,6 +13,7 @@ import type { PublicExecutionTarget } from "../../../../src/gateway/wire/web-typ
 import type { PageActions } from "../page-types.ts";
 import BannerRow from "./BannerRow.tsx";
 import BannerStack from "./BannerStack.tsx";
+import ReconnectCountdown from "./ReconnectCountdown.tsx";
 import { formatBytes } from "../../../monitor/readings/format-bytes.js";
 /**
  * Session banners over the top of the conversation column (the empty view when there is no session): connection,
@@ -35,22 +36,25 @@ export const SessionBanners = memo(function SessionBanners({ actions, onBottom }
   // The session's instance is being deployed (a create, wake or reload waits for it): the Gateway's own progress.
   const environment = useWorkbench((state: WorkbenchState) => state.targets.find((target: PublicExecutionTarget) => target.id === selectedListedRow(state)?.target)?.environment);
   const scope = useWorkbench((state: WorkbenchState) => `${state.selectedSessionId ?? ""}:${state.session.snapshot?.sessionId ?? ""}`);
+  const linkLost = useWorkbench((state: WorkbenchState) => state.linkLost);
   const [foldedFor, setFoldedFor] = useState<string | null>(null);
   const closed = sessionRow?.state === "closed";
   // No runtime and its last start failed; the next message tries again.
   const unavailable = Boolean(sessionRow && (status === "unavailable" || sessionRow.state === "unavailable"));
   const liveView = Boolean(sessionRow && !closed && !unavailable && status !== "closed");
-  const connectionBanner = Boolean(notice?.connection);
-  const connectionFailed = liveView && (disconnected || (connectionBanner && notice?.tone === "error"));
-  const retryingConnection = notice?.connection === "workbench"
-    ? notice.tone !== "error"
-    : notice?.connection === "session" && !disconnected && notice.tone !== "error";
+  const connectionFailed = liveView && disconnected;
   const banner = notice?.text || (connectionFailed ? "连接已断开。" : "");
   // Startup failures still need a reason. Operation outcomes belong only at the transcript end;
   // a plain closed session keeps its existing reconnect/retarget controls in the menu and topbar.
   const showUnavailable = unavailable && notice?.kind !== "send-rejected";
-  const retry = (connectionFailed || connectionBanner) ? <Button id="retry-connection" variant="default" size="xs" disabled={sending} onClick={() => void actions.reconnect({ force: true })}>{retryingConnection ? "立即重连" : "重试连接"}</Button> : null;
+  const retry = connectionFailed ? <Button id="retry-connection" variant="default" size="xs" disabled={sending} onClick={() => void actions.reconnect({ force: true })}>立即重连</Button> : null;
   const items = [
+    // A lost link is its own banner, so outcome notices (a failed send) never hide it.
+    linkLost ? <Alert key="link" id="link-lost-banner" data-link={linkLost} color="gray" icon={<IconInfoCircle size={18} />} role="status">
+      <BannerRow actions={<Button id="reconnect-now" variant="default" size="xs" disabled={sending} onClick={() => void actions.reconnect({ force: true })}>立即重连</Button>}>
+        <Text size="sm"><ReconnectCountdown label={linkLost === "workbench" ? "会话列表连接中断" : "连接中断"} /></Text>
+      </BannerRow>
+    </Alert> : null,
     banner ? <Alert key="connection" id="connection-banner" data-kind={notice?.kind} data-stage={notice?.stage} data-code={notice?.code} data-submitted={notice?.submitted === undefined ? undefined : String(notice.submitted)} color={notice?.tone === "error" ? "red" : "gray"} icon={<IconInfoCircle size={18} />} role="status" withCloseButton={Boolean(error)} closeButtonLabel="关闭错误提示" onClose={actions.clearError}>
       <BannerRow actions={retry}>
         {error ? <><Text size="sm" fw={700}>{banner}</Text><div id="chat-error" role="alert"><Text size="sm">{error}</Text></div></> : <Text size="sm">{banner}</Text>}

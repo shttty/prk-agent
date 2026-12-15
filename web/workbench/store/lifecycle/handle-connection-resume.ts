@@ -1,6 +1,6 @@
 import type { StoreContext } from "../store-context-types.ts";
 import { hostState } from "../selection/host-state.ts";
-import { patchSession } from "../updates/patch-session.ts";
+import { patch } from "../updates/patch.ts";
 import { reconnect } from "../session-stream/reconnect.ts";
 import { settleConnectionGrace } from "./settle-connection-grace.ts";
 import { startConnectionGrace } from "./start-connection-grace.ts";
@@ -27,7 +27,7 @@ export function handleConnectionResume(ctx: StoreContext, options?: ConnectionRe
     settleConnectionGrace(ctx, true);
     return;
   }
-  if (ctx.state.session.banner?.connection) patchSession(ctx, { banner: null });
+  if (ctx.state.linkLost !== null) patch(ctx, { linkLost: null });
   startConnectionGrace(ctx, options?.graceMs);
   void reconnect(ctx, { force: true, reopenOpen });
 }

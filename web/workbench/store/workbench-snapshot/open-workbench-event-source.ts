@@ -6,13 +6,14 @@ import { restoreSelection } from "./restore-selection.ts";
 import { parseEvent } from "../../payloads/parse-event.ts";
 import { selectSession } from "../selection/select-session.ts";
 import { setError } from "../notices/set-error.ts";
-import { setBanner } from "../notices/set-banner.ts";
 import { patch } from "../updates/patch.ts";
 import { errorMessage } from "../requests/error-message.ts";
 import { deferConnectionBanner } from "../lifecycle/defer-connection-banner.ts";
 import { settleConnectionGrace } from "../lifecycle/settle-connection-grace.ts";
 import { watchEventSource } from "../observation/watch-event-source.ts";
 import { closeWorkbenchEventSource } from "./close-workbench-event-source.ts";
+import { scheduleReconnect } from "../lifecycle/schedule-reconnect.ts";
+import { closeObservedEventSource } from "../observation/close-observed-event-source.ts";
 
 /** The collection subscription's first snapshot is the workbench base; later snapshots (reconnects) re-base it. */
 export function openWorkbenchEventSource(ctx: StoreContext) {
@@ -40,11 +41,9 @@ export function openWorkbenchEventSource(ctx: StoreContext) {
     } catch (error) { setError(ctx, error instanceof Error ? error.message : "工作台快照格式无效。"); }
   });
   current.addEventListener("collection", (event) => { handleCollectionEvent(ctx, current, event); });
-  const failed = "会话列表连接失败。";
   current.onopen = () => {
     if (ctx.workbenchSource !== current) return;
     patch(ctx, { workbenchLinked: true });
-    if (ctx.state.session.banner?.connection === "workbench") setBanner(ctx, null);
     settleConnectionGrace(ctx);
   };
   current.onerror = (event) => {
@@ -56,16 +55,13 @@ export function openWorkbenchEventSource(ctx: StoreContext) {
       closeWorkbenchEventSource(ctx);
       settleConnectionGrace(ctx, true);
       const message = errorMessage(parseEvent(event), 503);
-      if (ctx.state.service === "ready") setBanner(ctx, failed, "error", { connection: "workbench" });
+      if (ctx.state.service === "ready") patch(ctx, { linkLost: "workbench" });
       else patch(ctx, { service: "error", session: { ...ctx.state.session, error: message } });
       return;
     }
-    if (current.readyState !== EventSource.CLOSED) {
-      deferConnectionBanner(ctx);
-      return;
-    }
-    settleConnectionGrace(ctx, true);
-    setBanner(ctx, failed, "error", { connection: "workbench" });
+    closeObservedEventSource(current);
+    deferConnectionBanner(ctx);
+    scheduleReconnect(ctx);
   };
 }
 

@@ -56,6 +56,8 @@ function createContext(selectedSessionId = "s-1") {
     renderFlight: null,
     hiddenAt: null,
     connectionGraceTimer: undefined,
+    reconnectTimer: undefined,
+    reconnectAttempt: 0,
   };
 }
 
@@ -70,69 +72,74 @@ async function withFakeEventSource(run) {
   }
 }
 
-test("reconnect({ force: true }) closes CONNECTING streams to skip retry backoff while preserving OPEN ones", async (t) => {
-  t.mock.timers.enable({ apis: ["setTimeout"] });
+test("a dropped stream closes itself and the shared backoff reopens it; reconnect skips the wait, OPEN streams stay", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout", "Date"] });
   await withFakeEventSource(async () => {
     const ctx = createContext("s-1");
     openWorkbenchEventSource(ctx);
     openEventSource(ctx, "s-1", 1);
     const [wb1, sess1] = FakeEventSource.instances;
+    ctx.state = { ...ctx.state, session: { ...ctx.state.session, streamId: "stream-1" } };
 
-    // Simulate both streams waiting on EventSource auto-reconnect backoff (readyState === CONNECTING); banners wait out the grace.
+    // Both streams drop: each stops the browser's own retry, and one backoff (first try within 1 s) reopens them.
     wb1.emit("error");
     sess1.emit("error");
+    assert.equal(wb1.closed && sess1.closed, true);
     assert.equal(ctx.state.session.connection, "connecting");
     assert.equal(ctx.state.session.banner, null);
-    assert.equal(ctx.state.session.pending.has("reconnecting"), true);
-    t.mock.timers.tick(3_000);
-    assert.equal(ctx.state.session.banner?.connection, "session");
-
-    // Passive reconnect leaves CONNECTING streams alone.
-    await reconnect(ctx);
-    assert.equal(FakeEventSource.instances.length, 2);
-    assert.equal(wb1.closed, false);
-    assert.equal(sess1.closed, false);
-
-    // Forced reconnect cancels backoff on both CONNECTING streams immediately.
-    const result = await reconnect(ctx, { force: true });
-    assert.equal(result, true);
-    assert.equal(wb1.closed, true);
-    assert.equal(sess1.closed, true);
+    assert.notEqual(ctx.state.reconnectAt, null);
+    t.mock.timers.tick(1_000);
     assert.equal(FakeEventSource.instances.length, 4);
+    assert.equal(ctx.state.reconnectAt, null);
     const [wb2, sess2] = FakeEventSource.instances.slice(2);
     assert.equal(ctx.workbenchSource, wb2);
     assert.equal(ctx.source, sess2);
+    // A replacement on the same stream may have missed catalog changes, so its first snapshot reloads the catalog.
+    const previousFetch = globalThis.fetch;
+    globalThis.fetch = () => new Promise(() => {});
+    t.after(() => { globalThis.fetch = previousFetch; });
+    sess2.emit("snapshot", { data: "{}" });
+    assert.equal(ctx.state.session.nativeCatalog.loading, true);
+
+    // The next drop waits longer; the button (forced reconnect) reopens at once and replaces CONNECTING streams.
+    wb2.emit("error");
+    assert.notEqual(ctx.state.reconnectAt, null);
+    assert.equal(await reconnect(ctx, { force: true }), true);
+    assert.equal(ctx.state.reconnectAt, null);
+    assert.equal(sess2.closed, true);
+    assert.equal(FakeEventSource.instances.length, 6);
+    const [wb3, sess3] = FakeEventSource.instances.slice(4);
 
     // Forced reconnect does not disturb already OPEN streams.
-    wb2.readyState = FakeEventSource.OPEN;
-    sess2.readyState = FakeEventSource.OPEN;
+    wb3.readyState = FakeEventSource.OPEN;
+    sess3.readyState = FakeEventSource.OPEN;
     await reconnect(ctx, { force: true });
-    assert.equal(FakeEventSource.instances.length, 4);
-    assert.equal(wb2.closed, false);
-    assert.equal(sess2.closed, false);
+    assert.equal(FakeEventSource.instances.length, 6);
+    assert.equal(wb3.closed, false);
+    assert.equal(sess3.closed, false);
   });
 });
 
-test("workbench and session connection banners clear only their own connection kind", async (t) => {
-  t.mock.timers.enable({ apis: ["setTimeout"] });
+test("a list stream down past the grace is marked lost beside any outcome notice, and clears once it opens", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout", "Date"] });
   await withFakeEventSource(async () => {
     const ctx = createContext(null);
     openWorkbenchEventSource(ctx);
     const [wb1] = FakeEventSource.instances;
 
+    ctx.state = { ...ctx.state, session: { ...ctx.state.session, banner: { text: "send failed", tone: "error" } } };
     wb1.emit("error");
     t.mock.timers.tick(3_000);
-    assert.equal(ctx.state.session.banner?.connection, "workbench");
-    assert.equal(ctx.state.session.banner?.tone, "warning");
+    assert.equal(ctx.state.session.banner?.text, "send failed");
+    assert.equal(ctx.state.linkLost, "workbench");
 
     // Forced reconnect works even without a selected session.
-    const result = await reconnect(ctx, { force: true });
-    assert.equal(result, true);
-    assert.equal(wb1.closed, true);
-    const wb2 = FakeEventSource.instances[1];
-    wb2.readyState = FakeEventSource.OPEN;
-    wb2.emit("open");
+    assert.equal(await reconnect(ctx, { force: true }), true);
+    const reopened = ctx.workbenchSource;
+    reopened.readyState = FakeEventSource.OPEN;
+    reopened.emit("open");
     assert.equal(ctx.state.workbenchLinked, true);
-    assert.equal(ctx.state.session.banner, null);
+    assert.equal(ctx.state.session.banner?.text, "send failed");
+    assert.equal(ctx.state.linkLost, null);
   });
 });

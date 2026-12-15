@@ -47,6 +47,8 @@ export type StoreContext = {
   turnOutlineRequest: { sessionId: string; through: string | null } | undefined;
   hiddenAt: number | null;
   connectionGraceTimer: ReturnType<typeof setTimeout> | undefined;
+  reconnectTimer: ReturnType<typeof setTimeout> | undefined;
+  reconnectAttempt: number;
   /** Window and document listeners need one stable function each to be removed again. */
   pageListeners: {
     locationChange: () => void;

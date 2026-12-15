@@ -53,6 +53,8 @@ function createContext(selectedSessionId = "s-1") {
     renderFlight: null,
     hiddenAt: null,
     connectionGraceTimer: undefined,
+    reconnectTimer: undefined,
+    reconnectAttempt: 0,
   };
 }
 
@@ -139,10 +141,10 @@ test("even 1 ms of backgrounding replaces apparently OPEN streams, with a banner
     assert.equal(ctx.state.session.banner, null);
 
     t.mock.timers.tick(29);
+    assert.equal(ctx.state.linkLost, null);
     assert.equal(ctx.state.session.banner, null);
     t.mock.timers.tick(1);
-    assert.equal(ctx.state.session.banner?.connection, "session");
-    assert.equal(ctx.state.session.banner?.tone, "warning");
+    assert.equal(ctx.state.linkLost, "session");
   });
 });
 

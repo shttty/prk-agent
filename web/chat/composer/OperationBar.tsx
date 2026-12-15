@@ -24,7 +24,6 @@ export const OperationBar = memo(function OperationBar({ actions }: { actions: C
   const connected = useWorkbench((state) => state.session.connection === "connected");
   const runningNative = feedback.findLast((item) => item.status === "running");
   const waiting = stage === "asking" || stage === "blocked";
-  const offline = stage === "disconnected";
   const cancelling = stage === "cancelling";
   const showWorking = stage && connected && stage !== "compacting" && stage !== "retry" && !cancelling && !waiting;
   const visible = stage && (!showWorking || working?.visible !== false);
@@ -35,7 +34,7 @@ export const OperationBar = memo(function OperationBar({ actions }: { actions: C
         <StatusDot tone="warn" size={7} />
         <Text span size="xs">{text}</Text>
       </UnstyledButton> : visible || runningNative ? <>
-        {offline || stage === "retry" ? <StatusDot tone={offline ? "error" : "warn"} size={7} />
+        {stage === "retry" ? <StatusDot tone="warn" size={7} />
           : stage === "processing" ? <StatusDot tone="idle" size={7} />
           : <WorkingIndicator indicator={showWorking ? working?.indicator : undefined} />}
         <Text id="operation-state" size="xs" role="status" data-stage={stage} title={text}>

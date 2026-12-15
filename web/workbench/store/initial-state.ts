@@ -19,6 +19,8 @@ export function initialState(): WorkbenchState {
     authEnabled: false,
     workbenchLinkLosses: 0,
     workbenchLinked: false,
+    reconnectAt: null,
+    linkLost: null,
     viewMode: initialViewMode(),
     modelCatalog: { value: null, loading: false, error: null },
     attachments: [],

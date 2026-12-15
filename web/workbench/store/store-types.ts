@@ -41,13 +41,12 @@ export type SessionRows = ReadonlyMap<string, SessionRow>;
 
 export type BannerKind = "send-rejected" | "cancel-pending" | "recovery";
 
-/** The one connection or outcome banner of the selected session; the tags tell pages which fact it reports. */
+/** The one outcome notice of the selected session (connection state is `linkLost`); the tags tell pages which fact it reports. */
 export type Banner = {
   text: string;
   tone: Tone;
   kind?: BannerKind;
   operationId?: string;
-  connection?: "session" | "workbench";
   stage?: "wake" | "runtime" | "kernel";
   code?: string;
   detail?: string;
@@ -165,6 +164,10 @@ export type WorkbenchState = {
    *  stream is open now (progress can be observed; a retry waits for it). */
   workbenchLinkLosses: number;
   workbenchLinked: boolean;
+  /** When the shared backoff reopens dropped streams next (epoch ms); null while nothing is scheduled. */
+  reconnectAt: number | null;
+  /** The stream still down when the connection grace ended; cleared once both streams settle. */
+  linkLost: "session" | "workbench" | null;
   viewMode: ViewMode;
   modelCatalog: Loadable<ModelCatalog>;
   attachments: StoredAttachment[];

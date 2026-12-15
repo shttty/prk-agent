@@ -38,6 +38,8 @@ export function initializeStoreContext(apiRoot: string): StoreContext {
     turnOutlineRequest: undefined,
     hiddenAt: null,
     connectionGraceTimer: undefined,
+    reconnectTimer: undefined,
+    reconnectAttempt: 0,
     pageListeners: {
       locationChange: () => handleLocationChange(ctx),
       connectionResume: () => handleConnectionResume(ctx),

@@ -11,6 +11,8 @@ import { errorMessage } from "../requests/error-message.ts";
 import { deferConnectionBanner } from "../lifecycle/defer-connection-banner.ts";
 import { settleConnectionGrace } from "../lifecycle/settle-connection-grace.ts";
 import { watchEventSource } from "../observation/watch-event-source.ts";
+import { scheduleReconnect } from "../lifecycle/schedule-reconnect.ts";
+import { closeObservedEventSource } from "../observation/close-observed-event-source.ts";
 
 /**
  * Subscribe to the selected session (read only). Each connection's first snapshot is the base (ORD-5); the first one
@@ -33,7 +35,7 @@ export function openEventSource(ctx: StoreContext, name: string, token: number, 
     openEventSource(ctx, name, token, true);
   });
   const settleReconnecting = () => {
-    patchSession(ctx, { connection: "connected", ...(ctx.state.session.banner?.connection === "session" ? { banner: null } : {}), pending: withPending(ctx.state.session.pending, "reconnecting", false) });
+    patchSession(ctx, { connection: "connected", pending: withPending(ctx.state.session.pending, "reconnecting", false) });
     settleConnectionGrace(ctx);
   };
   let based = false;
@@ -71,12 +73,11 @@ export function openEventSource(ctx: StoreContext, name: string, token: number, 
       patchSession(ctx, { cachedDisplay: null, connection: "disconnected", error: errorMessage(body, 503), banner: { text: "读取会话失败，请重试。", tone: "error", ...(isRecord(body) && typeof body.code === "string" ? { code: body.code } : {}) }, pending: withPending(ctx.state.session.pending, "reconnecting", false) });
       return;
     }
-    if (current.readyState !== EventSource.CLOSED) {
-      deferConnectionBanner(ctx);
-      patchSession(ctx, { connection: "connecting", pending: withPending(ctx.state.session.pending, "reconnecting", true) });
-      return;
-    }
-    settleConnectionGrace(ctx, true);
-    patchSession(ctx, { connection: "disconnected", banner: { connection: "session", text: "连接失败，请重试。", tone: "warning" }, pending: withPending(ctx.state.session.pending, "reconnecting", false) });
+    // Stop the browser's own retry (fixed interval, and none at all after a non-SSE reply such as a proxy's 502);
+    // the shared backoff reopens the stream.
+    closeObservedEventSource(current);
+    deferConnectionBanner(ctx);
+    patchSession(ctx, { connection: "connecting", pending: withPending(ctx.state.session.pending, "reconnecting", true) });
+    scheduleReconnect(ctx);
   };
 }
