@@ -11,7 +11,7 @@
 ## 客户端 ↔ Gateway
 - `WEB-1` wire 请求必须是 UTF-8 换行 JSON 的 v1 信封，同一连接内的请求 id 必须严格递增。
 - `WEB-2` 请求 id 只用于关联应答，不得兼作会话、操作、任务或结果的身份。
-- `WEB-4` HTTP/WS必须校验Host/Origin/Fetch-Metadata、结构与体上限(停滞408关闭)；启用token认证时未带有效Cookie或Bearer必须拒401。
+- `WEB-4` HTTP/WS必须校验Host/Origin/Fetch-Metadata、结构与体上限(停滞408关闭)；登录页和`/assets/*`公开，受保护接口认证失败拒401。
 - `WEB-5` 路由必须用原生sessionId；整会话仅引其他未归档受管会话，限量不嵌套，截断有锚点给ref；消息引用只传提交文本及已有sessionId/entryId，不得猜来源。
 - `WEB-6` history*、turnOutline、native、toolContent、sessionPrompt* 必须仅按路径原生 `sessionId` 定位，不得带额外视图参数。
 - `WEB-7` 只读不得改运行时、推进 leaf 或接管未受管文件；分页与轮次大纲必须取原生分支而非 SDK 内存，默认最多50轮，指定目标轮可回溯拉齐且须守字节预算。

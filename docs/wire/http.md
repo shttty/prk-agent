@@ -135,7 +135,7 @@ Specific bind 的 Host 为 exact listener authority；`0.0.0.0` / `::` 接受 sy
 - 凭据来源四态：默认生成 256-bit 随机 hex 持久化到 `<PRK home>/web-token`（`0600`）；`rotateOnStart = true` 每次启动仅在内存生成新 token（会话 Cookie）；`token = "..."` 使用固定 token；`enabled = false` 或 `--no-auth` 免登。禁止通过 CLI 传明文 token，配置接口不回传 token。
 - Cookie `prk_auth` 存 `HMAC-SHA256(token, "prk-web-auth-v1")`，换 token 后旧 Cookie 立即失效。
 - 页面 GET 带 `?token=<val>` 经 `timingSafeEqual` 校验通过后种 Cookie 并 `302` 重定向至剥掉 `token` query 的原路径；无效 `?token=` 返回 401 登录页。
-- 未认证访问：开 UI 时普通页面导航返回自包含内联 HTML 登录页（不暴露 SPA bundle），静态资源返回 401；`/api/*`（含普通 API、SSE、终端 WS、browser-bridge WS、extension.zip、附件预览）未带有效 Cookie 且未带有效 `Authorization: Bearer <token>` 一律返回 401（WS 在 upgrade 前拒绝）。
+- 未认证访问：开 UI 时普通页面导航返回`web/dist/login.html`（缺失返回 503），页面按 URL 中残留的 `token` 参数显示无效提示；`/assets/*` 构建资源公开，其他子资源返回 401；`/api/*`（含普通 API、SSE、终端 WS、browser-bridge WS、extension.zip、附件预览）未带有效 Cookie 且未带有效 `Authorization: Bearer <token>` 一律返回 401（WS 在 upgrade 前拒绝）。
 JSON error shape / status mapping 见 [workspace](workspace.md#private-workspace-http-routes)。
 界面 presentation、可信网络及认证边界见 [design notes](../design-notes.md#可信单用户与传输边界)。
 

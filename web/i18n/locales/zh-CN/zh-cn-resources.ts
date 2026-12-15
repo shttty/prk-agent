@@ -18,6 +18,7 @@ import files from "./files.ts";
 import gatewayRestart from "./gateway-restart.ts";
 import instances from "./instances.ts";
 import layout from "./layout.ts";
+import login from "./login.ts";
 import mainSpace from "./main-space.ts";
 import markdown from "./markdown.ts";
 import memoryNotice from "./memory-notice.ts";
@@ -75,6 +76,7 @@ export default {
   gatewayRestart,
   instances,
   layout,
+  login,
   mainSpace,
   markdown,
   memoryNotice,
