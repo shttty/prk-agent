@@ -16,7 +16,7 @@ export async function deliverStateNotification(ctx: HostContext, targetId: strin
     const detail = ctx.methods.canControlSession(subscriberId, targetId)
       ? { ...status, ...controlledDetails(ctx, target, change) } : status;
     await ctx.methods.sessionHost(subscriberId).receivePeer({
-      label: target.label, sender: targetId, messageId: randomUUID(), replyTo: "", expectReply: false,
+      label: target.label ?? "", sender: targetId, messageId: randomUUID(), replyTo: "", expectReply: false,
       body: formatStatusNotification(detail), statusNotice: true,
     }, "followUp");
   } catch (error) {
