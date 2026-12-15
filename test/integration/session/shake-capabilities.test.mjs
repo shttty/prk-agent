@@ -20,7 +20,7 @@ test("the inline shake group switches off both the command and entry_read withou
   }
   assert.equal((await catalog()).commands.find(({ name }) => name === "shake").availability.enabled, true);
   assert.equal((await f.complete(id, await f.send(id, "/shake"))).status, "completed");
-  assert.equal(f.state(id).extensionUi.notifications.at(-1).message, "没有可剪的");
+  assert.equal(f.state(id).extensionUi.notifications.at(-1).details.reason, "shake-empty");
   const callCount = f.provider.state.callCount;
   assert.equal(callCount, 0, "explicit /shake works with template expansion disabled and never calls the model");
 
@@ -45,5 +45,5 @@ test("the inline shake group switches off both the command and entry_read withou
   ]);
   assert.equal((await f.complete(id, await f.send(id, "Try the disabled entry reader"))).status, "completed");
   assert.equal(blocked.isError, true);
-  assert.match(text(blocked), /entry_read 在本会话已关闭/u);
+  assert.match(text(blocked), /entry_read is disabled in this session\./u);
 });

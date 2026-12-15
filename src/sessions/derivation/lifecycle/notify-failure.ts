@@ -14,12 +14,12 @@ export async function notifyFailure(ctx: DerivationContext, sessionId: string,
     const fallback = kernel ? "The kernel became unavailable."
       : failure.status === "unknown" ? "Execution outcome is unknown; check the target before retrying."
       : failure.status === "cancelled" ? "The run was cancelled." : "The run failed.";
-    const reason = kernel ? failure.reason : failure.error ?? interruption?.reason;
+    const reason = kernel ? failure.reason : failure.error?.message ?? interruption?.reason;
     const text = (reason instanceof Error ? reason.message : String(reason ?? fallback)).replace(/\s+/g, " ").trim() || fallback;
     const summary = text.length > 500 ? `${text.slice(0, 499).toWellFormed()}…` : text;
     const detail = kernel ? { kernelId: failure.kernelId, kernelState: failure.state, type: "failed" }
-      : { operationId: failure.operationId, type: failure.status };
-    await ctx.env.deliver(sessionId, child.owner, `[派生会话运行失败 / child=${sessionId}]\n${JSON.stringify({ sessionId, sessionName, ...detail, summary })}`, "failure");
+      : { operationId: failure.operationId, error: failure.error, type: failure.status };
+    await ctx.env.deliver(sessionId, child.owner, `[child run failed / child=${sessionId}]\n${JSON.stringify({ sessionId, sessionName, ...detail, summary })}`, "failure");
   } catch (error) {
     const subject = kernel ? `kernel ${failure.kernelId}` : `operation ${failure.operationId}`;
     ctx.env.log(`Failure notification for derived ${subject} could not be admitted; it will not be replayed.`, error);

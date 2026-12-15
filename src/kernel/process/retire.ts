@@ -13,7 +13,7 @@ export function retire(ctx: KernelContext, process: KernelProcess, error: unknow
   const submitted = cells.filter((cell) => cell.kernelId === process.generation && cell.requestId !== undefined);
   const affected = submitted.filter((cell) => cell.outcome === undefined);
   const retirement: KernelRetirementReceipt | undefined = command && Object.freeze({
-    kernelId: process.generation, reason: "kernel 重启", cause: command.cause,
+    kernelId: process.generation, cause: command.cause,
     ...(command.initiatorCellId === undefined ? {} : { initiatorCellId: command.initiatorCellId }),
     affectedCells: Object.freeze(affected.filter((cell) => cell !== ctx.maintenance).map((cell) => Object.freeze({
       kernelId: process.generation, cellId: cell.id, taskName: cell.taskName!,
@@ -41,7 +41,6 @@ export function retire(ctx: KernelContext, process: KernelProcess, error: unknow
       for (const cell of affected) {
         if (terminal) {
           cell.retirement = terminal;
-          cell.reason = terminal.reason;
         } else cell.reason ??= error instanceof Error ? error.message : String(error);
         cell.resolve(terminal ? "aborted" : "unknown");
       }

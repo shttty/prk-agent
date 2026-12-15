@@ -25,7 +25,7 @@ export async function createSessionHistory(options: { readonly cwd: string; read
     readIssues(): readonly SessionReadIssue[] {
       return readIssues(ctx);
     },
-    clone: (sourceSessionId: string, label: string, entryId?: string): SessionManager => cloneSession(ctx, sourceSessionId, label, entryId),
+    clone: (sourceSessionId: string, label: string | undefined, entryId?: string): SessionManager => cloneSession(ctx, sourceSessionId, label, entryId),
     list(): readonly StoredSession[] {
       return list(ctx);
     },
@@ -39,7 +39,7 @@ export async function createSessionHistory(options: { readonly cwd: string; read
     get(sessionId: string): StoredSession | undefined {
       return get(ctx, sessionId);
     },
-    create(target: string, label: string, sessionCwd: string): SessionManager {
+    create(target: string, label: string | undefined, sessionCwd: string): SessionManager {
       return create(ctx, target, label, sessionCwd);
     },
     rename(sessionId: string, label: string): void {

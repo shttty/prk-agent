@@ -21,7 +21,6 @@ function project(record: HistoryRecord): StoredSession {
   if (sessionId !== record.sessionId || typeof sessionFile !== "string") invalid("session identity");
   record.sessionFile = sessionFile;
   const label = record.manager.getSessionName();
-  if (label === undefined) invalid(`binding ${JSON.stringify(sessionId)} has no SDK title`);
   const entries = record.manager.getEntries();
   const authorityEntries = projectAuthorityEntries(record.manager, limits);
   const binding = oneBinding(authorityEntries, limits);
@@ -31,7 +30,7 @@ function project(record: HistoryRecord): StoredSession {
   readNativeSessionState(record.manager, limits);
   return Object.freeze({
     target: record.target,
-    label,
+    ...(label === undefined ? {} : { label }),
     cwd: record.cwd,
     sessionId,
     sessionFile,

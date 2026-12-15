@@ -32,7 +32,6 @@ export function loadRecord(
   latestSleeping(authorityEntries, limits);
   readNativeSessionState(manager, limits);
   const actualFile = sessionFile(manager, file);
-  if (manager.getSessionName() === undefined) invalid(`session ${JSON.stringify(id)} has no SDK title`);
   const retarget = latestRetarget(authorityEntries, limits);
   const cwd = retarget?.cwd ?? binding.cwd;
   const record: HistoryRecord = {

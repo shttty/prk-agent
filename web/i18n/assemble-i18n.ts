@@ -1,7 +1,7 @@
 import i18next from "i18next";
 import zhCN from "./locales/zh-CN/zh-cn-resources.ts";
 
-// Resources are bundled, so init finishes synchronously and plain TS (stores, notices) can call t() at once.
+// The bundled reference locale keeps t() available synchronously for stores and tests.
 // React escapes rendered text itself; values are never re-parsed for nesting (skipOnVariables is the default).
 void i18next.init({
   lng: "zh-CN",

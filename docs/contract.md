@@ -1,75 +1,66 @@
 # 规则：跨进程与跨机器通信约定
 - `GEN-1` Gateway 必须独占会话、kernel 与 SDK 权威状态，SDK 会话由会话运行时创建；Web 与 attach 不得另建宿主、会话存储或调度器。
-- `GEN-2` 边界入口必须一次校验结构、类型与上限；未知字段或方法不得进宿主，实例增改同规则。发给模型的 PRK 工具输入／输出 schema 不得含 `pattern`。
+- `GEN-2` 边界入口必须一次校验结构、类型与上限，未知字段或方法不得进宿主；批量写入须整批校验后一次保存，任一无效不写。
 - `GEN-3` 传输必须限连接、帧、缓冲及未消费请求数和字节，满时拒绝或有界等；取消非消费确认。PTY daemon无界入队风险已接受，入队非消费；PRK逐终端串行限输入。
-- `GEN-7` 路由身份必须来自路径；请求体与查询不得携带未声明的路由参数。
+- `GEN-7` 路由身份必须来自路径，会话读视图只按路径sessionId定位；请求体与查询不得带未声明的路由或视图参数。
 - `GEN-8` Gateway 辅助会话必须使用中立 PRK home，不得把启动目录的项目资源发布到全局清单。
 - `GEN-9` 进程内外必须只使用 Pi 原生会话身份；`session_manage` 各 action 均用 `sessionId` 指定管理对象，不得另发会话身份。
 - `GEN-10` Gateway 必须仅发布内置、models.json 与按 packages 顺序识别的 provider 所有者模型，手写同名 ID 必须优先且不得合并。
-- `GEN-11` 会话provider不得改共享模型；已有所有者无操作确认，其余结构化拒绝。host预检必须独立短命进程，不建会话、运行hooks或双载。
-- `GEN-12` Gateway必须独占provider所有权；争用须拒绝，所有者变更提示重启；重启前保留模型与会话，普通CRUD不得改共享模型。
+- `GEN-11` 会话provider与普通CRUD不得改共享模型，已有所有者无操作，其余结构化拒绝；host预检必须独立短命进程，不建会话、跑hooks或双载。
+- `GEN-12` Gateway必须独占provider所有权；争用须拒绝，所有者变更提示重启，重启前保留模型与会话。
 ## 客户端 ↔ Gateway
-- `WEB-1` wire 请求必须是 UTF-8 换行 JSON 的 v1 信封，同一连接内的请求 id 必须严格递增。
-- `WEB-2` 请求 id 只用于关联应答，不得兼作会话、操作、任务或结果的身份。
-- `WEB-4` HTTP/WS必须校验Host/Origin/Fetch-Metadata、结构与体上限(停滞408关闭)；启用token认证时未带有效Cookie或Bearer必须拒401。
-- `WEB-5` 路由必须用原生sessionId；整会话仅引其他未归档受管会话，限量不嵌套，截断有锚点给ref；消息引用只传提交文本及已有sessionId/entryId，不得猜来源。
-- `WEB-6` history*、turnOutline、native、toolContent、sessionPrompt* 必须仅按路径原生 `sessionId` 定位，不得带额外视图参数。
+- `WEB-1` wire请求必须是UTF-8换行JSON的v1信封，同连接id严格递增；id只关联应答，不得兼作会话、操作、任务或结果身份。
+- `WEB-4` HTTP/WS必须校验Host/Origin/Fetch-Metadata、结构与体上限(停滞408关闭)；登录页和`/assets/*`公开，受保护接口认证失败拒401。
+- `WEB-5` 整会话引用仅限其他未归档受管会话，限量不嵌套，截断带ref锚点；消息引用只传提交文本及已有sessionId/entryId，不得猜来源。
 - `WEB-7` 只读不得改运行时、推进 leaf 或接管未受管文件；分页与轮次大纲必须取原生分支而非 SDK 内存，默认最多50轮，指定目标轮可回溯拉齐且须守字节预算。
 - `WEB-8` 文件必须校验目标/会话/绝对路径。同源 POST 不限总量/总时长，原字节上传、定长附件下载、流失败中止。同源 GET 只流式返回有界且扩展匹配签名的光栅图；外链不得自动加载。
 - `WEB-9` 附件必须先上传至目标库，正文仅带路径行；无附件拒空文。引用与附件按序带UTF16位置及单层长度目录；fork/clone补硬链，purge按链删，归档不删。
 - `WEB-10` 按sessionId、toolCallId返工具全文及版本，缺失拒；预览必须取末20行内，留语言和窗内完整结构；仅凭完整kernelFooter隐附注。
-- `WEB-11` 延迟工具内容须匹配会话、工具与版本；预览不得当完整内容。保留的 cell 图片必须按索引取回并匹配会话、kernel、cell 和工具，展开工具行和灯箱不得重复取回已加载图片。
+- `WEB-11` 延迟工具内容须匹配会话、工具与版本，预览不得当全文；cell图片必须按索引取回并匹配会话、kernel、cell与工具，已加载不重取。
 - `WEB-12` 插件界面更新必须校验会话、客户端与宿主；消息及通知必须按原生条目定位；todo浮窗只认`prk-todolist.todo`。
 - `WEB-13` 每个页面同时只能有一个在途渲染，排队的尺寸变化必须合并为最新一次；切换会话时旧客户端必须等在途渲染结束再释放。
-- `WEB-15` 答复必须按题序校验、只收文本，非法整批拒；Ask带发起毫秒，kernel问带代/cell，仅按会话与对话框ID撤问。顶层仅用户在本会话UI显式批准才可调高本代内存。
-- `WEB-16` 导出必须走活动 SDK 公开接口，否则不可用；`fork-reply` 必须从已保存助手条目独立分支，不等源空闲、不改源；允许已关闭源，拒绝关闭中。
-- `WEB-17` 制品写入必须转发至 Gateway；HTTP 层不得直接写制品清单。
+- `WEB-15` 答复必须按题序验文本，非法整批拒；Ask带发起毫秒，kernel问带代/cell，仅按会话与对话框ID撤问；顶层内存审批限本会话用户显式选0。
+- `WEB-16` 导出必须走活动 SDK 公开接口，否则不可用；`fork-reply` 可带分支名，必须从已保存助手条目独立分支，不等源空闲、不改源；允许已关闭源，拒绝关闭中。
 - `WEB-18` 插件必须只存唯一packages；环境走独立接口与集合事件；建/唤醒/重载遇环境非当前须加入同实例下发并等待，失败报DEPLOYMENT_FAILED，不得建会话。
 - `WEB-19` 所选当前会话的恢复终态集合事件到达后，客户端必须重开会话订阅以取得权威快照，不得只刷新会话列表。
 - `WEB-20` 文件请求遇标记 `transient` 的 `BUSY` 时，客户端必须等会话状态事件后重发，不得定时轮询。
 - `WEB-21` 网关重启必须由 HTTP 层直接调用 systemd，不得经 Gateway 套接字；未配置 unit 名必须拒绝，超时或应答随进程重启中断必须报告结果未知且不得重放。
 - `WEB-23` Vite 代理仅在 Origin 为 HTTP(S) 且 host（含端口）等于请求 Host 时才可改写 Origin；其他来源必须原样转发，后端跨站校验不得放宽。
-- `WEB-24` 会话恢复因目标不可达失败时必须返回 `recovery.code:"TARGET_UNREACHABLE"`；客户端只能按该类型值区分，不得解析错误文案。
+- `WEB-24` 后端界面语义必须只发code、details.reason及参数；Web按reason或类型化ID渲染全部界面文字，客户端不得解析message；模型侧文本用英文。
 - `WEB-25` delegation原生操作必须按已配置delegationPolicies校验{level}并存原生状态，快照必须返回同名字段；已删档位唤醒回退默认。
 - `WEB-26` 懒加载设置必须使用独立 lazy 命名空间，并按会话、实例、全局顺序解析；同层单工具值必须优先于插件分组值。
-- `WEB-27` 能力目录必须返回懒加载状态、继承默认与可用性；懒加载设置不得要求会话重载或更改工具 exposure。
+- `WEB-27` 能力目录必须返回懒加载状态、继承默认与可用性；懒加载只隐藏声明，不得要求重载、改exposure或调用权限。
 - `WEB-28` Gateway必须持久化main原生ID；只收本机顶层user，创建时定归属，不得移进移出或接收转交子会话；派生须按委派档位spawns校验。
-- `WEB-29` 单个会话不可读不得使工作台整体失败；快照必须报告其文件、位置、原因及可用原生身份，schema 错误必须含字段路径。
-- `WEB-30` 不可读会话必须在原列表位置保留警告行，位置未知时单列；点击只能显示原因，不得为其打开聊天或发起唤醒，也不得另加重复的顶部提示。
-- `WEB-31` 原生身份缺失时不得伪造 sessionId；坏会话定向操作必须保留原因并拒绝，不得修复或兼容数据。
+- `WEB-29` 单个会话不可读不得使工作台失败；快照报文件、位置、原因、可用原生身份及schema字段路径，缺身份不伪造，定向操作拒绝且不修复。
 - `WEB-32` 开关必须只改变下一请求声明与即时权限，不得移除注册、更改 exposure 或要求重载；关闭项须从清单、搜索和描述隐藏。全局 kernel 设置读写同形，须原子保存，不得唤醒。
 - `WEB-33` Gateway 必须以同一 tool_call 钩子拒绝关闭工具，包括模型、kernel、元工具与远程插件的嵌套调用；拒绝必须保留工具名和原因。
-- `WEB-34` 条目与分组的 overridden 必须只表示当前层自身键有值，不得把分组覆盖标为成员覆盖。
+- `WEB-34` 条目与分组的 overridden 必须只表示当前层自身键有值，不得把分组覆盖标为成员覆盖。内建组按ID命名，目录传local?。
 - `WEB-35` 嵌套工具界面必须按事件真实工具名渲染 call、result 与 shell，以嵌套 toolCallId 返回；外层 tool_call 不变。
 - `WEB-36` tool_call 第一层透传目标必须可由原持久参数与结果重建渲染，键沿用 nestedCalls 的自身 id；不得扩展持久格式或猜测其他嵌套结果。
-- `WEB-37` 能力写入必须只接受非空且 ID 唯一的 changes 批次；整批校验后一次保存、一次刷新，任一条目无效时不得写入或部分生效。
 - `WEB-38` 批量 lazy 可用性必须按整批最终启用状态校验；插件与沉淀工具组必须共享组默认及层级解析，不得按成员名特判。
-- `WEB-39` `/api/{derivation,settings/{main,metrics,model-defaults}}`必须由网关读写；同源POST；非法400、冲突409不变更。
-- `WEB-40` 派生必须拒绝未知字段及非法角色、模型、思考档、工具档、委派档、布尔与能力键值；默认与角色能力同校验，maxDepth 必须为 1..10 整数。
+- `WEB-39` /api/{derivation,settings/{main,metrics,model-defaults}}与制品必须经网关读写；同源POST；非法400、冲突409不写。
 - `WEB-41` 派生设置必须含delegationPolicies与全局delegation整份替换，校验引用完整，立即生效并推derivation_settings_changed。
-- `WEB-42` 派生GET必须分开返回配置、delegation与内置defaults；工作台快照必须下发delegationPolicies，space_status公开角色与深度默认。
-- `WEB-43` 设置类原生操作必须以 completed data 与服务端推送更新，非 completed 回滚乐观字段；不得串行重取快照与目录。
+- `WEB-42` 派生GET必须分返配置、delegation与内置defaults；工作台快照含delegationPolicies，space_status公开角色与深度默认。
+- `WEB-43` 设置类原生操作必须以completed data、推送与会话快照为唯一来源；非completed回滚，乐观写与回滚不改目录current或工作台行，不重取快照。
 - `WEB-44` model 必须返回调整后 thinkingLevel；醒态与休眠共用 modelCatalog，未知默认值省略；原生目录不发 `/model` 候选；用户变更先存默认值再返回。
-- `WEB-45` 会话快照、工作台及原生目录不得发布恒定的会话 capability 字段或内核语言设置。
-- `WEB-46` 原生name与renameSession必须允许忙时改名并先发session_renamed再返回；SDK改名事件必须携带重读行。
+- `WEB-46` 未命名会话省略label，由Web显示占位；原生name与renameSession必须允许忙时改名并先发session_renamed再返回；SDK改名事件必须携带重读行。
 - `WEB-47` 结构化改名参数必须各在 HTTP、socket 入站校验；send 文本必须仅在解析为内建 name 后校验名称。
 - `WEB-48` `/new` 必须在源 target/cwd 独立新建；醒着的源须空闲，关闭或休眠的源不得唤醒。Web auto 不得执行 `/new`，plain 必须保留。
-- `WEB-49` 启动、选中、重连必须以订阅首帧为准，禁预取、缓存判序；结束/停滞/恢复可重开，回前台须重开OPEN流；同流回执不符只重开会话流；断流共用1s起翻倍封顶30s抖动退避重开。
+- `WEB-49` 启动、选中、重连必须以订阅首帧为准，禁预取、缓存判序；结束/停滞/恢复可重开，回前台重开OPEN流；回执不符只重开会话流；断流共用抖动退避。
 - `WEB-50` SSE 首帧前拒绝必须只发 JSON `error` 并结束，不得改 HTTP 状态；订阅成功后必须按配置周期发 `keepalive`（`{}`）。
 - `WEB-51` 集合按 sessionId 和类型应用行或状态，不得重取或增订阅；有托管工作但无自身运行必须发 session_background，真空闲才报 idle。
 - `WEB-52` Gateway 必须独占持久入口绑定；入口用稳定 ID 报到，绑定只许未归档会话。归档、销毁须解绑；首帧与变更须发布，绑定不授予控制权。
 - `WEB-53` 透传不拉页；终端/yield活cell禁轮询，activeCells整替；桥接WS同源；CDP临时127.0.0.1，含Origin拒403，掉线/停机关；ZIP必须GET无参。
-- `WEB-54` 轻量设置必须以会话快照为客户端唯一来源，乐观写入与回滚不得同时改目录 current 或工作台行。
 - `WEB-55` 归档会话的 socket 与 HTTP 成功应答必须一致，不得返回工作台；会话与归档组变化必须经集合事件发布。
 - `WEB-56` 项目归档必须由Gateway合并去重派生计划，全成功才标归档并推移除；遇错须立即停返清单与原因，不得重试或删项目文件。
 - `WEB-57` 项目增改及默认实例/目录必须先校验且活跃名唯一；改默认不得改已有会话；工作台与事件必须同步活跃项目及记录日期。
 - `WEB-58` 插件资源与能力目录必须公开provider ID和策略错误；拒绝不得隐藏其他能力；须发布启动warnings/error；包须给版本、来源类型与Gateway home缩写值。
 - `WEB-59` 启动识别必须记录provider所有权，客户端不得推导；认证不得回传凭据或并发登录；目录刷新不得并发；变更须推model_catalog_changed。
 - `WEB-60` 休眠改模型、思考、速度、工具档、委派、本机工具、能力与模型范围不得唤醒；仅当前GPT Responses可选速度，手选须记默认，换模型重置，适用派生复制来源档。
-- `WEB-61` 模型回退快照必须公开原模型、默认模型与原因；网页必须显示提示，确认或显式换模型后清除。
+- `WEB-61` 模型回退快照必须公开原模型与默认模型；网页必须据此显示回退原因，确认或显式换模型后清除。
 - `WEB-62` 共享技能清单不得按实例／项目划分。新建、唤醒或模型回退时，技能／扩展若被加载策略排除，不得仅因未注册触发 `requiresReload`。
 - `WEB-63` 实例定义、接口、工作台和 `space_status` 必须以 `id` 路由、`label` 显示，拒绝定义 `name`；会话及其余引用仍用 `target`。
-- `WEB-64` 手动压缩必须确认operationId，终态走操作事件，按ID停，指令为文本。`/shake`须空闲经auto send执行，不调模型，走通知。压缩后快照须补算未知占用。
+- `WEB-64` 手动压缩必须确认operationId，终态走操作事件，按ID停，文本指令；快照补算未知占用。`/shake`空闲auto send，不调模型，结果走通知。
 - `WEB-65` 项目归属创建/分配/清除必须先落盘并覆盖指定会话及当前未归档子树；逐会话推集合行，应答仍只返指定会话。
 ## Gateway ↔ kernel
 - `KER-1` 回调必须沿用 SDK 可调用工具的声明与校验，不得暴露禁用工具；`skill_manage` 须按 action/section 校验平铺参数。
@@ -79,15 +70,15 @@
 - `KER-5` 执行先占位，建代固定位数；传默认及显式模式，不得传空绑定；准入须携实际模式；满位、维护或窗不足报transient BUSY，不排队或退休；终帧只结算匹配请求。
 - `KER-6` 进度限尾节流仅送onUpdate或yield后activeCells，不得入模或终态后发；限额留raw_io与理由trace；结构限额随原文，区分元组。
 - `KER-7` clear/restart/删变量须连接且空闲，库更新互斥，重载换主后更新；reset可退休忙代。新代必须等清理确认与结果冻结。
-- `KER-8` 主动退休必须先封准入与旧帧，再截取已提交未终态项；确认所属 scope/进程组已清才报 `aborted`，否则报 `unknown`；保留已收终帧。
+- `KER-8` 退休必须先封准入与旧帧，取已提交未终态项；所属scope/进程组确认清理才报aborted，否则unknown；保留终帧。按cause示退休、delivery示落账。
 - `KER-9` REPL 意外退出或断链必须作废旧 namespace；未收终帧报 `unknown`，保留已收终帧；不得把断链当退出证明。
-- `KER-11` 失效执行不得重放或静默替换；连接或 REPL 失效后不得后台重建，仅下次明确新请求可准入新空 REPL。
+- `KER-11` 失效执行不得重放或静默替换；连接、REPL或会话失效后仅下次明确新请求可准入新空REPL，不后台重建、不接回旧kernel。
 - `KER-13` 文件回调经所属cell的executeTool派发workspace_*元数据。只在目标实际执行点映射文件钩子；不得补发事件或嵌套执行忙碌kernel。
 - `KER-14` 批量 edit 首次回调前必须预检全批引用、精确替换和预期内容；预览不回调，首败即停，不回滚或重放。isolated 在本地拒绝直接 open。
 - `KER-15` 远程嵌套 read 只传页参数，不经 Gateway 读或转发正文；插件追加结果须交还 kernel。write 必须在目标机回调前校验覆盖；理由只走 trace，不传快照。
 - `KER-16` 写回执必须取目标执行器的 path、hash，不能用钩子回填值。钩子后在目标重读、核对 SHA-256，原会话按实际改动刷新引用，不复用旧引用。
 - `KER-17` Python files模块必须常驻；原生工具开关只切声明与权限，不得重启kernel、移除模块或清空变量；原生开启时须在文件IO前拒绝PRK文件函数。
-- `KER-18` 结果、未交付子会话的操作异常与kernel异常退出必须通知当前owner；同一操作或代最多一次，主动退休不发。不重放，不提供gateway.wait或轮询。
+- `KER-18` 结果、未交付子会话的操作异常与kernel异常退出必须通知当前owner；同一操作或代最多一次，主动退休不发；信封后接JSON，不重放或轮询。
 - `KER-19` Python不得落盘；forkserver同scope独立exec、逐fork验单线程；pickle各限maxBytes、不出代。按代/cell停已握手组；子进程回收排空才结算。
 - `KER-20` code 回调必须优先传 structuredContent，否则传文本，不得猜测 JSON；PRK 结构结果必须声明 outputSchema，失败抛 Python 异常。
 - `KER-21` kernel 函数每次调用必须经所属 SDK cell 的 typed permission 回调校验权限；严格字段及名称、限4KiB，取消后不回复。
@@ -97,12 +88,10 @@
 - `TGT-1` 实例检查、浏览、增改必须用网关与HTTP较长时限。新增完整实例必须下发；目标shell校验SHA-256后发布，取消/关闭清所属上传及解压暂存，不得扫描恢复。
 - `TGT-2` 下发须含所选runtime、SDK、host插件、声明二进制及所需托管Python；创建/唤醒/重载只读缓存，缺失须拒绝，不得隐式下载。
 - `TGT-3` 不支持的平台、缺失或不可执行的制品必须拒绝；托管Python下发前必须比对目标glibc与制品实测最低版本，不得改在Gateway执行。
-- `TGT-4` 制品上传必须在 HTTP 入口校验身份、平台、哈希、内容类型与大小上限；不得设总时限。
-- `TGT-5` 制品上传失败必须清暂存且不得发布。
+- `TGT-4` 制品上传必须在HTTP入口校验身份、平台、哈希、内容类型与大小，不设总时限；失败清暂存且不得发布。
 - `TGT-6` 文件必须走所属目标；列表限额明示截断，预览/在途限额；传输按块背压，上传限等块确认、同目录暂存并原子改名，失败清暂存；断链未确认报 UNKNOWN 并记录暂存路径。
 - `TGT-7` cwd不存在或不可访问必须失败，不得换目录；目录可递归删除但不得删/、home、cwd及其祖先，软链仅删自身；列表缺权限等只省略记warn。
-- `TGT-8` 保存时 `expectedLastModified` 不匹配必须返回 `CONFLICT` 且不写入。
-- `TGT-9` 文件冲突后客户端必须重读再决定是否覆盖；时间戳检查不得宣称为原子比较交换。
+- `TGT-8` 带expectedLastModified或修订号的保存不符必须返回CONFLICT且不写；客户端重读再决定覆盖，不得称原子比较交换。
 - `TGT-10` 同一会话的同名终端必须共享在途创建、计入配额，并只维护一个 owned PTY。
 - `TGT-11` 终端WS必须独占Gateway连接、有界有序发送；模型终端默认旁观，仅本代显式接管订阅可写，期间拒模型写、关、重启，交还或订阅结束即归还。
 - `TGT-12` 终端不得缓存、排队或重发未送达与被拒绝的输入。
@@ -116,10 +105,9 @@
 - `TGT-20` 文件调度必须走所属实例共享通道，只排元数据。files 出队后经本代一次性 Unix socket 取宿主改后参数并原路回执；拒绝、取消或断开须清理。
 - `TGT-21` 目标 files 线程必须一次执行匹配与原子替换。完整参数及 diff/patch 留在目标，Gateway 只接收状态、展示内容与执行凭据。
 - `TGT-22` PRK 文件操作不得按整文件、目标内写入参数或完整差异的总字节数拒绝；read 保留 2000 行／50 KiB 展示预算。
-- `TGT-23` 远程原生七工具必须经既有扩展桩转发至目标宿主；所有调用来源必须执行同一 Pi 定义，read 必须返回原生正文或图片。
+- `TGT-23` 远程原生七工具必须标Pi身份，Gateway按同版公开定义准备参数与渲染，经扩展桩原样转发目标宿主；各来源执行同一定义，read返原生正文或图片。
 - `TGT-24` 原生宿主必须离线使用下发的rg/fd；托管Python必须由uv用本地镜像离线安装；未配置PyPI镜像时uv不得联网。
-- `TGT-25` 原生工具与 PRK 文件出口必须互斥；无插件时必须在首次原生执行才启动宿主，仅加载已复核且与项目精确固定 Pi 版本一致的工具／总线模块，其他版本必须拒绝，不得执行或回退包根。
-- `TGT-26` 原生工具声明必须标明 Pi 身份；Gateway 必须从同版公开定义恢复参数准备与渲染，执行必须原样转发至目标宿主。
+- `TGT-25` 原生工具与PRK文件出口必须互斥；无插件时首次原生执行才启动宿主，只载与锁定Pi版本一致的工具／总线模块，否则拒绝，不得回退包根。
 - `TGT-27` 每会话每目标机必须只运行一个远程宿主，原生工具与全部目标插件必须共享 Pi 原装事件总线。
 - `TGT-28` 每宿主必须由短命Python根fork执行；Linux根须设父死信号；优先独立systemd scope限内存，不可用须记日志并回退独立进程组。
 - `TGT-29` 宿主内存遥测必须只读自身 scope 上报，无 scope 时必须标记 `scoped:false` 且不得伪造内存上限或 OOM 计数。
@@ -127,10 +115,8 @@
 - `TGT-31` 目标通道必须在XDG_RUNTIME_DIR或/tmp的短mkdtemp目录监听一次Unix socket；握手须校验宿主pid、rootPid及亲子/组归属，不继承fd。
 - `TGT-32` accept 后必须 unlink 并关闭 listener，退出或启动失败必须 rmtree；不得增加权限、属主或残留扫描检查，启动期限不变。
 - `TGT-33` 目标失败或期限退休必须报 `TARGET_UNREACHABLE` 并拒绝等待、作废本代；旧租约不得影响新代，不得后台重连或重放。
-- `TGT-34` 远程项目资源必须仅按会话 cwd 在目标机发现，不得读取 Gateway 的同名项目路径。
-- `TGT-35` 资源发现必须批量返回有界上下文、设置、提示模板与技能元数据，超限必须明确失败，并沿用所选宿主运行时。
-- `TGT-36` 项目扩展必须由会话远程宿主直接加载目标路径，不得打包或回传扩展正文。
-- `TGT-37` 资源发现必须保留通道错误类型，仅资源校验失败可映射为请求校验错误。
+- `TGT-34` 远程项目资源必须仅按会话cwd在目标机发现，项目扩展由远程宿主直接加载目标路径；不得读Gateway同名路径或回传扩展正文。
+- `TGT-35` 资源发现必须用所选宿主运行时批量返回有界上下文、设置、模板与技能元数据，超限明确失败；保留通道错误类型，仅资源校验失败映射为请求错误。
 - `TGT-38` 目标项目技能和模板必须覆盖 Gateway 全局，不发布目标用户级资源；遵循 Pi 查找规则并按来源去重。非归档共享技能进入全局候选。
 - `TGT-39` 本机目标发现与 Gateway home 相同的技能目录时，必须仅由 Gateway 全局来源发布一次。
 - `TGT-40` 目标源码必须经 process stdin 内存执行；Python 跨 scope 不得经 argv 交接。READY 绑定本代；启动、分帧与窗口同预算，应答处理后确认消费。
@@ -138,7 +124,6 @@
 - `TGT-42` 隔离仓库发现、detached worktree 创建、patch 生成与清理必须在所属目标机执行，不得操作 Gateway 同名远程路径。
 - `TGT-43` Gateway 发布 patch 必须沿用既有通道；patch 最多 16 MiB，原始分块最多 192 KiB，stats 最多 64 KiB。
 - `TGT-44` patch 必须用临时 git index 对 baseCommit 合成已提交、未提交及未跟踪文件，不得改变工作树自身 index。
-- `TGT-45` 仅非空 patch 必须写制品并返回 path/bytes/stats，目标机必须能写同一绝对路径供父会话显式 git apply。
 - `TGT-46` 隔离交付前必须校验父 checkout 的 HEAD、tracked 及 untracked 内容；任何变化（含父会话并发修改）必须拒绝结果。
 - `TGT-47` 隔离工具进程必须设置 GIT_CEILING_DIRECTORIES，子会话提示词必须禁止改动父 checkout。
 - `TGT-48` `terminal_textsend` 必须拒绝非 `\t`/`\n` 控制字符与 DEL，按实时 `?2004` 或提示符 base64 送达全文并保留原 `command`。
@@ -150,72 +135,66 @@
 - `TGT-54` 浏览器与 Gateway 终端接收 `CSI 2 J` 必须把当前屏推进滚动缓冲，接收 `CSI 3 J` 不得清除滚动缓冲。
 - `TGT-55` 模型命令超限必须按 output_brake 仅发一次 Ctrl-C 或 warning；status 必须据实结算，人工输入不得刹车或通知。
 - `TGT-56` 超限命令必须仅保留有界 UTF-8 头尾与丢弃字节标记，中段不得取回；分页与 total_bytes 必须对应保留文本。
-- `TGT-57` 连接原文仅本机 `/bin/sh -c` 执行，不得附参；探测/部署(gzip)/exec仅走stdin；pi-env hello须1.10.0/v1含process。
+- `TGT-57` 连接原文仅本机 `/bin/sh -c` 执行，不得附参；探测/部署(gzip)/exec仅走stdin；pi-env hello须匹配下发版本、v1且含process。
 - `TGT-58` 终端宿主变尺寸或重新可见时必须按实际组内尺寸fit，并向同代PTY发送cols/rows。
 - `TGT-59` 同代终端的HTTP关闭回执与WS终态必须幂等移除视图；旧代终态不得关闭新代视图。
-- `TGT-60` 实例检查含建连，必须早于Web截止并报阶段；TARGET_UNREACHABLE保留details.reason=connection/deployment/timeout。
+- `TGT-60` 实例检查含建连，必须早于Web截止并报阶段；TARGET_UNREACHABLE保留reason、连接类别、目标及已知主机。
 ## 请求、结果与事件顺序
 - `REQ-1` send/cancel只确认接纳；运行中自动压缩必须准入排队，手动与空闲压缩拒；快照/队列/message_start携接收文本，message_end换含图正文，取回不触同伴箱。
 - `REQ-2` 操作终态必须等SDK调用完成且空闲，不计中途重试。同伴followUp等用户队列结算，与空闲一样用custom开轮；批内按到达排序，忙时steer可先于followUp。
 - `REQ-3` 真人停止必须无error返回cancelled，保留未落账同伴消息，待下次真人输入或新同伴准入再投。
 - `REQ-4` 停轮按操作ID，否则按所选cell；匹配代次和ID、不得代选同伴。cellOnly不停轮、不清队列；定向只撤本项ask与未发提醒，不取消同伴；退休撤全代。停止及落账不唤醒。
 - `REQ-5` 客户端观察传输被拒或断开不得取消已接受工作；所属目标控制连接断开必须退休代次且不重放。
-- `REQ-6` 超时或断线未确认必须标unknown，不得推断无副作用；网关单请求超时不断连，迟回复前仍占位，重复回复断连。Web send活跃15秒，需启动30秒。
+- `REQ-6` 超时或断线未确认必须标unknown，不得推断无副作用；网关单请求超时不断连，迟回复前仍占位，重复回复断连。
 - `REQ-7` 未确认请求必须按重连快照结算；重发未知 send 必须先用 `sendStatus` 确认拒绝；进程未见的 requestId 必须撤销后答 refused。
 - `REQ-8` 输入/模型/kernel_code/send/cancel/closeSession/shutdown不得自动重放。同伴用custom，不走用户prompt/input/队列。
-- `REQ-9` failed/unknown 必须保留为操作结果；SDK 空闲按托管工作报 background 或 idle，脱管不计。旧流或快照已不运行该操作时，须清除对应接纳气泡。
-- `REQ-10` 需醒态的命令必须与普通输入共用唤醒准入，再按实态执行；启动失败必须以 `submitted:false` 拒绝并给原因，保留会话可读。 `reload` 不得唤醒或创建运行时。
+- `REQ-9` failed/unknown必须连同错误保留；SDK空闲按托管工作报background或idle，脱管不计。旧流或快照操作结束须清接纳气泡。
+- `REQ-10` 需醒态的命令必须与普通输入共用唤醒准入，再按实态执行；启动失败以submitted:false及错误code拒绝，会话仍可读；reload不得唤醒。
 - `REQ-11` shutdown 应答不得代替对进程退出与端点移除的观察。
 - `REQ-12` 进度与流式增量不得累加成最终结果；思考增量必须带 `details.part:"thinking"` 发布，客户端不得并入正文。
 - `REQ-13` 观察不得唤醒、分配 kernel、启动采集或调用模型。休眠输入框聚焦或输入须发 wake，在途或已确认不得重复，失败须可见；Hook 必须显式授权唤醒。
 - `REQ-14` 换target/cwd必须`recoverSession:new`带target；忙报BUSY；关终端、重建、通知。REPL/模型终端共用实例Python≥3.9/托管venv。
 - `REQ-15` `recoverSession`的`auto`不得更换target/cwd；待补配置执行必须以submitted:false及configurationIssue拒绝。
-- `REQ-16` 远程扩展调用、事件与反向回调不得在超时、断线或进程退出后自动重放。
 - `REQ-17` 工具/命令/事件不得设固定期限；原宿主执行并回传结果，仅 tool_call 另回改后输入。UI 沿原通道，同步能力按包拒绝，不得双载、绕 schema 或重放。
 - `REQ-18` 停止及宿主释放必须立即作废在途钩子并发送 abort；迟到结果不得改变已结束调用，handler 错误必须沿用 Pi 语义。
 - `REQ-19` session_spawn 的 cwd 必须在新建会话前按同一绝对路径规则校验，显式值必须传给所选目标。
 - `REQ-20` session_spawn 必须接收 tasks[] 与共享 context，逐项返回准入结果；部分失败不得重放已接受的子任务。
 - `REQ-21` outputSchema 必须随子任务保存，session_result 必须先校验结构化 output，失败不得提交或发布成功结果。
-- `REQ-22` 会话工具必须仅发spawn/send/result/list/manage/open/subscribe/read_tool与entry_send；entry_read读本分支。
 - `REQ-23` 同伴消息必须非阻塞入有界内存箱，默认下级向严格上级followUp、余steer，显式优先；订阅固定followUp；子内存由直接父单次决定；落账携真实messageId。
 - `REQ-24` 同伴abort必须先验控制权，中断当前操作后合并未落账积压开新轮，保留kernel与变量；不得重放已落账消息。忙时steer须在工具批后turn_end落账并续轮。
 - `REQ-25` 结果先写父原生receipt标delivered再入箱，不得重放；persistent可多次新resultId交付；空idle未交卷须单轮回报去重；纯状态通知轮不回推。
 - `REQ-26` 转交提议必须入接收方收件箱；显式 accept 前不得换 owner，接受后不得改 createdBy。
 - `REQ-27` abort 与管理操作必须只允许 main 或 owner 链祖先；定向 pendingOwner accept 与用户操作除外。
 - `REQ-28` spawn限temporary/persistent；session_open限顶层user建无主会话，优先项目默认；模型/思考必须逐项自动→手动；可先订后投，默认限main。
-- `REQ-29` 内置插件组必须同步开关声明、主题节及 tool_call／gateway.* 权限；组关闭须隐藏并拒绝所属命令。懒加载只隐藏声明，不重建 SDK／kernel 或改调用权限。
-- `REQ-30` session_spawn.tasks[].label 必须为非空字符串，不得接收 toolMode；工具档位必须按 role、派生全局、宿主默认选择。
+- `REQ-29` 内置插件组必须同步开关声明、主题节及 tool_call／gateway.* 权限；组关闭须隐藏并拒绝所属命令。
+- `REQ-30` session_spawn工具档必须按role、派生全局、宿主默认选择，任务项不得指定toolMode。
 - `REQ-31` 默认和角色能力必须按键合并（角色优先），随 toolMode 写入初始原生状态；不得卸载 provider。模型和思考档按请求、角色、父会话选择。
 - `REQ-32` 派生必须按 owner 链计算深度（顶层 0），超过 maxDepth 必须在创建子会话前拒绝。
 - `REQ-33` 子会话 instructions 必须先放全局值或内置文案，再追加 role 值；空串不得注入。
 - `REQ-34` isolated 必须按请求、role、派生全局、false 选择；非 git 仓库必须拒绝隔离并提示可关闭隔离。
 - `REQ-35` 隔离必须从目标仓库 HEAD 创建 detached worktree，保留 cwd 仓库内相对路径；不得留下子会话分支。
 - `REQ-36` 隔离元数据必须平铺记录 isolated/repoRoot/worktreeRoot/baseCommit；session_result 必须先生成 patch。
-- `REQ-37` 非空patch必须附于result和父收件箱（path/bytes/stats），persistent按resultId独立落盘；空改动不得产物或带旧路径。
+- `REQ-37` 非空patch必须写目标同一绝对路径制品，附于result与父收件箱（path/bytes/stats），persistent按resultId分存；空改动不得产物或带旧路径。
 - `REQ-39` 精简 session_list 必须含自身，仅其有 self:true；main 归属必须由 Gateway 发布，不得由客户端推导。
 - `REQ-40` 定向session_list/session_read_tool必须限自身/祖先/main。可订其他会话，只有控制者收详情；entry_send限顶层4000字，离线拒不排队。
 - `REQ-41` 定向session_list必须读当前分支与流式输出并支持翻页；session_read_tool必须复用工具读取且限16000码点与8图/1MiB。
 - `REQ-42` 派生必须保留可覆写task/small/research及五档派活基线，可派角色取角色与档位spawns交集；订阅须持久化，直聊接纳静默退订，归档推送后清理。
-- `REQ-43` 模型终端输入仅发布`terminal_textsend`/`terminal_keysend`，无旧别名；开关仅用`terminal_set`；运行中普通SSH登录必须追加提示。
-- `REQ-44` `memory`/`memoryChange` 必须收非空 `operations` 并整批校验，任一项非法不得写入；`soulSave` 修订不符不得写入。
-- `ORD-1` 必须仅在计数器不会重来的同一身份内比较序号与修订号。
-- `ORD-2` 必须在计数器可能重新开始时同时改变其所属身份。
-- `ORD-3` 必须在客户端遇到身份变化时整体丢弃旧身份状态，并以新身份快照为底重新接收增量。
-- `ORD-4` 必须对快照与增量执行相同的身份与顺序规则，不得以权威快照或重连为由跨身份比较或合并旧状态。
-- `ORD-5` 订阅必须先装监听再返回快照，之后的增量以该快照为基线。可见页 35 秒无帧或 Web send 接纳后 2.5 秒无会话流推进，须重开该流。
+- `REQ-43` 模型终端运行中的普通SSH登录必须在工具结果追加prk_ssh提示。
+- `ORD-1` 序号与修订号必须只在计数器不会重来的同一身份内比较；计数器可能重来时必须同时换身份。
+- `ORD-3` 身份变化时客户端必须整体丢弃旧状态，以新快照为底接增量；快照与增量同规则，不得借快照或重连跨身份比较或合并。
+- `ORD-5` 订阅必须先装监听再返回快照，增量以该快照为基线；可见页静默超时或Web send接纳后流无推进，须重开该流。
 - `ORD-6` 传输事件不得持久化或重放，重连须取新快照。后台 cell 必须逐项先落账再通知；未发提醒须核验本项仍运行，终态通知须核验所属分支回执，送达只认同分支原生消息。
 - `ORD-7` 迟到的渲染结果不得覆盖较新的标量、编辑器状态或其他会话的组件。
 - `ORD-8` 对话框必须入标量快照；另有执行时已yield的提问不算阻塞。等待、重试宽限、出错停止与压缩随快照和事件发布，不覆盖生命周期；事件唤醒须建宿主操作，停止插话同普通回合。
 - `ORD-9` 会话快照、事件与 `messages` 结果必须携带 `streamId`，`sequence` 仅在同流内比较。
 - `ORD-10` `streamId` 必须由进程启动 UUID 与宿主实例 UUID 组成；重建宿主或网关重启不得复用。
 - `ORD-11` 休眠与关闭会话的零序号必须使用独立稳定的流身份，进入活动宿主时不得沿用。
-- `ORD-12` 界面与渲染的 `revision` 必须归属宿主流；同流较旧值不得覆盖已接收界面。
+- `ORD-12` 界面与渲染revision必须归属宿主streamId，不另发界面generation；同流较旧值不得覆盖已接收界面。
 - `ORD-13` 界面 reset 不得重置所属宿主流的 UI 或 editor 修订号；带 clientId 的 editor 镜像不得回填网页草稿。
 - `ORD-14` 客户端必须拒绝同流重复或回退的事件序号；完整快照的 `sequence` 不得低于已接收事件。
 - `ORD-15` `extension-ui` 结果必须携带 `data.streamId`；异流响应不得改写当前标量、编辑器或渲染组件。
 - `ORD-16` 接收新流快照时必须整体替换旧会话瞬态状态及渲染请求关联，不得清除该会话的用户草稿或尚待结算的发送回执；发送回执由 HTTP 结果或新流中对应的 requestId 结算。
 - `ORD-17` 对话框 `id` 必须为全局唯一 UUID，旧宿主答案不得命中新宿主对话框。
-- `ORD-18` 界面修订身份必须使用宿主 `streamId`，不得另发界面 `generation` 或按两套身份判序。
 - `ORD-19` 接收端渲染请求序号必须绑定会话选择、`streamId` 与客户端，退休请求不得覆盖当前响应。
 - `ORD-20` 宿主内存与 OOM 计数必须归属同一远程代次；换代必须替换样本，不得跨代累加或用旧样本覆盖新代次。
 - `ORD-21` 工作台行 startedAt 必须为 epoch 毫秒；普通会话来自本次运行准入，子任务与结果必须保留任务开始时间。
@@ -225,26 +204,21 @@
 - `LIFE-1` 浏览器断开或关页不得结束 Gateway 拥有的会话与 kernel，也不得停止 Gateway；HTTP 层在 Gateway 进程内，不单独重启。
 - `LIFE-2` 观察连接断开不得关闭资源；每个会话、集合与终端的订阅必须各自替换与取消。
 - `LIFE-3` Gateway正常关闭必须先结算后台cell，将醒着的会话记为休眠，再关闭自有REPL、PTY、宿主及daemon，不得影响无关进程。
-- `LIFE-4` 唤醒必须沿用同一会话身份及保存的 target/cwd；下一次执行用新的空 Python REPL。
+- `LIFE-4` 唤醒或只重建kernel必须沿用同一会话身份、会话记录及保存的target/cwd。
 - `LIFE-5` Gateway异常退出后执行handle必须失效；后台cell按SDK分支对账，不得认领旧namespace、重跑、补发唤醒或恢复未落账同伴消息。
-- `LIFE-7` 会话或 kernel 失效后必须只在明确新请求准入时建空 REPL；观察不得建 REPL，不接回旧 kernel，不重放。
-- `LIFE-9` 只重建 kernel 时必须保留会话身份、会话记录与保存的 target/cwd。
 - `LIFE-10` 同代必须共用清理，结算后仅释一次租约；未确认报 `closed:true`、`cleanup:unconfirmed`、所属身份，禁止换代；Z/X 不算存活。
 - `LIFE-11` 浏览器断开或会话休眠必须保留仍属活 Gateway 与目标连接的终端；观察重订阅不得创建替代 PTY。
-- `LIFE-12` Gateway 停止必须关闭人工及模型终端；目标连接失效必须退休旧代次，不得接回或补发输入。
 - `LIFE-13` 显式关闭、会话结束或shell自然退出必须结束终端及未主动脱离job；nohup/disown/setsid/tmux等脱离进程保留。
-- `LIFE-16` 终端关闭须确认shell退出；close/aborted非清理证明，不得宣称清理脱离进程；非Linux须标注断链清理降级。
+- `LIFE-16` 终端关闭须确认shell退出；close/aborted非清理证明，不得宣称已清理脱离进程。
 - `LIFE-17` 插件界面宿主换代时必须结束待答对话框、清除插件通知，并在重载前重置界面。
 - `LIFE-18` 界面关联/下发任务必须只存Gateway内存；按实例streamId/revision判序并沿用集合通道；失联/重启须失效待显式重试，不得续传或重放。
 - `LIFE-19` 远程扩展通道断开或宿主退出时必须拒绝待处理调用、取消反向回调，并停用该传输代次。
-- `LIFE-20` 远程扩展宿主替换必须重建所属会话宿主，并使用新宿主的 `streamId`。
+- `LIFE-20` 远程扩展宿主替换必须重建所属会话宿主。
 - `LIFE-21` 释放远程扩展必须只关闭其拥有的子进程与消费者租约，不得关闭其他会话或插件仍持租约的共享通道。
 - `LIFE-22` 远程宿主尚未启动时，失败清理必须只释放租约，不得向目标发送停止未登记进程代次的请求。
-- `LIFE-23` 网关重启后浏览器必须沿用既有断线重连与新流身份规则，不得另建重启专用的重连机制。
 - `LIFE-24` 宿主根必须在父死、宿主退出或关闭时停止所属scope或进程组，覆盖Pi同步卡死；非Linux须声明不保证断链清理。
 - `LIFE-25` 远程 abort 回执逾期必须停止所属 scope 或进程组并重建该会话宿主；会话记录与 kernel 必须保留，在途调用不得重放。
 - `LIFE-26` temporary 子会话交付后必须等当前 SDK 运行结束再停止归档。
-- `LIFE-27` 隔离 worktree 必须跟随子会话生命周期：persistent 后续 steer 与用户 upgrade 必须保留工作树。
-- `LIFE-28` 隔离子会话归档或 destroy 必须在目标机删除 worktree；用户升级后必须保留；清理失败只记日志，不得阻塞归档。
+- `LIFE-27` 隔离worktree必须跟随子会话：persistent续用与用户升级保留；归档或destroy在目标机删除，失败只记日志、不得阻塞归档。
 - `LIFE-29` 休眠设置必须经原生管理器追加同形条目，与唤醒、休眠及关闭串行交接唯一写入方。交接须等全表各项落账，不等送达；有未结算项不得自动休眠。
 - `LIFE-30` 已有会话的保存模型不可用时，必须使用 Pi 解析出的默认模型，追加原生模型条目并记录含两模型的日志；Pi 未找到回退模型则报告恢复失败。

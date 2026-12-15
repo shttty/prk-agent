@@ -8,7 +8,7 @@ export type ThemeDocument = {
   tokens: Record<string, string>;
 };
 export type ThemeEntry = ThemeDocument & { id: string; builtin: boolean };
-export type ThemeWarning = { id: string; label: string; ratio: number };
+export type ThemeWarning = { id: string; surface?: string; ratio: number };
 export type ThemeLibrary = { themes: ThemeEntry[] };
 export type ThemePreview = { theme: ThemeDocument; warnings: ThemeWarning[] };
 export type ThemeImport = { theme: ThemeEntry; warnings: ThemeWarning[] };

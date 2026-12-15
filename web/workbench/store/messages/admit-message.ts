@@ -132,7 +132,7 @@ export async function admitMessage(ctx: StoreContext, message: string, queue: Se
     }
     if (error instanceof RequestError && error.details?.submitted === false) {
       const issue = isRecord(error.details.configurationIssue) ? { code: safeText(error.details.configurationIssue.code) } : null;
-      const reason = issue ? t("send.completeSettings", { issue: issueLabel(issue) }) : safeText(error.details.reason);
+      const reason = issue ? t("send.completeSettings", { issue: issueLabel(issue) }) : error.message;
       const stage = error.details.stage === "wake" || error.details.stage === "runtime" ? error.details.stage : "kernel";
       const headline = error.code === "DEPLOYMENT_FAILED" ? t("send.rejected.deployment") : t(REJECTED_HEADLINES[stage]);
       markLocalSendFailed(ctx, id, reason || headline);

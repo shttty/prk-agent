@@ -23,6 +23,6 @@ export async function setTerminal(ctx: ModelTerminalsContext, input: TerminalSet
     name: entry.name,
     quiet_notify: entry.quietNotify,
     output_brake: entry.outputBrake,
-    ...(entry.integration === "unavailable" ? { note: "命令级跟踪不可用 (command-level tracking unavailable); quiet_notify and output_brake require shell marker integration." } : {}),
+    ...(entry.integration === "unavailable" ? { note: "command-level tracking unavailable; quiet_notify and output_brake require shell marker integration." } : {}),
   };
 }

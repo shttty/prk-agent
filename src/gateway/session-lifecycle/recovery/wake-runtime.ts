@@ -38,7 +38,9 @@ export async function wake(ctx: HostContext, sessionId: string): Promise<void> {
     // A failed environment deployment is reported by its own code and one-line reason; the log above keeps the stack.
     const deployment = error instanceof WireError && error.code === "DEPLOYMENT_FAILED";
     const reason = deployment ? error.message : describeError(error, ctx.host.config.session);
-    throw new WireError(deployment ? "DEPLOYMENT_FAILED" : "UNAVAILABLE", `Session could not wake; this input was not submitted. ${reason}`, { submitted: false, stage: "wake", reason });
+    throw new WireError(deployment ? "DEPLOYMENT_FAILED" : "UNAVAILABLE", reason, {
+      ...(error instanceof WireError && error.details?.reason ? error.details : {}), submitted: false, stage: "wake",
+    });
    }
   })();
   ctx.lifecycle.transitions.set(sessionId, task);

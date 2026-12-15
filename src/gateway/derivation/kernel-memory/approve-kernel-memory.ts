@@ -22,10 +22,10 @@ export async function approveKernelMemory(ctx: HostContext, pending: PendingKern
   signal.addEventListener("abort", cancel, { once: true });
   try {
     void ctx.peerMessages.messaging.send(sessionId, { to: owner, expectReply: false, message: [
-      `子会话 ${label} 申请临时调高 kernel 内存。当前上限 ${current} 字节，申请 ${max}。`,
+      `Child session ${label} requests a temporary kernel memory increase from ${current} bytes to ${max}.`,
       `requestId: ${requestId}`,
-      "请用 kernel_memory_decide 提交决定（request_id 为上面的 ID）。拿不准就先问上级。",
-      `理由：${reason}`,
+      "Use kernel_memory_decide with the request_id above. If unsure, ask your parent first.",
+      `Reason: ${reason}`,
     ].join("\n") }).catch(reject);
     return await promise;
   } finally {
@@ -38,10 +38,11 @@ async function askUser(ctx: HostContext, sessionId: string, label: string, { cur
   const session = ctx.host.collection.get(sessionId);
   if (!session) throw new Error("The approving session UI is unavailable.");
   signal.throwIfAborted();
-  const outcome = await session.extensionUi.ask([{ id: "memory", header: "临时调高 kernel 内存",
-    question: `${label}：当前上限 ${current} 字节，申请 ${max}。理由：${reason}`,
-    options: [{ label: "同意" }, { label: "拒绝" }], recommended: 1 }], { signal, timeoutMs: ctx.host.config.session.askTimeoutMs });
+  const options = [{ label: "Approve" }, { label: "Reject" }];
+  const outcome = await session.extensionUi.ask([{ id: "memory", question: "",
+    details: { reason: "kernel-memory-approval", label, current, max, justification: reason },
+    options, recommended: 1 }], { signal, timeoutMs: ctx.host.config.session.askTimeoutMs });
   if (!outcome) throw new Error("Kernel memory approval was cancelled.");
   const answer = outcome.kind === "answers" ? outcome.answers[0] : undefined;
-  return answer?.autoSelected !== true && answer?.selected.length === 1 && answer.selected[0] === "同意";
+  return answer?.autoSelected !== true && answer?.selected.length === 1 && answer.selected[0] === options[0]!.label;
 }

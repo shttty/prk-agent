@@ -26,11 +26,11 @@ export interface SessionsGateway {
   readPeerRoster(): readonly PeerRosterRow[] | undefined;
   list(request?: SessionListRequest): Promise<readonly SessionListRow[] | SessionObservation>;
   send(request: SessionSendRequest): Promise<PeerReceipt & { id: string; to: string; expectReply: boolean }>;
-  open(request: { project: string | null; label: string; message: string; subscribe?: boolean }): Promise<{ sessionId: string; sessionName: string; subscribed?: true }>;
+  open(request: { project: string | null; label: string; message: string; subscribe?: boolean }): Promise<{ sessionId: string; sessionName?: string; subscribed?: true }>;
   subscribe(request: SubscriptionRequest):
-    | { subscribed: true; target: string; sessionName: string; events: readonly SubscriptionEvent[]; currentState: SessionState; attention: SessionAttention }
+    | { subscribed: true; target: string; sessionName?: string; events: readonly SubscriptionEvent[]; currentState: SessionState; attention: SessionAttention }
     | { unsubscribed: true; target: string; existed: boolean }
-    | { subscriptions: readonly { target: string; sessionName: string; events: readonly SubscriptionEvent[]; state: SessionState; attention: SessionAttention; createdAt: number }[] };
+    | { subscriptions: readonly { target: string; sessionName?: string; events: readonly SubscriptionEvent[]; state: SessionState; attention: SessionAttention; createdAt: number }[] };
   isMain(): boolean;
   isUserSession(): boolean;
   entrySend(entry: string, text: string): { accepted: true };

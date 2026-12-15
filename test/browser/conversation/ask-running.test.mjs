@@ -3,7 +3,7 @@ import test from "node:test";
 import { fauxAssistantMessage } from "@earendil-works/pi-ai";
 import { browserFixture } from "../../fixtures/browser/open-workbench.mjs";
 
-const questions = [{ id: "choice", question: "Pick one", options: [{ label: "First" }, { label: "Second" }] }];
+const questions = [{ id: "choice", question: "Pick one", options: [{ label: "其他…" }, { label: "First" }, { label: "先聊聊" }, { label: "Second" }] }];
 // The cell yields before it asks, so the answer finishes it and its completion wakes a turn without an operation.
 const call = { name: "kernel_code", args: { title: "Ask later",
   code: `import time\ntime.sleep(1)\nquestions = ${JSON.stringify(questions)}\ngateway.ask(questions=questions)\nprint(gateway.ask(questions=questions))` } };
@@ -35,7 +35,8 @@ test("the running strip stays after an answered ask while the turn it wakes runs
     independent.resolve();
     await f.page.locator('#operation-bar:not([hidden]) #operation-state[data-stage="asking"]').waitFor();
     answered = true;
-    await dialog.locator('[data-ask-option="0"]').click();
+    assert.equal(await dialog.getByRole("option").count(), 3);
+    await dialog.locator('[data-ask-option="1"]').click();
     await dialog.locator('[data-action="ask-submit"]').click();
     await dialog.waitFor({ state: "detached" });
     await f.page.locator('#operation-bar:not([hidden]) #operation-state[data-stage="waiting"]').waitFor();

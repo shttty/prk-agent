@@ -78,7 +78,7 @@
 |---|---|---|---|---|
 | `/settings` | 打开 TUI 设置选择器；可改自动 compact、默认/当前模型、图片、skill 命令、steer/follow-up、transport、thinking、主题、IME 光标、TUI 模式等，并写 settings。 | 部分为 `AgentSession` setter；其余是 `SettingsManager` 或纯终端显示设置。 | [模块约定](wire/native.md#约定)、[模块约定](configuration.md#约定)；Web 设置项与 TUI 显示设置分列。 | **A**；`interactive-mode.js:3765-3994`。 |
 | `/model [provider/model]` | 无参数打开 selector；精确参数直接选模型，否则以参数作为 selector 搜索。可能刷新 catalog；选择器 `Ctrl+S` 可持久化默认。 | `modelRuntime` catalog + `session.setModel(model,{persist})`。 | [模块约定](wire/native.md#约定)；动作 `model`。 | **R**；`:4034-4087,4169-4194`，S4。 |
-| `/tree` | 在**同一 JSONL/session id** 的树上选节点。选 user/custom 时 leaf 移到其 parent 并把原文放回编辑器；选其他节点直接停在该点；可选择是否用模型总结离开分支。busy 时实际流程可先 abort。 | `session.navigateTree(targetId, options)`、`SessionManager.getTree()`。 | [模块约定](wire/native.md#约定)、[WEB-5](contract.md)、[WEB-6](contract.md)、[WEB-7](contract.md)；动作 `tree`。 | **R**；`:4357-4474`，S4/S6。 |
+| `/tree` | 在**同一 JSONL/session id** 的树上选节点。选 user/custom 时 leaf 移到其 parent 并把原文放回编辑器；选其他节点直接停在该点；可选择是否用模型总结离开分支。busy 时实际流程可先 abort。 | `session.navigateTree(targetId, options)`、`SessionManager.getTree()`。 | [模块约定](wire/native.md#约定)、[WEB-5](contract.md)、[GEN-7](contract.md)、[WEB-7](contract.md)；动作 `tree`。 | **R**；`:4357-4474`，S4/S6。 |
 | `/thinking [level]` | 无参数打开 selector；有参数要求精确匹配当前模型允许的 level；选择器 `Ctrl+S` 可保存默认。 | `getAvailableThinkingLevels()`、`setThinkingLevel()`。 | [模块约定](wire/native.md#约定)；动作 `thinking`。 | **R**；`:3996-4032`，S4。 |
 | `/scoped-models` | 打开多选/排序 UI，决定 `Ctrl+P` 循环范围；可刷新 catalog、全选/清空/provider 切换和持久化。 | `session.scopedModels`、`setScopedModels()`，settings enabled models。 | [模块约定](wire/native.md#约定)；动作 `scoped-models`。 | **R**；`:4196-4307`。 |
 | `/export [path]` | `.jsonl` 导出当前分支；否则导出 HTML。原生写 Pi 进程本机文件。 | 公开 `AgentSession.exportToJsonl()`、`AgentSession.exportToHtml()`。 | [WEB-16](contract.md)；返回下载 payload。 | **A**；S4。 |
@@ -96,7 +96,7 @@
 | `/logout` | 列举 Pi 自己保存的 credential，选择删除；不删除 env 与 `models.json` 中的配置。 | `modelRuntime.listCredentials()`、`logout()`。 | [模块约定](wire/native.md#约定)。 | **P**；`:4694-4739`。 |
 | `/new` | 原生 TUI 先 teardown，再创建新 runtime/file/id。 | `runtime.newSession()`。 | [模块约定](wire/native.md#约定)；动作 `new`。 | **R**；S5。 |
 | `/compact [instructions]` | 先 abort 当前 agent 操作，调用模型生成 summary，追加 compaction entry，重建当前上下文；不删除完整 JSONL 历史，并产生 token/cost。 | `session.compact()`、`abortCompaction()`。 | [模块约定](wire/native.md#约定)；动作 `compact`，SDK 模型调用和费用语义见原生列。 | **R**；`:5518-5525`，S7。 |
-| `/resume` | 原生 TUI picker 选择后切换 runtime/file/id。 | 仅原生 TUI；Gateway 不提供该动作。 | 已有受管会话直接通过路由选择，见 [WEB-5](contract.md)、[WEB-6](contract.md)。 | **P**；S5/S6。 |
+| `/resume` | 原生 TUI picker 选择后切换 runtime/file/id。 | 仅原生 TUI；Gateway 不提供该动作。 | 已有受管会话直接通过路由选择，见 [WEB-5](contract.md)、[GEN-7](contract.md)。 | **P**；S5/S6。 |
 | `/reload` | idle 且非 compact 才执行；重载 settings、keybindings、extensions、skills、prompts、themes、context，重建 runtime 资源和 autocomplete。 | `session.reload()`；项目现有 host `reload()` 只在 idle 执行。 | [模块约定](kernel-tools.md#约定)；动作 `reload`。 | **A**；`:4974-5048`；`src/sessions/session-host.ts:523-530`。 |
 | `/quit` | 停 TUI、触发 extension shutdown、dispose runtime、打印 resume 命令并 `process.exit(0)`。 | `runtime.dispose()`，但进程退出属于 CLI 宿主。 | [LIFE-1](contract.md)；`quit` 是 Web 展示动作。 | **P**；`:2496-2499,3214-3254`。 |
 | `/llama` | native CLI 内置 extension 的 TUI 模型管理器，可连接 llama.cpp router、下载/load/unload 模型；非 TUI 仅警告。 | extension command，无通用内建命令方法。 | [模块约定](wire/native.md#约定)。 | **P**；`dist/extensions/index.js:1-2`；`dist/extensions/llama/index.js:163-216`。 |
@@ -135,13 +135,13 @@
 
 | 操作 | session file / session id | leaf、上下文和历史 | Python/kernel 含义 | 项目约束 |
 |---|---|---|---|---|
-| `new` | 新 file/id。 | 独立创建／选择见 [模块约定](wire/native.md#约定)。 | [REQ-13](contract.md)、[模块约定](wire/sessions.md#约定)、[模块约定](wire/native.md#约定)。 | [WEB-5](contract.md)、[WEB-6](contract.md)、[WEB-7](contract.md)、[模块约定](wire/native.md#约定)。 |
-| `tree` | **同 file/id**。 | 改 active leaf；user/custom 节点可回填编辑器以新建分支；可追加 branch summary 和 label。完整树仍在 JSONL。 | [REQ-13](contract.md)、[模块约定](wire/sessions.md#约定)、[模块约定](wire/native.md#约定)。 | [WEB-5](contract.md)、[WEB-6](contract.md)、[WEB-7](contract.md)、[模块约定](wire/native.md#约定)。 |
-| `fork` | 新 file/id，header 可带 parentSession。 | 原生截断所选 branch；Web 回复图标包含所选 assistant 回复。 | [REQ-13](contract.md)、[模块约定](wire/sessions.md#约定)、[模块约定](wire/native.md#约定)。 | [WEB-5](contract.md)、[WEB-6](contract.md)、[WEB-7](contract.md)、[模块约定](wire/native.md#约定)。 |
-| `clone` | 新 file/id，native active branch。 | SDK 原样复制 active branch；authority subject 读取见 `src/sessions/history/format-authority-entries.ts`。 | [REQ-13](contract.md)、[模块约定](wire/sessions.md#约定)、[模块约定](wire/native.md#约定)。 | [WEB-5](contract.md)、[WEB-6](contract.md)、[WEB-7](contract.md)、[模块约定](wire/native.md#约定)。 |
-| `compact` | 同 file/id；在当前 branch 追加 compaction entry。 | 旧记录不删除；模型只看到 summary + retained tail；session 统计仍汇总完整历史。manual compact 先 abort 当前 agent turn，且不会自动继续被中断 turn。 | [REQ-13](contract.md)、[模块约定](wire/sessions.md#约定)、[模块约定](wire/native.md#约定)。 | [WEB-5](contract.md)、[WEB-6](contract.md)、[WEB-7](contract.md)、[模块约定](wire/native.md#约定)。 |
+| `new` | 新 file/id。 | 独立创建／选择见 [模块约定](wire/native.md#约定)。 | [REQ-13](contract.md)、[模块约定](wire/sessions.md#约定)、[模块约定](wire/native.md#约定)。 | [WEB-5](contract.md)、[GEN-7](contract.md)、[WEB-7](contract.md)、[模块约定](wire/native.md#约定)。 |
+| `tree` | **同 file/id**。 | 改 active leaf；user/custom 节点可回填编辑器以新建分支；可追加 branch summary 和 label。完整树仍在 JSONL。 | [REQ-13](contract.md)、[模块约定](wire/sessions.md#约定)、[模块约定](wire/native.md#约定)。 | [WEB-5](contract.md)、[GEN-7](contract.md)、[WEB-7](contract.md)、[模块约定](wire/native.md#约定)。 |
+| `fork` | 新 file/id，header 可带 parentSession。 | 原生截断所选 branch；Web 回复图标包含所选 assistant 回复。 | [REQ-13](contract.md)、[模块约定](wire/sessions.md#约定)、[模块约定](wire/native.md#约定)。 | [WEB-5](contract.md)、[GEN-7](contract.md)、[WEB-7](contract.md)、[模块约定](wire/native.md#约定)。 |
+| `clone` | 新 file/id，native active branch。 | SDK 原样复制 active branch；authority subject 读取见 `src/sessions/history/format-authority-entries.ts`。 | [REQ-13](contract.md)、[模块约定](wire/sessions.md#约定)、[模块约定](wire/native.md#约定)。 | [WEB-5](contract.md)、[GEN-7](contract.md)、[WEB-7](contract.md)、[模块约定](wire/native.md#约定)。 |
+| `compact` | 同 file/id；在当前 branch 追加 compaction entry。 | 旧记录不删除；模型只看到 summary + retained tail；session 统计仍汇总完整历史。manual compact 先 abort 当前 agent turn，且不会自动继续被中断 turn。 | [REQ-13](contract.md)、[模块约定](wire/sessions.md#约定)、[模块约定](wire/native.md#约定)。 | [WEB-5](contract.md)、[GEN-7](contract.md)、[WEB-7](contract.md)、[模块约定](wire/native.md#约定)。 |
 
-原生 TUI runtime replacement 按 S5 teardown/rebind。Web new、clone 和回复 fork 创建独立身份；路由身份与只读规则见 [模块约定](wire/native.md#约定)、[WEB-5](contract.md)、[WEB-6](contract.md)、[WEB-7](contract.md)、[REQ-13](contract.md)。
+原生 TUI runtime replacement 按 S5 teardown/rebind。Web new、clone 和回复 fork 创建独立身份；路由身份与只读规则见 [模块约定](wire/native.md#约定)、[WEB-5](contract.md)、[GEN-7](contract.md)、[WEB-7](contract.md)、[REQ-13](contract.md)。
 
 ## 6. `@`、文件、图片与附件
 
@@ -321,7 +321,7 @@ extension 可注册任意 `KeyId`。原生会诊断与 builtin/其他 extension 
 - `/tree` 对 user/custom message 的“编辑”本质是移动 leaf 到 parent，把原文放回 editor，然后重发形成分支；不是原地篡改旧 JSONL。
 - `/copy`只取最后 assistant 文本或当前 selection，不复制整个工具历史。
 - 当前 Web 保留普通消息／正文代码复制；工具调用不再提供输入、输出或整条复制按钮。历史工具统一折叠，最新工具只显示紧凑摘要，点击展开详情；正常用户消息与助手结论保持顺序。Gateway tree/read/presentation controls 展示会话树；回复图标创建包含该回复的独立 SDK 分支，不原地篡改旧 JSONL。
-- 当前草稿与准入持久化：[模块约定](wire/native.md#约定)；SDK dequeue/cancel：[REQ-1](contract.md)、[模块约定](wire/native.md#约定)；来源视图选择：[WEB-5](contract.md)、[WEB-6](contract.md)、[WEB-7](contract.md)；无运行时读取：[REQ-13](contract.md)、[模块约定](wire/sessions.md#约定)。F4 精确附件取回是原简化方案中的明确非实现项。
+- 当前草稿与准入持久化：[模块约定](wire/native.md#约定)；SDK dequeue/cancel：[REQ-1](contract.md)、[模块约定](wire/native.md#约定)；来源视图选择：[WEB-5](contract.md)、[GEN-7](contract.md)、[WEB-7](contract.md)；无运行时读取：[REQ-13](contract.md)、[模块约定](wire/sessions.md#约定)。F4 精确附件取回是原简化方案中的明确非实现项。
 
 ## 11. 副作用与确认边界
 
@@ -350,7 +350,7 @@ extension 可注册任意 `KeyId`。原生会诊断与 builtin/其他 extension 
 | 手机触屏 | [模块约定](wire/native.md#约定)；候选、引用移除、busy queue、发送／取消的触摸入口。 |
 | 普通文字 | [模块约定](wire/native.md#约定)；路径、URL、邮箱、Markdown、代码及 plain send。 |
 | session idle/busy | [模块约定](wire/native.md#约定)、[模块约定](configuration.md#约定)。 |
-| read-only/closed history | [REQ-13](contract.md)、[模块约定](wire/sessions.md#约定)、[WEB-16](contract.md)、[LIFE-7](contract.md)。 |
+| read-only/closed history | [REQ-13](contract.md)、[模块约定](wire/sessions.md#约定)、[WEB-16](contract.md)、[KER-11](contract.md)。 |
 | offline/disconnected | [REQ-9](contract.md)、[REQ-8](contract.md)、[模块约定](wire/native.md#约定)。 |
 | 能力失效 race | [模块约定](wire/native.md#约定)；reload / target close 后的执行前复核。 |
 
@@ -378,7 +378,7 @@ extension 可注册任意 `KeyId`。原生会诊断与 builtin/其他 extension 
 
 ### V2. session controls — 历史受控集成证据
 
-- Gateway dispatcher 的动作包括 `/model`、`/thinking`、`/scoped-models`、`/name`、`/session`、`/compact`、`/new`、`/clone`、`/tree` 和 settings；每个路由只有一个会话，不提供 `/resume`，见 [WEB-5](contract.md)、[WEB-6](contract.md)。
+- Gateway dispatcher 的动作包括 `/model`、`/thinking`、`/scoped-models`、`/name`、`/session`、`/compact`、`/new`、`/clone`、`/tree` 和 settings；每个路由只有一个会话，不提供 `/resume`，见 [WEB-5](contract.md)、[GEN-7](contract.md)。
 - Web new、clone 和回复 fork 的身份／kernel 规则为 [模块约定](wire/native.md#约定)，只读查询为 [REQ-13](contract.md)、[模块约定](wire/sessions.md#约定)、[WEB-7](contract.md)。
 - tree read/filter/fold/copy 是展示入口；navigation/summary/label/compact 仍具有各自 SDK 写入与费用语义（原生表）。准入／控制回执边界见 [模块约定](wire/native.md#约定)。
 - 最终 SDK、storage、responsibility 与 native-browser 运行覆盖了当时 sessionId subject 的 authority 映射；复制 metadata 仍保留在原生记录，目前的 authority 筛选见 `src/sessions/history/format-authority-entries.ts`。该受控运行不代表外部模型验证。

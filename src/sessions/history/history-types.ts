@@ -33,7 +33,7 @@ export type HistoryRecord = RecordIdentity & {
 
 
 export interface StoredIdentity {
-  readonly label: string;
+  readonly label?: string;
   readonly projectId?: string;
   readonly projectName?: string;
   readonly sessionId: string;

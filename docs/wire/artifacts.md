@@ -1,6 +1,6 @@
 # Private artifact HTTP routes
 
-规则：[TGT-4](../contract.md)、[TGT-5](../contract.md)、[TGT-2](../contract.md)、[TGT-1](../contract.md)、[TGT-3](../contract.md)、[WEB-17](../contract.md)、[模块约定](artifacts.md#约定)。
+规则：[TGT-4](../contract.md)、[TGT-2](../contract.md)、[TGT-1](../contract.md)、[TGT-3](../contract.md)、[WEB-39](../contract.md)、[模块约定](artifacts.md#约定)。
 API 与 Gateway 使用同一 selected PRK home 的 assets store；HTTP routes 转发至 Gateway，只有 Gateway 持有 live `ArtifactStore` 写者。
 Success：HTTP 200 `{tools,maxUploadBytes}`，tools 为 [configuration](../configuration.md#gateway-distributed-clis-tool_bin) 中的 manifest map。
 

@@ -16,7 +16,7 @@ export async function deliverStateNotification(ctx: HostContext, targetId: strin
     const detail = ctx.methods.canControlSession(subscriberId, targetId)
       ? { ...status, ...controlledDetails(ctx, target, change) } : status;
     await ctx.methods.sessionHost(subscriberId).receivePeer({
-      label: target.label, sender: targetId, messageId: randomUUID(), replyTo: "", expectReply: false,
+      label: target.label ?? "", sender: targetId, messageId: randomUUID(), replyTo: "", expectReply: false,
       body: formatStatusNotification(detail), statusNotice: true,
     }, "followUp");
   } catch (error) {
@@ -38,7 +38,7 @@ function controlledDetails(ctx: HostContext, target: StoredSession, change: Subs
   }
   if (change.event === "stopped") {
     const failure = runtime?.host.getSnapshot(false).recentOperations?.findLast(({ status }) => status === "failed");
-    return { ...reply, ...(failure?.error && { error: boundNotificationText(failure.error, 500) }) };
+    return { ...reply, ...(failure?.error && { error: failure.error }) };
   }
   return { ...reply, ...change };
 }

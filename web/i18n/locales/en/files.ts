@@ -1,0 +1,63 @@
+export default {
+  menu: {
+    entry: "Actions for {{name}}",
+    directory: "Actions for current directory",
+    sheetEntry: "Actions for {{name}}",
+    sheetDirectory: "Actions for current directory",
+    sheetTitle: "Current directory",
+  },
+  action: {
+    open: "Open",
+    newFile: "New file",
+    shortFile: "New file",
+    newFolder: "New folder",
+    shortFolder: "New folder",
+    upload: "Upload",
+    paste: "Paste",
+    rename: "Rename",
+    duplicate: "Duplicate",
+    shortDuplicate: "Copy",
+    copy: "Copy",
+    cut: "Cut",
+    copyPath: "Copy path",
+    shortPath: "Path",
+    download: "Download",
+    showHidden: "Show hidden files",
+    shortShowHidden: "Show hidden",
+    hideDots: "Hide dotfiles",
+    shortHideDots: "Hide dotfiles",
+    refresh: "Refresh",
+    delete: "Delete",
+  },
+  upload: {
+    interrupted: "Upload connection lost. Check the target file before retrying.",
+    aborted: "Upload canceled.",
+  },
+  body: {
+    discard: "Reloading replaces the editor contents with the file from the current environment and discards unsaved changes.",
+    reload: "Reload",
+    binary: "Binary files can’t be previewed.",
+    conflict: "Another process (possibly the agent) modified this file.",
+    reloadConflict: "Reload",
+    overwrite: "Overwrite anyway",
+    preview: "Preview",
+    source: "Source",
+    edit: "Edit {{path}}",
+  },
+  panel: {
+    save: "Save",
+  },
+  tab: {
+    dirty: "Unsaved",
+    close: "Close {{name}}",
+  },
+  load: {
+    tooLarge: "File too large to open.",
+  },
+  stale: {
+    notice: "Execution environment changed. Saving is disabled because this file came from the previous environment.",
+  },
+  target: {
+    mismatch: "The session’s execution environment changed. The operation wasn’t performed.",
+  },
+} as const;

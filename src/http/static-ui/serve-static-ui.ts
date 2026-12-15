@@ -3,6 +3,7 @@ import { realpath, stat } from "node:fs/promises";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { resolve, sep } from "node:path";
 import mime from "mime";
+import { LOGIN_PAGE_CSP } from "../auth/auth-constants.ts";
 import type { ListenerContext } from "../listener/listener-state.ts";
 import { HttpError } from "../request/create-error.ts";
 import { isAssetPath } from "./is-asset-path.ts";
@@ -15,25 +16,25 @@ const UTF8_MIME_TYPES = new Set([
   "text/javascript",
 ]);
 
-export async function serveStaticUi(ctx: ListenerContext, request: IncomingMessage, response: ServerResponse, url: URL): Promise<void> {
+export async function serveStaticUi(ctx: ListenerContext, request: IncomingMessage, response: ServerResponse, url: URL, loginStatus?: 200 | 401): Promise<void> {
   if (request.method !== "GET" && request.method !== "HEAD") {
     response.setHeader("Allow", "GET, HEAD");
     throw new HttpError(405, "Request method is not supported.");
   }
   const decoded = decodeStaticPath(url.pathname);
   const root = await resolveUiRoot(ctx.uiDir);
-  const directPath = decoded === "/" ? "/index.html" : decoded;
-  const direct = await resolveContainedFile(root, directPath);
-  if (direct) {
-    await sendFile(request, response, direct.filePath, direct.size, directPath, ctx.auth.enabled);
-    return;
+  const page = loginStatus ? "/login.html" : "/index.html";
+  let webPath = loginStatus || decoded === "/" || decoded === "/login.html" ? page : decoded;
+  let file = await resolveContainedFile(root, webPath);
+  if (!file && webPath !== page) {
+    if (isAssetPath(webPath)) throw new HttpError(404, "Static asset not found.");
+    webPath = page;
+    file = await resolveContainedFile(root, page);
   }
-  if (isAssetPath(directPath)) throw new HttpError(404, "Static asset not found.");
-  const index = await resolveContainedFile(root, "/index.html");
-  if (!index) {
+  if (!file) {
     throw new HttpError(503, `Web UI assets not found in ${ctx.uiDir}. Build web/ or start with --no-ui.`);
   }
-  await sendFile(request, response, index.filePath, index.size, "/index.html", ctx.auth.enabled);
+  await sendFile(request, response, file.filePath, file.size, webPath, ctx.auth.enabled, loginStatus);
 }
 
 function decodeStaticPath(pathname: string): string {
@@ -72,7 +73,7 @@ async function resolveContainedFile(root: string, webPath: string): Promise<{ re
   return info.isFile() ? { filePath: resolved, size: info.size } : undefined;
 }
 
-async function sendFile(request: IncomingMessage, response: ServerResponse, filePath: string, size: number, webPath: string, authEnabled: boolean): Promise<void> {
+async function sendFile(request: IncomingMessage, response: ServerResponse, filePath: string, size: number, webPath: string, authEnabled: boolean, loginStatus?: 200 | 401): Promise<void> {
   const contentType = formatContentType(filePath);
   const immutable = webPath.startsWith("/assets/");
   const cacheControl = immutable ? `${authEnabled ? "private" : "public"}, max-age=31536000, immutable` : "no-cache";
@@ -84,7 +85,11 @@ async function sendFile(request: IncomingMessage, response: ServerResponse, file
     "Referrer-Policy": "no-referrer",
   };
   if (contentType.startsWith("text/html")) headers["X-Frame-Options"] = "DENY";
-  response.writeHead(200, headers);
+  if (loginStatus) {
+    headers["Cache-Control"] = "no-store";
+    headers["Content-Security-Policy"] = LOGIN_PAGE_CSP;
+  }
+  response.writeHead(loginStatus ?? 200, headers);
   if (request.method === "HEAD") {
     response.end();
     return;

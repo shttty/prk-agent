@@ -13,7 +13,7 @@ export function modelDefaultsSet(ctx: HostContext, change: ModelDefaultsChange):
       if (model) {
         const selected = await requireDefaultModel(ctx, model);
         if (thinkingLevel && !getSupportedThinkingLevels(selected).includes(thinkingLevel)) {
-          throw new WireError("INVALID_REQUEST", `${model} 不支持思考等级 ${thinkingLevel}。`);
+          throw new WireError("INVALID_REQUEST", `${model} does not support thinking level ${thinkingLevel}.`, { reason: "thinking-level-unsupported", model, thinkingLevel });
         }
       }
       await saveSessionDefaults(ctx, { automaticDefaults: change.automatic });

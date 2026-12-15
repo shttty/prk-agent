@@ -20,7 +20,7 @@ export function sweepPendingChildren(ctx: HostContext, parentSessionId: string):
   if (pending.length === 0) return;
   void ctx.methods.sessionHost(parentSessionId).submit({
     requestId: randomUUID(),
-    message: `[恢复后待处理的直属子会话]\n${JSON.stringify(pending)}\n请逐个处理：决定用 session_send 唤醒继续，还是用 session_manage（action: destroy）销毁清理，并简述理由。`,
+    message: `[Pending children after recovery]\n${JSON.stringify(pending)}\nFor each child, resume with session_send or clean up with session_manage with action "destroy". Briefly explain each choice.`,
     queue: "followUp",
     internalNotification: { source: "gateway-recovery", event: "pending-children" },
   }, false).then((submission) => {

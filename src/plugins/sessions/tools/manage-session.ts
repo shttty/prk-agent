@@ -12,7 +12,7 @@ export function createManageTool(gateway: SessionsGateway) {
     Type.Object({ action: Type.Literal("accept"), sessionId: identity }, { additionalProperties: false }),
     Type.Object({ action: Type.Literal("project"), sessionId: identity, project: Type.Union([Type.String({ minLength: 1, maxLength: gateway.schemas.limits.labelChars }), Type.Null()]) }, { additionalProperties: false }),
   ]);
-  return defineTool({ ...DERIVED_TOOL_METADATA.session_manage, label: "管理会话", parameters,
+  return defineTool({ ...DERIVED_TOOL_METADATA.session_manage, label: "Manage sessions", parameters,
     outputSchema: Type.Object({}, { additionalProperties: true }),
     async execute(_id, input) {
       switch (input.action) {

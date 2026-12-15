@@ -20,7 +20,7 @@ export type CapabilityEntry = {
 };
 
 export type CapabilityGroup = {
-  id: string; kind?: string; name: string; enabled?: boolean; available?: boolean; overridden?: boolean; lazy?: LazyState; instance?: string; path?: string; defaultEnabled?: boolean;
+  id: string; kind?: string; name: string; enabled?: boolean; available?: boolean; overridden?: boolean; lazy?: LazyState; instance?: string; path?: string; machine?: string; local?: true; location?: "local" | "target"; defaultEnabled?: boolean;
   /** Source of the settings package this group's tools or skills come from. */
   package?: string;
 };

@@ -1,3 +1,4 @@
+import { wireText } from "../../workbench/payloads/wire-text.ts";
 import { t } from "../../i18n/assemble-i18n.ts";
 import { safeText } from "../../workbench/payloads/safe-text.js";
 import type { OperationCompletion } from "../../../src/gateway/wire/web-types.ts";
@@ -12,8 +13,8 @@ export function lastOperationOutcome({ operation, recentOperations }: { operatio
   if (!last || last.status === "completed") return null;
   const status = safeText(last.status);
   const text = status === "cancelled" || status === "canceled" ? t("transcript.operation.stopped")
-    : status === "unknown" ? last.error ? t("transcript.operation.unknownReason", { reason: safeText(last.error) }) : t("transcript.operation.unknown")
-    : last.kind === "compact" ? last.error ? t("transcript.operation.compactReason", { reason: safeText(last.error) }) : t("transcript.operation.compact")
-      : safeText(last.error) || t("transcript.operation.failed");
+    : status === "unknown" ? last.error ? t("transcript.operation.unknownReason", { reason: wireText(last.error) }) : t("transcript.operation.unknown")
+    : last.kind === "compact" ? last.error ? t("transcript.operation.compactReason", { reason: wireText(last.error) }) : t("transcript.operation.compact")
+      : wireText(last.error) || t("transcript.operation.failed");
   return { status, text };
 }

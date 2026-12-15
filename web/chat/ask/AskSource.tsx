@@ -1,10 +1,11 @@
+import { activeLanguage } from "../../i18n/language-preference.ts";
 import { useTranslation } from "react-i18next";
 import { Group, Text } from "@mantine/core";
 import StatusDot from "../../design-system/status-dot/StatusDot.tsx";
 import { useWorkbench } from "../../workbench/subscription/use-workbench.ts";
 import type { AskPrompt } from "./ask-types.ts";
 
-const time = new Intl.DateTimeFormat("zh-CN", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" });
+const time = new Intl.DateTimeFormat(activeLanguage, { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" });
 type AskSourceProps = { prompt: AskPrompt };
 
 export function AskSource({ prompt }: AskSourceProps) {

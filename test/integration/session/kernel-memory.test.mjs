@@ -13,8 +13,8 @@ test("user approves top-level scope increases; the direct parent's model decides
     const request_id = /^requestId: ([0-9a-f-]{36})$/m.exec(body)?.[1];
     if (last.role === "user" && request_id) {
       requests.push({ request_id, body, tools: getCurrentTools(context.messages) });
-      if (body.includes("理由：父模型同意")) return tool("kernel_memory_decide", { request_id, approve: true });
-      if (body.includes("理由：父模型拒绝")) return tool("kernel_memory_decide", { request_id, approve: false });
+      if (body.includes("Reason: 父模型同意")) return tool("kernel_memory_decide", { request_id, approve: true });
+      if (body.includes("Reason: 父模型拒绝")) return tool("kernel_memory_decide", { request_id, approve: false });
     }
     return fauxAssistantMessage("同意");
   } });
@@ -33,7 +33,10 @@ test("user approves top-level scope increases; the direct parent's model decides
   const ask = (id, max = "512M", reason = "验证内存分配") => call(id, "kernel_memory", { max, reason });
   const prompt = () => until(() => f.state(owner).extensionUi?.prompts.find((p) => p.kind === "ask"), "owner UI memory approval");
   const answer = async (p, index) => {
-    assert.match(p.questions[0].question, /268435456.*512M.*验证内存分配/);
+    assert.equal(p.questions[0].details.reason, "kernel-memory-approval");
+    assert.equal(p.questions[0].details.current, "268435456");
+    assert.equal(p.questions[0].details.max, "512M");
+    assert.equal(p.questions[0].details.justification, "验证内存分配");
     const action = await f.request("nativeAction", { sessionId: owner, requestId: crypto.randomUUID(), action: "extension-ui",
       args: { operation: "dialog", id: p.id, answers: [{ id: "memory", selected: [index] }] } });
     assert.equal(action.status, "completed");
@@ -76,9 +79,9 @@ test("user approves top-level scope increases; the direct parent's model decides
   assert.equal(mode.status, "completed", JSON.stringify(mode));
   assert.equal(f.state(owner).toolMode, "code");
   const notice = async (reason) => {
-    const request = await until(() => requests.find(({ body }) => body.includes(`理由：${reason}`)), "parent model receives request");
-    assert.match(request.body, /子会话 Memory child.*268435456.*512M/);
-    assert.match(request.body, /kernel_memory_decide.*问上级/);
+    const request = await until(() => requests.find(({ body }) => body.includes(`Reason: ${reason}`)), "parent model receives request");
+    assert.match(request.body, /Child session Memory child.*268435456.*512M/);
+    assert.match(request.body, /kernel_memory_decide.*ask your parent/);
     assert(request.tools.some(({ name }) => name === "kernel_memory_decide"), "decision tool is declared even in code mode");
     return request.request_id;
   };

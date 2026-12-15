@@ -1,3 +1,4 @@
+import { wireText } from "../../payloads/wire-text.ts";
 import { t } from "../../../i18n/assemble-i18n.ts";
 import type { OperationCompletion, SessionHostEvent } from "../../../../src/gateway/wire/web-types.ts";
 import type { StoreContext } from "../store-context-types.ts";
@@ -42,7 +43,7 @@ export function handleOperationCompletion(ctx: StoreContext, details: unknown, e
   addActivity(ctx, {
     title: t("stream.activity.completed", { status: completionLabel(completion.status) }),
     time: event.timestamp,
-    meta: completion.error ? t("stream.activity.errorDetail", { operationId, error: completion.error }) : `${operationId}`,
+    meta: completion.error ? t("stream.activity.errorDetail", { operationId, error: wireText(completion.error) }) : `${operationId}`,
     tone: completion.status === "unknown" || completion.status === "failed" ? "error" : completion.status === "completed" ? "" : "notice",
   });
   persistCurrentSession(ctx);

@@ -8,7 +8,7 @@ import { parseEvent } from "../../payloads/parse-event.ts";
 import { isRecord } from "../../payloads/is-record.ts";
 import { hostState } from "../selection/host-state.ts";
 import { closeEventSource } from "./close-event-source.ts";
-import { errorMessage } from "../requests/error-message.ts";
+import { wireText } from "../../payloads/wire-text.ts";
 import { deferConnectionBanner } from "../lifecycle/defer-connection-banner.ts";
 import { settleConnectionGrace } from "../lifecycle/settle-connection-grace.ts";
 import { watchEventSource } from "../observation/watch-event-source.ts";
@@ -78,7 +78,7 @@ export function openEventSource(ctx: StoreContext, name: string, token: number, 
       const body = parseEvent(event);
       closeEventSource(ctx);
       settleConnectionGrace(ctx, true);
-      patchSession(ctx, { cachedDisplay: null, connection: "disconnected", error: errorMessage(body, 503), banner: { text: t("stream.connection.failed"), tone: "error", ...(isRecord(body) && typeof body.code === "string" ? { code: body.code } : {}) }, pending: withPending(ctx.state.session.pending, "reconnecting", false) });
+      patchSession(ctx, { cachedDisplay: null, connection: "disconnected", error: wireText(body, t("requests.error.http", { status: 503 })), banner: { text: t("stream.connection.failed"), tone: "error", ...(isRecord(body) && typeof body.code === "string" ? { code: body.code } : {}) }, pending: withPending(ctx.state.session.pending, "reconnecting", false) });
       return;
     }
     // Stop the browser's own retry (fixed interval, and none at all after a non-SSE reply such as a proxy's 502);

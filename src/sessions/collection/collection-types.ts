@@ -16,13 +16,14 @@ export type SessionState = "idle" | "starting" | "running" | "background" | "sle
 export interface SessionRecovery {
   readonly status: "available" | "unavailable" | "new";
   readonly message: string;
-  readonly code?: "TARGET_UNREACHABLE";
+  readonly code?: string;
+  readonly details?: Record<string, unknown>;
 }
 
 export interface ManagedSessionSnapshot extends TaskTiming, SessionAttention {
   readonly main?: boolean;
   readonly target: string;
-  readonly label: string;
+  readonly label?: string;
   /** Effective Python cwd captured for this session. */
   readonly cwd: string;
   readonly configurationIssue?: ConfigurationIssue;

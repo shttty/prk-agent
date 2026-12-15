@@ -24,7 +24,6 @@ export type PythonOutcome = "ok" | "error" | "aborted" | "unknown";
 export interface KernelCellIdentity { readonly kernelId: string; readonly cellId: string }
 export type KernelRetirementCause = "close" | "handoff" | "replace" | "reset" | "interrupt-now" | "interrupt-timeout";
 export interface KernelRetirementDetails {
-  readonly reason: "kernel 重启";
   readonly cause: KernelRetirementCause;
   readonly initiatorCellId?: string;
   readonly affectedCells: readonly (KernelCellIdentity & { readonly taskName: string })[];
@@ -77,7 +76,7 @@ export interface KernelExecutionOwner {
 }
 export type KernelCellResult = AgentToolResult<PythonToolDetails> & { isError?: boolean };
 export type KernelToolResult = AgentToolResult<PythonToolDetails | PythonRunningDetails> & { isError?: boolean };
-export interface KernelFinishedCell extends KernelActiveCell, Partial<Omit<KernelRetirementDetails, "reason">> {
+export interface KernelFinishedCell extends KernelActiveCell, Partial<KernelRetirementDetails> {
   readonly result: KernelCellResult;
   readonly finishedAt: number;
   readonly elapsedMs: number;

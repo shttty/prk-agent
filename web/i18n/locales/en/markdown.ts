@@ -1,0 +1,33 @@
+export default {
+  source: { collapse: "Hide source", expand: "View source" },
+  corner: { more: "More actions", hint: "View source or copy code", source: "View source", copy: "Copy code" },
+  image: {
+    failed: "Can’t display image: {{source}}",
+    unavailable: "Can’t display image",
+    externalAlt: "{{alt}} · Open external image",
+    external: "Open external image",
+    target: "Can’t display image: {{path}}",
+  },
+  toolbar: {
+    copied: "Copied",
+    failed: "Copy failed. Copy manually",
+    view: "View {{preview}}",
+    syntax: "Invalid diagram syntax",
+    copy: "Copy {{language}} code",
+    title: "Copy {{language}} code",
+  },
+  chart: { close: "Close diagram preview", zoomIn: "Zoom in", zoomOut: "Zoom out", preview: "Mermaid diagram preview" },
+  mermaid: { enlarge: "Enlarge Mermaid diagram", pending: "Generating diagram…", preview: "diagram" },
+  html: { title: "HTML preview", close: "Close HTML preview", enlarge: "Enlarge and interact with the HTML preview", pending: "Drawing…", preview: "preview" },
+  file: {
+    path: "Enter only the path to an .html or .htm file on the target, on one line.",
+    workspace: "The current session’s workspace is unavailable.",
+    empty: "File is empty.",
+    missing: "File not found.",
+    large: "File too large. {{message}}",
+    loading: "Reading {{path}}…",
+    failed: "Can’t preview",
+    separator: ": ",
+  },
+  frame: { title: "HTML preview" },
+} as const;

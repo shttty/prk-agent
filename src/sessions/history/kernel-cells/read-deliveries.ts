@@ -27,10 +27,9 @@ function summarize(manager: SessionManager, open: KernelCellOpen, saved: KernelC
       affectedCells: result.result.details.affectedCells }),
     ...(result.reason === undefined ? {} : { reason: result.reason }),
     imageCount: result.result.content.filter(({ type }) => type === "image").length,
-    delivery: !saved ? "unsaved" : delivered ? "delivered" : "unconfirmed",
-    ...(!saved ? { notice: "结果写入会话失败" } : !delivered ? { notice: "结果已保存，通知未确认" } : {}) };
+    delivery: !saved ? "unsaved" : delivered ? "delivered" : "unconfirmed" };
   if (activeCells.some((cell) => cell.cellId === cellId && cell.kernelId === kernelId && cell.toolCallId === toolCallId)) {
     return { ...identity, delivery: "running", imageCount: 0 };
   }
-  return { ...identity, delivery: "unknown", outcome: "unknown", imageCount: 0, notice: "执行结果未知（Gateway 中断）" };
+  return { ...identity, delivery: "unknown", outcome: "unknown", imageCount: 0 };
 }

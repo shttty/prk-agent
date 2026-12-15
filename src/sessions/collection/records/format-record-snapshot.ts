@@ -6,7 +6,7 @@ export function recordSnapshot(record: SessionRecord): ManagedSessionSnapshot {
     sessionId: record.sessionId,
     cwd: record.cwd,
     target: record.target.id,
-    label: record.sessionManager.getSessionName() ?? record.sessionId,
+    label: record.sessionManager.getSessionName(),
     state: record.state,
     ...record.session?.host.attention,
     ...(record.state === "running" && record.session?.host.compacting ? { compacting: true } : {}),

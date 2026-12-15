@@ -7,7 +7,7 @@ import { validateMetadataSessionId } from "../identity/validate-metadata-session
 import { BINDING_TYPE, BINDING_VERSION } from "../history-protocol.ts";
 import { invalid } from "../reject-invalid-history.ts";
 
-export function create(ctx: HistoryContext, target: string, label: string, sessionCwd: string): SessionManager {
+export function create(ctx: HistoryContext, target: string, label: string | undefined, sessionCwd: string): SessionManager {
   const { limits, records } = ctx;
   validateTarget(target);
   validateKernelCwd(sessionCwd, limits);

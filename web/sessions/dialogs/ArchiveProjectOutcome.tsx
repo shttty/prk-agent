@@ -1,8 +1,8 @@
+import { sessionTitle } from "../session-title.ts";
 import { useTranslation } from "react-i18next";
 import { Stack } from "@mantine/core";
 import { Text } from "@mantine/core";
 import { SessionTree } from "./SessionTree.tsx";
-import { text } from "../sidebar/text.ts";
 import type { ArchivePreviewSession } from "../../../src/gateway/wire/web-types.ts";
 import InlineAlert from "../../design-system/inline-alert/InlineAlert.tsx";
 /** A project archive that stopped early (`error`); `unknown`: the request's outcome is not confirmed. */
@@ -15,7 +15,7 @@ function Listed({ title, kind, nodes }: ListedProps) {
   return <div data-outcome-list={kind} data-count={nodes.length}>
     <Text size="xs" mb={4}>{title}</Text>
     <SessionTree nodes={nodes} renderNode={(node) => <span className="management-affected-node" data-outcome-session={node.sessionId}>
-      <strong>{text(node.label) || node.sessionId}</strong>
+      <strong>{sessionTitle(node)}</strong>
     </span>} />
   </div>;
 }

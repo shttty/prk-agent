@@ -1,3 +1,4 @@
+import { WireError } from "../wire/create-error.ts";
 import type { SessionManager } from "@earendil-works/pi-coding-agent";
 import type { HostContext } from "../host/host-state.ts";
 import type { SessionRuntimeDependencies } from "../../sessions/runtime/runtime-types.ts";
@@ -15,15 +16,15 @@ export function restoreSessionModel(ctx: HostContext, sessionId: string, base: S
     model: undefined,
     thinkingLevel: native.thinkingLevel ?? derived?.thinkingLevel ?? base.thinkingLevel,
     onModelFallback(session, previousModel = spec) {
-      if (!session.model) throw new Error(`原模型 ${previousModel} 不可用，Pi 未找到可用的回退模型。`);
+      if (!session.model) throw new WireError("UNAVAILABLE", `The original model ${previousModel} is unavailable and Pi found no fallback model.`, { reason: "model-fallback-unavailable", previousModel });
       const fallback = session.model;
       const fallbackSpec = `${fallback.provider}/${fallback.id}`;
       const current = readNativeSessionState(manager, ctx.host.config.limits);
       if (current.model !== fallbackSpec) manager.appendModelChange(fallback.provider, fallback.id);
       if (current.thinkingLevel !== session.thinkingLevel) manager.appendThinkingLevelChange(session.thinkingLevel);
-      const notice = { previousModel, model: fallbackSpec, reason: `原模型 ${previousModel} 不可用，已改用默认模型 ${fallbackSpec}。` };
+      const notice = { previousModel, model: fallbackSpec };
       ctx.models.modelFallbacks.set(sessionId, notice);
-      console.error(`[${new Date().toISOString()}] Session ${sessionId}: ${notice.reason}`);
+      console.error(`[${new Date().toISOString()}] Session ${sessionId}: ${previousModel} is unavailable; switched to ${fallbackSpec}.`);
     },
   };
 }

@@ -12,7 +12,7 @@ import { readNativeSettings } from "../../sessions/history/read-native-settings.
 import { selectedSpeed } from "../../sessions/session-settings/selected-speed.ts";
 import { supportsSpeed } from "../../sessions/session-settings/supports-speed.ts";
 
-export async function spawnDerived(ctx: HostContext, parentSessionId: string, request: SpawnTaskRequest, context: string): Promise<{ sessionId: string; sessionName: string; taskId: string }> {
+export async function spawnDerived(ctx: HostContext, parentSessionId: string, request: SpawnTaskRequest, context: string): Promise<{ sessionId: string; sessionName?: string; taskId: string }> {
   const parent = ctx.host.collection.get(parentSessionId);
   if (!parent?.session.model) throw new Error("The creating session has no active model.");
   if (typeof request.label !== "string" || !request.label.trim()) throw new Error("A non-empty label is required for every child task.");
@@ -69,11 +69,11 @@ export async function spawnDerived(ctx: HostContext, parentSessionId: string, re
   });
   const admission = await ctx.methods.sessionHost(created.session.sessionId).submit({
     requestId: `derived-task:${taskId}`,
-    message: `[来自创建者会话 ${parentEntry.sessionId} 的任务 / task=${taskId}]\n# Shared context\n${context}\n# Your assignment\n${request.task}\n${request.outputSchema === undefined ? "" : `# Required structured output\nSubmit session_result output matching this JSON Schema: ${JSON.stringify(request.outputSchema)}\n`}调用 session_result 提交明确结果。结论附 file:line；跑过的命令附命令与退出码。不要仅用普通回复宣告完成。`,
+    message: `[Task from parent session ${parentEntry.sessionId} / task=${taskId}]\n# Shared context\n${context}\n# Your assignment\n${request.task}\n${request.outputSchema === undefined ? "" : `# Required structured output\nSubmit session_result output matching this JSON Schema: ${JSON.stringify(request.outputSchema)}\n`}Submit the result with session_result. Cite file:line and commands with exit codes.`,
   });
   if (!admission.accepted) throw new Error(`Derived session ${created.session.sessionId} was created but task admission failed: ${admission.error}. Inspect this session; do not blindly spawn another.`);
   void admission.completion.then((completion) => {
-    if (completion.status !== "completed") console.error(`[${new Date().toISOString()}] Derived task ${taskId} in ${created.session.sessionId} ended ${completion.status}; session retained. ${completion.error ?? ""}`);
+    if (completion.status !== "completed") console.error(`[${new Date().toISOString()}] Derived task ${taskId} in ${created.session.sessionId} ended ${completion.status}; session retained. ${completion.error?.message ?? ""}`);
   });
-  return { sessionId: created.snapshot.sessionId, sessionName: created.session.label, taskId };
+  return { sessionId: created.snapshot.sessionId, ...(created.session.label ? { sessionName: created.session.label } : {}), taskId };
 }

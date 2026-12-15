@@ -18,7 +18,7 @@ const attach = async (f) => {
   return events;
 };
 const notices = (f, owner, target) => f.state(owner).messages.flatMap(parsePeerEntry)
-  .filter(({ sender, body }) => sender === target && body.startsWith("[会话状态变化 / ")).map(({ body }) => JSON.parse(body.split("\n")[1]));
+  .filter(({ sender, body }) => sender === target && body.startsWith("[session status / ")).map(({ body }) => JSON.parse(body.split("\n")[1]));
 
 test("yielded cells defer idle subscriptions, wake without an idle dip, and can stop without waking", async (t) => {
   const f = await gatewayFixture(t, { config: { terminal: { yieldMs: 0 }, session: { workerTools: "direct", idleTimeoutMs: 600, idleCheckIntervalMs: 100 } }, answer(context) {

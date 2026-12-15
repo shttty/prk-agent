@@ -8,7 +8,7 @@ export function manageSubscription(ctx: HostContext, subscriber: string, request
   if (request.action === "list") {
     return { subscriptions: rows.filter((row) => row.subscriber === subscriber).map(({ target, events, createdAt }) => {
       const { sessionName, state, attention } = describe(ctx.methods.managedSessionSnapshot(ctx.methods.stored(target), undefined, "routing"));
-      return { target, sessionName, events, state, attention, createdAt };
+      return { target, ...(sessionName ? { sessionName } : {}), events, state, attention, createdAt };
     }) };
   }
   const target = request.sessionId;
@@ -28,7 +28,7 @@ export function manageSubscription(ctx: HostContext, subscriber: string, request
   if (!ctx.subscriptions.observed.has(target)) {
     ctx.subscriptions.observed.set(target, { state, blocked: attention.blocked === true, stopped: attention.stopped === true });
   }
-  return { subscribed: true as const, target, sessionName, events, currentState: state, attention };
+  return { subscribed: true as const, target, ...(sessionName ? { sessionName } : {}), events, currentState: state, attention };
 }
 
 function describe({ label, state, blocked, asking, stopped, retryPending, background }: ManagedSessionSnapshot) {

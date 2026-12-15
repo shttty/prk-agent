@@ -3,7 +3,7 @@ import type { FileOperation } from "./files-types.ts";
 import { request } from "./request.ts";
 
 // Fixed scripts, paths only in argv. No file contents or unbounded diagnostics cross the connection.
-// Upload references are hard links (see docs/wire/workspace.md#上传库): the link count of an uploaded file is the
+// Upload references are hard links (see upload storage in docs/wire/workspace.md): the link count of an uploaded file is the
 // number of sessions that reference it, so `release` deletes a file once only its `files/` entry is left.
 const SCRIPTS = {
   cp: 'exec cp -R -P -- "$1" "$2"',

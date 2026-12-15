@@ -1,3 +1,4 @@
+import { activeLanguage } from "../../../../i18n/language-preference.ts";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import type { PeerBody } from "./project-peer-body.ts";
@@ -8,7 +9,7 @@ import { FoldedContent } from "../FoldedContent.tsx";
 import { PeerArtifacts } from "./PeerArtifacts.tsx";
 import { PeerPatchStats } from "./PeerPatchStats.tsx";
 type ResultReport = Extract<PeerBody, { kind: "result" }>;
-const time = new Intl.DateTimeFormat("zh-CN", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" });
+const time = new Intl.DateTimeFormat(activeLanguage, { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" });
 /** A child's delivered result: summary preview by default; artifacts, patch stats and ids once expanded. */
 export function PeerResultReport({ report, messageId }: { report: ResultReport; messageId: string }) {
   const { t } = useTranslation();

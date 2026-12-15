@@ -5,7 +5,7 @@ import { collectTranscriptImages } from "../../../web/chat/transcript/image-view
 const attachments = [{ name: "upload.png", path: "/u/files/a/upload.png", image: true }, { name: "log.txt", path: "/u/files/b/log.txt", image: false }];
 const deferred = (toolCallId, toolName, imageCount) => ({ type: "tool-call", toolCallId, toolName, metadata: { outputPreview: { imageCount, version: "v" } } });
 const result = { id: "r", summary: "Done", artifacts: ["shot.png", "notes.md", "~/plot.webp"] };
-const report = `[派生会话任务结果 / child=c / task=t / result=r]\n${JSON.stringify({ child: "c", taskId: "t", result })}`;
+const report = `[child result / child=c / task=t / result=r]\n${JSON.stringify({ child: "c", taskId: "t", result })}`;
 const messages = [
   { id: "user", role: "user", content: [{ type: "text", text: "![Do not show](user.png)" }], metadata: { custom: { attachments } } },
   { id: "peer", role: "user", content: [{ type: "text", text: report }], metadata: { custom: { peerMessage: { sender: "c" }, copyText: report } } },

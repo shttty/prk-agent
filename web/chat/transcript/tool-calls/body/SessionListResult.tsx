@@ -1,3 +1,4 @@
+import { sessionTitle } from "../../../../sessions/session-title.ts";
 import { useTranslation } from "react-i18next";
 import type { SessionListRow } from "../../../tool-text/session-list-rows.ts";
 import { useWorkbench } from "../../../../workbench/subscription/use-workbench.ts";
@@ -7,8 +8,10 @@ import { label as stateLabel } from "../../../../sessions/details/status-label.j
 export function SessionListResult({ rows }: { rows: SessionListRow[] }) {
   const { t } = useTranslation();
   const sessions: Map<string, { label?: string; projectId?: string; projectName?: string }> | undefined = useWorkbench((state: { sessions?: Map<string, { label?: string; projectId?: string; projectName?: string }> }) => state.sessions);
-  const labelOf = (id: string) => rows.find((row) => row.sessionId === id)?.sessionName
-    || sessions?.get(id)?.label || id;
+  const labelOf = (id: string) => {
+    const known = sessions?.get(id);
+    return rows.find((row) => row.sessionId === id)?.sessionName || (known ? sessionTitle(known) : id);
+  };
   const projectOf = (id: string) => [...(sessions?.values() ?? [])].find((sessionRow) => sessionRow.projectId === id && sessionRow.projectName)?.projectName || id;
   if (!rows.length) return <div className="pi-session-list is-empty" data-count={0}>{t("toolCalls.sessions.empty")}</div>;
   return <ul className="pi-session-list" data-count={rows.length}>

@@ -14,6 +14,6 @@ export function readPeerRoster(ctx: HostContext, sessionId: string): PeerRosterR
     const peerOwner = peer.derivation?.owner;
     if (owner ? peerOwner !== owner : peerOwner || peer.projectId !== self.projectId) return [];
     const role = peerOwner ? peer.derivation?.role : undefined;
-    return [{ sessionId: peer.sessionId, label: peer.label, state: peer.state, ...(role === undefined ? {} : { role }) }];
+    return [{ sessionId: peer.sessionId, ...(peer.label ? { label: peer.label } : {}), state: peer.state, ...(role === undefined ? {} : { role }) }];
   });
 }

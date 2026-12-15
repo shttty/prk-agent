@@ -20,7 +20,7 @@ export function actualCapabilityEntries(ctx: RuntimeContext, skillInventory: Ski
         ...(tool.name.startsWith("prk_saved_") ? { library: saved.find((entry) => `prk_saved_${entry.name}` === tool.name) } : {}),
       })),
       ...helpers.map((helper) => ({ id: `kernel:${helper.name}`, kind: "tool" as const, name: helper.name,
-        description: `${helper.name}${helper.signature}\n${helper.description}`, group: "group:tools:kernel", groupLabel: "kernel 函数", source: helper.source ?? "PRK kernel prelude",
+        description: `${helper.name}${helper.signature}\n${helper.description}`, group: "group:tools:kernel", source: helper.source ?? "PRK kernel prelude",
         available: helper.available, module: helper.module, error: helper.error, overridesBuiltin: helper.overridesBuiltin, dependencies: helper.dependencies,
         moduleOnly: helper.moduleOnly, pending: helper.pending })),
       ...skillInventory.map((skill) => ({

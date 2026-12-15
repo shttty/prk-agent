@@ -5,7 +5,7 @@ import type { WorkbenchAdmin } from "./admin-types.ts";
 
 export function createInstanceListTool(admin: WorkbenchAdmin) {
   return defineTool({
-    name: "instance_list", label: "列出实例", exposure: "deferred",
+    name: "instance_list", label: "List instances", exposure: "deferred",
     description: "List configured execution instances for session and project target selection. Does not connect to instances or return their connection configuration.",
     parameters: Type.Object({}, { additionalProperties: false }),
     outputSchema: Type.Object({ instances: Type.Array(Type.Object({

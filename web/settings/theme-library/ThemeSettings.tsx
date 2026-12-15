@@ -1,3 +1,5 @@
+import { hasResourceKey } from "../../i18n/has-resource-key.ts";
+import themeText from "../../i18n/locales/zh-CN/theme.ts";
 import { useTranslation } from "react-i18next";
 import type { ThemeDocument, ThemeEntry, ThemeImport, ThemeMode, ThemePreview } from "../../../src/gateway/wire/web-types.ts";
 import type { PageApi } from "../../shell/page/page-types.ts";
@@ -89,7 +91,11 @@ export default function ThemeSettings({ api }: { api: PageApi }) {
           <pre><span className="pi-theme-comment">{t("theme.library.comment")}</span>{"\n"}<span className="pi-theme-keyword">return</span>{" 42"}</pre>
         </div>
         {preview.warnings.length > 0 && <Alert id="theme-aa-warnings" color="yellow" title={t("theme.library.contrast")}>
-          <ul className="pi-theme-warnings">{preview.warnings.map((warning) => <li key={warning.id} data-pair={warning.id} data-ratio={warning.ratio}>{t("theme.library.ratio", { label: warning.label, ratio: warning.ratio.toFixed(2) })}</li>)}</ul>
+          <ul className="pi-theme-warnings">{preview.warnings.map(({ id, surface, ratio }) => {
+            const label = surface ? t(id.startsWith("body-") ? "theme.surface.body" : "theme.surface.secondary", { surface })
+              : hasResourceKey(themeText.contrast, id) ? t(`theme.contrast.${id}`) : id;
+            return <li key={id} data-pair={id} data-ratio={ratio}>{t("theme.library.ratio", { label, ratio: ratio.toFixed(2) })}</li>;
+          })}</ul>
         </Alert>}
         <Button id="theme-save" disabled={busy} onClick={save}>{t("theme.library.save")}</Button>
       </>}

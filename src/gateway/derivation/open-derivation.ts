@@ -53,7 +53,7 @@ export function openDerivation(ctx: HostContext): void {
       if (ctx.lifecycle.closing) throw new Error("Gateway is shutting down; the message will not be replayed.");
       const sender = ctx.methods.storedSession(from);
       await ctx.methods.sessionHost(to).receivePeer({
-        label: sender.label, sender: sender.sessionId,
+        label: sender.label ?? "", sender: sender.sessionId,
         messageId: randomUUID(), replyTo: "", expectReply: false, body: text,
         statusNotice: notice ? true : undefined,
       }, notice === "idle" || ctx.methods.isStrictSuperiorSession(to, from) ? "followUp" : "steer");

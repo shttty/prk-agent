@@ -335,7 +335,6 @@
 - `docs/contract.md`：
   - 更新 `WEB-25`（`delegation` 原生操作按当前已配置的 `delegationPolicies` 校验，不再写死 3 档枚举）；
   - 更新 `WEB-41`、`WEB-42`（派生配置与 GET/POST `/api/derivation` 包含 `delegationPolicies` 与内置 4 档 `defaults`，角色与档位 `spawns` 引用完整性校验，`WorkbenchSnapshot` 下发 `delegationPolicies`）；
-  - 更新 `REQ-22`（发布工具清单加入 `session_subscribe` / `session_read_tool`）；
   - 更新 `REQ-23` / `REQ-25`（补明同伴消息与父子通知的方向化默认 `delivery`：下级 → 严格上级 `followUp`，上级 → 下级及同级互发 `steer`，状态订阅通知固定 `followUp`；明确 `persistent` 子会话允许多次提交 `session_result` 生成新 `resultId` 并逐次写原生 receipt + `followUp` 投递，仅与最近一次完全相同按幂等返回，`temporary` 保持单次提交交付后归档）；
   - 更新 `REQ-28`（`session_open` 支持 `main` 专属 `subscribe: true`，先订后投）；
   - 更新 `REQ-37`（`persistent` 隔离子会话返工每次重新生成最新 `.patch` 并按 `resultId` 区分文件，空改动不附旧 patch）；

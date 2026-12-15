@@ -55,7 +55,7 @@ export function createDerivedSessionSchemas(limits: LimitsOptions = DEFAULT_LIMI
     tasks: Type.Array(taskSchema, { minItems: 1 }),
   }, { additionalProperties: false });
   const spawnResultSchema = Type.Object({
-    children: Type.Array(Type.Object({ index: Type.Integer({ minimum: 0 }), sessionId: identity, sessionName: Type.String(), taskId: identity }, { additionalProperties: false })),
+    children: Type.Array(Type.Object({ index: Type.Integer({ minimum: 0 }), sessionId: identity, sessionName: Type.Optional(Type.String()), taskId: identity }, { additionalProperties: false })),
     errors: Type.Array(Type.Object({ index: Type.Integer({ minimum: 0 }), error: Type.String() }, { additionalProperties: false })),
   }, { additionalProperties: false });
   const receiptSchema = Type.Object({ child: identity, taskId: identity, result: resultSchema, sessionId: identity });

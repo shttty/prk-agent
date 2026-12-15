@@ -11,7 +11,7 @@ export interface ArchivedSession extends Pick<StoredSession, "label" | "sessionI
 
 export interface ArchiveGroup {
   readonly group: string;
-  readonly label: string;
+  readonly label?: string;
   readonly at: string;
   readonly sessions: readonly ArchivedSession[];
 }

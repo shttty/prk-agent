@@ -8,7 +8,7 @@ export function entrySend(ctx: HostContext, sessionId: string, entryId: string, 
   if (!isUserSession(ctx, source)) throw new WireError("INVALID_REQUEST", "Only user sessions can send to entries.");
   if (!text.trim()) throw new WireError("INVALID_REQUEST", "Entry message must not be blank.");
   requireEntry(ctx, entryId);
-  if (!ctx.entries.online.get(entryId)?.({ entryId, sessionId, label: source.label, text })) {
+  if (!ctx.entries.online.get(entryId)?.({ entryId, sessionId, label: source.label ?? "", text })) {
     throw new WireError("UNAVAILABLE", `Entry ${entryId} is offline; nothing was sent.`);
   }
   return { accepted: true };

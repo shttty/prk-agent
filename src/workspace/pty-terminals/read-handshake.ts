@@ -21,7 +21,8 @@ export function readHandshake(entry: PtyEntry, data: string): string {
   const identity = text.slice(start + prefix.length, end);
   if (entry.shells !== undefined && /^error;[012];/u.test(identity)) {
     const shell = entry.shells[Number(identity["error;".length])] ?? "/bin/bash";
-    throw new WireError("UNAVAILABLE", `无法启动终端 shell ${shell}：${identity.slice("error;0;".length)}`, { reason: "shell-exec" });
+    const error = identity.slice("error;0;".length);
+    throw new WireError("UNAVAILABLE", `Could not start terminal shell ${shell}: ${error}`, { reason: "shell-exec", shell, error });
   }
   const [wrapper, shell, cleanup, extra] = identity.split(";");
   const pids = [Number(wrapper), Number(shell)];

@@ -27,7 +27,6 @@ export default {
     failed: "原生操作取消失败。"
   },
   execute: {
-    running: "正在执行…",
     failed: "原生操作失败。"
   },
   catalog: {

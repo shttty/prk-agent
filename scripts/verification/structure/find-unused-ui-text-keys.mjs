@@ -11,8 +11,10 @@ export async function findUnusedUiTextKeys(root, sources) {
   const { default: resources } = await import(pathToFileURL(path.join(root, RESOURCES)).href);
   const used = new Set();
   for (const text of sources) for (const match of text.matchAll(QUOTED_KEY)) used.add(match[1]);
-  const keys = new Set(leafKeys(resources, "").map((key) => key.replace(PLURAL, "")));
-  return [...keys].filter((key) => !used.has(key));
+  // Wire and ID keys are dynamic; typed locale records check completeness.
+  const { wire, ...literal } = resources;
+  const keys = new Set(leafKeys(literal, "").map((key) => key.replace(PLURAL, "")));
+  return [...keys].filter((key) => !used.has(key) && !/^(?:theme\.contrast|delegation\.builtin|capabilities\.builtinGroup)\./u.test(key));
 }
 
 function leafKeys(node, prefix) {

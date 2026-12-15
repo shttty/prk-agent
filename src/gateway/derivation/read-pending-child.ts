@@ -28,7 +28,7 @@ export function readPendingChild(snapshot: ChildSnapshot, derived: DerivedSessio
   const detail = readLastReply(branch).lastReply ?? derived.result?.summary;
   const chars = detail ? Array.from(detail.replace(/\s+/g, " ").trim()) : [];
   return {
-    sessionId: snapshot.sessionId, sessionName: snapshot.label, state: snapshot.state, reason: reason ?? "idle_without_result",
+    sessionId: snapshot.sessionId, ...(snapshot.label ? { sessionName: snapshot.label } : {}), state: snapshot.state, reason: reason ?? "idle_without_result",
     hasResult: derived.result !== undefined,
     ...(chars.length ? { summary: chars.length > 240 ? `${chars.slice(0, 239).join("")}…` : chars.join("") } : {}),
   };

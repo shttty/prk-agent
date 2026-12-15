@@ -4,7 +4,7 @@ export async function assertTokenMeter(): Promise<void> {
   const { estimateTokens } = await import("@earendil-works/pi-coding-agent");
   try {
     const { countTokens } = await import("utok-node");
-    const content = "上下文中的工具调用和返回值。";
+    const content = "Tool calls and return values in the context.";
     const model = { id: "gpt-4o", provider: "openai" };
     const tokens = estimateTokens({ role: "user", content, timestamp: 0 }, model);
     if (tokens !== countTokens(content, "o200k")) throw new Error("Pi returned the wrong text token count");

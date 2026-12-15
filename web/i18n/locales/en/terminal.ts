@@ -1,0 +1,52 @@
+export default {
+  end: {
+    title: "Close this terminal?",
+    warning: "Running commands may be interrupted.",
+    cleanup: "This target may leave processes running after disconnection.",
+    cancel: "Cancel",
+    confirm: "Close",
+  },
+  tab: {
+    title: "{{place}} · {{label}}",
+    end: "End terminal {{label}}",
+  },
+  view: {
+    connecting: "Connecting to terminal…",
+    disconnected: "Terminal disconnected.",
+    closed: "Terminal session ended.",
+    failed: "This terminal can no longer be reattached.",
+    mine: "You’ve taken over",
+    other: "Another window has taken over",
+    watching: "Watching model terminal",
+    release: "Hand back to model",
+    take: "Take over",
+    reopen: "Reopen",
+    closeError: "Dismiss error",
+    label: "Terminal {{name}}",
+  },
+  menu: {
+    label: "Terminal actions",
+    copy: "Copy",
+    quote: "Reference in composer",
+    paste: "Paste",
+    unavailable: "Your browser blocks clipboard access over HTTP. Use Ctrl+Shift+V",
+    selectAll: "Select all",
+    find: "Find",
+  },
+  action: {
+    copyFailed: "Copy failed.",
+    readFailed: "Can’t read clipboard. Use Ctrl+Shift+V.",
+  },
+  search: {
+    label: "Find in terminal",
+    placeholder: "Find",
+    previous: "Previous",
+    next: "Next",
+    close: "Close find",
+  },
+  session: {
+    disconnected: "Takeover connection lost. Check your last input.",
+    controlFailed: "Terminal disconnected. Action not sent.",
+    inputFailed: "Terminal disconnected. Input not sent.",
+  },
+} as const;

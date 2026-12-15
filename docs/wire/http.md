@@ -97,9 +97,15 @@ Browser selection fragment：`/#sessionId=SESSION_ID`。
 
 入口使用工作台首帧的 `entries` 和 `collection` SSE 中的 `entry_changed`（`details` 为一条完整 `EntryRecord`）；条目身份来自 URL 路径。写入沿用 Host/Origin/Fetch-Metadata 校验，字段与行为见 [entries](entries.md)。
 
+## Themes
+
+POST `/api/themes/list` (`{}`) and `/api/themes/delete` (`{id,confirm:true}`) return `{themes}`. POST `/api/themes/preview` and `/api/themes/import` take `{theme}` and return `{theme,warnings}`. Each contrast warning carries `{id,ratio,surface?}`; `body-<surface>` and `secondary-<surface>` include the surface token. The Web labels the pair by id.
+
+`INVALID_REQUEST` carries `details.reason`: `theme-not-object`, `theme-unknown-field` (`field`), `theme-name-required`, `theme-mode-invalid`, `theme-tokens-invalid`, `theme-unknown-token` or `theme-color-invalid` (`key`), `theme-builtin`, `theme-id-invalid`.
+
 ## Gateway restart
 
-规则：[WEB-21](../contract.md)、[LIFE-23](../contract.md)。
+规则：[WEB-21](../contract.md)、[WEB-49](../contract.md)。
 
 `POST /api/gateway/restart` 要求 `{}`，沿用其他变更接口的 Origin / `Sec-Fetch-Site` 校验，无额外鉴权。HTTP 层自己 `execFile("systemctl", ["--user","restart","--",unit])`（不经 shell），超时为 `gateway.restartTimeoutMs`。`restart` 在 systemd 作业结束后返回，不等待 Gateway 重新接受连接。
 
@@ -112,7 +118,7 @@ Browser selection fragment：`/#sessionId=SESSION_ID`。
 
 `output` 为 systemctl 的 stdout+stderr，截断至 4000 字符。超时只终止 systemctl 客户端进程，systemd 的作业可能仍在继续。
 
-重启使 Gateway 进程换代：所有会话进行中的回复中断、结果未知且不重放。`restart` 先发 SIGTERM，Gateway 正常关闭时按 [LIFE-3](../contract.md)、[LIFE-12](../contract.md) 关闭 kernel 与模型终端、保留人工终端；卡死而被 systemd 强杀时按 [LIFE-5](../contract.md) 遗留 kernel。文件不受影响。浏览器沿用既有断线重连和新 `streamId` 规则（[ORD-3](../contract.md)、[ORD-10](../contract.md)），没有重启专用的重连通道。HTTP 层就在要重启的 Gateway 进程里，`systemctl` 作业会连同发起请求的进程一起结束，这次应答通常收不到，客户端按断线、结果未知处理（[WEB-21](../contract.md)）。
+重启使 Gateway 进程换代：所有会话进行中的回复中断、结果未知且不重放。`restart` 先发 SIGTERM，Gateway 正常关闭时按 [LIFE-3](../contract.md) 关闭 kernel 与模型终端、保留人工终端；卡死而被 systemd 强杀时按 [LIFE-5](../contract.md) 遗留 kernel。文件不受影响。浏览器沿用既有断线重连和新 `streamId` 规则（[ORD-3](../contract.md)、[ORD-10](../contract.md)），没有重启专用的重连通道。HTTP 层就在要重启的 Gateway 进程里，`systemctl` 作业会连同发起请求的进程一起结束，这次应答通常收不到，客户端按断线、结果未知处理（[WEB-21](../contract.md)）。
 
 ## Topical endpoints
 
@@ -135,7 +141,7 @@ Specific bind 的 Host 为 exact listener authority；`0.0.0.0` / `::` 接受 sy
 - 凭据来源四态：默认生成 256-bit 随机 hex 持久化到 `<PRK home>/web-token`（`0600`）；`rotateOnStart = true` 每次启动仅在内存生成新 token（会话 Cookie）；`token = "..."` 使用固定 token；`enabled = false` 或 `--no-auth` 免登。禁止通过 CLI 传明文 token，配置接口不回传 token。
 - Cookie `prk_auth` 存 `HMAC-SHA256(token, "prk-web-auth-v1")`，换 token 后旧 Cookie 立即失效。
 - 页面 GET 带 `?token=<val>` 经 `timingSafeEqual` 校验通过后种 Cookie 并 `302` 重定向至剥掉 `token` query 的原路径；无效 `?token=` 返回 401 登录页。
-- 未认证访问：开 UI 时普通页面导航返回自包含内联 HTML 登录页（不暴露 SPA bundle），静态资源返回 401；`/api/*`（含普通 API、SSE、终端 WS、browser-bridge WS、extension.zip、附件预览）未带有效 Cookie 且未带有效 `Authorization: Bearer <token>` 一律返回 401（WS 在 upgrade 前拒绝）。
+- 未认证访问：开 UI 时普通页面导航返回`web/dist/login.html`（缺失返回 503），页面按 URL 中残留的 `token` 参数显示无效提示；`/assets/*` 构建资源公开，其他子资源返回 401；`/api/*`（含普通 API、SSE、终端 WS、browser-bridge WS、extension.zip、附件预览）未带有效 Cookie 且未带有效 `Authorization: Bearer <token>` 一律返回 401（WS 在 upgrade 前拒绝）。
 JSON error shape / status mapping 见 [workspace](workspace.md#private-workspace-http-routes)。
 界面 presentation、可信网络及认证边界见 [design notes](../design-notes.md#可信单用户与传输边界)。
 

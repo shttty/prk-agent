@@ -13,7 +13,7 @@ test("fork a saved reply while the source operation and its queue are still acti
     return fauxAssistantMessage(`Reply to ${prompt}`);
   } });
   await f.stageArtifacts();
-  const source = await f.create();
+  const source = await f.create("");
   const saved = await f.send(source, "Saved prompt");
   assert.equal((await f.complete(source, saved)).status, "completed");
   const history = async (sessionId) => f.request("historyPage", { sessionId, through: (await f.request("state", { sessionId })).historyThrough });
@@ -29,6 +29,7 @@ test("fork a saved reply while the source operation and its queue are still acti
     for (const action of ["new", "clone"]) assert.equal((await native(action)).status, "unavailable");
     const fork = await native("fork-reply", { entryId });
     assert.equal(fork.status, "completed", JSON.stringify(fork));
+    assert.equal(fork.data.session.label, undefined);
     assert.equal(fork.data.sourceSessionId, source);
     assert.equal(fork.data.forkEntryId, entryId);
     assert.notEqual(fork.data.session.sessionId, source);
@@ -42,8 +43,9 @@ test("fork a saved reply while the source operation and its queue are still acti
     assert.deepEqual((await history(fork.data.session.sessionId)).messages.map(text), branch.messages.map(text));
     assert.deepEqual(await f.request("closeSession", { sessionId: source }), { closed: true });
     assert.equal((await f.request("state", { sessionId: source })).state, "closed");
-    const fromClosed = await native("fork-reply", { entryId });
+    const fromClosed = await native("fork-reply", { entryId, label: "Named branch" });
     assert.equal(fromClosed.status, "completed", JSON.stringify(fromClosed));
+    assert.equal(fromClosed.data.session.label, "Named branch");
     assert.deepEqual((await history(fromClosed.data.session.sessionId)).messages.map(text), branch.messages.map(text));
   } finally { release.resolve(); }
 });

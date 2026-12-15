@@ -1,6 +1,6 @@
 # Gateway 文件记忆
 
-规则：[REQ-44](../contract.md)、[模块约定](memory.md#约定)。
+规则：[GEN-2](../contract.md)、[TGT-8](../contract.md)、[模块约定](memory.md#约定)。
 ## Model API
 
 Direct tool：`memory`；code mode：`gateway.memory(...)`。

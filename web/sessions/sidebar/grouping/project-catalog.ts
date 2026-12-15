@@ -1,3 +1,4 @@
+import { activeLanguage } from "../../../i18n/language-preference.ts";
 import type { ProjectSnapshot } from "../../../../src/gateway/wire/web-types.ts";
 
 /** Active projects merged with any project id/name seen on rows, sorted by display name. */
@@ -12,5 +13,5 @@ export function projectCatalog(
     const name = sessionRow.projectName?.trim();
     if (id && name && !projects.has(id)) projects.set(id, { id, name });
   }
-  return [...projects.values()].sort((a, b) => a.name.localeCompare(b.name, "zh-CN"));
+  return [...projects.values()].sort((a, b) => a.name.localeCompare(b.name, activeLanguage));
 }

@@ -1,8 +1,8 @@
+import { wireText } from "../../workbench/payloads/wire-text.ts";
 import { t } from "../../i18n/assemble-i18n.ts";
 import type { SearchAddon } from "@xterm/addon-search";
-import type { PageApi } from "../../shell/page/page-types.ts";
-import type { TerminalAction } from "./terminal-types.ts";
-import type { TerminalControl, TerminalEvent, TerminalSnapshot } from "../../../src/gateway/wire/web-types.ts";
+import type { TerminalAction, TerminalFrame, TerminalSessionOptions } from "./terminal-types.ts";
+import type { TerminalControl } from "../../../src/gateway/wire/web-types.ts";
 import { useRef, useState, useEffect, useEffectEvent, useCallback } from "react";
 import { css } from "./read-css.ts";
 import { themeFrom } from "./theme-from.ts";
@@ -21,13 +21,6 @@ import { useTerminalCursorBlink } from "./use-terminal-cursor-blink.ts";
 import { useTerminalShell } from "./use-terminal-shell.ts";
 import { useTerminalFontSize } from "./font-size/use-terminal-font-size.ts";
 import { zoomFontSize } from "./font-size/zoom-font-size.ts";
-type TerminalSessionOptions = {
-  api: PageApi; sessionId: string; name: string; active: boolean; generation?: string;
-  onGeneration: (generation: string, cleanup?: string) => void; onClosed: (name: string) => void; onQuote?: (text: string) => void;
-};
-
-/** What the server's terminal socket sends. */
-type TerminalFrame = TerminalEvent | ({ type: "snapshot" } & TerminalSnapshot) | { type: "error"; message: string } | { type: "pong" };
 
 /** `generation`: the server's generation of this shell when its tab was made from the terminal list (read once, at mount);
  * absent for a tab the user just opened, whose first connection carries none and takes the generation from the snapshot
@@ -158,7 +151,7 @@ export function useTerminalSession({ api, sessionId, name, active, generation: k
           setStatus(frame.connectionStatus || "connected");
           fitTerminal(element, fitter);
         } else if (frame.type === "closed") { finished = true; setStatus("closed"); closedRef.current?.(name); }
-        else if (frame.type === "error") report(frame.message);
+        else if (frame.type === "error") report(wireText(frame));
         else if (frame.type === "pong") window.clearTimeout(pongTimer);
       };
       current.onclose = (event) => {

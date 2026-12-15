@@ -89,7 +89,7 @@ type TargetEnvironmentSnapshot = {
 - 草稿连接测试/选解释器仍用inspectTarget。保存有效连接的实例立即启动下发；补全/更改连接或解释器同样重新检查下发。仅改cwd/label不触发；pending实例仅建历史、不启动运行时。
 - create/wake/reload 先只读缓存检查当前版本：托管 Python、各制品当前 hash 已在 Gateway 制品库且目标已有。全部命中直接继续（快照非 ready 时发布 ready，不经 checking）。任一缺失（含 Gateway 升级后宿主缓存键变化）则调用与 POST 相同的 `deployTargetEnvironment`：没有在途任务就启动，有就加入（`record.pending`），请求在 Gateway 内等待任务结束后再启动运行时。同一实例并发的多个新建/唤醒只触发一次下发，也不在 Gateway 排会话队列。
 - 进度只经 `target_environment_changed` 快照发布，没有会话级环境状态；网页新建对话框与会话横幅（「正在准备环境…」）都读所属实例的这份快照。
-- 下发结束为 `failed` 时，create/wake/reload 报 `DEPLOYMENT_FAILED`，消息为一句 `Instance environment deployment failed: <原因>`，不带堆栈。create 的 `details:{target,environment}` 带完整快照（原始 `error.code` 如 `TARGET_UNREACHABLE` 及 `details.reason` 保留在 `environment.error`），不创建会话。wake 以 `DEPLOYMENT_FAILED` 和 `details:{submitted:false,stage:"wake",reason}` 拒绝本次输入，会话保持休眠，下次输入再试。目标连接本身在检查阶段就失败时，照旧报连接错误，不进入下发。
+- 下发结束为 `failed` 时，create/wake/reload 报 `DEPLOYMENT_FAILED`，消息为一句 `Instance environment deployment failed: <原因>`，不带堆栈。create 的 `details:{target,environment}` 带完整快照（原始 `error.code` 如 `TARGET_UNREACHABLE` 及 `details.reason` 保留在 `environment.error`），不创建会话。wake 以 `DEPLOYMENT_FAILED` 和 `details:{submitted:false,stage:"wake"}` 拒绝本次输入，会话保持休眠，下次输入再试。目标连接本身在检查阶段就失败时，照旧报连接错误，不进入下发。
 - checking时0/0、percent=0；未压缩制品固定gzip -6并按原内容hash缓存，已有tar.gz/tar.xz不重复压缩。totalBytes为本次实际需传的压缩字节；每块pi-env文件写入ACK后累加transferredBytes并按相邻确认采样速率。目标使用shell/gzip解压、校验原SHA-256并发布，ready时percent=100、速率0。失败保留实传量及原因，不回退旧制品。
 - 托管目标先在同一下发任务传输 SHA 固定的 uv 与 Python 归档，再由 uv 在 `UV_OFFLINE=1` 下从 `file://` 镜像安装 Python。后续宿主制品扫描沿用同一进度，分母在实际需传的宿主字节确定后更新；`ready` 才达 100%。
 - 浏览器/Gateway连接丢失沿既有断线UI将观察中的下发标失败待重连；活Gateway任务不因观察者断开而取消。目标通道失效使任务失败；Gateway重启后的新stream/idle不恢复旧任务；下一次会话启动或手动POST会重新检查并下发。完整已校验制品可命中已有hash缓存，不恢复半文件偏移。
@@ -111,4 +111,4 @@ type TargetEnvironmentSnapshot = {
 - 浏览和引用必须使用所属目标机的绝对 POSIX 路径；cwd 不可用即失败，不得换 HOME、Gateway 同名目录或分配 kernel 补救。
 - 解释器选择必须在目标真实执行并返回实际版本；版本与可执行错误分别使用 python-version、python-executable。
 - 主机信息必须来自目标 daemon，不得推断主机名或创建临时 REPL。
-- 连接失败必须保留 TARGET_UNREACHABLE 与 connection/deployment/timeout 原因。
+- 连接失败保留 `TARGET_UNREACHABLE`。目标不可达时 `details` 含 `target`、`category`（connection/deployment/timeout）和 `reason:target-unreachable`；已知 `host`（主机:端口）时用 `target-unreachable-host`。实例检查则直接以类别为 `reason`，携带 `stage`。

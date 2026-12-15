@@ -16,7 +16,7 @@ export function DelegationHint({ level, id, policies }: DelegationHintProps) {
   const { t } = useTranslation();
   const [opened, setOpened] = useState(false);
   const policy = Object.hasOwn(policies, level) ? policies[level] : undefined;
-  const text = policy ? delegationDescription(policy) : level ? t("delegation.delegationHint.unknown") : DELEGATION_UNSET.text;
+  const text = policy ? delegationDescription(policy, level) : level ? t("delegation.delegationHint.unknown") : DELEGATION_UNSET.text;
   const closeOnEscape = (event: KeyboardEvent<HTMLElement>) => {
     if (event.key !== "Escape" || event.nativeEvent.isComposing || !opened) return;
     event.stopPropagation();
@@ -37,7 +37,7 @@ export function DelegationHint({ level, id, policies }: DelegationHintProps) {
       {delegationOptions(policies).map(({ value }) => {
         const compared = policies[value];
         return compared && <div key={value} className="delegation-compare-row" data-current={value === level || undefined}>
-          <code>{value}</code><span>{delegationDescription(compared)}</span>
+          <code>{value}</code><span>{delegationDescription(compared, value)}</span>
         </div>;
       })}
     </Popover.Dropdown>

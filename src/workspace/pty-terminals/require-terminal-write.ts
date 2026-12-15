@@ -5,8 +5,8 @@ import type { PtyEntry } from "./terminal-state.ts";
 export function requireTerminalWrite(entry: PtyEntry, origin: TerminalInputSource): void {
   if (origin.source === "web") {
     const { subscriber } = origin;
-    if (subscriber && !entry.listeners.has(subscriber)) throw new WireError("UNAVAILABLE", "终端连接已失效，输入未发送。");
-    if (entry.startup && (!subscriber || entry.controller !== subscriber)) throw new WireError("BUSY", "终端只读，请先接管再输入。");
+    if (subscriber && !entry.listeners.has(subscriber)) throw new WireError("UNAVAILABLE", "Terminal connection expired. Input not sent.", { reason: "terminal-unsubscribed" });
+    if (entry.startup && (!subscriber || entry.controller !== subscriber)) throw new WireError("BUSY", "Take control of the read-only terminal before entering input.", { reason: "terminal-read-only" });
     return;
   }
   if (entry.generation !== origin.generation) throw new WireError("UNAVAILABLE", "Terminal generation no longer exists.");

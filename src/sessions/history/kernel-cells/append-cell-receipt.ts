@@ -13,7 +13,7 @@ export function appendCellReceipt(manager: SessionManager, cell: KernelFinishedC
   if (!entries || entries.result || entries.open.kernelId !== cell.kernelId || entries.open.toolCallId !== cell.toolCallId
     || entries.open.startedAt !== cell.startedAt) return;
   const receipt: KernelCellReceipt = { ...entries.open, result: cell.result, outcome: cell.result.details.outcome,
-    finishedAt: cell.finishedAt, reason: cell.result.details.reason ?? (cell.userStopped() ? "Stopped by the user." : cell.reason) };
+    finishedAt: cell.finishedAt, reason: cell.result.details.cause ? undefined : cell.userStopped() ? "Stopped by the user." : cell.reason };
   try {
     return manager.appendCustomEntry(CELL_RESULT, receipt);
   } catch (error) {

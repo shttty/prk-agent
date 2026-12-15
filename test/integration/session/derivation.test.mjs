@@ -39,7 +39,7 @@ test("real child tools deliver a result and notify the owner of an unsuccessful 
   assert.notEqual(archived.sessionId, owner);
   assert.equal(archived.owner, owner);
   assert.equal((await f.complete(owner, await spawn("FAIL_CHILD"))).status, "completed");
-  const failed = await findReceipt(/派生会话运行失败/, "owner failure notice");
+  const failed = await findReceipt(/child run failed/, "owner failure notice");
   assert.match(text(failed), /FAIL_CHILD/);
   assert.match(text(failed), /Verification child failed/);
   const row = (await f.request("workbench")).sessions.find((item) => item.label === "FAIL_CHILD");

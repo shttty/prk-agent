@@ -1,3 +1,4 @@
+import { builtinDescription } from "../../sessions/delegation/delegation-constants.ts";
 import { useTranslation } from "react-i18next";
 import { useState } from "react";
 import { ActionIcon } from "@mantine/core";
@@ -60,7 +61,7 @@ export function DerivationPolicyEditor({ editor, policies, roles, onApply, onCan
     <Stack gap="sm" p="md" className="subsession-card">
       <TextInput id="delegation-policy-id" label={t("subsessions.policy.id")} placeholder={t("subsessions.policy.example")} required value={id} readOnly={Boolean(original)}
         onChange={(event) => { setError(""); setId(event.currentTarget.value); }} />
-      <TextInput id="delegation-policy-description" label={t("subsessions.policy.description")} placeholder={t("subsessions.policy.optional")} value={description}
+      <TextInput id="delegation-policy-description" label={t("subsessions.policy.description")} placeholder={builtinDescription(id) ?? t("subsessions.policy.optional")} value={description}
         onChange={(event) => setDescription(event.currentTarget.value)} />
       <Textarea id="delegation-policy-prompt" label={t("subsessions.policy.prompt")} required autosize minRows={3} maxRows={10} value={prompt}
         onChange={(event) => { setError(""); setPrompt(event.currentTarget.value); }} />

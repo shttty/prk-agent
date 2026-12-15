@@ -1,3 +1,4 @@
+import { sessionTitle } from "../session-title.ts";
 import { useTranslation } from "react-i18next";
 import { useWorkbench } from "../../workbench/subscription/use-workbench.js";
 import { BUSY_STATES } from "../sidebar/sidebar-constants.ts";
@@ -7,7 +8,6 @@ import { IconAlertTriangle } from "@tabler/icons-react";
 import { SessionTree } from "./SessionTree.tsx";
 import StatusDot from "../../design-system/status-dot/StatusDot.tsx";
 import { stateTone } from "../sidebar/labels/state-tone.ts";
-import { text } from "../sidebar/text.ts";
 import { sessionKindLabel } from "./session-kind-label.ts";
 import { stateLabel } from "../sidebar/labels/state-label.ts";
 import InlineAlert from "../../design-system/inline-alert/InlineAlert.tsx";
@@ -25,7 +25,7 @@ export function ArchivePreviewList({ sessions, root, retained }: ArchivePreviewL
   return <>
     <SessionTree nodes={sessions} root={root} renderNode={(node) => <span className="management-affected-node" data-affected={node.sessionId}>
       <StatusDot tone={stateTone(node.state)} size={7} />
-      <strong>{text(node.label) || node.sessionId}</strong>
+      <strong>{sessionTitle(node)}</strong>
       {sessionKindLabel(node) && <Badge component="span" variant="outline" color="gray" size="xs" tt="none" radius="sm" className="management-affected-tag" data-lifecycle={node.lifecycle}>{sessionKindLabel(node)}</Badge>}
       {BUSY_STATES.has(node.state) ? <Badge component="span" variant="light" color="yellow" size="sm" tt="none" className="management-affected-warn">{t("sessionDialogs.archivePreviewList.interrupted")}</Badge> : <Badge component="span" variant="transparent" color="gray" size="sm" tt="none" className="management-affected-state">{stateLabel(node.state)}</Badge>}
     </span>} />
@@ -33,7 +33,7 @@ export function ArchivePreviewList({ sessions, root, retained }: ArchivePreviewL
     {retained.length > 0 && <div className="management-retained">
       <Text className="management-retained-title" size="xs">{t("sessionDialogs.archivePreviewList.retained")}</Text>
       <ul>{retained.map((node) => <li key={node.sessionId} data-retained={node.sessionId}><span className="management-affected-node is-retained">
-        <strong>{text(node.label) || node.sessionId}</strong>
+        <strong>{sessionTitle(node)}</strong>
         <Badge component="span" variant="default" color="gray" size="xs" tt="none" radius="sm" className="management-affected-tag">{t("sessionDialogs.archivePreviewList.keep")}</Badge>
         <Badge component="span" variant="transparent" color="gray" size="sm" tt="none" className="management-affected-state">{node.owner ? t("sessionDialogs.archivePreviewList.transferred", { owner: sessionLabelById(knownSessions, node.owner) }) : t("sessionDialogs.archivePreviewList.upgraded")}</Badge>
       </span></li>)}</ul>

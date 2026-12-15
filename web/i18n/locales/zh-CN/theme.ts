@@ -1,4 +1,21 @@
+import type { ThemeContrastId } from "../../../../src/gateway/wire/web-types.ts";
 export default {
+  contrast: {
+    body: "正文 / 页面",
+    secondary: "次要文字 / 页面",
+    "line-number": "行号 / 行号栏",
+    comment: "注释 / 代码背景",
+    "diff-add": "diff 增行 / 背景",
+    "diff-add-number": "diff 增行行号 / 背景",
+    "diff-add-syntax": "diff 增行高亮 / 背景",
+    "diff-del": "diff 删行 / 背景",
+    "diff-del-number": "diff 删行行号 / 背景",
+    "diff-del-syntax": "diff 删行高亮 / 背景",
+  } satisfies Record<ThemeContrastId, string>,
+  surface: {
+    body: "正文 / {{surface}}",
+    secondary: "次要文字 / {{surface}}",
+  },
   library: {
     lightTheme: "浅色主题",
     darkTheme: "深色主题",

@@ -22,7 +22,7 @@ export async function deliverResult(ctx: DerivationContext, sessionId: string, s
   if (exists) { if (current.lifecycle === "temporary") ctx.env.finishTemporarySession(sessionId); return; }
   try {
     await ctx.env.deliver(sessionId, state.owner,
-      `[派生会话任务结果 / child=${childId} / task=${state.taskId} / result=${state.result.id}]\n${JSON.stringify({ child: childId, taskId: state.taskId, result: state.result })}`);
+      `[child result / child=${childId} / task=${state.taskId} / result=${state.result.id}]\n${JSON.stringify({ child: childId, taskId: state.taskId, result: state.result })}`);
   } catch (error) {
     ctx.env.log(`Result ${state.result.id} has a receipt but its inbox admission failed; it will not be replayed.`, error);
   }

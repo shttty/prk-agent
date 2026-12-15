@@ -1,3 +1,4 @@
+import { wireText } from "../../workbench/payloads/wire-text.ts";
 import { useTranslation } from "react-i18next";
 import { useState } from "react";
 import { useSessionEnvironment } from "./environment/use-session-environment.ts";
@@ -59,7 +60,7 @@ export function RetargetDialog({ actions, onClose, sessionRow, cwdOnly = false }
 
   if (directoryOpen) return <DirectoryPicker directory={directory} onBrowse={browse} onBack={() => setDirectoryOpen(false)} onSelect={(path) => { setCwd(path); setDirectoryOpen(false); }} />;
   const current = [sessionRow && sessionTargetLabel(sessionRow, targetMap(targets)), sessionRow?.cwd].filter(Boolean).join(t("sessionDialogs.retargetDialog.separator"));
-  const recoveryNote = sessionRow?.recovery?.message.trim();
+  const recoveryNote = wireText(sessionRow?.recovery).trim();
   return <Stack gap="md">
     {!cwdOnly && <Text size="sm" c="dimmed">{t("sessionDialogs.retargetDialog.previous", { current: current || "—" })}</Text>}
     {!cwdOnly && recoveryNote && <InlineAlert color="yellow" size="sm">{recoveryNote}</InlineAlert>}

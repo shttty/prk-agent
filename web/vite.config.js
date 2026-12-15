@@ -60,7 +60,7 @@ export default defineConfig({
   build: {
     outDir: "dist", emptyOutDir: true, assetsInlineLimit: 0,
     // Keep stable @font-face tables cacheable across app style changes, without a second loading phase.
-    rolldownOptions: { output: { codeSplitting: { groups: [
+    rolldownOptions: { input: ["index.html", "login.html"], output: { codeSplitting: { groups: [
       { name: "fonts", test: /design-system\/tokens\/fonts\.css$/ },
     ] } } },
   },

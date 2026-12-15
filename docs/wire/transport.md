@@ -5,7 +5,7 @@ Gateway 使用 Linux Unix stream socket；Web HTTP/SSE 和 `attach` 是其客户
 
 ## Access and framing
 
-规则：[GEN-1](../contract.md)、[GEN-2](../contract.md)、[WEB-1](../contract.md)、[WEB-2](../contract.md)、[GEN-3](../contract.md)、[REQ-5](../contract.md)、[ORD-1](../contract.md)、[ORD-2](../contract.md)。
+规则：[GEN-1](../contract.md)、[GEN-2](../contract.md)、[WEB-1](../contract.md)、[GEN-3](../contract.md)、[REQ-5](../contract.md)、[ORD-1](../contract.md)。
 默认 socket：OS 临时目录下的 `/tmp/pi-gateway-UID/gateway.sock`；CLI 覆盖项为规范化绝对 `--socket PATH`，路径长度上限保留。父目录按默认权限递归创建，不检查 mode、uid 或 realpath；客户端连接前不做 lstat。已有路径先尝试连接，能连接则拒绝启动；不能连接时只 unlink 经 lstat 确认的 socket 后监听，普通文件、目录或符号链接等非 socket 路径必须保留并拒绝启动。
 Gateway 发布快照、事件与结果时不做全量脱敏或内容改写；实例 token 仍省略，插件配置仍遮罩秘密值且不提供原值揭示，见各模块「约定」。
 
@@ -34,7 +34,7 @@ Pi sessionId 是唯一会话路由身份；host operation、task/result 和 clie
 
 ## Subscription frames and ordering
 
-规则：[ORD-6](../contract.md)、[ORD-5](../contract.md)、[LIFE-2](../contract.md)、[ORD-1](../contract.md)、[ORD-2](../contract.md)、[ORD-3](../contract.md)、[ORD-4](../contract.md)。
+规则：[ORD-6](../contract.md)、[ORD-5](../contract.md)、[LIFE-2](../contract.md)、[ORD-1](../contract.md)、[ORD-3](../contract.md)。
 | Method | Parameters | Initial result |
 | --- | --- | --- |
 | `subscribe` | `{sessionId}` | `SessionHostSnapshot` |

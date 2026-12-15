@@ -1,0 +1,33 @@
+export default {
+  tooLong: "Message exceeds the send limit. Split it into smaller messages.",
+  tooManyObjects: "You can include up to 32 attachments and references in total.",
+  sessionEnded: "Can’t send because the session has ended.",
+  uploadsPending: "Wait for attachments to finish uploading before sending.",
+  linkNotRestored: "Connection not restored. Message not sent.",
+  receiptUnconfirmed: "Can’t confirm delivery yet.",
+  nativeStatus: "Native command returned status: {{status}}.",
+  unknownCommand: "Unknown command. You can send it as plain text.",
+  unacknowledged: "The service didn’t confirm the send result.",
+  completeSettings: "{{issue}}: Complete the instance settings before sending.",
+  failure: { failed: "Send failed", timedOut: "Send timed out", disconnected: "Disconnected" },
+  rejected: {
+    wake: "Failed to wake session. Message not sent.",
+    runtime: "Failed to start session. Message not sent.",
+    kernel: "Failed to restore execution environment. Message not sent.",
+    deployment: "Failed to prepare environment. Message not sent.",
+  },
+  activity: {
+    accepted: "Request accepted · Waiting for final status",
+    refused: "Request rejected · Not executed",
+    unknown: "Send outcome unknown · Not automatically resent",
+    undelivered: "Message not delivered",
+    delivered: "Delivery confirmed",
+  },
+  cancel: {
+    pending: "Cancellation request delivered. Waiting for the task to stop.",
+    requested: "Cancellation requested · Waiting for final status",
+    result: "Cancellation result · {{status}}",
+    unknownStatus: "Unknown",
+    failed: "Cancellation request failed.",
+  },
+} as const;

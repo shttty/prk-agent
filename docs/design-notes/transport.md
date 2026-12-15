@@ -14,7 +14,7 @@
 
 ## 未开放的能力与接入边界
 
-关联 [GEN-1](../contract.md)、[KER-1](../contract.md)、[KER-2](../contract.md)、[WEB-5](../contract.md)、[WEB-6](../contract.md)、[WEB-7](../contract.md)、[模块约定](../wire/native.md#约定)。
+关联 [GEN-1](../contract.md)、[KER-1](../contract.md)、[KER-2](../contract.md)、[WEB-5](../contract.md)、[GEN-7](../contract.md)、[WEB-7](../contract.md)、[模块约定](../wire/native.md#约定)。
 来源：原 `gateway-wire.md:481-483,714`。
 
 - 工作区目标代理没有开放任意网关宿主文件或命令解释器的远程调用、原始内核执行、隐含当前会话、替换或导航、任意跨会话消息。独立 `localTools` 开关选择本机或目标宿主的七项 Pi 工具，与 PRK 文件模块互斥，不是第三种工具模式。

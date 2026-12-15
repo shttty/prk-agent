@@ -44,8 +44,8 @@ export function result(ctx: { target: string; hooks: PythonToolHooks; cellDetail
     }
   }
   const variables = suffix.length;
-  if (retirement) suffix += `\n${retirement.reason}`;
-  if (extras?.suggestedMode) suffix += '\n这类可能卡在 DNS、C 运算或同步调用的任务，下次请用 `mode:"isolated"`。';
+  if (retirement) suffix += "\nKernel restarted.";
+  if (extras?.suggestedMode) suffix += '\nUse `mode:"isolated"` for DNS, native code or synchronous calls that may hang.';
   const notices = suffix.length - variables;
   if (extras?.reset) suffix += `\nRetired generation: ${JSON.stringify(extras.reset)}`;
   if (outcome !== "ok") suffix += `\n${location}`;

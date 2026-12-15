@@ -1,6 +1,6 @@
 # 会话工作区：文件与终端
 
-规则：[TGT-6](../contract.md)、[TGT-7](../contract.md)、[TGT-8](../contract.md)、[TGT-9](../contract.md)、[TGT-10](../contract.md)、[TGT-11](../contract.md)、[TGT-12](../contract.md)、[TGT-13](../contract.md)、[TGT-14](../contract.md)、[TGT-15](../contract.md)、[TGT-16](../contract.md)、[TGT-48](../contract.md)、[REQ-43](../contract.md)、[WEB-4](../contract.md)、[GEN-7](../contract.md)、[LIFE-11](../contract.md)、[LIFE-12](../contract.md)、[LIFE-13](../contract.md)、[LIFE-16](../contract.md)。
+规则：[TGT-6](../contract.md)、[TGT-7](../contract.md)、[TGT-8](../contract.md)、[TGT-10](../contract.md)、[TGT-11](../contract.md)、[TGT-12](../contract.md)、[TGT-13](../contract.md)、[TGT-14](../contract.md)、[TGT-15](../contract.md)、[TGT-16](../contract.md)、[TGT-48](../contract.md)、[REQ-43](../contract.md)、[WEB-4](../contract.md)、[GEN-7](../contract.md)、[LIFE-11](../contract.md)、[LIFE-3](../contract.md)、[TGT-33](../contract.md)、[LIFE-13](../contract.md)、[LIFE-16](../contract.md)。
 ## Files and terminal shapes
 
 ```ts
@@ -150,8 +150,8 @@ Retained command pages 使用 command ID + UTF-8 byte offset；未超限时保�
 OSC 133 标记 command boundaries；收到 C 后为已开始命令，收到 D 以该退出码结束，执行中收到 B（嵌套 shell 的提示符）则以 `exit_code:null` 结束。尚未收到 C 时，单独的 B 是 readline 提示符重绘，不结束待执行输入。新的 PROMPT_COMMAND 标记 A（不含上一条命令 D 随后的 A）说明 shell 已回到提示符且未报告开始，待执行输入以 `status:"killed", exit_code:null` 及说明结算。无结束／提示标记的 REPL 或普通 ssh 继续属于当前 running 命令。 OSC 7 的 `file://` 路径按百分号解码（Bash 与原生 fish），`kitty-shell-cwd://` 保留原路径（Ghostty zsh）。
 Text reply（如 `y`）延续 current command ID。
 
-人工 Bash 使用人类版 rc，网页指定 Bash 路径时保留原 profile 行为。zsh 通过目标上的 Ghostty 制品 ZDOTDIR 加载标记，并恢复用户启动配置。fish 与其他 shell 直接 exec；fish 4.x 自带标记，PRK 不注入。10 秒内未见 B 时，`terminal_list` 及 read/textsend/keysend/set 明确给出“命令级跟踪不可用”，read/textsend/keysend 返回 `status:"unavailable"` 和屏幕，不推断 running/done。无法跟踪时，显式或配置的非零硬超时在发送输入前拒绝，不能静默忽略；人类自己输入的命令超限时仅做同样的头尾保留，不发 Ctrl-C，也不触发任何模型通知。
-硬超时先 Ctrl-C，三秒后仍未结束则确认旧 PTY 清理后重建；人类终端保留 owner/name 并重新加载人类 rc，工具结果和完成事件带 `note:"人类终端已因硬超时重建"`。清理无法确认时报告失败，不创建替代。
+人工 Bash 使用人类版 rc，网页指定 Bash 路径时保留原 profile 行为。zsh 通过目标上的 Ghostty 制品 ZDOTDIR 加载标记，并恢复用户启动配置。fish 与其他 shell 直接 exec；fish 4.x 自带标记，PRK 不注入。10 秒内未见 B 时，`terminal_list` 及 read/textsend/keysend/set 明确给出“command-level tracking unavailable”，read/textsend/keysend 返回 `status:"unavailable"` 和屏幕，不推断 running/done。无法跟踪时，显式或配置的非零硬超时在发送输入前拒绝，不能静默忽略；人类自己输入的命令超限时仅做同样的头尾保留，不发 Ctrl-C，也不触发任何模型通知。
+硬超时先 Ctrl-C，三秒后仍未结束则确认旧 PTY 清理后重建；人类终端保留 owner/name 并重新加载人类 rc，工具结果和完成事件带 `note:"Human terminal rebuilt after hard timeout."`。清理无法确认时报告失败，不创建替代。
 输出阈值 `terminal.commandOutputLimitBytes` 默认 16 MiB，累计 OSC 133 C 后、D 前的原始 UTF-8 PTY 字节，不计 OSC 133 边界帧，计入 OSC 7 等其他控制字节。`output_brake` 初值取 `terminal.outputBrakeDefault`（默认 true）。模型发出的命令超限后，开启时只发一次 Ctrl-C，并在结果 note 明示超过阈值被自动中断；status 按真实结束结算，不因发出 Ctrl-C 伪造 killed，三秒后仍不结束则复用已有确认关闭／重建路径。关闭时不发 Ctrl-C，而是每条命令发一次 warning，明确超限后只保留头尾。
 人工和模型 Bash 均提供 `prk_ssh [ssh options] <destination>`（只用于交互登录）；`ssh -t` 将发起端同份 rc 的 base64 交给远端 Bash，在内存 process substitution 中加载，支持多跳且不落盘 rc。远端只需 bash/base64，加载目标 profile 和用户钩子；模型历史路径在目标机展开。远端 exit 的完成码来自返回上一层 Bash 的 D；远端非 Bash／REPL 使用 `terminal_read(raw=true)` 看屏幕。
 终端颜色环境遵循 [TGT-53](../contract.md)；rc 的位置与 profile 顺序见 [环境说明](../design-notes/workspace.md#模型终端的展示与运行说明)。
@@ -212,7 +212,7 @@ Route：`GET /api/sessions/:sessionId/terminals/:terminal/ws`，可选 query 为
 | Down | `{type:"control",control}` |
 | Down | `{type:"stdout",data}` |
 | Down | `{type:"closed"}` |
-| Down | `{type:"error",code,message}` |
+| Down | `{type:"error",code,message,details?}`; `details.reason`: `terminal-not-connected`, `terminal-unsubscribed`, `terminal-not-controllable`, `terminal-queue-full`, `terminal-read-only`, `terminal-taken`, `terminal-not-controller` or `shell-exec` (with `shell`, `error`) |
 | Down | `{type:"pong"}` |
 
 Invalid frame close code：1008。

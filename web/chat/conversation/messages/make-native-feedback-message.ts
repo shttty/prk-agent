@@ -12,8 +12,7 @@ export function makeNativeFeedbackMessage(feedback: NativeFeedback, id: string, 
   const action = safeText(feedback.action) || "native";
   const command = (safeText(feedback.command) || action).replace(/^\/+/, "");
   const message = safeText(feedback.message).trim();
-  // eslint-disable-next-line no-restricted-syntax -- Match the native progress message sent by the Gateway.
-  const boilerplate = message === `/${action} completed.` || message === "正在执行…"
+  const boilerplate = message === `/${action} completed.`
     || (action === "compact" && status === "cancelled" && /^compaction (?:cancelled|aborted)\.?$/i.test(message));
   const payload = nativePayloadText(action, feedback.data, status);
   const text = [t("chat.feedback.heading", { command, status: t(feedbackKeys.get(status) ?? statusLabels.unknown) }), !boilerplate && message, payload].filter(Boolean).join("\n");

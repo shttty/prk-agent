@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { pickSettingsOption } from "../../fixtures/browser/pick-settings-option.mjs";
 
 export async function verifyDelegationPolicies({ page, request, sessionId, policies, delegation, gatewayDefaults, evidence }) {
-  const detail = await page.context().browser().newPage({ reducedMotion: "reduce" });
+  const detail = await page.context().browser().newPage({ locale: "zh-CN", reducedMotion: "reduce" });
   const detailErrors = [];
   detail.on("pageerror", (error) => detailErrors.push(error.message));
   await detail.goto(page.url());

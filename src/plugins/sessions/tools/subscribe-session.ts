@@ -12,13 +12,13 @@ export function createSubscribeSessionTool(gateway: SessionsGateway) {
     blocked: Type.Optional(Type.Literal(true)), asking: Type.Optional(Type.Literal(true)), stopped: Type.Optional(Type.Literal(true)),
     retryPending: Type.Optional(Type.Literal(true)), background: Type.Optional(Type.Literal(true)),
   }, strict);
-  const entry = { target: identity, sessionName: Type.String(), events: subscriptionEventsSchema, attention };
+  const entry = { target: identity, sessionName: Type.Optional(Type.String()), events: subscriptionEventsSchema, attention };
   // Strict model schemas cannot express uniqueItems; enforce it before subscribing.
   const { minItems, maxItems } = ArrayOptions(subscriptionEventsSchema);
   const eventInput = Type.Array(subscriptionEventsSchema.items, { minItems, maxItems });
   return defineTool({
     name: "session_subscribe",
-    label: "订阅会话状态",
+    label: "Subscribe to session events",
     description: "Subscribe to any other session, unsubscribe, or list your subscriptions. Omit events for all changes. Only controllers get content. Background work is not idle. Notifications are follow-ups; direct user input clears watchers.",
     parameters: Type.Union([
       Type.Object({ action: Type.Literal("subscribe"), sessionId: identity, events: Type.Optional(eventInput) }, strict),

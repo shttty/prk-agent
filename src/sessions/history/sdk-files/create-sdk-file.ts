@@ -7,7 +7,7 @@ import { openSync, closeSync, unlinkSync } from "node:fs";
 import { sessionFile } from "../identity/validate-sdk-file.ts";
 
 export function createFile(ctx: HistoryContext,
-  label: string,
+  label: string | undefined,
   sessionCwd: string,
   append: (manager: SessionManager) => void): { manager: SessionManager; file: string } {
   const { directory } = ctx;
@@ -20,7 +20,7 @@ export function createFile(ctx: HistoryContext,
     created = true;
     const manager = SessionManager.open(file, directory, sessionCwd);
     const actualFile = sessionFile(manager, file);
-    manager.appendSessionInfo(label);
+    if (label !== undefined) manager.appendSessionInfo(label);
     append(manager);
     return { manager, file: actualFile };
   } catch (error) {

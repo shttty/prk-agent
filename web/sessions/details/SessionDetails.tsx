@@ -1,3 +1,6 @@
+import { activeLanguage } from "../../i18n/language-preference.ts";
+import { sessionLabelById } from "../sidebar/labels/session-label-by-id.ts";
+import { sessionTitle } from "../session-title.ts";
 import { useTranslation } from "react-i18next";
 import { Stack } from "@mantine/core";
 import { Text } from "@mantine/core";
@@ -31,12 +34,12 @@ export function SessionDetails({ actions, sessionId, opened }: SessionDetailsPro
   const kernel = useWorkbench((state: WorkbenchState) => state.session.snapshot?.kernel) || sessionRow?.kernel;
   const target = targets.find((item) => item.id === sessionRow?.target);
   const derivation = sessionRow?.derivation;
-  const origin = derivation?.createdBy ? sessions.get(derivation.createdBy)?.label || derivation.createdBy : t("sessionDetails.sessionDetails.independent");
-  const owner = derivation?.owner ? sessions.get(derivation.owner)?.label || derivation.owner : t("sessionDetails.sessionDetails.user");
-  const pendingOwner = derivation?.pendingOwner ? sessions.get(derivation.pendingOwner)?.label || derivation.pendingOwner : "";
+  const origin = derivation?.createdBy ? sessionLabelById(sessions, derivation.createdBy) : t("sessionDetails.sessionDetails.independent");
+  const owner = derivation?.owner ? sessionLabelById(sessions, derivation.owner) : t("sessionDetails.sessionDetails.user");
+  const pendingOwner = derivation?.pendingOwner ? sessionLabelById(sessions, derivation.pendingOwner) : "";
   return <Stack gap="md">
     <dl className="session-facts">
-      <dt>{t("sessionDetails.sessionDetails.session")}</dt><dd id="session-name">{sessionRow?.label || sessionRow?.sessionId || "—"}</dd>
+      <dt>{t("sessionDetails.sessionDetails.session")}</dt><dd id="session-name">{sessionRow ? sessionTitle(sessionRow) : "—"}</dd>
       <dt>{t("sessionDetails.sessionDetails.target")}</dt><dd>{target?.label || t("sessionDetails.sessionDetails.deleted")}</dd>
       <dt>{t("sessionDetails.sessionDetails.cwd")}</dt><dd id="session-cwd">{sessionRow?.cwd || "—"}</dd>
       <dt>Python</dt>
@@ -58,7 +61,7 @@ export function SessionDetails({ actions, sessionId, opened }: SessionDetailsPro
       <div id="activity-feed" className="activity-feed" aria-label={t("sessionDetails.sessionDetails.activityLabel")}>
         {!activities.length && <Text size="sm" c="dimmed">{t("sessionDetails.sessionDetails.empty")}</Text>}
         {activities.map((item) => <article className={`activity-card is-${item.tone || "info"}`} key={item.id}>
-          <Group justify="space-between" gap="xs"><Text size="sm" fw={500}>{item.title}</Text><Text component="time" size="xs" c="dimmed">{item.time ? new Date(item.time).toLocaleTimeString("zh-CN") : ""}</Text></Group>
+          <Group justify="space-between" gap="xs"><Text size="sm" fw={500}>{item.title}</Text><Text component="time" size="xs" c="dimmed">{item.time ? new Date(item.time).toLocaleTimeString(activeLanguage) : ""}</Text></Group>
           {item.meta && <Text size="xs" c="dimmed">{item.meta}</Text>}
         </article>)}
       </div>

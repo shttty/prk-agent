@@ -1,3 +1,4 @@
+import { t } from "../../../../i18n/assemble-i18n.ts";
 import { kernelDisplayText } from "../../../../../shared/kernel-output.ts";
 import { contentText } from "../../../conversation/content-text.ts";
 import type { KernelCellDelivery, KernelSnapshot } from "../../../../../src/gateway/wire/web-types.ts";
@@ -42,7 +43,10 @@ export function kernelCellPresentation({ sessionId, toolCallId, delivery, active
     language: saved?.language ?? live?.language, mode: live?.mode,
     stopping: status === "running" && live?.status === "stopping",
     truncated: details?.truncated === true, imageCount: details?.imageCount ?? 0,
-    reason: completion?.details.reason ?? saved?.reason, notice: saved?.notice,
+    reason: completion?.details.cause || saved?.cause ? t("toolCalls.delivery.restarted") : completion?.details.reason ?? saved?.reason,
+    notice: saved?.delivery === "unsaved" ? t("toolCalls.delivery.unsaved")
+      : saved?.delivery === "unconfirmed" ? t("toolCalls.delivery.unconfirmed")
+      : saved?.delivery === "unknown" ? t("toolCalls.delivery.unknown") : undefined,
     checkpoint: reminder?.details ?? saved?.lastCheckpoint,
   };
 }

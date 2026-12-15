@@ -6,10 +6,10 @@ import { publishEvent } from "./publish-event.ts";
 export function changeControl(ctx: PtyContext, sessionId: string, name: string, take: boolean, listener?: Listener): { changed: true } {
   const entry = ctx.sessions.get(sessionId)?.get(name);
   if (!entry?.startup || entry.closing || !listener || !entry.listeners.has(listener)) {
-    throw new WireError("UNAVAILABLE", "当前连接未订阅可接管的模型终端。");
+    throw new WireError("UNAVAILABLE", "This connection is not subscribed to a controllable model terminal.", { reason: "terminal-not-controllable" });
   }
-  if (take && entry.controller) throw new WireError("BUSY", "终端已由用户接管。");
-  if (!take && entry.controller !== listener) throw new WireError("CONFLICT", "只能交还本连接接管的终端。");
+  if (take && entry.controller) throw new WireError("BUSY", "A user already controls this terminal.", { reason: "terminal-taken" });
+  if (!take && entry.controller !== listener) throw new WireError("CONFLICT", "Only the controlling connection can release this terminal.", { reason: "terminal-not-controller" });
   entry.controller = take ? listener : undefined;
   publishEvent(entry, { type: "control", control: take ? "other" : "model" });
   return { changed: true };

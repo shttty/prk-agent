@@ -6,5 +6,5 @@ export const TITLE_FIELD = "title";
 
 export const TITLE_PROPERTY = Object.freeze({
   type: "string",
-  description: "Short in-progress action in the user's language, e.g. \"Checking status\" or \"正在核对结果\".",
+  description: "Short in-progress action in the user's language, e.g. \"Checking status\".",
 });

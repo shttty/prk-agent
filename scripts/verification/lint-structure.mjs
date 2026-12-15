@@ -7,6 +7,7 @@ import { fileURLToPath } from "node:url";
 import path from "node:path";
 import { allowlistScope } from "./structure/allowlist-scope.mjs";
 import { findFileViolations } from "./structure/find-file-violations.mjs";
+import { findLocaleDrift } from "./structure/find-locale-drift.mjs";
 import { findUnitUiImports } from "./structure/find-unit-ui-imports.mjs";
 import { findUnusedUiTextKeys } from "./structure/find-unused-ui-text-keys.mjs";
 import { readAllowlists } from "./structure/read-allowlists.mjs";
@@ -31,6 +32,7 @@ for (const file of tracked) {
   if (isCode && /collection\.snapshot\(\)\.(?:find|some)\(/.test(text)) errors.push(`${file}: search one session with collection.snapshotOf(id) or stateOf(id), not snapshot().find/some`);
 }
 for (const key of await findUnusedUiTextKeys(root, webSources)) errors.push(`web/i18n/locales/zh-CN: ${key} is not used by any web/ source; delete it`);
+errors.push(...await findLocaleDrift(root));
 const listed = new Set();
 for (const { scope, rule, file, source } of await readAllowlists(path.join(root, "scripts/verification/structure-allowlist"))) {
   const key = `${rule} ${file}`;

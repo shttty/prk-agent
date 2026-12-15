@@ -2,7 +2,6 @@ import type { CapabilityCatalog, CapabilitySwitches } from "../../config/capabil
 import type { CapabilityProjectionContext, CatalogCapabilityEntry, SkillDirectory } from "./catalog-types.ts";
 import { LOCAL_TOOLS_GROUP } from "./catalog-constants.ts";
 import { skillDirectoryGroup } from "./origins/identify-skill-directory-group.ts";
-import { skillDirectoryLabel } from "./origins/format-skill-directory-label.ts";
 import { value } from "./capabilities/value.ts";
 import { defaultValue } from "./capabilities/default-value.ts";
 import { overridden } from "./capabilities/overridden.ts";
@@ -24,7 +23,7 @@ export function projectCapabilities(
   entries = entries.filter((entry) => entry.kind !== "tool" || !Object.hasOwn(META_TOOL_NAMES, entry.name));
   const ctx: CapabilityProjectionContext = { entries, defaults, overrides, localOverride, local, skillDirectories };
   const groups = [...new Map([
-    ...skillDirectories.map((directory) => group(ctx, skillDirectoryGroup(directory), skillDirectoryLabel(directory), "skill")),
+    ...skillDirectories.map((directory) => group(ctx, skillDirectoryGroup(directory), undefined, "skill")),
     ...entries.map((entry) => group(ctx, entry.group, entry.groupLabel, entry.kind)),
   ].map((entry) => [entry.id, entry])).values()];
   const winners = new Map<string, string>();

@@ -1,3 +1,4 @@
+import { wireText } from "../../../workbench/payloads/wire-text.ts";
 import { makeTextMessage } from "../messages/make-text-message.ts";
 import { trimDisplay } from "../messages/trim-display.ts";
 import { dateValue } from "../messages/date-value.ts";
@@ -22,7 +23,8 @@ export function historyEntries(state: ConversationHistory) {
   }
   for (const notification of state.session.extensionUi?.notifications || []) {
     if (notification.sessionId !== snapshot?.sessionId) continue;
-    const rendered = makeTextMessage(notification.message, `extension-notification-${notification.id}`, new Date(notification.createdAt), "system", { extensionNotification: notification });
+    const message = wireText(notification);
+    const rendered = makeTextMessage(message, `extension-notification-${notification.id}`, new Date(notification.createdAt), "system", { extensionNotification: { ...notification, message } });
     if (notification.afterLive) { afterLive.push(rendered); continue; }
     if (Object.hasOwn(notification, "afterEntryId")) {
       const index = notification.afterEntryId === undefined ? undefined : positions.get(notification.afterEntryId);

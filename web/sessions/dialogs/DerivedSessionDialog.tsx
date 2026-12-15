@@ -1,3 +1,4 @@
+import { sessionTitle } from "../session-title.ts";
 import { useTranslation } from "react-i18next";
 import { useState } from "react";
 import { useWorkbench } from "../../workbench/subscription/use-workbench.js";
@@ -37,7 +38,7 @@ export function DerivedSessionDialog({ actions, onClose, sessionRow }: DerivedSe
   const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState("");
   const others = [...sessions.values()].filter((entry) => !entry.main && entry.sessionId !== sessionRow?.sessionId && entry.sessionId !== derivation?.owner && !descendsFrom(sessions, entry.sessionId, sessionRow?.sessionId));
-  const options = others.map((entry) => ({ value: entry.sessionId, label: t("sessionDialogs.derivedSessionDialog.option", { label: text(entry.label).trim() || entry.sessionId, sessionId: entry.sessionId }) }));
+  const options = others.map((entry) => ({ value: entry.sessionId, label: t("sessionDialogs.derivedSessionDialog.option", { label: sessionTitle(entry), sessionId: entry.sessionId }) }));
   const source = sessionLabelById(sessions, derivation?.createdBy);
   const currentOwner = derivation?.owner ? sessionLabelById(sessions, derivation.owner) : t("sessionDialogs.derivedSessionDialog.user");
   const run = async (request: { action: "upgrade" } | { action: "transfer"; owner: string }) => {

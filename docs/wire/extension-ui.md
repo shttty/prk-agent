@@ -1,6 +1,6 @@
 # Hosted extension UI
 
-规则：[WEB-12](../contract.md)、[ORD-7](../contract.md)、[WEB-13](../contract.md)、[WEB-12](../contract.md)、[ORD-8](../contract.md)、[LIFE-17](../contract.md)、[WEB-15](../contract.md)、[REQ-4](../contract.md)、[模块约定](native.md#约定)、[模块约定](extension-ui.md#约定)、[LIFE-17](../contract.md)、[模块约定](extension-ui.md#约定)、[ORD-1](../contract.md)、[ORD-2](../contract.md)、[ORD-3](../contract.md)、[ORD-4](../contract.md)、[ORD-6](../contract.md)、[LIFE-18](../contract.md)、[模块约定](native.md#约定)。
+规则：[WEB-12](../contract.md)、[ORD-7](../contract.md)、[WEB-13](../contract.md)、[ORD-8](../contract.md)、[LIFE-17](../contract.md)、[WEB-15](../contract.md)、[REQ-4](../contract.md)、[模块约定](native.md#约定)、[模块约定](extension-ui.md#约定)、[ORD-1](../contract.md)、[ORD-3](../contract.md)、[ORD-6](../contract.md)、[LIFE-18](../contract.md)。
 ## UI side channel
 
 `nativeAction {sessionId,requestId,action:"extension-ui",args}`。
@@ -54,13 +54,14 @@ Native `ui_prompt_start/end` 为 ExtensionRunner events。
 type AskPrompt = {id:string;kind:"ask";questions:AskQuestion[];createdAt:number;expiresAt?:number;kernelId?:string;cellId?:string};
 type AskQuestion = {
   id:string;question:string;header?:string;
+  details?:{reason:"kernel-memory-approval";label:string;current:string;max:string;justification:string};
   options:{label:string;description?:string;preview?:string}[];
   multi?:boolean;recommended?:number;
 };
 type AskAnswer = {id:string;selected?:number[];custom?:{text:string};note?:{text:string}};
 ```
 
-`recommended` 是 0-based option index。
+`recommended` 是 0-based option index。后端只保留英文协议行；Web 隐藏与当前语言内建行重名的选项，作答和推荐仍按原索引。内存审批由 Web 按 details.reason 与同层参数显示问题和选项（question 为空），显式选 0 同意，1 拒绝。
 Direct mode 声明 `ask`；code mode 为 `gateway.ask(questions=[...])`，返回 tool text。
 Dialog answer：`{operation:"dialog",id,answers:AskAnswer[]}`。
 `{id,chat:true}` 返回 discuss-first outcome；`{id,cancel:true}` 返回 cancelled tool outcome。
@@ -80,13 +81,13 @@ Browser page 存放 unsubmitted ask drafts。
 
 ## Notifications and renderers
 
-`notify` projection fields 含 `sessionId`、SDK leaf anchor / projection position；`afterEntryId` 指向网页通知之前最后一条持久消息，`null` 表示分支开头；`afterLive` 表示通知跟在尚未持久化的回复后。
+`notify` projection fields 含 `message`、内建通知可选的 `code:string` 与 `details:{reason:WireReason,...params}`、 `sessionId`、SDK leaf anchor / projection position；`afterEntryId` 指向网页通知之前最后一条持久消息，`null` 表示分支开头；`afterLive` 表示通知跟在尚未持久化的回复后。
 Consecutive info at one anchor coalesces；warning / error append。
 Registered definition 是 `resolveToolRenderers` 的 base。
 `renderShell:"default"` 是 native Web shell；`"self"` 是 plugin region。
 Missing/failed render phase 保留 native Web content 与 visible errors。
 Renderer text 原样运输，browser suppresses TUI colors。
-界面流身份与对话框 UUID 见 [ORD-17](../contract.md)、[ORD-18](../contract.md)；托管模式与 TUI limits 见 [design notes](../design-notes.md#插件配置与宿主限制)。
+界面流身份与对话框 UUID 见 [ORD-17](../contract.md)、[ORD-12](../contract.md)；托管模式与 TUI limits 见 [design notes](../design-notes.md#插件配置与宿主限制)。
 
 `extension-ui` 的 `tools` 按工具自身 `toolCallId` 返回 call/result/shell。运行中嵌套调用按公开执行事件的真实工具名渲染；`agent_end` 仍清理瞬态执行载荷。已完成的 `tool_call` 第一层透传目标从外层结果的 `nestedCalls.calls` 精确选择 `<outer id>/1`，使用其真实名称、参数和耗时及外层透传的 content/details/isError 重建相同渲染；嵌套参数因 SDK 大小限制省略时，从对应持久外层调用的 `args` 读取。每次构建均复用原注册 renderer，外层条目不变，不新增持久字段。
 

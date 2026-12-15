@@ -1,6 +1,6 @@
 import type { KernelActiveCell, KernelRetirementDetails, PythonOutcome, PythonToolDetails } from "../../kernel/kernel-types.ts";
 
-export interface KernelFinishedEventDetails extends KernelActiveCell, Partial<Omit<KernelRetirementDetails, "reason">> {
+export interface KernelFinishedEventDetails extends KernelActiveCell, Partial<KernelRetirementDetails> {
   readonly eventId: string;
   readonly kind: "finished";
   readonly status: "finished";

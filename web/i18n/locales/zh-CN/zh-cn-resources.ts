@@ -17,7 +17,9 @@ import fileTree from "./file-tree.ts";
 import files from "./files.ts";
 import gatewayRestart from "./gateway-restart.ts";
 import instances from "./instances.ts";
+import language from "./language.ts";
 import layout from "./layout.ts";
+import login from "./login.ts";
 import mainSpace from "./main-space.ts";
 import markdown from "./markdown.ts";
 import memoryNotice from "./memory-notice.ts";
@@ -50,6 +52,7 @@ import toolCalls from "./tool-calls.ts";
 import transcript from "./transcript.ts";
 import unreadable from "./unreadable.ts";
 import usage from "./usage.ts";
+import wire from "./wire.ts";
 import workbench from "./workbench.ts";
 import workspace from "./workspace.ts";
 
@@ -74,7 +77,9 @@ export default {
   files,
   gatewayRestart,
   instances,
+  language,
   layout,
+  login,
   mainSpace,
   markdown,
   memoryNotice,
@@ -107,6 +112,7 @@ export default {
   transcript,
   unreadable,
   usage,
+  wire,
   workbench,
   workspace,
 } as const;

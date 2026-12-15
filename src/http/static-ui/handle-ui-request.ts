@@ -16,6 +16,6 @@ export async function handleUiRequest(ctx: ListenerContext, request: IncomingMes
     response.setHeader("Allow", "GET, HEAD");
     throw new HttpError(405, "Request method is not supported.");
   }
-  if (handlePageAuth(ctx, request, response, url)) return;
+  if (await handlePageAuth(ctx, request, response, url)) return;
   await serveStaticUi(ctx, request, response, url);
 }

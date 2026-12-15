@@ -23,7 +23,7 @@ test("a child kernel failure notifies the owner once per generation and SIGKILL 
   });
   t.after(sub.unsubscribe);
   const notices = () => f.state(owner).messages.flatMap(parsePeerEntry)
-    .filter(({ sender, body }) => sender === child && body.startsWith("[派生会话运行失败 / child="))
+    .filter(({ sender, body }) => sender === child && body.startsWith("[child run failed / child="))
     .map((message) => ({ ...message, failure: JSON.parse(message.body.split("\n")[1]) }))
     .filter(({ failure }) => failure.kernelId !== undefined);
   const lastResult = () => f.state(child).messages.findLast((message) => message.role === "toolResult");
@@ -58,7 +58,7 @@ test("a child kernel failure notifies the owner once per generation and SIGKILL 
     assert.equal(notices().length, i + 1);
     const { body, expectReply, failure } = received[i];
     assert.equal(expectReply, false);
-    assert.equal(body.split("\n")[0], `[派生会话运行失败 / child=${child}]`);
+    assert.equal(body.split("\n")[0], `[child run failed / child=${child}]`);
     assert.deepEqual(failure, { type: "failed", sessionId: child, sessionName: label, kernelId,
       kernelState: "unavailable", summary: "Invalid kernel event." });
   }

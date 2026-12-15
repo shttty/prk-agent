@@ -57,17 +57,18 @@ test("/shake changes the next model request, keeps raw history, marks the cut an
   for (const input of ["/shake undo", "/shake keep=-1"]) {
     const notice = await command(input);
     assert.equal(notice.type, "error");
-    assert.match(notice.message, /用法：\/shake/u);
+    assert.equal(notice.code, "INVALID_REQUEST");
+    assert.equal(notice.details.reason, "shake-usage");
   }
-  assert.equal((await command("/shake keep=60000")).message, "没有可剪的");
+  assert.equal((await command("/shake keep=60000")).details.reason, "shake-empty");
   assert.equal((await f.request("state", { sessionId: id })).historyThrough, initial.historyThrough);
   const events = webEvents(t, `${f.url}/api/sessions/${id}/events`);
   assert.equal((await events.next()).value.historyThrough, initial.historyThrough);
   const shaken = await command("/shake keep=500 block=1400", webSend);
   assert.equal(shaken.type, "info");
-  const saved = /^盖了 3 条，约省 ([\d,]+) token$/u.exec(shaken.message); // Two tool results and the code block, not the smaller XML block.
-  assert(saved);
-  const tokensSaved = Number(saved[1].replaceAll(",", ""));
+  assert.equal(shaken.details.reason, "shake-applied");
+  assert.equal(shaken.details.count, 3); // Two tool results and the code block, not the smaller XML block.
+  const { tokensSaved } = shaken.details;
   assert(tokensSaved > 5_000);
   assert.equal(f.provider.state.callCount, callCount);
   let updated, completed;
@@ -80,7 +81,7 @@ test("/shake changes the next model request, keeps raw history, marks the cut an
   }
   assert.equal(completed?.operationId, shaken.operationId);
   assert.equal(updated.messages, undefined, "push is a lightweight web snapshot");
-  assert.equal(updated.extensionUi.notifications.at(-1).message, shaken.message);
+  assert.equal(updated.extensionUi.notifications.at(-1).details.count, shaken.details.count);
   assert.equal(updated.state, "idle");
   assert.equal(updated.operation, undefined);
   assert(updated.contextUsage.percent < initial.contextUsage.percent);
@@ -92,9 +93,9 @@ test("/shake changes the next model request, keeps raw history, marks the cut an
   assert.deepEqual(after.messageEntryIds, initial.messageEntryIds);
   assert.equal(Object.hasOwn(after, "compactions"), false);
 
-  assert.match((await command("  /shake\timages keep=500")).message, /^盖了 1 条/u);
-  assert.match((await command("/shake thinking keep=500")).message, /^盖了 1 条/u);
-  assert.equal((await command("/shake")).message, "没有可剪的"); // One-shot keep did not change the configured default.
+  assert.equal((await command("  /shake\timages keep=500")).details.count, 1);
+  assert.equal((await command("/shake thinking keep=500")).details.count, 1);
+  assert.equal((await command("/shake")).details.reason, "shake-empty"); // One-shot keep did not change the configured default.
   const pending = Promise.withResolvers();
   const release = Promise.withResolvers();
   f.provider.setResponses([async (context) => {

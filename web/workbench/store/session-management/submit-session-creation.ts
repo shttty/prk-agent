@@ -1,3 +1,4 @@
+import { sessionTitle } from "../../../sessions/session-title.ts";
 import { t } from "../../../i18n/assemble-i18n.ts";
 import type { StoreContext } from "../store-context-types.ts";
 import type { SessionRow } from "../store-types.ts";
@@ -29,7 +30,7 @@ export async function submitSessionCreation(ctx: StoreContext, payload: CreateSe
     const sessions = new Map(ctx.state.sessions).set(sessionRow.sessionId, { ...sessionRow, state: rowStateOf(snapshot.state) });
     patch(ctx, { sessions, pending: withPending(ctx.state.pending, "creating", false) });
     if (ctx.state.selectedSessionId === selectedBefore && ctx.selectionToken === tokenBefore) await selectSession(ctx, sessionRow.sessionId, { snapshot });
-    setNotice(ctx, t("session.create.created", { label: sessionRow.label || t("session.create.newSession") }), "notice");
+    setNotice(ctx, t("session.create.created", { label: sessionTitle(sessionRow) }), "notice");
     return sessionRow;
   } catch (error) {
     patch(ctx, { pending: withPending(ctx.state.pending, "creating", false) });

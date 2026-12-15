@@ -1,5 +1,6 @@
 export default {
   create: {
+    forkLabel: "{{label}} · 分支",
     newSession: "新会话",
     unconfirmed: "新会话未确认，请刷新列表。",
     created: "已创建{{label}}。",

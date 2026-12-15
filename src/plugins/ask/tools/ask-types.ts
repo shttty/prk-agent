@@ -1,8 +1,10 @@
+import type { WireReason } from "../../../gateway/wire/wire-reason.ts";
 import type { Static } from "typebox";
 import type { askSchema } from "./question-schema.ts";
 import type { HostedExtensionUI } from "../../../sessions/extension-ui/ui-types.ts";
 export interface AskOption { readonly label: string; readonly description?: string; readonly preview?: string }
 export interface AskQuestion {
+  readonly details?: { reason: Extract<WireReason, "kernel-memory-approval">; label: string; current: string; max: string; justification: string };
   readonly id: string;
   readonly question: string;
   readonly header?: string;

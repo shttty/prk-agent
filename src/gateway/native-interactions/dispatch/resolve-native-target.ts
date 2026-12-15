@@ -59,7 +59,7 @@ export function nativeTarget(ctx: HostContext, sessionId: string): NativeTarget 
       readSessionReference: (id) => {
         const source = ctx.methods.storedSession(id);
         const live = source.sleeping ? undefined : ctx.host.collection.get(id)?.session;
-        return { label: source.label, manager: live?.sessionId === id ? live.sessionManager : source.manager };
+        return { label: source.label ?? "", manager: live?.sessionId === id ? live.sessionManager : source.manager };
       },
       manager: entry.manager,
     };

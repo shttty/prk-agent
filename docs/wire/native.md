@@ -2,7 +2,7 @@
 
 ## Methods: exact parameters and results
 
-规则：[WEB-5](../contract.md)、[WEB-6](../contract.md)、[WEB-7](../contract.md)、[模块约定](native.md#约定)。
+规则：[WEB-5](../contract.md)、[GEN-7](../contract.md)、[WEB-7](../contract.md)、[模块约定](native.md#约定)。
 - `nativeCapabilities {sessionId}` → versioned command/action/resource/prefix/reference metadata。
 - `nativeAction {sessionId,requestId,action,args}` → transient native result，`status:completed|running|cancelled|failed|unavailable|unknown`。
 
@@ -63,7 +63,7 @@ type ProviderPolicyError = {
 `session_spawn` 创建时若直接来源与新模型都支持速度，子会话复制来源的有效档位，即使两端模型不同。此后各自独立。自动派生不改全局默认；克隆、回复分支和独立顶层会话不复制来源档位。
 
 内建 `/model` 的 `model` 参数不带 `candidates`。客户端在会话醒着或休眠时都通过 Gateway 的 `modelCatalog`（`GET /api/models`）取得可用模型与各自的 `thinkingLevels`，不依赖会话或 kernel。原生目录仍为 `/thinking` 列出当前模型的思考档，为 `/scoped-models` 列出可用模型。
-醒着时轻量设置（model / thinking / speed / tool-mode / delegation）只乐观更新会话快照（网页的唯一来源，[WEB-54](../contract.md)），不占用 nativeActionPending；以 POST completed data 确认，失败或非 completed 回滚对应字段。休眠时不写乐观值或 POST 完成值，只接收服务端推送快照。
+醒着时轻量设置（model / thinking / speed / tool-mode / delegation）只乐观更新会话快照（网页的唯一来源，[WEB-43](../contract.md)），不占用 nativeActionPending；以 POST completed data 确认，失败或非 completed 回滚对应字段。休眠时不写乐观值或 POST 完成值，只接收服务端推送快照。
 设置类操作（轻量设置与 local-tools / capabilities / dequeue / tree / reload）完成后，网页不串行 GET 完整会话或目录：开关与能力由 Gateway 推送的会话快照和 `session_capabilities_changed` 触发的一次目录刷新更新；dequeue 的队列由 `queue_update` 更新；tree 完成后与 reload 后 Gateway 各推送一次轻量 `snapshot` host event，reload 换流时即新流快照；网页切换流，历史锚点变更时主动读取对应历史页。
 
 休眠设置保存后不创建 SDK 会话或 kernel；Gateway 推送的新会话快照提供当前 model、thinkingLevel、speed、toolMode、delegation、localTools、scopedModels。模型与范围必须来自当前可用模型清单，思考档与速度必须由所选模型支持；非法值不追加条目。
@@ -78,7 +78,9 @@ type ProviderPolicyError = {
 
 唤醒时原模型已不在共享 ModelRuntime 的可用快照中，Gateway 显式选用 PRK 配置的默认模型，先通过会话管理器追加原生 `model_change`，思考档沿用公开 SDK clamp，再创建原 SDK runtime；不选择目录里其它模型，默认模型也不可用则启动失败。Gateway 仅在实际回退时记录一条含原模型与默认模型的日志。原生文件、会话快照和首个真实模型请求使用同一默认模型，下次唤醒不再重复回退。
 
-会话快照可选 `modelFallback:{previousModel:string,model:string,reason:string}`：两个模型均为 provider/id，reason 明确说明原模型不可用且已改用默认模型。未执行回退的休眠记录仍显示原模型；用户可先用休眠设置换掉它。发送保持正常，不要求先确认或选模型。
+会话快照可选 `modelFallback:{previousModel:string,model:string}`：两个模型均为 provider/id，网页明确说明原模型不可用且已改用默认模型。未执行回退的休眠记录仍显示原模型；用户可先用休眠设置换掉它。发送保持正常，不要求先确认或选模型。
+
+默认模型校验失败为 `INVALID_REQUEST`，`details.reason` 为 `default-model-unavailable`（model）或 `thinking-level-unsupported`（model、thinkingLevel）。无可用回退模型为 `UNAVAILABLE`，`details:{reason:"model-fallback-unavailable",previousModel}`。
 
 网页在会话顶部显示提示与模型选择／确认入口。`action:"acknowledge-model-fallback",args:{}` 只清除当前 Gateway 进程中的展示通知，返回 completed 并推送不含 modelFallback 的完整快照；不写文件、不唤醒。显式有效模型选择也清除提示，失败选择保留提示。通知在同一 Gateway 进程跨 sleep/wake 保留，Gateway 重启后不恢复展示通知；持久模型已写回，因此不重复回退。无提示时完整快照省略 modelFallback 字段。
 
@@ -109,6 +111,7 @@ Remote native names：同样七个工具，在目标宿主执行；使用同一 
 | `nativeAction action:"capabilities"` | `args?:{changes:[{id,enabled:boolean|null},...]}`；省略 args / `{}` 只读 | session catalog |
 
 `changes` 必须非空且 ID 不重复；旧单值写入形状一律拒绝。先校验整批结构、目录归属、锁定状态及最终有效状态，再一次性保存：全局一个 config.toml 写入，实例一个 instances.toml 写入，会话一个 gateway-native-session-state custom entry。任意条目无效时整批拒绝，文件、会话覆盖与生效状态均不变；成功只刷新一次 loadout 并返回一次原有 settings/catalog。`null` 删除该层显式键（全局也可重置为默认），不会写入 TOML；实例不支持本机工具总开关。终端配置仍单独使用 `{terminal}`，不得混入批量能力写入。
+内建组省略 entry.groupLabel，group.name 回传 ID，Web 按 ID 命名；`group:tools:local` 带 `location:"target"` 时显示原生工具。
 Entries：`configured,enabled,loaded,overridden,defaultEnabled,groupEnabled,locked?,available?`。`loaded` 表示已注册／已发现，关闭项仍可为 true，不等同于可声明或可执行。
 Catalog / native current / live snapshot：`requiresReload`，字段形状不变；反映资源注册变化（装卸插件、插件／skill 文件及远程包变化）和插件加载开关（`load:package:*`）与已加载状态的差异；启用、分组、原生和懒加载开关均不置 true。
 目录中被 `noSkills`、`noExtensions` 或扩展工具准入策略排除的条目仍可显示 `loaded:false`；仅有这处差异不构成待重载资源。新建、普通唤醒和模型回退均遵守此规则。
@@ -147,12 +150,13 @@ Inline factory group IDs retain `group:tools:package:<inline:NAME>` for capabili
 
 Global and instance saves regenerate TOML with a first-line PRK settings comment and do not preserve handwritten comments. If disk content changes after the server's mutation read, the pre-replacement hash check returns `CONFLICT` without publishing the candidate. Request and response shapes are unchanged; clients do not send a configuration hash.
 
+Built-in delegation policies omit `description`; the Web supplies the placeholder by ID. Explicit descriptions are user text.
 GET returns the configured group with merged built-in `task` / `small` / `research` roles, with the host's current `session.delegation` as `delegation`, separately from fallback `defaults`: built-in delegation `"eager"`, the host's `session.workerTools`, `false`, `3`, `DEFAULT_DERIVED_INSTRUCTIONS`, `DEFAULT_DERIVATION_ROLES`, and 5 built-in `delegationPolicies` (`gated`, `restrained`, `eager`, `always`, `triage`). `defaults.roles` is the canonical built-in baseline; the Web uses its keys to protect built-in role deletion/renaming while allowing edits. User fields override built-in role fields, and omitted built-ins return to baseline rather than disappearing. By default, `task` may spawn `small` and `task`; `small` and `research` may not spawn. Global `derivation.defaultModel` / `defaultThinkingLevel` are rejected. The [field definitions](../configuration/session.md#derivation) include role descriptions and defaults. `space_status.roles[]` always includes the built-ins, with optional `description`, `toolMode`, and `isolated`; `derivationDefaults` reports effective `toolMode`, `isolated`, and `maxDepth`, without model/thinking fields. There is no built-in `defaultCapabilities` value.
 
 ## Clone, reply fork and authority
 
 规则：[模块约定](native.md#约定)、[模块约定](targets.md#约定)、[模块约定](native.md#约定)。
-`action:"fork-reply",args:{entryId}` 选择 persisted assistant SDK entry。
+`action:"fork-reply",args:{entryId,label?}` 选择 persisted assistant SDK entry。Web 仅在源会话有标题时传入本地化分支名。
 Clone 使用 active SDK branch；reply fork 包含所选 reply，不含后续 turns。
 Native cloned session 的 target/cwd 见 [sessions](sessions.md)；Python 来自实例。
 受管创建绑定 `gateway-session-binding` 的 subject 为 native `sessionId`；分支只读取自身 subject 的权威元数据。

@@ -2,6 +2,7 @@ import type { ToolExposure } from "@earendil-works/pi-coding-agent";
 import type { TerminalOptions } from "../terminal/terminal-options.ts";
 import type { ProviderPolicyError } from "../../sessions/model-providers/provider-types.ts";
 import type { LoadablePackage } from "../../plugins/package-load/package-load-types.ts";
+export type BuiltinCapabilityGroupId = `group:tools:${"kernel" | "local" | "library"}` | `group:skills:${"shared" | "global"}`;
 export type CapabilitySwitches = Record<string, boolean>;
 export type CapabilityChanges = Record<string, boolean | null>;
 
@@ -24,7 +25,7 @@ export interface CapabilityEntry {
   name: string;
   description: string;
   group: string;
-  groupLabel: string;
+  groupLabel?: string;
   source: string;
   instance?: string;
   location?: "local" | "target";
@@ -68,6 +69,7 @@ export interface CapabilityCatalog {
     lazy?: ToolLazy;
     path?: string;
     machine?: string;
+    local?: true;
     /** Source of the settings package this group's tools or skills come from, when it is one. */
     package?: string;
     instance?: string;

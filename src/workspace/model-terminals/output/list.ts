@@ -12,7 +12,7 @@ export async function listTerminals(ctx: ModelTerminalsContext): Promise<Termina
         owner,
         label: terminal.label ?? terminal.name,
         integration,
-        ...(integration === "unavailable" ? { note: "命令级跟踪不可用 (command-level tracking unavailable); use terminal_read with raw=true to inspect the visible screen." } : {}),
+        ...(integration === "unavailable" ? { note: "command-level tracking unavailable; use terminal_read with raw=true to inspect the visible screen." } : {}),
       };
     })),
   };

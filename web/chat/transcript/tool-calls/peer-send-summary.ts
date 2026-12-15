@@ -1,3 +1,4 @@
+import { sessionTitle } from "../../../sessions/session-title.ts";
 import { t } from "../../../i18n/assemble-i18n.ts";
 import { isPayload } from "../../payload/is-payload.ts";
 import { safeText } from "../../../workbench/payloads/safe-text.js";
@@ -15,8 +16,9 @@ export function peerSendSummary(toolName: string, code: string, sessions: Map<st
     const to = safeText(args.to);
     if (!to) return null;
     const first = toolSummary(args.message);
-    const recipient = sessions?.get(to);
-    return first ? t("toolCalls.peer.summary", { recipient: recipient?.label || shortSessionId(to), first }) : `→ ${recipient?.label || shortSessionId(to)}`;
+    const row = sessions?.get(to);
+    const recipient = row ? sessionTitle(row) : shortSessionId(to);
+    return first ? t("toolCalls.peer.summary", { recipient, first }) : `→ ${recipient}`;
   } catch {
     return null;
   }

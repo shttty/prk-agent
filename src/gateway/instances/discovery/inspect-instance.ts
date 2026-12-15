@@ -62,7 +62,7 @@ export async function inspectTarget(ctx: HostContext, { connection }: { connecti
       pythonCandidates: [...new Set(candidates.filter((path) => path.startsWith("/")))], ...(python ? { python } : {}) };
   } catch (error) {
     if (!failure && error instanceof TargetUnreachableError) {
-      const { reason } = error.details;
+      const { category: reason } = error.details;
       const status = reason === "timeout" ? "timed out" : "failed";
       failure = new WireError(error.code, `Target inspection ${status} during ${stage}.`, { reason, stage });
     }

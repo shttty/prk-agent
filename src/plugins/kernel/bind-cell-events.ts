@@ -69,7 +69,7 @@ export function bindCellEvents(pi: ExtensionAPI, session: AgentSession, client: 
       const { result, cellId, kernelId, toolCallId, startedAt, finishedAt, elapsedMs, activeMs, imageCount, lateCallbacks, callbacksTruncated } = cell;
       const outcome = result.details.outcome;
       const { cause, affectedCells, initiatorCellId, suggestedMode } = result.details;
-      const reason = result.details.reason ?? (stopped ? "Stopped by the user." : cell.reason);
+      const reason = cause ? undefined : stopped ? "Stopped by the user." : cell.reason;
       const details: KernelFinishedEventDetails = { eventId: `${cellId}:finished`, kind: "finished", status: "finished", sessionId: session.sessionId,
         cellId, kernelId, toolCallId, startedAt, finishedAt, elapsedMs, activeMs, imageCount, truncated: result.details.truncated,
         ...(result.details.kernelFooter && { kernelFooter: result.details.kernelFooter }),

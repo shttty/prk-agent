@@ -4,7 +4,7 @@ History browsing follows [REQ-13](contract.md). Durable execution selection cont
 
 ## Sending is the way back
 
-Operation outcomes `failed` / `unknown` and subsequent input are governed by [REQ-9](contract.md)、[REQ-8](contract.md). Runtime recovery on the next message is [LIFE-7](contract.md); unavailable starts and not-submitted input are [REQ-10](contract.md).
+Operation outcomes `failed` / `unknown` and subsequent input are governed by [REQ-9](contract.md)、[REQ-8](contract.md). Runtime recovery on the next message is [KER-11](contract.md); unavailable starts and not-submitted input are [REQ-10](contract.md).
 
 Unavailable recovery returns `recovery:{status:"unavailable",message,code?}`; connection failures preserve `TARGET_UNREACHABLE`. Runtime failures refuse input with `submitted:false`. Pending instance configuration returns `INVALID_REQUEST` with `details:{submitted:false,configurationIssue:{code,message}}`; history and sleeping settings remain usable without connecting. Missing cwd, target and interpreter failures never redirect execution.
 
@@ -15,13 +15,13 @@ The Gateway request is `recoverSession {sessionId, mode, target?, cwd?}`; HTTP u
 
 | Mode / result | Contract |
 | --- | --- |
-| `auto` | [LIFE-7](contract.md) |
-| `new` | [LIFE-9](contract.md)、[模块约定](kernel-recovery.md#约定) |
+| `auto` | [KER-11](contract.md) |
+| `new` | [LIFE-4](contract.md)、[模块约定](kernel-recovery.md#约定) |
 | `unavailable` | [REQ-10](contract.md) |
 
 Recovery metadata and credentials: [模块约定](kernel-recovery.md#约定). The default `session.historyDir` is `"sessions"`, resolved as `<PRK home>/sessions`; a Gateway host can supply a server-side history directory.
 
-Workbench hooks include `.pi-operation-outcome` for an operation failure, an unavailable status pill with its reason, and a not-submitted banner for refused input. Kernel-only rebuild presentation is covered by [LIFE-9](contract.md)、[模块约定](kernel-recovery.md#约定). SDK history includes failed assistant messages.
+Workbench hooks include `.pi-operation-outcome` for an operation failure, an unavailable status pill with its reason, and a not-submitted banner for refused input. Kernel-only rebuild presentation is covered by [LIFE-4](contract.md)、[模块约定](kernel-recovery.md#约定). SDK history includes failed assistant messages.
 
 Close requests with unconfirmed owned-kernel cleanup return `UNAVAILABLE` with `details.closed:true`, `details.cleanup:"unconfirmed"` and the old generation's owned identity ([LIFE-10](contract.md), [wire details](wire/kernel.md#generation-retirement)). `closed:true` marks the generation unusable; it does not prove the process exited.
 

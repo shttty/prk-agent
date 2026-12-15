@@ -28,7 +28,7 @@ export function bindSessionHooks(ctx: RuntimeContext, conversation: Conversation
     const allowed = file ? event.parentToolCallId && event.parentToolCallId === authorizedWorkspaceFile(ctx, file)?.parentToolCallId
       : toolEnabled(ctx, event.toolName);
     if (!allowed) {
-      return { block: true, reason: `${file ?? event.toolName} 在本会话已关闭` };
+      return { block: true, reason: `${file ?? event.toolName} is disabled in this session.` };
     }
   });
   // Public per-request projection keeps PRK instructions current even between two calls in one run.

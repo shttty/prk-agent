@@ -19,7 +19,7 @@ export async function rebuildAfterTimeout(ctx: ModelTerminalsContext, entry: Mod
       const replacement = await open(ctx, entry.name, true, entry.owner);
       replacement.quietNotify = entry.quietNotify;
       replacement.outputBrake = entry.outputBrake;
-      if (entry.owner === "human") command.note = [command.note, "人类终端已因硬超时重建"].filter(Boolean).join("; ");
+      if (entry.owner === "human") command.note = [command.note, "Human terminal rebuilt after hard timeout."].filter(Boolean).join("; ");
     }
   } catch (error) {
     const failure = error instanceof Error ? error : new Error("Terminal hard-timeout rebuild failed.");
