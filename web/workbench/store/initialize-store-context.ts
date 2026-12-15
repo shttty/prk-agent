@@ -37,8 +37,7 @@ export function initializeStoreContext(apiRoot: string): StoreContext {
     historyRefresh: undefined,
     turnOutlineRequest: undefined,
     hiddenAt: null,
-    resumeBannerTimer: undefined,
-    deferredConnectionBanner: null,
+    connectionGraceTimer: undefined,
     pageListeners: {
       locationChange: () => handleLocationChange(ctx),
       connectionResume: () => handleConnectionResume(ctx),

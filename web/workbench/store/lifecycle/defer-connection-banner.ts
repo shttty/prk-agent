@@ -1,9 +1,8 @@
 import type { StoreContext } from "../store-context-types.ts";
-import type { Banner } from "../store-types.ts";
+import { startConnectionGrace } from "./start-connection-grace.ts";
 
-/** Holds transient connection banners while hidden or inside the foreground resume grace window. */
-export function deferConnectionBanner(ctx: StoreContext, banner: Banner): boolean {
-  if (ctx.resumeBannerTimer === undefined && globalThis.document?.visibilityState !== "hidden") return false;
-  ctx.deferredConnectionBanner = banner;
-  return true;
+/** A retrying stream dropped: its banner waits for the grace window. While hidden, the return to the foreground starts it. */
+export function deferConnectionBanner(ctx: StoreContext): void {
+  if (ctx.connectionGraceTimer !== undefined || globalThis.document?.visibilityState === "hidden") return;
+  startConnectionGrace(ctx);
 }

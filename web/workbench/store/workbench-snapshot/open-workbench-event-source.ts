@@ -10,7 +10,7 @@ import { setBanner } from "../notices/set-banner.ts";
 import { patch } from "../updates/patch.ts";
 import { errorMessage } from "../requests/error-message.ts";
 import { deferConnectionBanner } from "../lifecycle/defer-connection-banner.ts";
-import { settleResumeGrace } from "../lifecycle/settle-resume-grace.ts";
+import { settleConnectionGrace } from "../lifecycle/settle-connection-grace.ts";
 import { watchEventSource } from "../observation/watch-event-source.ts";
 import { closeWorkbenchEventSource } from "./close-workbench-event-source.ts";
 
@@ -40,13 +40,12 @@ export function openWorkbenchEventSource(ctx: StoreContext) {
     } catch (error) { setError(ctx, error instanceof Error ? error.message : "工作台快照格式无效。"); }
   });
   current.addEventListener("collection", (event) => { handleCollectionEvent(ctx, current, event); });
-  const disconnected = "会话列表连接已断开，正在重连。";
   const failed = "会话列表连接失败。";
   current.onopen = () => {
     if (ctx.workbenchSource !== current) return;
     patch(ctx, { workbenchLinked: true });
     if (ctx.state.session.banner?.connection === "workbench") setBanner(ctx, null);
-    settleResumeGrace(ctx);
+    settleConnectionGrace(ctx);
   };
   current.onerror = (event) => {
     if (ctx.workbenchSource !== current) return;
@@ -55,15 +54,18 @@ export function openWorkbenchEventSource(ctx: StoreContext) {
     if (event instanceof MessageEvent && typeof event.data === "string") {
       // The Gateway refused the subscription before its first snapshot; the stream has ended.
       closeWorkbenchEventSource(ctx);
-      settleResumeGrace(ctx, true);
+      settleConnectionGrace(ctx, true);
       const message = errorMessage(parseEvent(event), 503);
       if (ctx.state.service === "ready") setBanner(ctx, failed, "error", { connection: "workbench" });
       else patch(ctx, { service: "error", session: { ...ctx.state.session, error: message } });
       return;
     }
-    const closed = current.readyState === EventSource.CLOSED;
-    const banner = { connection: "workbench" as const, text: closed ? failed : disconnected, tone: closed ? "error" as const : "warning" as const };
-    if (!deferConnectionBanner(ctx, banner)) setBanner(ctx, banner.text, banner.tone, { connection: "workbench" });
+    if (current.readyState !== EventSource.CLOSED) {
+      deferConnectionBanner(ctx);
+      return;
+    }
+    settleConnectionGrace(ctx, true);
+    setBanner(ctx, failed, "error", { connection: "workbench" });
   };
 }
 

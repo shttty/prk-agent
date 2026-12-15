@@ -19,9 +19,8 @@ export function dispose(ctx: StoreContext) {
     globalThis.removeEventListener("pagehide", flush);
     globalThis.document?.removeEventListener("visibilitychange", flush);
   }
-  clearTimeout(ctx.resumeBannerTimer);
-  ctx.resumeBannerTimer = undefined;
-  ctx.deferredConnectionBanner = null;
+  clearTimeout(ctx.connectionGraceTimer);
+  ctx.connectionGraceTimer = undefined;
   ctx.locationListenerInstalled = false;
   closeEventSource(ctx);
   closeWorkbenchEventSource(ctx);

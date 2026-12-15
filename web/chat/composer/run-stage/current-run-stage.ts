@@ -9,7 +9,8 @@ export function currentRunStage(state: WorkbenchState): { stage: string; text: s
   const busy = isBusy(state);
   if (session.connection !== "connected" && (busy || row?.asking || row?.blocked || session.nativeFeedback.some((item) => item.status === "running"))) {
     if (session.connection === "connecting" && !session.pending.has("reconnecting")) return { stage: "connecting", text: "正在连接会话" };
-    return { stage: "disconnected", text: session.connection === "connecting" ? "网页连接中断，正在重连" : "网页已断连" };
+    // A retrying drop shows only once it outlasts the connection grace (its banner is up); until then the run reads as before.
+    if (session.connection === "disconnected" || session.banner?.connection === "session") return { stage: "disconnected", text: session.connection === "connecting" ? "网页连接中断，正在重连" : "网页已断连" };
   }
   if (session.snapshot?.state === "cancel_requested") return { stage: "cancelling", text: "正在停止…" };
   if (row?.asking && row.blocked) return { stage: "asking", text: "等待你回答" };

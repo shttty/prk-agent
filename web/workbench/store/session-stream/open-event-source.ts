@@ -9,7 +9,7 @@ import { hostState } from "../selection/host-state.ts";
 import { closeEventSource } from "./close-event-source.ts";
 import { errorMessage } from "../requests/error-message.ts";
 import { deferConnectionBanner } from "../lifecycle/defer-connection-banner.ts";
-import { settleResumeGrace } from "../lifecycle/settle-resume-grace.ts";
+import { settleConnectionGrace } from "../lifecycle/settle-connection-grace.ts";
 import { watchEventSource } from "../observation/watch-event-source.ts";
 
 /**
@@ -34,7 +34,7 @@ export function openEventSource(ctx: StoreContext, name: string, token: number, 
   });
   const settleReconnecting = () => {
     patchSession(ctx, { connection: "connected", ...(ctx.state.session.banner?.connection === "session" ? { banner: null } : {}), pending: withPending(ctx.state.session.pending, "reconnecting", false) });
-    settleResumeGrace(ctx);
+    settleConnectionGrace(ctx);
   };
   let based = false;
   let reopened = refreshCatalog;
@@ -67,13 +67,16 @@ export function openEventSource(ctx: StoreContext, name: string, token: number, 
     if (event instanceof MessageEvent && typeof event.data === "string") {
       const body = parseEvent(event);
       closeEventSource(ctx);
-      settleResumeGrace(ctx, true);
+      settleConnectionGrace(ctx, true);
       patchSession(ctx, { cachedDisplay: null, connection: "disconnected", error: errorMessage(body, 503), banner: { text: "读取会话失败，请重试。", tone: "error", ...(isRecord(body) && typeof body.code === "string" ? { code: body.code } : {}) }, pending: withPending(ctx.state.session.pending, "reconnecting", false) });
       return;
     }
-    const retrying = current.readyState !== EventSource.CLOSED;
-    const banner = { connection: "session" as const, text: retrying ? "连接中断，正在重连。" : "连接失败，请重试。", tone: "warning" as const };
-    const deferred = deferConnectionBanner(ctx, banner);
-    patchSession(ctx, { connection: retrying ? "connecting" : "disconnected", ...(deferred ? {} : { banner }), pending: withPending(ctx.state.session.pending, "reconnecting", retrying) });
+    if (current.readyState !== EventSource.CLOSED) {
+      deferConnectionBanner(ctx);
+      patchSession(ctx, { connection: "connecting", pending: withPending(ctx.state.session.pending, "reconnecting", true) });
+      return;
+    }
+    settleConnectionGrace(ctx, true);
+    patchSession(ctx, { connection: "disconnected", banner: { connection: "session", text: "连接失败，请重试。", tone: "warning" }, pending: withPending(ctx.state.session.pending, "reconnecting", false) });
   };
 }

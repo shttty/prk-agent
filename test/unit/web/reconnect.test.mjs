@@ -55,8 +55,7 @@ function createContext(selectedSessionId = "s-1") {
     renderPending: null,
     renderFlight: null,
     hiddenAt: null,
-    resumeBannerTimer: undefined,
-    deferredConnectionBanner: null,
+    connectionGraceTimer: undefined,
   };
 }
 
@@ -71,20 +70,22 @@ async function withFakeEventSource(run) {
   }
 }
 
-test("reconnect({ force: true }) closes CONNECTING streams to skip retry backoff while preserving OPEN ones", async () => {
+test("reconnect({ force: true }) closes CONNECTING streams to skip retry backoff while preserving OPEN ones", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
   await withFakeEventSource(async () => {
     const ctx = createContext("s-1");
     openWorkbenchEventSource(ctx);
     openEventSource(ctx, "s-1", 1);
     const [wb1, sess1] = FakeEventSource.instances;
 
-    // Simulate both streams waiting on EventSource auto-reconnect backoff (readyState === CONNECTING).
+    // Simulate both streams waiting on EventSource auto-reconnect backoff (readyState === CONNECTING); banners wait out the grace.
     wb1.emit("error");
-    assert.equal(ctx.state.session.banner?.connection, "workbench");
     sess1.emit("error");
     assert.equal(ctx.state.session.connection, "connecting");
-    assert.equal(ctx.state.session.banner?.connection, "session");
+    assert.equal(ctx.state.session.banner, null);
     assert.equal(ctx.state.session.pending.has("reconnecting"), true);
+    t.mock.timers.tick(3_000);
+    assert.equal(ctx.state.session.banner?.connection, "session");
 
     // Passive reconnect leaves CONNECTING streams alone.
     await reconnect(ctx);
@@ -112,13 +113,15 @@ test("reconnect({ force: true }) closes CONNECTING streams to skip retry backoff
   });
 });
 
-test("workbench and session connection banners clear only their own connection kind", async () => {
+test("workbench and session connection banners clear only their own connection kind", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
   await withFakeEventSource(async () => {
     const ctx = createContext(null);
     openWorkbenchEventSource(ctx);
     const [wb1] = FakeEventSource.instances;
 
     wb1.emit("error");
+    t.mock.timers.tick(3_000);
     assert.equal(ctx.state.session.banner?.connection, "workbench");
     assert.equal(ctx.state.session.banner?.tone, "warning");
 

@@ -52,8 +52,7 @@ function createContext(selectedSessionId = "s-1") {
     renderPending: null,
     renderFlight: null,
     hiddenAt: null,
-    resumeBannerTimer: undefined,
-    deferredConnectionBanner: null,
+    connectionGraceTimer: undefined,
   };
 }
 
@@ -105,7 +104,7 @@ test("short background return skips backoff on CONNECTING streams and suppresses
     ctx.state = { ...ctx.state, session: { ...ctx.state.session, connection: "connected" } };
     sess2.emit("open");
     sess2.emit("snapshot", { data: "{}" });
-    assert.equal(ctx.resumeBannerTimer, undefined);
+    assert.equal(ctx.connectionGraceTimer, undefined);
     await new Promise((resolve) => setTimeout(resolve, 70));
     assert.equal(ctx.state.session.banner, null);
   });
@@ -160,7 +159,7 @@ test("online recovery forces reopen of stale OPEN streams", async () => {
     assert.equal(wb1.closed, true);
     assert.equal(sess1.closed, true);
     assert.equal(FakeEventSource.instances.length, 4);
-    clearTimeout(ctx.resumeBannerTimer);
+    clearTimeout(ctx.connectionGraceTimer);
   });
 });
 

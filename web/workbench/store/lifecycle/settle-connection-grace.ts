@@ -8,11 +8,10 @@ function streamsReady(ctx: StoreContext): boolean {
   return !needsSession || (ctx.state.session.connection === "connected" && ctx.source?.readyState === EventSource.OPEN);
 }
 
-/** Cancels the silent foreground-resume grace timer once active streams settle (or immediately on fatal refusal). */
-export function settleResumeGrace(ctx: StoreContext, force = false): void {
-  if (ctx.resumeBannerTimer === undefined && !ctx.deferredConnectionBanner) return;
+/** Cancels the connection grace timer once active streams settle (or immediately when a stream ends for good). */
+export function settleConnectionGrace(ctx: StoreContext, force = false): void {
+  if (ctx.connectionGraceTimer === undefined) return;
   if (!force && !streamsReady(ctx)) return;
-  clearTimeout(ctx.resumeBannerTimer);
-  ctx.resumeBannerTimer = undefined;
-  ctx.deferredConnectionBanner = null;
+  clearTimeout(ctx.connectionGraceTimer);
+  ctx.connectionGraceTimer = undefined;
 }
