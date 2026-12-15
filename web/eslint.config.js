@@ -21,6 +21,15 @@ const UI_TEXT_MIGRATED = [
   "chat/extension-ui/**",
   "monitor/**",
   "instances/**",
+  "settings/dialog/**",
+  "settings/entries/**",
+  "settings/gateway-restart/**",
+  "settings/list-page/**",
+  "settings/main-space/**",
+  "settings/memory/**",
+  "settings/soul/**",
+  "settings/theme-library/**",
+  "settings/artifacts/**",
 ];
 
 const reactHookRules = {

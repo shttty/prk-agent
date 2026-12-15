@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import type { ThemeDocument, ThemeEntry, ThemeImport, ThemeMode, ThemePreview } from "../../../src/gateway/wire/web-types.ts";
 import type { PageApi } from "../../shell/page/page-types.ts";
 import { toFailure } from "../../shell/page/to-failure.ts";
@@ -9,10 +10,11 @@ import { defaultThemes, resolvedTokens } from "../../../shared/themes.ts";
 import "./themes.css";
 type ImportError = { message: string; key?: string };
 
-const MODES: { mode: ThemeMode; label: string }[] = [{ mode: "light", label: "浅色主题" }, { mode: "dark", label: "深色主题" }];
-const SCHEMES: { value: MantineColorScheme; label: string }[] = [{ value: "auto", label: "跟随系统" }, { value: "light", label: "浅色" }, { value: "dark", label: "深色" }];
+const MODES = [{ mode: "light", label: "theme.library.lightTheme" }, { mode: "dark", label: "theme.library.darkTheme" }] as const satisfies { mode: ThemeMode; label: string }[];
+const SCHEMES = [{ value: "auto", label: "theme.library.auto" }, { value: "light", label: "theme.library.light" }, { value: "dark", label: "theme.library.dark" }] as const satisfies { value: MantineColorScheme; label: string }[];
 
 export default function ThemeSettings({ api }: { api: PageApi }) {
+  const { t } = useTranslation();
   const library = useThemeLibrary();
   if (!library) throw new Error("ThemeSettings renders inside the theme provider.");
   const { themes, ids, chosen, choose, refresh, error: loadError } = library;
@@ -34,7 +36,7 @@ export default function ThemeSettings({ api }: { api: PageApi }) {
   const inspect = async (text: string) => {
     setPreview(null);
     let document: ThemeDocument;
-    try { document = JSON.parse(text); } catch { throw new Error("JSON 格式无效。"); }
+    try { document = JSON.parse(text); } catch { throw new Error(t("theme.library.invalidJson")); }
     const reply: ThemePreview = await api.post("/themes/preview", { theme: document });
     setPreview(reply);
   };
@@ -57,39 +59,39 @@ export default function ThemeSettings({ api }: { api: PageApi }) {
   };
   const missing = MODES.some(({ mode: item }) => ids[item] !== chosen[item].id);
   return <section className="settings-section" id="theme-settings" data-section="theme" aria-busy={busy}>
-    <h3 className="pi-settings-heading">主题</h3>
+    <h3 className="pi-settings-heading">{t("theme.library.heading")}</h3>
     <Stack gap="sm">
-      <SettingsSelect id="settings-color-scheme" label="外观模式" value={colorScheme} disabled={busy}
-        onChange={(next) => { setColorScheme(SCHEMES.find((item) => item.value === next)?.value ?? "auto"); }} options={SCHEMES} />
-      {MODES.map(({ mode: item, label }) => <SettingsSelect key={item} id={`settings-${item}-theme`} label={label} value={chosen[item].id} disabled={busy}
+      <SettingsSelect id="settings-color-scheme" label={t("theme.library.scheme")} value={colorScheme} disabled={busy}
+        onChange={(next) => { setColorScheme(SCHEMES.find((item) => item.value === next)?.value ?? "auto"); }} options={SCHEMES.map(({ value, label }) => ({ value, label: t(label) }))} />
+      {MODES.map(({ mode: item, label }) => <SettingsSelect key={item} id={`settings-${item}-theme`} label={t(label)} value={chosen[item].id} disabled={busy}
         onChange={(next) => { setConfirm(false); choose(item, next); }}
-        options={themes.filter((entry) => entry.mode === item).map((entry) => ({ value: entry.id, label: `${entry.name}${entry.builtin ? " · 内置" : ""}` }))} />)}
+        options={themes.filter((entry) => entry.mode === item).map((entry) => ({ value: entry.id, label: entry.builtin ? t("theme.library.builtin", { name: entry.name }) : entry.name }))} />)}
       <Group gap="xs" data-theme-target={current.id}>
         <DownloadTrigger data={themeJson} fileName={`${current.name}.json`} mimeType="application/json" onError={reportError}>
-          {({ download }) => <Button id="theme-export" variant="default" size="compact-sm" onClick={download}>导出「{current.name}」</Button>}
+          {({ download }) => <Button id="theme-export" variant="default" size="compact-sm" onClick={download}>{t("theme.library.export", { name: current.name })}</Button>}
         </DownloadTrigger>
-        {!current.builtin && <Button id="theme-delete" variant="subtle" color="gray" size="compact-sm" disabled={busy} onClick={() => setConfirm(true)}>删除「{current.name}」</Button>}
+        {!current.builtin && <Button id="theme-delete" variant="subtle" color="gray" size="compact-sm" disabled={busy} onClick={() => setConfirm(true)}>{t("theme.library.remove", { name: current.name })}</Button>}
       </Group>
-      {confirm && <Group id="theme-delete-confirmation" gap="xs"><Text size="sm">删除「{current.name}」？</Text><Button id="theme-confirm-delete" color="red" size="compact-sm" disabled={busy} onClick={remove}>删除</Button><Button id="theme-cancel-delete" variant="default" size="compact-sm" onClick={() => setConfirm(false)}>取消</Button></Group>}
+      {confirm && <Group id="theme-delete-confirmation" gap="xs"><Text size="sm">{t("theme.library.confirmation", { name: current.name })}</Text><Button id="theme-confirm-delete" color="red" size="compact-sm" disabled={busy} onClick={remove}>{t("theme.library.confirm")}</Button><Button id="theme-cancel-delete" variant="default" size="compact-sm" onClick={() => setConfirm(false)}>{t("theme.library.cancel")}</Button></Group>}
       {loadError && <Alert id="theme-load-error" color="red">{loadError}</Alert>}
-      {missing && !loadError && <Text size="xs" c="dimmed" id="theme-unavailable">所选主题尚未加载或已被删除，暂用内置主题。</Text>}
-      <Textarea id="theme-json" label="导入主题" placeholder="先粘贴主题 JSON 或选择文件" autosize minRows={3} maxRows={6} value={source} disabled={busy} onChange={(event) => { setSource(event.currentTarget.value); setPreview(null); setError(null); }} />
+      {missing && !loadError && <Text size="xs" c="dimmed" id="theme-unavailable">{t("theme.library.unavailable")}</Text>}
+      <Textarea id="theme-json" label={t("theme.library.importLabel")} placeholder={t("theme.library.placeholder")} autosize minRows={3} maxRows={6} value={source} disabled={busy} onChange={(event) => { setSource(event.currentTarget.value); setPreview(null); setError(null); }} />
       <Group gap="xs">
         <FileButton accept="application/json,.json" onChange={(file) => file && run(async () => { const text = await file.text(); setSource(text); await inspect(text); })} inputProps={{ id: "theme-file" }}>
-          {(props) => <Button {...props} id="theme-choose-file" disabled={busy} variant="default" size="compact-sm">选择文件</Button>}
+          {(props) => <Button {...props} id="theme-choose-file" disabled={busy} variant="default" size="compact-sm">{t("theme.library.choose")}</Button>}
         </FileButton>
-        <Button id="theme-preview" variant="default" size="compact-sm" disabled={busy || !source.trim()} onClick={() => run(() => inspect(source))}>预览</Button>
+        <Button id="theme-preview" variant="default" size="compact-sm" disabled={busy || !source.trim()} onClick={() => run(() => inspect(source))}>{t("theme.library.preview")}</Button>
       </Group>
       {error && <Alert id="theme-error" data-key={error.key} color="red" role="alert">{error.message}</Alert>}
       {preview && <>
         <div id="theme-preview-sample" className="pi-theme-preview" style={resolvedTokens(preview.theme)} data-mode={preview.theme.mode}>
-          <strong>{preview.theme.name}</strong><p>正文文字 <span className="pi-theme-secondary">次要文字</span></p>
-          <pre><span className="pi-theme-comment"># 注释</span>{"\n"}<span className="pi-theme-keyword">return</span>{" 42"}</pre>
+          <strong>{preview.theme.name}</strong><p>{t("theme.library.body")}<span className="pi-theme-secondary">{t("theme.library.secondary")}</span></p>
+          <pre><span className="pi-theme-comment">{t("theme.library.comment")}</span>{"\n"}<span className="pi-theme-keyword">return</span>{" 42"}</pre>
         </div>
-        {preview.warnings.length > 0 && <Alert id="theme-aa-warnings" color="yellow" title="以下对比度低于 AA 4.5，可继续使用">
-          <ul className="pi-theme-warnings">{preview.warnings.map((warning) => <li key={warning.id} data-pair={warning.id} data-ratio={warning.ratio}>{warning.label}：{warning.ratio.toFixed(2)}</li>)}</ul>
+        {preview.warnings.length > 0 && <Alert id="theme-aa-warnings" color="yellow" title={t("theme.library.contrast")}>
+          <ul className="pi-theme-warnings">{preview.warnings.map((warning) => <li key={warning.id} data-pair={warning.id} data-ratio={warning.ratio}>{t("theme.library.ratio", { label: warning.label, ratio: warning.ratio.toFixed(2) })}</li>)}</ul>
         </Alert>}
-        <Button id="theme-save" disabled={busy} onClick={save}>保存并选用</Button>
+        <Button id="theme-save" disabled={busy} onClick={save}>{t("theme.library.save")}</Button>
       </>}
     </Stack>
   </section>;

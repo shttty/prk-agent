@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import type { ComponentProps, ReactNode } from "react";
 import { ActionIcon } from "@mantine/core";
 import { IconChevronLeft } from "@tabler/icons-react";
@@ -9,8 +10,9 @@ type DetailHeaderProps = Omit<ComponentProps<"header">, "title"> & { title: Reac
  * controls on the right (group switch, settings button).
  */
 export function DetailHeader({ title, meta, onBack, backAction, children, ...props }: DetailHeaderProps) {
+  const { t } = useTranslation();
   return <header className="settings-detail-head" {...props}>
-    {onBack ? <ActionIcon data-action={backAction} variant="subtle" color="gray" aria-label="返回" onClick={onBack}><IconChevronLeft size={18} /></ActionIcon> : null}
+    {onBack ? <ActionIcon data-action={backAction} variant="subtle" color="gray" aria-label={t("settings.detail.back")} onClick={onBack}><IconChevronLeft size={18} /></ActionIcon> : null}
     <div className="settings-detail-title">
       <h3 title={typeof title === "string" ? title : undefined}>{title}</h3>
       {meta ? <div className="settings-detail-meta">{meta}</div> : null}

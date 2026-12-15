@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import type { PageApi } from "../../shell/page/page-types.ts";
 import { IconRefresh } from "@tabler/icons-react";
 import { Badge } from "@mantine/core";
@@ -5,7 +6,6 @@ import { Button } from "@mantine/core";
 import { Text } from "@mantine/core";
 import InlineAlert from "../../design-system/inline-alert/InlineAlert.tsx";
 import { useGatewayRestart } from "./use-gateway-restart.ts";
-import { ERROR_TEXT } from "./use-gateway-restart.ts";
 import { GatewayRestartDialog } from "./GatewayRestartDialog.tsx";
 
 /**
@@ -14,6 +14,7 @@ import { GatewayRestartDialog } from "./GatewayRestartDialog.tsx";
  * recovers through the usual connection banner and stream identity handling; nothing here reconnects.
  */
 export default function GatewayRestartSettings({ unit, api }: { unit: string | null | undefined; api: PageApi }) {
+  const { t } = useTranslation();
   const restart = useGatewayRestart(api);
   const { phase, setConfirming } = restart;
   const configured = Boolean(unit);
@@ -22,11 +23,11 @@ export default function GatewayRestartSettings({ unit, api }: { unit: string | n
     <h3 className="pi-settings-heading">Gateway</h3>
     <div className="pi-settings-group"><div className="pi-settings-row is-static">
       <span className="pi-settings-icon" aria-hidden="true"><IconRefresh size={16} stroke={1.7} /></span>
-      <span className="pi-settings-title">重启 Gateway</span>
-      {phase.status === "done" ? <Badge id="gateway-restart-status" data-status="done" role="status" component="span" variant="light" color="green" size="sm" tt="none">已重启</Badge> : null}
-      <Button id="gateway-restart" size="xs" variant="default" color="red" loading={running} disabled={!configured} data-status={phase.status} onClick={() => setConfirming(true)}>重启</Button>
+      <span className="pi-settings-title">{t("gatewayRestart.settings.title")}</span>
+      {phase.status === "done" ? <Badge id="gateway-restart-status" data-status="done" role="status" component="span" variant="light" color="green" size="sm" tt="none">{t("gatewayRestart.settings.done")}</Badge> : null}
+      <Button id="gateway-restart" size="xs" variant="default" color="red" loading={running} disabled={!configured} data-status={phase.status} onClick={() => setConfirming(true)}>{t("gatewayRestart.settings.action")}</Button>
     </div></div>
-    {!configured ? <Text id="gateway-restart-note" data-status="unconfigured" size="xs" c="dimmed">{ERROR_TEXT.NOT_CONFIGURED}</Text> : null}
+    {!configured ? <Text id="gateway-restart-note" data-status="unconfigured" size="xs" c="dimmed">{t("gatewayRestart.settings.unconfigured")}</Text> : null}
     {phase.status === "failed" ? <InlineAlert id="gateway-restart-status" data-status="failed" role="alert" size="xs">{phase.message}</InlineAlert> : null}
     <GatewayRestartDialog restart={restart} />
   </section>;

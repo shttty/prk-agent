@@ -1,0 +1,26 @@
+export default {
+  panel: {
+    heading: "远程制品",
+    open: "上传新版本",
+    name: "工具名",
+    version: "版本号",
+    platform: "平台",
+    file: "文件",
+    checksum: "期望 SHA256",
+    optional: "可选",
+    limit: "上限 {{limit}}",
+    cancel: "取消",
+    upload: "上传",
+    empty: "暂无远程制品。",
+    currentVersion: "{{name}} 当前版本",
+    current: "当前",
+    remove: "删除",
+    deleteTitle: "删除版本",
+    deleteHint: "未被其他版本引用的文件会一并删除。",
+    cancelDelete: "取消",
+    confirmDelete: "删除",
+    x86: "Linux · x86_64",
+    arm: "Linux · aarch64",
+    deleteVersion: "{{name}} · {{version}}",
+  }
+} as const;

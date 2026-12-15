@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import type { LayoutCodeContext } from "../../shell/layout/layout-types.ts";
 import type { PageActions, WorkbenchState } from "../../shell/page/page-types.ts";
 import { Fragment, memo, useCallback, useEffect, useRef, useState } from "react";
@@ -31,6 +32,7 @@ type SettingsDialogProps = {
 };
 
 function SettingsDialog({ opened, onClose, fullScreen, initialSection, actions, onReset, layoutContext }: SettingsDialogProps) {
+  const { t } = useTranslation();
   const gatewayRestartUnit = useWorkbench((state: WorkbenchState) => state.gatewayRestartUnit);
   const authEnabled = useWorkbench((state: WorkbenchState) => state.authEnabled);
   const [section, setSection] = useState<string | null>(null);
@@ -61,18 +63,18 @@ function SettingsDialog({ opened, onClose, fullScreen, initialSection, actions, 
   // Phone: entering a page from the list only slides it in; switching pages from the rail cross-fades.
   const wasContent = useRef(false);
   useEffect(() => { wasContent.current = mode === "content"; });
-  return <Modal id="settings-dialog" className="pi-settings" opened={opened} onClose={onClose} closeOnEscape={escapeHoldCount === 0} centered fullScreen={fullScreen} size="min(1100px, 94vw)" closeButtonProps={{ id: "close-settings", "aria-label": "关闭设置" }}
+  return <Modal id="settings-dialog" className="pi-settings" opened={opened} onClose={onClose} closeOnEscape={escapeHoldCount === 0} centered fullScreen={fullScreen} size="min(1100px, 94vw)" closeButtonProps={{ id: "close-settings", "aria-label": t("settings.dialog.close") }}
     title={<span className="pi-settings-titlebar" data-mode={mode}>
-      <ActionIcon id="settings-back" className="pi-settings-back" variant="subtle" color="gray" aria-label="返回" tabIndex={mode === "content" ? 0 : -1} onClick={() => setSection(null)}><IconChevronLeft size={18} /></ActionIcon>
-      <span className="pi-settings-title-root">设置</span><span className="pi-settings-title-page">{title}</span>
+      <ActionIcon id="settings-back" className="pi-settings-back" variant="subtle" color="gray" aria-label={t("settings.dialog.back")} tabIndex={mode === "content" ? 0 : -1} onClick={() => setSection(null)}><IconChevronLeft size={18} /></ActionIcon>
+      <span className="pi-settings-title-root">{t("settings.dialog.title")}</span><span className="pi-settings-title-page">{title && t(title)}</span>
     </span>}>
     <SettingsEscapeHold value={holdEscape}><div className="pi-settings-shell" data-mode={mode}>
-      <nav id="settings-navigation" className="pi-settings-nav" aria-label="设置分类" onClick={(event) => { if (mode === "content" && !(event.target instanceof Element && event.target.closest("button"))) setSection(null); }}>
+      <nav id="settings-navigation" className="pi-settings-nav" aria-label={t("settings.dialog.navigation")} onClick={(event) => { if (mode === "content" && !(event.target instanceof Element && event.target.closest("button"))) setSection(null); }}>
         {sections.map(({ id, label, Icon, hook, dividerBefore }) => <Fragment key={id}>
           {dividerBefore ? <div className="pi-settings-nav-divider" role="separator" /> : null}
-          <button id={hook} type="button" data-settings-section={id} aria-current={section === id ? "page" : undefined} aria-label={label} onClick={() => open(id)}>
+          <button id={hook} type="button" data-settings-section={id} aria-current={section === id ? "page" : undefined} aria-label={t(label)} onClick={() => open(id)}>
             <span className="pi-settings-nav-icon"><span><Icon size={18} stroke={1.7} /></span></span>
-            <span className="pi-settings-nav-text"><span>{label}</span><IconChevronRight className="pi-settings-chevron" size={15} /></span>
+            <span className="pi-settings-nav-text"><span>{t(label)}</span><IconChevronRight className="pi-settings-chevron" size={15} /></span>
           </button>
         </Fragment>)}
       </nav>

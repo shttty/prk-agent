@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import type { PageApi } from "../../shell/page/page-types.ts";
 import { useEffect, useState } from "react";
 import { IconMessageCode } from "@tabler/icons-react";
@@ -5,9 +6,10 @@ import InlineAlert from "../../design-system/inline-alert/InlineAlert.tsx";
 import { PrkSwitch } from "../../design-system/switch/PrkSwitch.tsx";
 
 const path = "/settings/tool-title";
-const label = "工具调用标题";
+const label = "settings.toolTitle.label";
 
 export function ToolTitleSetting({ api }: { api: PageApi }) {
+  const { t } = useTranslation();
   const [value, setValue] = useState<boolean | null>(null);
   const [status, setStatus] = useState("loading");
   useEffect(() => {
@@ -34,13 +36,13 @@ export function ToolTitleSetting({ api }: { api: PageApi }) {
   };
 
   return <section className="settings-section" data-section="tool-title">
-    <h3 className="pi-settings-heading">工具</h3>
+    <h3 className="pi-settings-heading">{t("settings.toolTitle.heading")}</h3>
     <div className="pi-settings-group"><div className="pi-settings-row is-static">
       <span className="pi-settings-icon" aria-hidden="true"><IconMessageCode size={16} stroke={1.7} /></span>
-      <span className="pi-settings-title">{label}</span>
-      <PrkSwitch id="setting-tool-title" aria-label={label} checked={value === true} data-status={status}
+      <span className="pi-settings-title">{t(label)}</span>
+      <PrkSwitch id="setting-tool-title" aria-label={t("settings.toolTitle.ariaLabel")} checked={value === true} data-status={status}
         disabled={value === null || status === "saving"} onChange={(event) => void save(event.currentTarget.checked)} />
     </div></div>
-    {status === "failed" ? <InlineAlert role="alert" size="xs">{value === null ? "读取设置失败。" : "保存设置失败。"}</InlineAlert> : null}
+    {status === "failed" ? <InlineAlert role="alert" size="xs">{value === null ? t("settings.toolTitle.loadFailed") : t("settings.toolTitle.saveFailed")}</InlineAlert> : null}
   </section>;
 }

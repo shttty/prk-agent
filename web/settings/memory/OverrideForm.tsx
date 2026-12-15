@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import type { ConfigDocument, ConfigLayer, LayerField, LayerValue, ReviewConfig } from "./memory-types.ts";
 import { setField as withField } from "./set-field.ts";
 import { Button } from "@mantine/core";
@@ -10,7 +11,7 @@ import { PrkSwitch } from "../../design-system/switch/PrkSwitch.tsx";
 import LayerCard from "./LayerCard.tsx";
 
 const FOLLOW = "follow";
-const reviewChoice = [{ value: FOLLOW, label: "跟随公共" }, { value: "on", label: "允许" }, { value: "off", label: "不允许" }];
+const reviewChoice = [{ value: FOLLOW, label: "memorySettings.override.follow" }, { value: "on", label: "memorySettings.override.allow" }, { value: "off", label: "memorySettings.override.deny" }] as const;
 
 /**
  * PRK's override as patches over the shared layers; fields the form does not show stay as they were.
@@ -19,6 +20,7 @@ const reviewChoice = [{ value: FOLLOW, label: "跟随公共" }, { value: "on", l
 type OverrideFormProps = { document: ConfigDocument; shared: ConfigDocument | undefined; onChange: (next: ConfigDocument) => void };
 
 export default function OverrideForm({ document, shared, onChange }: OverrideFormProps) {
+  const { t } = useTranslation();
   const patches = Array.isArray(document.layers) ? document.layers : [];
   const sharedLayers = Array.isArray(shared?.layers) ? shared.layers : [];
   const sharedNames = new Set(sharedLayers.map((layer) => layer.name));
@@ -39,18 +41,18 @@ export default function OverrideForm({ document, shared, onChange }: OverrideFor
   return <Stack gap="md" id="memory-override-form">
     <Group gap="md" wrap="wrap">
       {(["userTurns", "toolCalls"] as const).map((field) => <NumberInput key={field} size="xs" w={160} min={1} max={1000} allowDecimal={false} data-field={`review-${field}`}
-        label={field === "userTurns" ? "复盘：用户输入次数" : "复盘：工具调用次数"} placeholder={String(shared?.review?.[field] ?? "")}
+        label={field === "userTurns" ? t("memorySettings.override.userTurns") : t("memorySettings.override.toolCalls")} placeholder={String(shared?.review?.[field] ?? "")}
         value={review[field] ?? ""} onChange={(value) => setReview(field, typeof value === "number" ? value : undefined)} />)}
     </Group>
     {sharedLayers.map((layer) => {
       const patch = patchOf(layer.name);
       return <section className="memory-layer-card" key={layer.name} data-override-layer={layer.name}>
         <Group justify="space-between" wrap="nowrap"><Text size="sm" fw={600}>{layer.name}</Text>
-          <PrkSwitch checked={patch.enabled !== false} aria-label={`${layer.name} 启用`} data-field="enabled" onChange={(event) => setField(layer.name, "enabled", event.currentTarget.checked ? undefined : false)} /></Group>
+          <PrkSwitch checked={patch.enabled !== false} aria-label={t("memorySettings.override.enabled", { name: String(layer.name) })} data-field="enabled" onChange={(event) => setField(layer.name, "enabled", event.currentTarget.checked ? undefined : false)} /></Group>
         <Group gap="md" wrap="wrap">
-          <NumberInput size="xs" w={140} label="容量（字符）" min={1} max={32000} allowDecimal={false} placeholder={String(layer.capacityCharacters ?? "")} data-field="capacityCharacters"
+          <NumberInput size="xs" w={140} label={t("memorySettings.override.capacity")} min={1} max={32000} allowDecimal={false} placeholder={String(layer.capacityCharacters ?? "")} data-field="capacityCharacters"
             value={patch.capacityCharacters ?? ""} onChange={(value) => setField(layer.name, "capacityCharacters", typeof value === "number" ? value : undefined)} />
-          <SettingsSelect size="xs" w={140} label="复盘" options={reviewChoice} data-field="review"
+          <SettingsSelect size="xs" w={140} label={t("memorySettings.override.review")} options={reviewChoice.map(({ value, label }) => ({ value, label: t(label) }))} data-field="review"
             value={patch.review === undefined ? FOLLOW : patch.review ? "on" : "off"} onChange={(next) => setField(layer.name, "review", next === FOLLOW ? undefined : next === "on")} />
         </Group>
       </section>;
@@ -61,6 +63,6 @@ export default function OverrideForm({ document, shared, onChange }: OverrideFor
         onChange={(field, value) => setPatches(patches.map((item, at) => (at === index ? withField(item, field, value) : item)))}
         onRemove={() => setPatches(patches.filter((_, at) => at !== index))} />;
     })}
-    <Group><Button size="compact-sm" variant="default" data-action="override-add-layer" onClick={() => setPatches([...patches, { name: "", path: "", description: "", capacityCharacters: 2000 }])}>新增 PRK 专用层</Button></Group>
+    <Group><Button size="compact-sm" variant="default" data-action="override-add-layer" onClick={() => setPatches([...patches, { name: "", path: "", description: "", capacityCharacters: 2000 }])}>{t("memorySettings.override.add")}</Button></Group>
   </Stack>;
 }

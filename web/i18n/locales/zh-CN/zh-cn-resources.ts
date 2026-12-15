@@ -1,4 +1,5 @@
 import archive from "./archive.ts";
+import artifacts from "./artifacts.ts";
 import ask from "./ask.ts";
 import backgroundTasks from "./background-tasks.ts";
 import banners from "./banners.ts";
@@ -8,11 +9,15 @@ import debugTools from "./debug-tools.ts";
 import delegation from "./delegation.ts";
 import designSystem from "./design-system.ts";
 import diff from "./diff.ts";
+import entries from "./entries.ts";
 import extensionUi from "./extension-ui.ts";
 import fileTree from "./file-tree.ts";
 import files from "./files.ts";
+import gatewayRestart from "./gateway-restart.ts";
 import instances from "./instances.ts";
 import layout from "./layout.ts";
+import mainSpace from "./main-space.ts";
+import memorySettings from "./memory-settings.ts";
 import monitor from "./monitor.ts";
 import nativeActions from "./native-actions.ts";
 import payloads from "./payloads.ts";
@@ -24,12 +29,15 @@ import session from "./session.ts";
 import sessionChildren from "./session-children.ts";
 import sessionDetails from "./session-details.ts";
 import sessionDialogs from "./session-dialogs.ts";
+import settings from "./settings.ts";
 import shell from "./shell.ts";
 import sidebar from "./sidebar.ts";
+import soul from "./soul.ts";
 import stage from "./stage.ts";
 import stream from "./stream.ts";
 import targets from "./targets.ts";
 import terminal from "./terminal.ts";
+import theme from "./theme.ts";
 import unreadable from "./unreadable.ts";
 import workbench from "./workbench.ts";
 import workspace from "./workspace.ts";
@@ -37,6 +45,7 @@ import workspace from "./workspace.ts";
 // One file per feature domain; its name is the first key segment.
 export default {
   archive,
+  artifacts,
   ask,
   backgroundTasks,
   banners,
@@ -46,11 +55,15 @@ export default {
   delegation,
   designSystem,
   diff,
+  entries,
   extensionUi,
   fileTree,
   files,
+  gatewayRestart,
   instances,
   layout,
+  mainSpace,
+  memorySettings,
   monitor,
   nativeActions,
   payloads,
@@ -62,12 +75,15 @@ export default {
   sessionChildren,
   sessionDetails,
   sessionDialogs,
+  settings,
   shell,
   sidebar,
+  soul,
   stage,
   stream,
   targets,
   terminal,
+  theme,
   unreadable,
   workbench,
   workspace,

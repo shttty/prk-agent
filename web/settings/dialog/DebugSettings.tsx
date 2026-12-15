@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import type { PageApi } from "../../shell/page/page-types.ts";
 import { useEffect, useState } from "react";
 import { IconActivity, IconNetwork } from "@tabler/icons-react";
@@ -7,12 +8,13 @@ import { PrkSwitch } from "../../design-system/switch/PrkSwitch.tsx";
 import { DebugModeSetting } from "./DebugModeSetting.tsx";
 import { useMetricsSettings } from "./use-metrics-settings.ts";
 
-const label = "Gateway 指标";
+const label = "settings.debug.metrics";
 // The Gateway rejects anything else too; this keeps the hint next to the field.
 const PORT_RANGE = { min: 1024, max: 65_535 };
 
 /** Settings → 通用 → 调试: the browser-only debug mode, and the Gateway's metrics endpoint (global config, applied at once). */
 export function DebugSettings({ api }: { api: PageApi }) {
+  const { t } = useTranslation();
   const { view, failure, setFailure, saving, save } = useMetricsSettings(api);
   const [draft, setDraft] = useState<number | string>(() => view?.port ?? "");
   const [host, setHost] = useState(() => view?.host ?? "");
@@ -21,7 +23,7 @@ export function DebugSettings({ api }: { api: PageApi }) {
   const commitPort = () => {
     if (!view || saving || draft === view.port) return;
     if (typeof draft !== "number" || !Number.isInteger(draft) || draft < PORT_RANGE.min || draft > PORT_RANGE.max) {
-      setFailure(`端口需为 ${PORT_RANGE.min}–${PORT_RANGE.max} 的整数。`);
+      setFailure(t("settings.debug.portRange", { min: PORT_RANGE.min, max: PORT_RANGE.max }));
       setDraft(view.port);
       return;
     }
@@ -36,21 +38,21 @@ export function DebugSettings({ api }: { api: PageApi }) {
 
   const error = failure || view?.error || "";
   return <section className="settings-section" data-section="debug">
-    <h3 className="pi-settings-heading">调试</h3>
+    <h3 className="pi-settings-heading">{t("settings.debug.heading")}</h3>
     <div className="pi-settings-group">
       <DebugModeSetting />
       <div className="pi-settings-row is-static">
         <span className="pi-settings-icon" aria-hidden="true"><IconActivity size={16} stroke={1.7} /></span>
-        <label className="pi-settings-title" htmlFor="setting-metrics-enabled">{label}</label>
-        <NumberInput id="setting-metrics-port" aria-label="指标端口" size="xs" w={72} hideControls allowDecimal={false} allowNegative={false}
+        <label className="pi-settings-title" htmlFor="setting-metrics-enabled">{t(label)}</label>
+        <NumberInput id="setting-metrics-port" aria-label={t("settings.debug.port")} size="xs" w={72} hideControls allowDecimal={false} allowNegative={false}
           value={draft} disabled={!view || saving} onChange={setDraft} onBlur={commitPort} onKeyDown={(event) => { if (event.key === "Enter") commitPort(); }} />
         <PrkSwitch id="setting-metrics-enabled" checked={view?.enabled === true} disabled={!view || saving}
           onChange={(event) => { if (view) void save({ enabled: event.currentTarget.checked, host: view.host, port: view.port }); }} />
       </div>
       <div className="pi-settings-row is-static">
         <span className="pi-settings-icon" aria-hidden="true"><IconNetwork size={16} stroke={1.7} /></span>
-        <label className="pi-settings-title" htmlFor="setting-metrics-host">监听地址</label>
-        <TextInput id="setting-metrics-host" aria-label="指标地址" size="xs" w={150} spellCheck={false} value={host} disabled={!view || saving}
+        <label className="pi-settings-title" htmlFor="setting-metrics-host">{t("settings.debug.listen")}</label>
+        <TextInput id="setting-metrics-host" aria-label={t("settings.debug.host")} size="xs" w={150} spellCheck={false} value={host} disabled={!view || saving}
           onChange={(event) => setHost(event.currentTarget.value)} onBlur={commitHost} onKeyDown={(event) => { if (event.key === "Enter") commitHost(); }} />
       </div>
     </div>

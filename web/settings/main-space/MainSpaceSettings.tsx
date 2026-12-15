@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import type { ReactNode } from "react";
 import type { DerivationSettings, MainSpaceSettings as MainSpaceSettingsPayload } from "../../../src/gateway/wire/web-types.ts";
 import type { PageActions, WorkbenchState } from "../../shell/page/page-types.ts";
@@ -8,7 +9,6 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Button, Group, Loader, Textarea, TextInput } from "@mantine/core";
 import InlineAlert from "../../design-system/inline-alert/InlineAlert.tsx";
 import { PrkSwitch } from "../../design-system/switch/PrkSwitch.tsx";
-import { DELEGATION_LABEL } from "../../sessions/delegation/delegation-constants.ts";
 import { DelegationHint } from "../../sessions/delegation/DelegationHint.tsx";
 import { toFailure } from "../../shell/page/to-failure.ts";
 import { useWorkbench } from "../../workbench/subscription/use-workbench.js";
@@ -34,6 +34,7 @@ function Field({ label, hint, children }: { label: string; hint?: ReactNode; chi
 }
 
 export default function MainSpaceSettings({ actions }: { actions: PageActions }) {
+  const { t } = useTranslation();
   const storeModels = useWorkbench((state: WorkbenchState) => state.modelCatalog?.value?.models);
   const storePolicies = useWorkbench((state: WorkbenchState) => state.delegationPolicies);
   const [draft, setDraft] = useState<MainSpaceDraft | null>(() => lastMain ? draftFromSettings(lastMain.settings) : null);
@@ -76,12 +77,12 @@ export default function MainSpaceSettings({ actions }: { actions: PageActions })
     }).catch((cause: unknown) => {
       if (current !== generation.current) return;
       if (isConnectionFailure(cause)) setWaiting(true);
-      else setError(toFailure(cause).message || "Main 空间设置读取失败。");
+      else setError(toFailure(cause).message || t("mainSpace.defaults.loadFailed"));
     }).finally(() => {
       if (current === generation.current) setLoading(false);
     });
     return invalidate;
-  }, [actions, invalidate, attempt]);
+  }, [actions, invalidate, attempt, t]);
 
   if (!draft) {
     if (waiting) return <div className="subsession-settings"><LinkWait /></div>;
@@ -93,10 +94,10 @@ export default function MainSpaceSettings({ actions }: { actions: PageActions })
   const busy = loading || saving;
   const update = (patch: Partial<MainSpaceDraft>) => { setSaved(false); setError(""); setDraft((current) => (current ? { ...current, ...patch } : current)); };
 
-  const modelOptions = modelSelectOptions(models, draft.model, "跟随全局默认");
+  const modelOptions = modelSelectOptions(models, draft.model, t("mainSpace.defaults.followModel"));
   const selectedModel = models.find((item) => item.value === draft.model);
   const supportedLevels = draft.model ? (selectedModel?.thinkingLevels || (draft.thinkingLevel ? [draft.thinkingLevel] : ALL_THINKING)) : ALL_THINKING;
-  const thinkingOptions = [{ value: "", label: "跟随全局默认" }, ...supportedLevels.map((level) => ({ value: level, label: level }))];
+  const thinkingOptions = [{ value: "", label: t("mainSpace.defaults.followThinking") }, ...supportedLevels.map((level) => ({ value: level, label: level }))];
 
   const handleModelChange = (nextModel: string) => {
     const nextEntry = models.find((item) => item.value === nextModel);
@@ -126,43 +127,43 @@ export default function MainSpaceSettings({ actions }: { actions: PageActions })
   return <div className="subsession-settings" aria-busy={busy}>
     <section className="settings-section subsession-section" data-section="main-space">
       <div className="subsession-section-head">
-        <h3 className="pi-settings-heading">Main 空间默认设置</h3>
+        <h3 className="pi-settings-heading">{t("mainSpace.defaults.heading")}</h3>
         <Group gap={10} wrap="nowrap">
-          {saved ? <span id="main-space-status" className="subsession-status" data-status="saved" role="status">已保存</span> : null}
-          <Button id="save-main-space" size="xs" loading={saving} disabled={busy} onClick={() => void save()}>保存</Button>
+          {saved ? <span id="main-space-status" className="subsession-status" data-status="saved" role="status">{t("mainSpace.defaults.saved")}</span> : null}
+          <Button id="save-main-space" size="xs" loading={saving} disabled={busy} onClick={() => void save()}>{t("mainSpace.defaults.save")}</Button>
         </Group>
       </div>
       {error ? <InlineAlert id="main-space-error" data-status="error">{error}</InlineAlert> : null}
       <div className="subsession-card">
-        <Field label={`默认${DELEGATION_LABEL}`} hint={<DelegationHint id="main-delegation-hint" level={draft.delegation} policies={policies} />}>
-          <SettingsSelect id="main-default-delegation" className="subsession-select" size="xs" aria-label={`默认${DELEGATION_LABEL}`}
+        <Field label={t("mainSpace.defaults.delegation")} hint={<DelegationHint id="main-delegation-hint" level={draft.delegation} policies={policies} />}>
+          <SettingsSelect id="main-default-delegation" className="subsession-select" size="xs" aria-label={t("mainSpace.defaults.delegationLabel")}
             value={draft.delegation} disabled={busy} options={delegationSelectOptions({ policies, current: draft.delegation })}
             onChange={(delegation) => update({ delegation })} />
         </Field>
-        <Field label="默认模型" hint={<span className="subsession-field-hint">新建 Main 会话时生效，留空继承全局默认</span>}>
-          <SettingsSelect id="main-default-model" className="subsession-select" size="xs" aria-label="默认模型" searchable nothingFoundMessage="没有匹配的模型"
+        <Field label={t("mainSpace.defaults.model")} hint={<span className="subsession-field-hint">{t("mainSpace.defaults.modelHint")}</span>}>
+          <SettingsSelect id="main-default-model" className="subsession-select" size="xs" aria-label={t("mainSpace.defaults.modelLabel")} searchable nothingFoundMessage={t("mainSpace.defaults.noMatches")}
             value={draft.model} disabled={busy} options={modelOptions}
             onChange={handleModelChange} />
         </Field>
-        <Field label="默认思考等级">
-          <SettingsSelect id="main-default-thinking" className="subsession-select" size="xs" aria-label="默认思考等级"
+        <Field label={t("mainSpace.defaults.thinking")}>
+          <SettingsSelect id="main-default-thinking" className="subsession-select" size="xs" aria-label={t("mainSpace.defaults.thinkingLabel")}
             value={draft.thinkingLevel} disabled={busy || (Boolean(draft.model) && supportedLevels.length === 0)} options={thinkingOptions}
             onChange={(thinkingLevel) => update({ thinkingLevel })} />
         </Field>
         <div className="subsession-field is-column">
-          <span className="subsession-field-label">默认工作目录</span>
-          <TextInput id="main-default-cwd" size="xs" aria-label="默认工作目录" placeholder="留空则跟随本地实例默认目录（绝对路径）"
+          <span className="subsession-field-label">{t("mainSpace.defaults.cwd")}</span>
+          <TextInput id="main-default-cwd" size="xs" aria-label={t("mainSpace.defaults.cwdLabel")} placeholder={t("mainSpace.defaults.cwdPlaceholder")}
             value={draft.defaultCwd} disabled={busy} onChange={(event) => update({ defaultCwd: event.currentTarget.value })} />
         </div>
-        <CapabilityOverrides id="main-default-capabilities" scope="Main 空间" fallback="未覆写，跟随工具与 Skills 设置"
+        <CapabilityOverrides id="main-default-capabilities" scope={t("mainSpace.defaults.scope")} fallback={t("mainSpace.defaults.fallback")}
           catalog={catalog} capabilities={draft.capabilities} disabled={busy} onChange={(capabilities) => update({ capabilities })} />
-        <Field label="交接默认订阅" hint={<span className="subsession-field-hint">session_open 未显式指定时默认 subscribe=true</span>}>
-          <PrkSwitch id="main-default-subscribe" aria-label="交接默认订阅" checked={draft.defaultSubscribe} disabled={busy}
+        <Field label={t("mainSpace.defaults.subscribe")} hint={<span className="subsession-field-hint">{t("mainSpace.defaults.subscribeHint")}</span>}>
+          <PrkSwitch id="main-default-subscribe" aria-label={t("mainSpace.defaults.subscribeLabel")} checked={draft.defaultSubscribe} disabled={busy}
             onChange={(event) => update({ defaultSubscribe: event.currentTarget.checked })} />
         </Field>
         <div className="subsession-field is-column">
-          <span className="subsession-field-label">补充调度指令</span>
-          <Textarea id="main-instructions" size="xs" aria-label="补充调度指令" placeholder="可选，追加到 <main> 系统提示词末尾"
+          <span className="subsession-field-label">{t("mainSpace.defaults.instructions")}</span>
+          <Textarea id="main-instructions" size="xs" aria-label={t("mainSpace.defaults.instructionsLabel")} placeholder={t("mainSpace.defaults.instructionsPlaceholder")}
             autosize minRows={2} maxRows={6} value={draft.instructions} disabled={busy}
             onChange={(event) => update({ instructions: event.currentTarget.value })} />
         </div>

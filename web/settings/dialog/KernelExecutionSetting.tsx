@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import type { KernelExecutionSettings } from "../../../src/gateway/wire/web-types.ts";
 import type { PageApi } from "../../shell/page/page-types.ts";
 import { useEffect, useState } from "react";
@@ -7,16 +8,17 @@ import InlineAlert from "../../design-system/inline-alert/InlineAlert.tsx";
 import { PrkSwitch } from "../../design-system/switch/PrkSwitch.tsx";
 
 const path = "/settings/kernel-execution";
-const label = "kernel 异步执行";
+const label = "settings.kernel.execution";
 const modes = [
-  { value: "async", label: "异步" },
-  { value: "thread", label: "线程" },
-  { value: "isolated", label: "进程" },
-] satisfies { value: KernelExecutionSettings["defaultCellMode"]; label: string }[];
+  { value: "async", label: "settings.kernel.async" },
+  { value: "thread", label: "settings.kernel.thread" },
+  { value: "isolated", label: "settings.kernel.isolated" },
+] as const satisfies { value: KernelExecutionSettings["defaultCellMode"]; label: string }[];
 
 type KernelExecutionSettingProps = { api: PageApi };
 
 export function KernelExecutionSetting({ api }: KernelExecutionSettingProps) {
+  const { t } = useTranslation();
   const [value, setValue] = useState<KernelExecutionSettings | null>(null);
   const [status, setStatus] = useState("loading");
   useEffect(() => {
@@ -47,20 +49,20 @@ export function KernelExecutionSetting({ api }: KernelExecutionSettingProps) {
     <div className="pi-settings-group">
       <div className="pi-settings-row is-static">
         <span className="pi-settings-icon" aria-hidden="true"><IconBrandPython size={16} stroke={1.7} /></span>
-        <span className="pi-settings-title">{label}</span>
-        <PrkSwitch id="setting-kernel-async-execution" aria-label={label} checked={value?.asyncExecution === true} data-status={status}
+        <span className="pi-settings-title">{t(label)}</span>
+        <PrkSwitch id="setting-kernel-async-execution" aria-label={t("settings.kernel.ariaLabel")} checked={value?.asyncExecution === true} data-status={status}
           disabled={disabled} onChange={(event) => { if (value) void save({ ...value, asyncExecution: event.currentTarget.checked }); }} />
       </div>
       <div className="pi-settings-row is-static is-select">
         <span className="pi-settings-icon" aria-hidden="true"><IconStack2 size={16} stroke={1.7} /></span>
-        <label className="pi-settings-title" htmlFor="setting-kernel-default-cell-mode">cell 隔离粒度</label>
-        <SettingsSelect id="setting-kernel-default-cell-mode" size="xs" w={120} value={value?.defaultCellMode ?? ""} options={value ? modes : []}
+        <label className="pi-settings-title" htmlFor="setting-kernel-default-cell-mode">{t("settings.kernel.isolation")}</label>
+        <SettingsSelect id="setting-kernel-default-cell-mode" size="xs" w={120} value={value?.defaultCellMode ?? ""} options={value ? modes.map(({ value, label }) => ({ value, label: t(label) })) : []}
           data-status={status} disabled={disabled} onChange={(next) => {
             const mode = modes.find(({ value: item }) => item === next);
             if (value && mode) void save({ ...value, defaultCellMode: mode.value });
           }} />
       </div>
     </div>
-    {status === "failed" ? <InlineAlert role="alert" size="xs">{value === null ? "读取执行设置失败。" : "保存执行设置失败。"}</InlineAlert> : null}
+    {status === "failed" ? <InlineAlert role="alert" size="xs">{value === null ? t("settings.kernel.loadFailed") : t("settings.kernel.saveFailed")}</InlineAlert> : null}
   </section>;
 }
