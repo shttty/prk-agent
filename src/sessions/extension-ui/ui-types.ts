@@ -67,7 +67,7 @@ export type HostedNode =
 export type HostedExtensionUiSnapshot = {
   readonly revision: number;
   readonly status: readonly { readonly key: string; readonly text: string }[];
-  readonly notifications: readonly { readonly id: string; readonly message: string; readonly type: "info" | "warning" | "error"; readonly sessionId: string; readonly anchorEntryId: string | null; readonly position: number; readonly afterEntryId?: string | null; readonly afterLive?: boolean; readonly createdAt: number }[];
+  readonly notifications: readonly (ExtensionNotice & { readonly id: string; readonly type: "info" | "warning" | "error"; readonly sessionId: string; readonly anchorEntryId: string | null; readonly position: number; readonly afterEntryId?: string | null; readonly afterLive?: boolean; readonly createdAt: number })[];
   readonly working: { readonly message?: string; readonly visible: boolean; readonly indicator?: WorkingIndicatorOptions };
   readonly hiddenThinkingLabel?: string;
   readonly title?: string;
@@ -96,7 +96,9 @@ export type HostedExtensionUiSnapshot = {
 
 export type UserWait = { readonly blocked?: true; readonly asking?: true };
 
+export type ExtensionNotice = { readonly message: string; readonly code?: string; readonly details?: Record<string, unknown> };
 export interface HostedExtensionUI {
+  readonly notice: (notice: ExtensionNotice, type: "info" | "warning" | "error") => void;
   readonly context: ExtensionUIContext;
   readonly snapshot: () => HostedExtensionUiSnapshot;
   readonly subscribe: (listener: () => void) => () => void;

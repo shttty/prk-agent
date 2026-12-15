@@ -12,23 +12,18 @@ export const DEFAULT_MAIN_DELEGATION_LEVEL: DelegationLevel = "triage";
 
 export const DEFAULT_DELEGATION_POLICIES: Readonly<Record<string, DelegationPolicy>> = Object.freeze({
   gated: Object.freeze({
-    description: "仅在用户、项目规则或技能明确要求时委派。",
     prompt: "Delegate only when the user, an applicable AGENTS.md, or a skill explicitly requires it. Otherwise work directly.",
   }),
   restrained: Object.freeze({
-    description: "先自行摸底，只有多块独立工作或阅读量过大才委派。",
     prompt: "Scope the work yourself. Delegate only if at least two independent slices each take more than a handful of calls, or the reading would overwhelm context. Handle a single slice yourself unless its reading exceeds that budget.",
   }),
   eager: Object.freeze({
-    description: "定好方案就委派，单块重活也派，只保留三类例外。",
     prompt: "Set the scope and cross-slice contracts yourself, then delegate substantial work even when it has only one slice. Work directly only for single-file edits around 30 lines or less, direct questions that need no code changes, or commands the user explicitly asks you to run yourself. Delegate research on unfamiliar code.",
   }),
   always: Object.freeze({
-    description: "只定方案、分工、审差异和集成，小活也委派。",
     prompt: "Keep design, task breakdown, diff review, and integration. Delegate even small work: use task for substantial work, small for mechanical edits, and a research child for unfamiliar code. Handle only conversational questions and commands the user explicitly asks you to run yourself.",
   }),
   triage: Object.freeze({
-    description: "Main 分诊：杂活与调研派给轻量临时子会话，项目开发转给顶层项目会话。",
     prompt: "Keep main responsive. For multi-step reading, log inspection, research, or any tool turn expected to block for more than 5 seconds, spawn a temporary small or research child session via session_spawn instead of blocking main. For real project development or persistent work, hand off to a top-level project session (prefer an existing session via session_send; use session_open only when needed).",
     spawns: Object.freeze(["small", "research"]),
   }),

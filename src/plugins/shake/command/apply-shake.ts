@@ -4,7 +4,7 @@ import { parseShakeOptions } from "./parse-options.ts";
 import { planShakeEdits } from "./plan-edits.ts";
 import type { ShakeDefaults } from "./shake-types.ts";
 
-export function shake(sessionManager: SessionManager, input: string, defaults: ShakeDefaults, model: ExtensionContext["model"]): string {
+export function shake(sessionManager: SessionManager, input: string, defaults: ShakeDefaults, model: ExtensionContext["model"]) {
   const options = parseShakeOptions(input, defaults);
   const edits = planShakeEdits(sessionManager, options, model);
   const count = edits.length;
@@ -14,5 +14,7 @@ export function shake(sessionManager: SessionManager, input: string, defaults: S
     sessionManager.appendCustomEntry(SHAKE_MARK, { count, tokensSaved });
   }
   console.error(`[${new Date().toISOString()}] Session ${sessionManager.getSessionId()}: shake ${options.mode}, omitted ${count} entries (~${tokensSaved} tokens).`);
-  return count ? `盖了 ${count} 条，约省 ${tokensSaved.toLocaleString("en-US")} token` : "没有可剪的";
+  return count
+    ? { code: "SHAKE_APPLIED", message: `Omitted ${count} entries, saving about ${tokensSaved} tokens.`, details: { count, tokensSaved } }
+    : { code: "SHAKE_EMPTY", message: "No entries to omit." };
 }

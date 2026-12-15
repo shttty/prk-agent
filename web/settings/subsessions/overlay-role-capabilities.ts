@@ -1,3 +1,4 @@
+import { capabilityGroupName } from "../capabilities/capability-group-name.ts";
 import type { CapabilityCatalog, CapabilityEntry, CapabilityGroup } from "../capabilities/capability-types.ts";
 
 const hasOwn = (object: object, key: string) => Boolean(object && Object.prototype.hasOwnProperty.call(object, key));
@@ -22,7 +23,7 @@ export function overlayRoleCapabilities(catalog: CapabilityCatalog | null, roleC
       const lazyEnabled = lazyOverridden ? Boolean(overrides[lazy.id]) : lazy.enabled === true;
       lazy = { ...lazy, enabled: lazyEnabled, defaultEnabled: lazy.enabled === true, overridden: lazyOverridden, available: lazy.available !== false };
     }
-    return { ...group, enabled, defaultEnabled: baseEnabled, overridden, ...(lazy ? { lazy } : {}) };
+    return { ...group, name: capabilityGroupName(group), enabled, defaultEnabled: baseEnabled, overridden, ...(lazy ? { lazy } : {}) };
   });
 
   const groupMap = new Map(groups.map((group) => [group.id, group]));
@@ -57,6 +58,7 @@ export function overlayRoleCapabilities(catalog: CapabilityCatalog | null, roleC
     };
     if (!entriesByGroup.has(entry.group)) {
       const fallbackGroup: CapabilityGroup = { id: entry.group, kind: targetKind, name: entry.groupLabel || entry.group, enabled: groupEnabled, available: true, overridden: hasOwn(overrides, entry.group) };
+      fallbackGroup.name = capabilityGroupName(fallbackGroup);
       groups.push(fallbackGroup);
       groupMap.set(entry.group, fallbackGroup);
       entriesByGroup.set(entry.group, []);

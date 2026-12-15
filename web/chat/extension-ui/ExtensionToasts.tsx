@@ -4,6 +4,7 @@ import { useWorkbench } from "../../workbench/subscription/use-workbench.ts";
 import { useState } from "react";
 import { useEffectEvent } from "react";
 import { useEffect } from "react";
+import { notificationText } from "./notification-text.ts";
 import { Notification } from "@mantine/core";
 import { IconAlertTriangle } from "@tabler/icons-react";
 import { IconAlertCircle } from "@tabler/icons-react";
@@ -45,7 +46,7 @@ export function ExtensionToasts() {
     {toasts.map((notice) => {
       const Icon = TOAST_ICONS[notice.type];
       return <Notification key={notice.id} data-type={notice.type} data-toast-id={notice.id} role={notice.type === "error" ? "alert" : "status"} color={TOAST_COLORS[notice.type]} icon={<Icon size={16} aria-hidden="true" />} onClose={() => setDismissed((current) => new Set(current).add(notice.id))} closeButtonProps={{ "aria-label": t("extensionUi.toast.close") }}>
-        <AnsiText text={notice.message} />
+        <AnsiText text={notificationText(notice)} />
       </Notification>;
     })}
   </div></>;

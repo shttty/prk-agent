@@ -1,3 +1,4 @@
+import { capabilityGroupName } from "./capability-group-name.ts";
 import { t } from "../../i18n/assemble-i18n.ts";
 import type { CapabilityData, CapabilityEntry, CapabilityGroup, CatalogView, LibraryEntry } from "./capability-types.ts";
 import { CATEGORY_ORDER } from "./provider-categories.ts";
@@ -16,7 +17,7 @@ export function buildCapabilityCatalog(data: CapabilityData | null, kind: "tools
   for (const saved of library) if (!names.has(saved.name)) entries.push({ id: `library:${kind}:${saved.name}`, name: saved.name, description: saved.description || saved.docstring || "", group: savedGroup, groupLabel: savedLabel, library: saved, catalogued: false });
   // The saved group is always listed under its own name, even before anything is saved.
   const groups: CapabilityGroup[] = (catalog?.groups || []).filter((group) => group.kind === (kind === "skills" ? "skill" : "tool"))
-    .map((group) => group.id === savedGroup ? { ...group, name: savedLabel } : group);
+    .map((group) => ({ ...group, name: capabilityGroupName(group) }));
   if (!groups.some((group) => group.id === savedGroup)) groups.push({ id: savedGroup, name: savedLabel, available: false });
   const counts = new Map<string, number>();
   for (const entry of entries) counts.set(entry.group, (counts.get(entry.group) || 0) + 1);

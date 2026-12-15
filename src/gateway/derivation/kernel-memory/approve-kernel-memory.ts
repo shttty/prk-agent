@@ -38,10 +38,12 @@ async function askUser(ctx: HostContext, sessionId: string, label: string, { cur
   const session = ctx.host.collection.get(sessionId);
   if (!session) throw new Error("The approving session UI is unavailable.");
   signal.throwIfAborted();
-  const outcome = await session.extensionUi.ask([{ id: "memory", header: "临时调高 kernel 内存",
-    question: `${label}：当前上限 ${current} 字节，申请 ${max}。理由：${reason}`,
-    options: [{ label: "同意" }, { label: "拒绝" }], recommended: 1 }], { signal, timeoutMs: ctx.host.config.session.askTimeoutMs });
+  const options = [{ label: "Approve" }, { label: "Reject" }];
+  const outcome = await session.extensionUi.ask([{ id: "memory", header: "Temporarily raise kernel memory limit",
+    code: "kernel-memory-approval", params: { label, current, max, reason },
+    question: `${label}: current limit ${current} bytes, requested ${max}. Reason: ${reason}`,
+    options, recommended: 1 }], { signal, timeoutMs: ctx.host.config.session.askTimeoutMs });
   if (!outcome) throw new Error("Kernel memory approval was cancelled.");
   const answer = outcome.kind === "answers" ? outcome.answers[0] : undefined;
-  return answer?.autoSelected !== true && answer?.selected.length === 1 && answer.selected[0] === "同意";
+  return answer?.autoSelected !== true && answer?.selected.length === 1 && answer.selected[0] === options[0]!.label;
 }

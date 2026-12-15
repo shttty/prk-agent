@@ -26,7 +26,7 @@ import { SHAKE_PLUGIN_NAME } from "../../plugins/shake/plugin-identity.ts";
 export function assembleCatalogPlugins(ctx: CatalogContext, sessionManager: SessionManager) {
   const { input } = ctx;
   return [
-    { name: SHAKE_PLUGIN_NAME, factory: assembleShakePlugin(sessionManager, () => input.config.session, () => false) },
+    { name: SHAKE_PLUGIN_NAME, factory: assembleShakePlugin(sessionManager, () => input.config.session, () => false, () => undefined) },
     { name: KERNEL_PLUGIN_NAME, factory: assembleKernelPlugin(createKernelToolDefinition("target", true)) },
     { name: TOOL_LIBRARY_PLUGIN_NAME, factory: assembleToolLibraryPlugin(input.toolLibrary, {
       target: "", sessionId: () => sessionManager.getSessionId(),

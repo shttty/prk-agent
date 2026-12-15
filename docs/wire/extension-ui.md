@@ -54,13 +54,14 @@ Native `ui_prompt_start/end` 为 ExtensionRunner events。
 type AskPrompt = {id:string;kind:"ask";questions:AskQuestion[];createdAt:number;expiresAt?:number;kernelId?:string;cellId?:string};
 type AskQuestion = {
   id:string;question:string;header?:string;
+  code?:"kernel-memory-approval";params?:{label:string;current:string;max:string;reason:string};
   options:{label:string;description?:string;preview?:string}[];
   multi?:boolean;recommended?:number;
 };
 type AskAnswer = {id:string;selected?:number[];custom?:{text:string};note?:{text:string}};
 ```
 
-`recommended` 是 0-based option index。
+`recommended` 是 0-based option index。内存审批由 Web 按 code 与 params 显示问题和选项，显式选 0 同意，1 拒绝。
 Direct mode 声明 `ask`；code mode 为 `gateway.ask(questions=[...])`，返回 tool text。
 Dialog answer：`{operation:"dialog",id,answers:AskAnswer[]}`。
 `{id,chat:true}` 返回 discuss-first outcome；`{id,cancel:true}` 返回 cancelled tool outcome。
@@ -80,7 +81,7 @@ Browser page 存放 unsubmitted ask drafts。
 
 ## Notifications and renderers
 
-`notify` projection fields 含 `sessionId`、SDK leaf anchor / projection position；`afterEntryId` 指向网页通知之前最后一条持久消息，`null` 表示分支开头；`afterLive` 表示通知跟在尚未持久化的回复后。
+`notify` projection fields 含 `message`、内建通知可选的 `code:string` 与 `details:object`、 `sessionId`、SDK leaf anchor / projection position；`afterEntryId` 指向网页通知之前最后一条持久消息，`null` 表示分支开头；`afterLive` 表示通知跟在尚未持久化的回复后。
 Consecutive info at one anchor coalesces；warning / error append。
 Registered definition 是 `resolveToolRenderers` 的 base。
 `renderShell:"default"` 是 native Web shell；`"self"` 是 plugin region。

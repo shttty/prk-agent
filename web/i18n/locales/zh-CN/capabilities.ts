@@ -1,4 +1,8 @@
 export default {
+  group: {
+    kernel: "kernel 函数", native: "原生工具", local: "本机工具", global: "全局 · ~/.agents/skills",
+    directory: "{{path}} · {{machine}}", localDirectory: "{{path}} · 本机",
+  },
   panel: {
     loadFailed: "会话工具设置读取失败。",
     confirm: "确认删除",

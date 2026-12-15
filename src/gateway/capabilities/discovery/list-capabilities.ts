@@ -40,7 +40,7 @@ export async function instanceCapabilitiesList(ctx: HostContext, instance?: stri
       ...(ctx.capabilities.instanceExtensionCatalogs.get(instance)?.entries.filter((entry) => entry.instance === instance) ?? []),
       ...helpers.map((helper) => ({
         id: `kernel:${helper.name}`, kind: "tool" as const, name: helper.name,
-        description: `${helper.name}${helper.signature}\n${helper.description}`, group: "group:tools:kernel", groupLabel: "kernel 函数",
+        description: `${helper.name}${helper.signature}\n${helper.description}`, group: "group:tools:kernel",
         source: helper.source ?? "PRK kernel prelude", available: helper.available, module: helper.module,
         error: helper.error, overridesBuiltin: helper.overridesBuiltin, dependencies: helper.dependencies,
         moduleOnly: helper.moduleOnly, pending: helper.pending,

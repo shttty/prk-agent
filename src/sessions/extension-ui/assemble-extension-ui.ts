@@ -91,6 +91,7 @@ export async function createHostedExtensionUI(session: AgentSession, agentDir: s
     context, snapshot: () => snapshot(ctx), subscribe: (listener) => subscribe(ctx, listener),
     render: (width, height, clientId, expandedToolCallIds: readonly string[] = [], operationId?: string) => render(ctx, width, height, clientId, expandedToolCallIds, operationId),
     action: (args) => action(ctx, args), cancel: (scope) => cancel(ctx, scope), reset: () => reset(ctx), dispose: () => dispose(ctx),
+    notice: (notice, type) => notify(ctx, notice, type),
     ask: (questions, options) => ask(ctx, questions, options), userWait: (cells) => readUserWait(ctx, cells),
     userWaitSummary: () => readWaitSummary(ctx),
     toolExecution: (id) => getToolExecution(ctx, id),

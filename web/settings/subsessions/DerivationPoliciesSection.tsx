@@ -41,7 +41,7 @@ export function DerivationPoliciesSection({ policies, builtinPolicies, busy, cha
         if (!policy) return null;
         const builtin = Object.hasOwn(builtinPolicies, id) ? builtinPolicies[id] : undefined;
         const overridden = builtin && Object.keys(delegationPolicyOverrides(policy, builtin)).length > 0;
-        const description = delegationDescription(policy);
+        const description = delegationDescription(policy, id);
         return <article key={id} className="subsession-role-row" data-policy-row={id} data-builtin={Boolean(builtin) || undefined}>
           <div className="subsession-role-main">
             <Group gap={8} align="baseline">

@@ -1,3 +1,4 @@
+import { askQuestionText } from "./ask-question-text.ts";
 import { useTranslation } from "react-i18next";
 import type { KeyboardEvent, RefObject } from "react";
 import { ActionIcon, Group, SimpleGrid, Stack, Text } from "@mantine/core";
@@ -14,8 +15,9 @@ type AskQuestionPanelProps = {
 };
 
 /** One question page: its options (with a note button each), the free-text "other" row and the highlighted option's preview. */
-export function AskQuestionPanel({ id, position, question, draft, answer, cursor, openField, listRef, onChoose, onToggleNote, onKeyDown, onNoteText, onCustomText }: AskQuestionPanelProps) {
+export function AskQuestionPanel({ id, position, question: source, draft, answer, cursor, openField, listRef, onChoose, onToggleNote, onKeyDown, onNoteText, onCustomText }: AskQuestionPanelProps) {
   const { t } = useTranslation();
+  const question = askQuestionText(source);
   const other = question.options.length;
   const active = question.options[cursor];
   const customOpen = openField?.kind === "custom" && openField.qid === question.id;

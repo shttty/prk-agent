@@ -109,6 +109,7 @@ Remote native names：同样七个工具，在目标宿主执行；使用同一 
 | `nativeAction action:"capabilities"` | `args?:{changes:[{id,enabled:boolean|null},...]}`；省略 args / `{}` 只读 | session catalog |
 
 `changes` 必须非空且 ID 不重复；旧单值写入形状一律拒绝。先校验整批结构、目录归属、锁定状态及最终有效状态，再一次性保存：全局一个 config.toml 写入，实例一个 instances.toml 写入，会话一个 gateway-native-session-state custom entry。任意条目无效时整批拒绝，文件、会话覆盖与生效状态均不变；成功只刷新一次 loadout 并返回一次原有 settings/catalog。`null` 删除该层显式键（全局也可重置为默认），不会写入 TOML；实例不支持本机工具总开关。终端配置仍单独使用 `{terminal}`，不得混入批量能力写入。
+内建组省略 entry.groupLabel，group.name 回传 ID，Web 按 ID 命名；`group:tools:local` 带 `location:"target"` 时显示原生工具。
 Entries：`configured,enabled,loaded,overridden,defaultEnabled,groupEnabled,locked?,available?`。`loaded` 表示已注册／已发现，关闭项仍可为 true，不等同于可声明或可执行。
 Catalog / native current / live snapshot：`requiresReload`，字段形状不变；反映资源注册变化（装卸插件、插件／skill 文件及远程包变化）和插件加载开关（`load:package:*`）与已加载状态的差异；启用、分组、原生和懒加载开关均不置 true。
 目录中被 `noSkills`、`noExtensions` 或扩展工具准入策略排除的条目仍可显示 `loaded:false`；仅有这处差异不构成待重载资源。新建、普通唤醒和模型回退均遵守此规则。
@@ -147,6 +148,7 @@ Inline factory group IDs retain `group:tools:package:<inline:NAME>` for capabili
 
 Global and instance saves regenerate TOML with a first-line PRK settings comment and do not preserve handwritten comments. If disk content changes after the server's mutation read, the pre-replacement hash check returns `CONFLICT` without publishing the candidate. Request and response shapes are unchanged; clients do not send a configuration hash.
 
+Built-in delegation policies omit `description`; the Web supplies the placeholder by ID. Explicit descriptions are user text.
 GET returns the configured group with merged built-in `task` / `small` / `research` roles, with the host's current `session.delegation` as `delegation`, separately from fallback `defaults`: built-in delegation `"eager"`, the host's `session.workerTools`, `false`, `3`, `DEFAULT_DERIVED_INSTRUCTIONS`, `DEFAULT_DERIVATION_ROLES`, and 5 built-in `delegationPolicies` (`gated`, `restrained`, `eager`, `always`, `triage`). `defaults.roles` is the canonical built-in baseline; the Web uses its keys to protect built-in role deletion/renaming while allowing edits. User fields override built-in role fields, and omitted built-ins return to baseline rather than disappearing. By default, `task` may spawn `small` and `task`; `small` and `research` may not spawn. Global `derivation.defaultModel` / `defaultThinkingLevel` are rejected. The [field definitions](../configuration/session.md#derivation) include role descriptions and defaults. `space_status.roles[]` always includes the built-ins, with optional `description`, `toolMode`, and `isolated`; `derivationDefaults` reports effective `toolMode`, `isolated`, and `maxDepth`, without model/thinking fields. There is no built-in `defaultCapabilities` value.
 
 ## Clone, reply fork and authority

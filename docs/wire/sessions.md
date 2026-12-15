@@ -102,7 +102,7 @@ Gateway 启动时加载 `<projectsDirectory>/*/project.json` 并仅补写缺失�
 
 ### shake 插件
 
-`/shake [images|thinking] [keep=N] [block=N]` 是内置插件命令。用 `send` 的 `auto` 模式发送，按扩展命令路径接纳；只在 SDK 空闲时改动历史，不调模型。反馈通过插件通知返回一行，操作终态由 `operation_completed` 发布。随后的轻量 `snapshot` 包含分支锚点和最新上下文用量，历史页保留原文、不插入分隔线。关闭 `shake` 组后命令拒绝执行。
+`/shake [images|thinking] [keep=N] [block=N]` 是内置插件命令。用 `send` 的 `auto` 模式发送，按扩展命令路径接纳；只在 SDK 空闲时改动历史，不调模型。反馈通过插件通知返回一行（`SHAKE_APPLIED` 带 `details:{count,tokensSaved}`、`SHAKE_EMPTY`，或 `UNAVAILABLE` / `BUSY` / `INVALID_REQUEST` 分别带 `details.reason` 为 `shake-disabled` / `shake-busy` / `shake-usage`），操作终态由 `operation_completed` 发布。随后的轻量 `snapshot` 包含分支锚点和最新上下文用量，历史页保留原文、不插入分隔线。关闭 `shake` 组后命令拒绝执行。
 
 同组的 `entry_read({entry_id, offset?})` 只读调用方 SDK 会话的当前分支；返回应用 context edit 前的正文。不存在或不在当前分支的 ID 均返回 `NOT_FOUND`。不接收会话 ID。
 

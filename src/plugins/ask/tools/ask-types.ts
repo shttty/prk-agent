@@ -3,6 +3,8 @@ import type { askSchema } from "./question-schema.ts";
 import type { HostedExtensionUI } from "../../../sessions/extension-ui/ui-types.ts";
 export interface AskOption { readonly label: string; readonly description?: string; readonly preview?: string }
 export interface AskQuestion {
+  readonly code?: "kernel-memory-approval";
+  readonly params?: { label: string; current: string; max: string; reason: string };
   readonly id: string;
   readonly question: string;
   readonly header?: string;

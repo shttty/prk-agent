@@ -24,7 +24,7 @@ export interface CapabilityEntry {
   name: string;
   description: string;
   group: string;
-  groupLabel: string;
+  groupLabel?: string;
   source: string;
   instance?: string;
   location?: "local" | "target";
@@ -68,6 +68,7 @@ export interface CapabilityCatalog {
     lazy?: ToolLazy;
     path?: string;
     machine?: string;
+    local?: true;
     /** Source of the settings package this group's tools or skills come from, when it is one. */
     package?: string;
     instance?: string;

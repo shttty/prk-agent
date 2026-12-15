@@ -27,7 +27,7 @@ export function projectCatalog(
   observeReload?: (pending: boolean, describe: () => Record<string, unknown>) => void,
 ): CapabilityCatalog {
     const packages = sessionPackages(ctx);
-    const catalog = attachPackageLoad(projectCapabilities(entries.map((entry) => ({ ...entry, ...(entry.group === LOCAL_TOOLS_GROUP ? { ...(!ctx.target.local ? { groupLabel: "原生工具" } : {}), location: "target" as const } : {}), locked: entry.id === "tool:kernel_code" && ctx.toolMode === "code" })), defaults(ctx), ctx.capabilityOverrides, ctx.localOverride, ctx.target.local === true, targetDirectories(ctx), lazyLayers(ctx)), packages, lazyLayers(ctx));
+    const catalog = attachPackageLoad(projectCapabilities(entries.map((entry) => ({ ...entry, ...(entry.group === LOCAL_TOOLS_GROUP ? { location: "target" as const } : {}), locked: entry.id === "tool:kernel_code" && ctx.toolMode === "code" })), defaults(ctx), ctx.capabilityOverrides, ctx.localOverride, ctx.target.local === true, targetDirectories(ctx), lazyLayers(ctx)), packages, lazyLayers(ctx));
     catalog.providerErrors = readProviderErrors(ctx.unfilteredLoader?.getExtensions().errors ?? [],
       [...(ctx.dependencies.modelProviders?.errors ?? []), ...(ctx.remoteLoad?.providerErrors ?? [])]);
     const registered = new Set(ctx.callbackSession?.getAllTools().map((tool) => tool.name) ?? []);

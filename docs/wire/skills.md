@@ -46,7 +46,7 @@ Successful limited/truncated reads 计入；list/detail、supporting files、fai
 
 ## Discovery, shadowing and read
 
-Directory catalog group fields：`{id,name,kind,enabled,defaultEnabled,overridden,available?,path?,machine?}`。
+Directory catalog group fields：`{id,name,kind,enabled,defaultEnabled,overridden,available?,path?,machine?,local?:true}`。
 Skill entries 可含 `shadowedBy:<winning entry id>`。
 
 | Source | Group |
@@ -56,7 +56,7 @@ Skill entries 可含 `shadowedBy:<winning entry id>`。
 | Shared/home/package | existing corresponding IDs |
 
 Priority：项目 > Gateway 全局。Target `.agents/skills` directories are ordered nearest cwd first，向上至首个 `.git`（含该目录；无 git 则到 `/`），排除目标 home 的 `.agents/skills`。目标用户级技能和 prompt 不进入目录或会话；全局始终来自 Gateway。
-Project group display name 为 `<absolute directory> · <instance name>`；local display 为 `本机`。
+Project group display name 为 `<absolute directory> · <instance name>`；`local:true` 时 Web 显示机器名为 `本机`。
 Global display name 为 `全局 · ~/.agents/skills`。实例设置没有会话 cwd，只显示 Gateway 技能与实例包，不扫描目标 home。
 
 `skill_read(path=...)` 与 `gateway.skill_read(path=...)` 按 loaded skill directory 分派到 target channel `skills.read` 或 Gateway reader。

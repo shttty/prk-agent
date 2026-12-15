@@ -2,7 +2,7 @@ import { WireError } from "../../../gateway/wire/create-error.ts";
 import type { ShakeDefaults, ShakeOptions } from "./shake-types.ts";
 
 export function parseShakeOptions(input: string, defaults: ShakeDefaults): ShakeOptions {
-  const invalid = () => new WireError("INVALID_REQUEST", "用法：/shake [images|thinking] [keep=非负整数] [block=正整数]");
+  const invalid = () => new WireError("INVALID_REQUEST", "Usage: /shake [images|thinking] [keep=nonnegative integer] [block=positive integer]", { reason: "shake-usage" });
   const words = input.trim().split(/\s+/u).filter(Boolean);
   const first = words[0];
   const mode = first === "images" || first === "thinking" ? first : "text";

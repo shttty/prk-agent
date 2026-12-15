@@ -1,3 +1,4 @@
+import { askQuestionText } from "./ask-question-text.ts";
 import { useTranslation } from "react-i18next";
 import { Group, Text, UnstyledButton } from "@mantine/core";
 import { IconChevronUp } from "@tabler/icons-react";
@@ -22,7 +23,7 @@ export function AskCollapsedBar({ prompt, sessionKey, onExpand }: AskCollapsedBa
     : 0;
   const detail = questions.length > 1
     ? (answered > 0 ? t("ask.collapsed.progress", { answered, count: questions.length }) : t("ask.collapsed.questions", { count: questions.length }))
-    : (questions[0]?.question ?? "");
+    : (questions[0] ? askQuestionText(questions[0]).question : "");
 
   return (
     <UnstyledButton

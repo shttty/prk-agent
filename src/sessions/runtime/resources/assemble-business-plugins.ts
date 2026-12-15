@@ -24,7 +24,7 @@ export function assembleBusinessPlugins(ctx: RuntimeContext, sessionManager: Ses
   const callableTools = () => ctx.callbackSession?.getCallableToolNames().filter((name) => toolEnabled(ctx, name)) ?? [];
   return [
     { name: SHAKE_PLUGIN_NAME, factory: assembleShakePlugin(sessionManager, () => ctx.sessionOptions,
-      () => capabilityEnabled(ctx, SHAKE_PLUGIN_GROUP)) },
+      () => capabilityEnabled(ctx, SHAKE_PLUGIN_GROUP), () => ctx.hostedUi) },
     { name: ASK_PLUGIN_NAME, factory: assembleAskPlugin({ ui: () => ctx.hostedUi, timeoutMs: ctx.sessionOptions.askTimeoutMs }, {
       enabled: () => capabilityEnabled(ctx, ASK_PLUGIN_GROUP), callableTools,
     }) },

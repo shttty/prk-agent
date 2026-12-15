@@ -21,7 +21,7 @@
 - `WEB-11` 延迟工具内容须匹配会话、工具与版本；预览不得当完整内容。保留的 cell 图片必须按索引取回并匹配会话、kernel、cell 和工具，展开工具行和灯箱不得重复取回已加载图片。
 - `WEB-12` 插件界面更新必须校验会话、客户端与宿主；消息及通知必须按原生条目定位；todo浮窗只认`prk-todolist.todo`。
 - `WEB-13` 每个页面同时只能有一个在途渲染，排队的尺寸变化必须合并为最新一次；切换会话时旧客户端必须等在途渲染结束再释放。
-- `WEB-15` 答复必须按题序校验、只收文本，非法整批拒；Ask带发起毫秒，kernel问带代/cell，仅按会话与对话框ID撤问。顶层仅用户在本会话UI显式批准才可调高本代内存。
+- `WEB-15` 答复必须按题序验文本，非法整批拒；Ask带发起毫秒，kernel问带代/cell，仅按会话与对话框ID撤问。顶层内存审批带code/params，限本会话用户显式选第0项。
 - `WEB-16` 导出必须走活动 SDK 公开接口，否则不可用；`fork-reply` 可带分支名，必须从已保存助手条目独立分支，不等源空闲、不改源；允许已关闭源，拒绝关闭中。
 - `WEB-17` 制品写入必须转发至 Gateway；HTTP 层不得直接写制品清单。
 - `WEB-18` 插件必须只存唯一packages；环境走独立接口与集合事件；建/唤醒/重载遇环境非当前须加入同实例下发并等待，失败报DEPLOYMENT_FAILED，不得建会话。
@@ -39,7 +39,7 @@
 - `WEB-31` 原生身份缺失时不得伪造 sessionId；坏会话定向操作必须保留原因并拒绝，不得修复或兼容数据。
 - `WEB-32` 开关必须只改变下一请求声明与即时权限，不得移除注册、更改 exposure 或要求重载；关闭项须从清单、搜索和描述隐藏。全局 kernel 设置读写同形，须原子保存，不得唤醒。
 - `WEB-33` Gateway 必须以同一 tool_call 钩子拒绝关闭工具，包括模型、kernel、元工具与远程插件的嵌套调用；拒绝必须保留工具名和原因。
-- `WEB-34` 条目与分组的 overridden 必须只表示当前层自身键有值，不得把分组覆盖标为成员覆盖。
+- `WEB-34` 条目与分组的 overridden 必须只表示当前层自身键有值，不得把分组覆盖标为成员覆盖。内建组按ID命名，目录传local?。
 - `WEB-35` 嵌套工具界面必须按事件真实工具名渲染 call、result 与 shell，以嵌套 toolCallId 返回；外层 tool_call 不变。
 - `WEB-36` tool_call 第一层透传目标必须可由原持久参数与结果重建渲染，键沿用 nestedCalls 的自身 id；不得扩展持久格式或猜测其他嵌套结果。
 - `WEB-37` 能力写入必须只接受非空且 ID 唯一的 changes 批次；整批校验后一次保存、一次刷新，任一条目无效时不得写入或部分生效。
@@ -47,7 +47,7 @@
 - `WEB-39` `/api/{derivation,settings/{main,metrics,model-defaults}}`必须由网关读写；同源POST；非法400、冲突409不变更。
 - `WEB-40` 派生必须拒绝未知字段及非法角色、模型、思考档、工具档、委派档、布尔与能力键值；默认与角色能力同校验，maxDepth 必须为 1..10 整数。
 - `WEB-41` 派生设置必须含delegationPolicies与全局delegation整份替换，校验引用完整，立即生效并推derivation_settings_changed。
-- `WEB-42` 派生GET必须分开返回配置、delegation与内置defaults；工作台快照必须下发delegationPolicies，space_status公开角色与深度默认。
+- `WEB-42` 派生GET必须分返配置、delegation与内置defaults；工作台快照含delegationPolicies（Web补描述），space_status公开角色与深度默认。
 - `WEB-43` 设置类原生操作必须以 completed data 与服务端推送更新，非 completed 回滚乐观字段；不得串行重取快照与目录。
 - `WEB-44` model 必须返回调整后 thinkingLevel；醒态与休眠共用 modelCatalog，未知默认值省略；原生目录不发 `/model` 候选；用户变更先存默认值再返回。
 - `WEB-45` 会话快照、工作台及原生目录不得发布恒定的会话 capability 字段或内核语言设置。
@@ -69,7 +69,7 @@
 - `WEB-61` 模型回退快照必须公开原模型、默认模型与原因；网页必须显示提示，确认或显式换模型后清除。
 - `WEB-62` 共享技能清单不得按实例／项目划分。新建、唤醒或模型回退时，技能／扩展若被加载策略排除，不得仅因未注册触发 `requiresReload`。
 - `WEB-63` 实例定义、接口、工作台和 `space_status` 必须以 `id` 路由、`label` 显示，拒绝定义 `name`；会话及其余引用仍用 `target`。
-- `WEB-64` 手动压缩必须确认operationId，终态走操作事件，按ID停，指令为文本。`/shake`须空闲经auto send执行，不调模型，走通知。压缩后快照须补算未知占用。
+- `WEB-64` 手动压缩必须确认operationId，终态走操作事件，按ID停，文本指令；快照补算未知占用。`/shake`空闲auto send，不调模型，通知带code/details。
 - `WEB-65` 项目归属创建/分配/清除必须先落盘并覆盖指定会话及当前未归档子树；逐会话推集合行，应答仍只返指定会话。
 ## Gateway ↔ kernel
 - `KER-1` 回调必须沿用 SDK 可调用工具的声明与校验，不得暴露禁用工具；`skill_manage` 须按 action/section 校验平铺参数。
