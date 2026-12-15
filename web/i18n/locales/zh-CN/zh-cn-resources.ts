@@ -18,6 +18,7 @@ import fileTree from "./file-tree.ts";
 import files from "./files.ts";
 import gatewayRestart from "./gateway-restart.ts";
 import instances from "./instances.ts";
+import language from "./language.ts";
 import layout from "./layout.ts";
 import login from "./login.ts";
 import mainSpace from "./main-space.ts";
@@ -77,6 +78,7 @@ export default {
   files,
   gatewayRestart,
   instances,
+  language,
   layout,
   login,
   mainSpace,

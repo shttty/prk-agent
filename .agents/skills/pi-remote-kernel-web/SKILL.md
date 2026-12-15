@@ -21,7 +21,11 @@ description: Use when changing or verifying the PRK Web workbench.
 
 ## UI text
 
-Visible text lives in `web/i18n/locales/<locale>/`, one file per feature domain (`connection.ts`, `send.ts`), assembled by `zh-cn-resources.ts`; zh-CN is the reference locale and its shape types `t()`. Components call `useTranslation()`; plain TS (stores, notices) imports `t` from `web/i18n/assemble-i18n.ts`. Text the Gateway sends is shown as received. A new locale is one more directory with the same shape.
+Visible text lives in `web/i18n/locales/<locale>/`, one file per feature domain. Edit both zh-CN and en; follow the [English glossary](../../../web/i18n/locales/en/GLOSSARY.md). Components call `useTranslation()`; plain TS imports `t` from `web/i18n/assemble-i18n.ts`. Render known Gateway codes from their parameters using Web resources. Backend messages are diagnostics; model-facing text stays English.
+
+zh-CN is the synchronous reference locale and types `t()`. The workbench and login await `loadPageLanguage()` before rendering; English loads as a separate chunk. Settings → General writes `prk-language` to localStorage and reloads so stored notices share the page language. `auto` selects zh-CN if any `navigator.languages` entry starts with `zh`, otherwise en. Use `activeLanguage` for locale-specific formatting.
+
+To add a locale, mirror the reference domains and assemble `<lowercase-locale>-resources.ts`. Register the choice in `language-preference.ts` and `LanguageSetting.tsx`, and its dynamic import in `load-page-language.ts`. Run `node scripts/verification/lint-structure.mjs` for key, plural and variable parity; adjust the plural and script rules in `find-locale-drift.mjs` for the new language as needed.
 
 Keys are `domain.object.role` in camelCase, e.g. `connection.lost.notice`, `send.cancel.failed`: the first segment is the resource file, the last says what the text is for (`notice`, `failed`, `retryIn`). One key per place of use, even when two texts read the same today. Variables go through `{{name}}`; a count is `count` with `_other` (plus `_one` for languages that need it). Write every key as one whole string literal, also in lookup tables (`{ wake: "send.rejected.wake" } as const`), never concatenated: `tsc` rejects unknown keys and missing variables, `lint-structure.mjs` rejects keys no source names, and `no-restricted-syntax` in `web/eslint.config.js` rejects CJK strings, templates and JSX text outside the locale files.
 

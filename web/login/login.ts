@@ -1,4 +1,7 @@
 import { t } from "../i18n/assemble-i18n.ts";
+import { loadPageLanguage } from "../i18n/load-page-language.ts";
+
+await loadPageLanguage();
 
 const form = document.querySelector("form");
 const input = document.querySelector("input");

@@ -1,3 +1,4 @@
+import { activeLanguage } from "../../i18n/language-preference.ts";
 import { sessionLabelById } from "../sidebar/labels/session-label-by-id.ts";
 import { sessionTitle } from "../session-title.ts";
 import { useTranslation } from "react-i18next";
@@ -60,7 +61,7 @@ export function SessionDetails({ actions, sessionId, opened }: SessionDetailsPro
       <div id="activity-feed" className="activity-feed" aria-label={t("sessionDetails.sessionDetails.activityLabel")}>
         {!activities.length && <Text size="sm" c="dimmed">{t("sessionDetails.sessionDetails.empty")}</Text>}
         {activities.map((item) => <article className={`activity-card is-${item.tone || "info"}`} key={item.id}>
-          <Group justify="space-between" gap="xs"><Text size="sm" fw={500}>{item.title}</Text><Text component="time" size="xs" c="dimmed">{item.time ? new Date(item.time).toLocaleTimeString("zh-CN") : ""}</Text></Group>
+          <Group justify="space-between" gap="xs"><Text size="sm" fw={500}>{item.title}</Text><Text component="time" size="xs" c="dimmed">{item.time ? new Date(item.time).toLocaleTimeString(activeLanguage) : ""}</Text></Group>
           {item.meta && <Text size="xs" c="dimmed">{item.meta}</Text>}
         </article>)}
       </div>
