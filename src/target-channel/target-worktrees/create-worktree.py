@@ -9,8 +9,13 @@ def create_worktree(command):
     root = worktree_root(command["sessionId"])
     os.makedirs(os.path.dirname(root), exist_ok=True)
     worktree_git(repo, "worktree", "add", "--detach", root, base)
-    actual_cwd = os.path.normpath(os.path.join(root, relative))
-    if not os.path.isdir(actual_cwd):
-        raise ValueError("The selected cwd is not present in the HEAD commit; pass isolated: false or commit the directory first.")
-    copy_worktree_paths(repo, root)
+    try:
+        actual_cwd = os.path.normpath(os.path.join(root, relative))
+        if not os.path.isdir(actual_cwd):
+            raise ValueError("The selected cwd is not present in the HEAD commit; pass isolated: false or commit the directory first.")
+        copy_worktree_paths(repo, root)
+    except Exception:
+        # No session has received this checkout yet; only setup copies can be dirty.
+        worktree_git(repo, "worktree", "remove", "--force", root)
+        raise
     return {"isolated": True, "repoRoot": repo, "worktreeRoot": root, "baseCommit": base, "cwd": actual_cwd}

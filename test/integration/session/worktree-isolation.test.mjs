@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
@@ -56,7 +57,7 @@ test("create_worktree copies .prk/worktree.toml paths and patch succeeds despite
   const patchPath = join(scratch, "child-1.patch");
   const [patched, removed] = runWorktreeModule([
     { id: 2, mod: "worktrees", op: "patch", repoRoot: created.result.repoRoot, worktreeRoot: created.result.worktreeRoot, baseCommit: created.result.baseCommit, path: patchPath },
-    { id: 3, mod: "worktrees", op: "release", sessionId: "child-1", delivered: { path: patchPath, baseCommit: created.result.baseCommit } },
+    { id: 3, mod: "worktrees", op: "release", sessionId: "child-1", baseCommit: created.result.baseCommit, delivered: { path: patchPath } },
   ], home);
   assert.equal(patched.ok, true, patched.error);
   assert.equal(patched.result.path, patchPath);
@@ -64,7 +65,7 @@ test("create_worktree copies .prk/worktree.toml paths and patch succeeds despite
   assert.equal(removed.ok, true, removed.error);
 });
 
-test("create_worktree rejects invalid or escaping .prk/worktree.toml copy paths", async (t) => {
+test("create_worktree rejects invalid or escaping .prk/worktree.toml copy paths and cleans up", async (t) => {
   const scratch = await mkdtemp(join(tmpdir(), "prk-wt-bad-"));
   const home = join(scratch, "home");
   const repo = join(scratch, "repo");
@@ -80,6 +81,7 @@ test("create_worktree rejects invalid or escaping .prk/worktree.toml copy paths"
   const [failed] = runWorktreeModule([
     { id: 1, mod: "worktrees", op: "create", cwd: repo, sessionId: "child-bad" },
   ], home);
+  assert.equal(existsSync(join(home, ".cache", "prk-worktrees", "child-bad")), false);
   assert.equal(failed.ok, false);
   assert.match(failed.error, /Invalid \.prk\/worktree\.toml copy path/);
 });

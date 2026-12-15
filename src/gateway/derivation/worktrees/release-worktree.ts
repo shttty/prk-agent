@@ -8,10 +8,10 @@ export async function releaseWorktree(ctx: HostContext, sessionId: string, rollb
     const state = entry && readDerivedSession(entry.manager, ctx.derivation.derivationSchemas);
     if (entry && !state?.isolated) return;
     const patch = state?.result?.patch;
-    const delivered = patch && { path: patch.path, baseCommit: state.baseCommit };
+    const delivered = patch && { path: patch.path };
     const lease = rollbackLease ?? ctx.host.channels.acquire(entry!.target);
     try {
-      const { outcome, reason } = await lease.request("worktrees", "release", { sessionId, delivered });
+      const { outcome, reason } = await lease.request("worktrees", "release", { sessionId, baseCommit: state?.baseCommit, delivered });
       if (outcome !== "removed" && outcome !== "gone" && !(outcome === "retained" && typeof reason === "string")) {
         throw new Error("Invalid worktree release response.");
       }

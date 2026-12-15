@@ -7,9 +7,11 @@ def handle_worktree(command):
         "release": {"sessionId"},
     }
     values = command
+    if op == "release" and "baseCommit" in command:
+        fields[op].add("baseCommit")
     if op == "release" and "delivered" in command:
         delivered = command["delivered"]
-        if not isinstance(delivered, dict) or set(delivered) != {"path", "baseCommit"}:
+        if "baseCommit" not in command or not isinstance(delivered, dict) or set(delivered) != {"path"}:
             raise ValueError("Invalid delivered patch")
         fields[op].add("delivered")
         values = {**command, **delivered}
