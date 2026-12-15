@@ -66,7 +66,7 @@ export function DerivationRoleEditor({ editor, existingNames, models, policies, 
     update({ model: nextModel, ...(keepThinking ? {} : { thinkingLevel: "" }) });
   };
 
-  const canSpawn = draft.spawnsLimited !== "limited" || draft.spawns.split(/[\s,\uFF0C]+/).some(Boolean);
+  const canSpawn = draft.spawnsLimited !== "limited" || draft.spawns.split(/[\s,，]+/).some(Boolean);
   const submit = () => {
     const name = draft.name.trim();
     if (!name) return setLocalError(t("subsessions.role.missingName"));
@@ -78,7 +78,7 @@ export function DerivationRoleEditor({ editor, existingNames, models, policies, 
       ...(draft.toolMode === "code" || draft.toolMode === "direct" ? { toolMode: draft.toolMode } : {}),
       ...(draft.isolated === "true" ? { isolated: true } : draft.isolated === "false" ? { isolated: false } : {}),
       ...(canSpawn && draft.delegation ? { delegation: draft.delegation } : {}),
-      ...(draft.spawnsLimited === "limited" ? { spawns: draft.spawns.split(/[\s,\uFF0C]+/).filter(Boolean) } : {}),
+      ...(draft.spawnsLimited === "limited" ? { spawns: draft.spawns.split(/[\s,，]+/).filter(Boolean) } : {}),
       ...(draft.instructions.trim() ? { instructions: draft.instructions } : {}),
       ...(Object.keys(draft.capabilities).length ? { capabilities: draft.capabilities } : {}),
     };
