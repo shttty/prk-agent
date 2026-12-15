@@ -46,7 +46,7 @@ scripts/prk.sh install --gateway-stopped --kernelspec-directory /absolute/old/ju
 
 ### 从 npm 包安装
 
-`scripts/build-npm-package.sh [输出目录]` 从已提交的 HEAD 构建 `prk-agent-<版本>.tgz`（默认放 `dist/`），发布就发这个文件（`npm publish dist/prk-agent-<版本>.tgz`）；仓库本身是 `private`，直接在仓库里 `npm publish` 会被拒绝，免得发出未编译的源码。构建产物：TypeScript 预编译成 JavaScript，前端预构建为 `web/dist/`，生产依赖整树按锁文件打进包（`bundleDependencies`），Pi SDK 补丁在打包时已打好。目标机不跑安装脚本、不需要 registry，也不装前端依赖。
+`scripts/build-npm-package.sh [输出目录]` 从已提交的 HEAD 构建 `prk-agent-<版本>.tgz`（默认放 `dist/`），发布就发这个文件（`npm publish dist/prk-agent-<版本>.tgz`）；在仓库里直接 `npm publish` 会被 `prepublishOnly` 拒绝，免得发出未编译的源码。正式发布由 `.github/workflows/release.yml` 在推送 `v*` tag 时完成。构建产物：TypeScript 预编译成 JavaScript，前端预构建为 `web/dist/`，生产依赖整树按锁文件打进包（`bundleDependencies`），Pi SDK 补丁在打包时已打好。目标机不跑安装脚本、不需要 registry，也不装前端依赖。
 
 ```sh
 npx --yes --package ./prk-agent-0.1.0.tgz prk-agent        # 一次性运行；npm 12 要用 --package，裸路径会被当成可执行文件

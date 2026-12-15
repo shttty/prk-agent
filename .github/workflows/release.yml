@@ -1,0 +1,112 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '26'
+      - name: Install dependencies
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          node scripts/patch-pi.mjs
+          npm --prefix web ci --no-audit --no-fund
+      - name: Type check and fast tests
+        run: |
+          node_modules/.bin/tsc -p tsconfig.json
+          npm test
+      - name: Build package
+        run: |
+          scripts/build-npm-package.sh "$RUNNER_TEMP/package"
+          stat -c '%n: %s bytes' "$RUNNER_TEMP"/package/*.tgz
+      - uses: actions/upload-artifact@v7
+        with:
+          name: package
+          path: ${{ runner.temp }}/package/*.tgz
+          if-no-files-found: error
+          compression-level: 0
+
+  install:
+    needs: build
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node: ['22.19.0', '26']
+    steps:
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ matrix.node }}
+          package-manager-cache: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: package
+      - name: Install offline and serve the Web UI on glibc 2.28
+        run: |
+          docker run --rm -i \
+            -v "$PWD:/pkg:ro" \
+            -v "$(dirname "$(dirname "$(command -v node)")"):/opt/node:ro" \
+            quay.io/rockylinux/rockylinux:8 bash -eo pipefail <<'SMOKE'
+          dnf -y -q install python39 libatomic procps-ng util-linux >/dev/null
+          ldd --version | head -n 1
+          useradd -m prk
+          runuser -u prk -- bash -eo pipefail <<'USER'
+          export PATH=/opt/node/bin:/usr/bin:/bin HOME=/home/prk
+          cd "$HOME"
+          echo "node $(node --version), npm $(npm --version 2>/dev/null), $(python3 --version)"
+          npm install --global --prefix "$HOME/global" --offline --no-audit --no-fund /pkg/prk-agent-*.tgz
+          "$HOME/global/bin/prk-agent" > run.log 2>&1 &
+          pid=$!
+          for _ in $(seq 240); do
+            grep -q 'Web auth login' run.log && break
+            kill -0 "$pid" 2>/dev/null || { cat run.log; exit 1; }
+            sleep 0.5
+          done
+          url=$(grep -o 'Web auth login: [^ ]*' run.log | cut -d' ' -f4)
+          curl -s -c jar -o /dev/null "$url"
+          code=$(curl -s -b jar -o /dev/null -w '%{http_code}' http://127.0.0.1:8787/)
+          cat run.log
+          echo "GET / -> $code"
+          kill -TERM "$pid"
+          wait "$pid"
+          test "$code" = 200
+          USER
+          SMOKE
+
+  publish:
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    needs: install
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: package
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          registry-url: 'https://registry.npmjs.org'
+          package-manager-cache: false
+      - name: Check tag against packed version
+        run: |
+          version=$(tar -xOzf prk-agent-*.tgz package/package.json | node -p 'JSON.parse(require("node:fs").readFileSync(0)).version')
+          test "$GITHUB_REF_NAME" = "v$version"
+      - name: Publish
+        # First publish uses a token; switch to trusted publishing (OIDC) once the package exists.
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: npm publish prk-agent-*.tgz --provenance --access public --fetch-timeout=1800000 --fetch-retries=0

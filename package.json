@@ -1,7 +1,14 @@
 {
   "name": "prk-agent",
   "version": "0.1.0",
-  "private": true,
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/shttty/prk-agent.git"
+  },
+  "homepage": "https://github.com/shttty/prk-agent#readme",
+  "bugs": {
+    "url": "https://github.com/shttty/prk-agent/issues"
+  },
   "license": "MIT",
   "type": "module",
   "description": "Pi SDK host for remote Python kernel tools",
@@ -41,6 +48,7 @@
   "scripts": {
     "postinstall": "node scripts/patch-pi.mjs",
     "start": "node src/main.ts",
+    "prepublishOnly": "echo 'Publish the tarball from scripts/build-npm-package.sh; this checkout is uncompiled TypeScript.' >&2; exit 1",
     "gateway": "node src/main.ts gateway",
     "attach": "node src/main.ts attach",
     "test": "node scripts/verification/run.mjs test",

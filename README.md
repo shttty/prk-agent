@@ -1,6 +1,6 @@
 # PRK (pi-remote-kernel)
 
-English · [简体中文](README.zh-CN.md)
+English · [简体中文](https://github.com/shttty/prk-agent/blob/main/README.zh-CN.md)
 
 ![PRK architecture](docs/architecture.en.svg)
 
