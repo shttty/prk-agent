@@ -83,6 +83,10 @@ export function receiveFrame(ctx: ClientContext, lose: () => void, value: unknow
     const entry = pending.get(value.id as number);
     if (!entry) { lose(); return; }
     pending.delete(value.id as number); clearTimeout(entry.timer);
+    if (entry.timedOutAt !== undefined) {
+      const lateMs = Math.round(performance.now() - entry.timedOutAt);
+      console.error(`[${new Date().toISOString()}] Gateway response ${value.id} for ${entry.method} arrived ${lateMs} ms late.`);
+    }
     if (value.ok) entry.resolve(value.result);
     else if (object(value.error) && typeof value.error.code === "string" && typeof value.error.message === "string") {
       entry.reject(new WireError(value.error.code, value.error.message, object(value.error.details) ? value.error.details : undefined));

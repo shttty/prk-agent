@@ -9,7 +9,7 @@ export interface ClientContext {
   readonly gateway: GatewayOptions;
   readonly limits: LimitsOptions;
   readonly closed: ReturnType<typeof Promise.withResolvers<void>>;
-  readonly pending: Map<number, { resolve(value: unknown): void; reject(error: Error): void; timer: NodeJS.Timeout }>;
+  readonly pending: Map<number, { resolve(value: unknown): void; reject(error: Error): void; timer: NodeJS.Timeout; method: string; timedOutAt?: number }>;
   readonly listeners: Set<HostEventListener>;
   readonly entryListeners: Set<(event: EntryMessage) => void>;
   readonly collectionListeners: Set<CollectionEventListener>;

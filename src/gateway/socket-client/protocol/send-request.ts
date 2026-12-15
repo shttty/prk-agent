@@ -12,8 +12,15 @@ export function sendRequest(ctx: ClientContext, lose: () => void, method: Method
   const id = ++ctx.counter;
   const frame = encodeRequest({ v: 1, id, method, params }, limits);
   return new Promise((resolve, reject) => {
-    const timer = setTimeout(lose, requestTimeoutMs);
-    pending.set(id, { resolve, reject, timer });
+    const timer = setTimeout(() => {
+      // Keep the slot until the server replies; only that first late frame is valid.
+      const entry = pending.get(id)!;
+      entry.timedOutAt = performance.now();
+      const message = `${method} timed out after ${requestTimeoutMs} ms; request outcome unknown.`;
+      console.error(`[${new Date().toISOString()}] Gateway request ${id}: ${message}`);
+      reject(new WireError("CLIENT_ERROR", message));
+    }, requestTimeoutMs);
+    pending.set(id, { method, resolve, reject, timer });
     if (!writeFrame(socket, frame, limits.inputBytes, limits.outputBytes)) lose();
   });
 }

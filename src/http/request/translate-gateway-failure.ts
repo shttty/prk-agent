@@ -10,6 +10,7 @@ export function gatewayFailure(error: unknown, fallback: string): HttpError {
       : error.code === "BUSY" || error.code === "CONFLICT" || error.code === "ENVIRONMENT_REQUIRED" ? 409
       : error.code === "TOO_LARGE" ? 413
       : 503;
+    if (status === 503) console.error(`[${new Date().toISOString()}] Web 503 ${error.code}: ${error.message}`);
     return new HttpError(status, error.message, error.code, error.details);
   }
   console.error(`[${new Date().toISOString()}] ${fallback}`);

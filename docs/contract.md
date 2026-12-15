@@ -160,7 +160,7 @@
 - `REQ-3` 真人停止必须无error返回cancelled，保留未落账同伴消息，待下次真人输入或新同伴准入再投。
 - `REQ-4` 停轮按操作ID，否则按所选cell；匹配代次和ID、不得代选同伴。cellOnly不停轮、不清队列；定向只撤本项ask与未发提醒，不取消同伴；退休撤全代。停止及落账不唤醒。
 - `REQ-5` 客户端观察传输被拒或断开不得取消已接受工作；所属目标控制连接断开必须退休代次且不重放。
-- `REQ-6` 超时或断线后未确认的请求必须标为 `unknown`，不得推断远端没有副作用。Web send 超时：活跃 15 秒，需启动 30 秒。
+- `REQ-6` 超时或断线未确认必须标unknown，不得推断无副作用；网关单请求超时不断连，迟回复前仍占位，重复回复断连。Web send活跃15秒，需启动30秒。
 - `REQ-7` 未确认请求必须按重连快照结算；重发未知 send 必须先用 `sendStatus` 确认拒绝；进程未见的 requestId 必须撤销后答 refused。
 - `REQ-8` 输入/模型/kernel_code/send/cancel/closeSession/shutdown不得自动重放。同伴用custom，不走用户prompt/input/队列。
 - `REQ-9` failed/unknown 必须保留为操作结果；SDK 空闲按托管工作报 background 或 idle，脱管不计。旧流或快照已不运行该操作时，须清除对应接纳气泡。
