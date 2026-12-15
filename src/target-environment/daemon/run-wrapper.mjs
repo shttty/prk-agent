@@ -84,7 +84,7 @@ process.stdin.on("data", (bytes) => {
 });
 child.stdin.on("drain", () => { if (ready && !stopping) process.stdin.resume(); });
 report({ kind: "spawn", wrapperPid: process.pid, loginPid: child.pid, local: input.local });
-totalTimer = setTimeout(() => stop("startup: total timeout 50000 ms", "timeout"), 50000);
+totalTimer = setTimeout(() => stop("startup: total timeout 57000 ms", "timeout"), 57000);
 try {
   if (input.local) {
     // The same marker gate keeps Connection bytes out until the actual daemon starts.

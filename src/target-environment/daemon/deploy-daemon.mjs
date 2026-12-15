@@ -1,4 +1,5 @@
 import { createHash, randomBytes } from "node:crypto";
+import { gzipSync } from "node:zlib";
 import { readFile } from "node:fs/promises";
 import { packagedDaemon } from "@earendil-works/pi-env";
 import { PI_ENV_VERSION } from "./daemon-version.ts";
@@ -24,11 +25,10 @@ export async function deployDaemon(child, target, report, targetCacheRoot) {
   const temporary = `${directory}/.upload-${nonce}`;
   const delimiter = `PRK_BASE64_${nonce}`;
   const ok = `PRK_UPLOAD_OK_${nonce}`;
-  observed = observeMarker(child.stdout, Buffer.from(`${ok}\n`), 30000, "upload");
   const script = `mkdir -p ${quoteShell(directory)} || exit 70
 trap ${quoteShell(`rm -f ${quoteShell(temporary)}`)} EXIT HUP INT TERM
-base64 -d > ${quoteShell(temporary)} <<'${delimiter}'
-${binary.toString("base64").match(/.{1,76}/g).join("\n")}
+base64 -d <<'${delimiter}' | gzip -d > ${quoteShell(temporary)} || exit 71
+${gzipSync(binary).toString("base64").match(/.{1,76}/g).join("\n")}
 ${delimiter}
 prk_hash=$(sha256sum ${quoteShell(temporary)}) || exit 71
 case "$prk_hash" in
@@ -38,8 +38,11 @@ esac
 trap - EXIT HUP INT TERM
 printf '%s\\n' '${ok}'
 `;
-  await writeInput(child.stdin, script);
-  await observed;
-  report({ kind: "deployment", cached: false, hash, bytes: binary.length, daemon });
+  // Allow 2 Mbit/s on the wire plus 10 seconds for jitter, decoding and verification.
+  const uploadBytes = Buffer.byteLength(script);
+  const timeoutMs = 10_000 + Math.ceil(uploadBytes / 250);
+  observed = observeMarker(child.stdout, Buffer.from(`${ok}\n`), timeoutMs, "upload");
+  await Promise.all([observed, writeInput(child.stdin, script)]);
+  report({ kind: "deployment", cached: false, hash, bytes: binary.length, uploadBytes, daemon });
   return daemon;
 }
