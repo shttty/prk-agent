@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import type { AuthEvent, AuthInteraction, AuthPrompt } from "@earendil-works/pi-ai";
 import { CredentialSynchronizationError } from "@earendil-works/pi-coding-agent";
 import type { HostContext } from "../host/host-state.ts";
+import { refreshProviderCatalog } from "../models/refresh-provider-catalog.ts";
 import type { LoginFlowRecord } from "./auth-state.ts";
 import type { ProviderAuthEvent, ProviderAuthPrompt } from "./auth-types.ts";
 import { CATALOG_REFRESH_TIMEOUT_MS, MAX_EVENTS_PER_FLOW } from "./auth-constants.ts";
@@ -129,9 +130,7 @@ export async function runLoginFlow(ctx: HostContext, flow: LoginFlowRecord): Pro
     if (!flow.controller.signal.aborted && flow.finishedAt === undefined) {
       try {
         const refreshSignal = AbortSignal.any([flow.controller.signal, AbortSignal.timeout(CATALOG_REFRESH_TIMEOUT_MS)]);
-        const refreshed = await runtime.refresh({ allowNetwork: true, providers: [flow.providerId], signal: refreshSignal });
-        const refreshError = refreshed.errors.get(flow.providerId);
-        if (refreshError) flow.catalogWarning = refreshError.message;
+        await refreshProviderCatalog(ctx, runtime, flow.providerId, true, refreshSignal);
       } catch (error) {
         if (!flow.controller.signal.aborted) {
           flow.catalogWarning = error instanceof Error ? error.message : String(error);

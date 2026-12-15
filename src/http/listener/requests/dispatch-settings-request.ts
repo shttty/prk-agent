@@ -21,7 +21,7 @@ export async function dispatchSettingsRequest(
   if (path === "/api/settings/tool-title") { await handleToolTitleRequest(ctx, request, response); return true; }
   if (path === "/api/settings/soul") { await handleSoulRequest(ctx, request, response); return true; }
   if (path === "/api/settings/metrics") { await handleMetricsRequest(ctx, request, response); return true; }
-  if (path === "/api/settings/provider-auth" || path.startsWith("/api/settings/provider-auth/")) {
+  if (path === "/api/settings/provider-sources" || path === "/api/settings/provider-auth" || path.startsWith("/api/settings/provider-auth/")) {
     await handleProviderAuthRequest(ctx, request, response, url);
     return true;
   }

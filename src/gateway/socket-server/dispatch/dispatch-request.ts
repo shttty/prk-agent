@@ -38,7 +38,7 @@ export function dispatchRequest(ctx: PeerContext, respond: Respond, request: Req
       return dispatchCatalogs(ctx, respond, request);
     }
     if (method === "providerAuthList" || method === "providerAuthLoginStart" || method === "providerAuthLoginGet"
-      || method === "providerAuthLoginRespond" || method === "providerAuthLoginCancel" || method === "providerAuthLogout") {
+      || method === "providerAuthLoginRespond" || method === "providerAuthLoginCancel" || method === "providerAuthLogout" || method === "providerSourceSave") {
       return dispatchProviderAuth(ctx, respond, request);
     }
     if (method === "pluginsList" || method === "pluginsChange" || method === "pluginsInstall" || method === "pluginsUninstall"

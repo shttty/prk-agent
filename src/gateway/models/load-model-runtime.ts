@@ -5,8 +5,7 @@ import { createProviderBootstrap } from "./create-provider-bootstrap.ts";
 import { readProviderProxies } from "./provider-proxy/read-provider-proxies.ts";
 import { routeProviderProxies } from "./provider-proxy/route-provider-proxies.ts";
 import { createSessionSettings } from "../../sessions/session-settings/create-settings.ts";
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
+import { readModelsDocument } from "./read-models-document.ts";
 
 export function sharedModelRuntime(ctx: HostContext): Promise<SessionRuntimeDependencies["modelRuntime"]> {
   return ctx.models.modelRuntime ??= (async () => {
@@ -16,11 +15,9 @@ export function sharedModelRuntime(ctx: HostContext): Promise<SessionRuntimeDepe
       return ctx.models.resolvedModelRuntime = injected.modelRuntime;
     }
     const { home: cwd, agentDir } = ctx.host.paths;
-    let document;
-    try { document = JSON.parse(readFileSync(join(agentDir, "models.json"), "utf8")); }
-    catch (error) { if (!(error && typeof error === "object" && "code" in error && error.code === "ENOENT")) throw error; }
+    const document = readModelsDocument(agentDir);
     routeProviderProxies(readProviderProxies(document));
-    const bootstrap = createProviderBootstrap(Object.keys(document?.providers ?? {}));
+    const bootstrap = createProviderBootstrap(Object.keys(document.providers));
     ctx.models.modelProviders = bootstrap.modelProviders;
     const runtime = await createAgentSessionRuntime(async ({ sessionManager }) => {
       const services = await createAgentSessionServices({

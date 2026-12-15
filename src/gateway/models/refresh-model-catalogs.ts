@@ -12,6 +12,7 @@ type ModelRuntime = SessionRuntimeDependencies["modelRuntime"];
  * non-fatal problems of that refresh, one line each.
  */
 export function refreshModelCatalogs(ctx: HostContext, runtime: ModelRuntime): Promise<readonly string[]> {
+  if (ctx.models.providerRefresh) return ctx.models.providerRefresh.then(() => refreshModelCatalogs(ctx, runtime));
   return ctx.models.catalogRefreshInFlight ??= refresh(ctx, runtime).finally(() => { ctx.models.catalogRefreshInFlight = undefined; });
 }
 

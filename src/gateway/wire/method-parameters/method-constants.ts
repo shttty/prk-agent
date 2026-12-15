@@ -10,7 +10,7 @@ export const methods = [
   "toolTitleGet", "toolTitleSet",
   "soulGet", "soulSave",
   "metricsGet", "metricsSet",
-  "providerAuthList", "providerAuthLoginStart", "providerAuthLoginGet", "providerAuthLoginRespond", "providerAuthLoginCancel", "providerAuthLogout",
+  "providerAuthList", "providerAuthLoginStart", "providerAuthLoginGet", "providerAuthLoginRespond", "providerAuthLoginCancel", "providerAuthLogout", "providerSourceSave",
   "entry_check_in", "entry_list", "entry_bind", "entry_rename",
   "pluginsList", "pluginsChange", "pluginsInstall", "pluginsUninstall",
   "artifactsList", "artifactsUpload", "artifactsCurrent", "artifactsDelete",

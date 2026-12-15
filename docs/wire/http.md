@@ -31,6 +31,7 @@
 | `GET /api/settings/metrics` | none | `metricsGet` → `MetricsView` |
 | `POST /api/settings/metrics` | `{enabled:boolean,port:integer 1024..65535,host?:IP literal}`; no query | `metricsSet` → `MetricsView`; `CONFLICT` (409) when the host or port cannot be bound |
 | `GET /api/settings/provider-auth` | none; no query | `providerAuthList` → `ProviderAuthList`（只返回脱敏状态，不回传凭据） |
+| `POST /api/settings/provider-sources` | `ProviderSourceInput`; no query | `providerSourceSave` → `ProviderSourceResult`（不含密钥；见 [模型源](provider-auth.md)） |
 | `POST /api/settings/provider-auth/login` | exactly `{providerId,type:"oauth"|"api_key"}`; no query | `providerAuthLoginStart` → `ProviderLoginSnapshot`；同 provider 并发登录报 `CONFLICT` (409) |
 | `GET /api/settings/provider-auth/login/:loginId` | none; no query | `providerAuthLoginGet` → `ProviderLoginSnapshot` |
 | `POST /api/settings/provider-auth/login/:loginId/respond` | exactly `{promptId,value}`; no query | `providerAuthLoginRespond` → `ProviderLoginSnapshot`；输入仅透传给 SDK `interaction.prompt` |

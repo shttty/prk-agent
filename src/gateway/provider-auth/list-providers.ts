@@ -1,3 +1,6 @@
+import { readModelsDocument } from "../models/read-models-document.ts";
+import { FETCH_APIS } from "../models/provider-proxy/read-provider-proxies.ts";
+import { projectProviderSource } from "./project-provider-source.ts";
 import type { HostContext } from "../host/host-state.ts";
 import type { ProviderAuthEntry, ProviderAuthList, ProviderAuthType } from "./auth-types.ts";
 import { LOGOUT_TIMEOUT_MS } from "./auth-constants.ts";
@@ -8,21 +11,24 @@ export async function providerAuthList(ctx: HostContext): Promise<ProviderAuthLi
   const runtime = await ctx.methods.sharedModelRuntime();
   const stored = await runtime.listCredentials({ signal: AbortSignal.timeout(LOGOUT_TIMEOUT_MS) });
   const storedByProvider = new Map<string, ProviderAuthType>(stored.map((item) => [item.providerId, item.type]));
+  const document = readModelsDocument(ctx.host.paths.agentDir);
   const entries: ProviderAuthEntry[] = [];
   const seen = new Set<string>();
 
   for (const provider of runtime.getProviders()) {
     const storedType = storedByProvider.get(provider.id);
+    const custom = projectProviderSource(ctx, document, provider.id);
     const hasOAuth = provider.auth.oauth !== undefined;
     const hasApiKey = provider.auth.apiKey?.login !== undefined;
-    if (!hasOAuth && !hasApiKey && storedType === undefined) continue;
-    seen.add(provider.id);
     const status = runtime.getProviderAuthStatus(provider.id);
+    if (!status.configured && !hasOAuth && !hasApiKey && storedType === undefined && !custom) continue;
+    seen.add(provider.id);
     const activeType: ProviderAuthType | undefined = status.configured
       ? (runtime.isUsingOAuth(provider.id) || (status.source === "stored" && storedType === "oauth") ? "oauth" : "api_key")
       : undefined;
     const activeLoginId = ctx.providerAuth.activeByProvider.get(provider.id);
     entries.push({
+      custom,
       id: provider.id,
       name: provider.name || provider.id,
       configured: status.configured,
@@ -30,7 +36,7 @@ export async function providerAuthList(ctx: HostContext): Promise<ProviderAuthLi
       ...(status.source === undefined ? {} : { source: status.source }),
       ...(status.label === undefined ? {} : { sourceLabel: status.label }),
       ...(storedType === undefined ? {} : { storedType }),
-      canLogout: storedType !== undefined,
+      canLogout: storedType !== undefined && !custom?.keyProtected,
       methods: {
         ...(provider.auth.oauth ? {
           oauth: {
@@ -62,5 +68,5 @@ export async function providerAuthList(ctx: HostContext): Promise<ProviderAuthLi
   }
 
   entries.sort((a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id));
-  return { providers: entries };
+  return { providers: entries, sourceApis: [...FETCH_APIS] };
 }

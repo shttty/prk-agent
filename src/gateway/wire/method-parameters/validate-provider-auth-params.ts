@@ -1,8 +1,15 @@
 import type { LimitsOptions } from "../../../config/limits/limits-options.ts";
 import { MAX_PROMPT_VALUE_CHARS } from "../../provider-auth/auth-constants.ts";
+import { FETCH_APIS } from "../../models/provider-proxy/read-provider-proxies.ts";
 import { keys } from "../fields/has-only-fields.ts";
 import { routingIdentifier } from "../fields/is-routing-identifier.ts";
 import { invalid } from "./reject-invalid-request.ts";
+
+function httpUrl(value: unknown, proxy: boolean): boolean {
+  if (typeof value !== "string" || !URL.canParse(value)) return false;
+  const url = new URL(value);
+  return (url.protocol === "http:" || url.protocol === "https:") && (proxy || !(url.username || url.password || url.search || url.hash));
+}
 
 function isAuthType(value: unknown): value is "oauth" | "api_key" {
   return value === "oauth" || value === "api_key";
@@ -24,6 +31,13 @@ export function validateProviderAuthParams({ method }: { method: string }, p: Re
       || !routingIdentifier(p.loginId, limits)
       || !routingIdentifier(p.promptId, limits)
       || !isPromptValue(p.value)) return invalid();
+  } else if (method === "providerSourceSave") {
+    if (!keys(p, ["providerId", "create", "name", "api", "baseUrl", "proxy"]) || !routingIdentifier(p.providerId, limits)
+      || typeof p.create !== "boolean" || typeof p.name !== "string" || !p.name.trim()
+      || (p.create && (!p.api || !p.baseUrl || typeof p.providerId !== "string" || p.providerId.trim() !== p.providerId))
+      || (p.api !== undefined && (typeof p.api !== "string" || !FETCH_APIS.has(p.api)))
+      || (p.baseUrl !== undefined && !httpUrl(p.baseUrl, false))
+      || (p.proxy !== undefined && p.proxy !== null && p.proxy !== false && !httpUrl(p.proxy, true))) return invalid();
   } else if (method === "providerAuthLogout") {
     if (!keys(p, ["providerId"]) || !routingIdentifier(p.providerId, limits)) return invalid();
   } else return false;

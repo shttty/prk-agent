@@ -10,7 +10,7 @@ import { LOGIN_ACTIVE, LOGIN_STATUS_TEXT } from "./provider-auth-constants.ts";
 import { LoginEventList } from "./LoginEventList.tsx";
 import { LoginPromptForm } from "./LoginPromptForm.tsx";
 
-type ProviderLoginDialogProps = { api: PageApi; request: LoginRequest; onClose: () => void; onFinished: () => void };
+type ProviderLoginDialogProps = { api: PageApi; request: LoginRequest; onClose: () => void; onFinished: (status: string) => void };
 
 /**
  * The interactive login over the settings dialog. Closing it leaves a running login on the Gateway (the provider row

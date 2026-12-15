@@ -27,6 +27,11 @@ export async function handleProviderAuthRequest(ctx: RequestContext, request: In
   if (request.method !== "POST") throw new HttpError(405, "Request method is not supported.");
   const body = await readJsonBody(ctx.http, request);
 
+  if (route.action === "save") {
+    const params = nativeRequest(ctx.limits, body, "providerSourceSave");
+    await gatewayResponse(ctx.http, response, "PROVIDER_SAVE_FAILED", () => ctx.gateway.call("providerSourceSave", params));
+    return;
+  }
   if (route.action === "loginStart") {
     const params = nativeRequest(ctx.limits, body, "providerAuthLoginStart");
     await gatewayResponse(ctx.http, response, "Provider login could not be started.", () =>

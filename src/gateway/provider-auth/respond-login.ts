@@ -15,8 +15,8 @@ export async function providerAuthLoginRespond(ctx: HostContext, input: Provider
   if (!pending || pending.promptId !== input.promptId) {
     throw new WireError("CONFLICT", "Login flow is not waiting for that prompt.");
   }
-  // Forward the raw user input directly to the SDK prompt callback; never log or retain it.
-  pending.resolve(input.value);
+  // Pi resolves auth.json values as config expressions. Only the manual provider's key is literal.
+  pending.resolve(flow.literalKey ? input.value.replaceAll("$", "$$$$").replace(/^!/u, "$!") : input.value);
   await waitForStep(flow, INITIAL_WAIT_MS);
   return snapshotFlow(flow);
 }

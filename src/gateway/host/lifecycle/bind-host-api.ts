@@ -26,6 +26,7 @@ export function bindHostApi(ctx: HostContext): GatewaySessionHost {
     providerAuthLoginGet: ctx.methods.providerAuthLoginGet,
     providerAuthLoginRespond: ctx.methods.providerAuthLoginRespond,
     providerAuthLoginCancel: ctx.methods.providerAuthLoginCancel,
+    providerSourceSave: ctx.methods.providerSourceSave,
     providerAuthLogout: ctx.methods.providerAuthLogout,
     capabilitiesList: ctx.methods.instanceCapabilitiesList,
     capabilitiesRefresh: ctx.methods.capabilitiesRefresh,

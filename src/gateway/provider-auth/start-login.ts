@@ -1,4 +1,6 @@
 import { randomUUID } from "node:crypto";
+import { projectProviderSource } from "./project-provider-source.ts";
+import { readModelsDocument } from "../models/read-models-document.ts";
 import type { HostContext } from "../host/host-state.ts";
 import type { LoginFlowRecord } from "./auth-state.ts";
 import type { ProviderAuthLoginStartInput, ProviderLoginSnapshot } from "./auth-types.ts";
@@ -12,6 +14,8 @@ import { waitForStep } from "./wait-for-step.ts";
 export async function providerAuthLoginStart(ctx: HostContext, input: ProviderAuthLoginStartInput): Promise<ProviderLoginSnapshot> {
   pruneFlows(ctx.providerAuth);
   const runtime = await ctx.methods.sharedModelRuntime();
+  const custom = projectProviderSource(ctx, readModelsDocument(ctx.host.paths.agentDir), input.providerId);
+  if (custom?.keyProtected) throw new WireError("CONFLICT", "PROVIDER_KEY_PROTECTED");
   const provider = runtime.getProvider(input.providerId);
   if (!provider) throw new WireError("NOT_FOUND", `Unknown provider: ${input.providerId}`);
   if (input.type === "oauth" && !provider.auth.oauth) {
@@ -32,6 +36,7 @@ export async function providerAuthLoginStart(ctx: HostContext, input: ProviderAu
     providerId: provider.id,
     providerName: provider.name || provider.id,
     type: input.type,
+    literalKey: !!custom && input.type === "api_key",
     startedAt: now,
     updatedAt: now,
     status: "running",

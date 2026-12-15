@@ -13,6 +13,7 @@ export interface LoginFlowRecord {
   readonly providerId: string;
   readonly providerName: string;
   readonly type: ProviderAuthType;
+  readonly literalKey?: boolean;
   readonly startedAt: string;
   updatedAt: string;
   finishedAt?: string;

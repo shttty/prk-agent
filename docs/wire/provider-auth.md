@@ -9,17 +9,24 @@
 | HTTP Route | Body / Query | Wire Method | Result |
 | --- | --- | --- | --- |
 | `GET /api/settings/provider-auth` | none; no query | `providerAuthList` `{}` | `ProviderAuthList` |
+| `POST /api/settings/provider-sources` | `{providerId,create,name,api?,baseUrl?,proxy?}` | `providerSourceSave` | `{refreshed:boolean}` |
 | `POST /api/settings/provider-auth/login` | `{providerId,type}` | `providerAuthLoginStart` | `ProviderLoginSnapshot` |
 | `GET /api/settings/provider-auth/login/:loginId` | none; no query | `providerAuthLoginGet` `{loginId}` | `ProviderLoginSnapshot` |
 | `POST /api/settings/provider-auth/login/:loginId/respond` | `{promptId,value}` | `providerAuthLoginRespond` `{loginId,promptId,value}` | `ProviderLoginSnapshot` |
 | `POST /api/settings/provider-auth/login/:loginId/cancel` | `{}` | `providerAuthLoginCancel` `{loginId}` | `ProviderLoginSnapshot` |
 | `POST /api/settings/provider-auth/logout` | `{providerId}` | `providerAuthLogout` `{providerId}` | `ProviderLogoutResult` |
 
+## 自定义模型源（[WEB-66](../contract.md)）
+
+- `ProviderAuthList.sourceApis` 列出自定义源支持的协议。`providers[].custom` 仅标记 models.json 中不归内置、radius 或插件所有的源，含 `api?`、不含 URL 认证信息/查询/片段的 `baseUrl?`、`proxy: default|direct|custom`、`keyProtected`。不回传代理地址。首页列出已配置凭据、已保存凭据或自定义源；添加页按 `methods` 独立提供 OAuth / API Key。
+- `create:true` 必须给出协议、HTTP(S) baseUrl 和未被配置、注册、插件或凭据占用的 ID；写入空 models。编辑按原 ID 定位，省略的字段保留。`proxy` 省略保留，null 跟随默认，false 直连，字符串为 HTTP(S) 代理。变更代理及所有权须重启 Gateway 后生效。
+- 按当前文件增量写入后，仅本地刷新该源并发布目录事件。`refreshed:false` 表示配置已写入但未确认可用，此时不继续登录。API Key 经独立登录和应答写入 Pi 存储；后续失败不回滚配置，用户可重开该源继续。自定义源有 models.json apiKey 或受保护的存储凭据时不覆盖、不登出。自定义源的字面密钥按 Pi 配置表达式转义一次。
+
 ## 脱敏状态与交互快照
 
-- `ProviderAuthEntry` 仅暴露 `id`、`name`、`configured`、`activeType`（`"oauth" | "api_key"`）、`source`、`sourceLabel`、`storedType`、`canLogout`、`methods`（`oauth` / `apiKey` 标签信息）及 `activeLoginId`。
+- `ProviderAuthEntry` 除上述 `custom` 外仅暴露 `id`、`name`、`configured`、`activeType`（`"oauth" | "api_key"`）、`source`、`sourceLabel`、`storedType`、`canLogout`、`methods`（`oauth` / `apiKey` 标签信息）及 `activeLoginId`。
 - `ProviderLoginSnapshot` 仅暴露 `loginId`、`providerId`、`providerName`、`type`、`status`（`"running" | "waiting_input" | "succeeded" | "failed" | "cancelled"`）、有界 `events`（`progress` / `info` / `auth_url` / `device_code`）、当前待答 `prompt`（`text` / `secret` / `manual_code` / `select`）及错误或目录刷新警告。
-- `providerAuthLoginRespond` 的 `value` 仅在内存中直接交给当前待答 `interaction.prompt` 回调，不记入 `events`、快照、日志或任何会话记录。
+- `providerAuthLoginRespond` 的 `value` 仅在内存中交给当前待答 `interaction.prompt` 回调，不记入 `events`、快照、日志或任何会话记录。
 
 ## 生命周期与模型刷新
 

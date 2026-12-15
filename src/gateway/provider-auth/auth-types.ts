@@ -8,7 +8,25 @@ export type ProviderAuthSource =
   | "models_json_key"
   | "models_json_command";
 
+export interface ProviderSourceInput {
+  readonly providerId: string;
+  readonly create: boolean;
+  readonly name: string;
+  readonly api?: string;
+  readonly baseUrl?: string;
+  /** Omit to preserve, null to inherit, false for direct. */
+  readonly proxy?: string | false | null;
+}
+
+export type ProviderSourceResult = { refreshed: boolean };
+
 export interface ProviderAuthEntry {
+  readonly custom?: {
+    readonly api?: string;
+    readonly baseUrl?: string;
+    readonly proxy: "default" | "direct" | "custom";
+    readonly keyProtected: boolean;
+  };
   readonly id: string;
   readonly name: string;
   readonly configured: boolean;
@@ -31,6 +49,7 @@ export interface ProviderAuthEntry {
 }
 
 export interface ProviderAuthList {
+  readonly sourceApis: readonly string[];
   readonly providers: readonly ProviderAuthEntry[];
 }
 

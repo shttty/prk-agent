@@ -79,6 +79,9 @@ for (const phone of [false, true]) {
     assert.equal(await page.locator("#messages .pi-message-user").count(), 0, "nothing written to the transcript");
 
     const row = page.locator('[data-provider="controlled-auth"]');
+    await section.locator('#provider-auth-settings:not([data-loading])').waitFor();
+    assert.equal(await row.count(), 0);
+    await section.locator('[data-action="add-provider"]').click();
     await row.waitFor();
     assert.equal(await row.getAttribute("data-auth-state"), "none");
     await page.locator('[data-action="filter-providers"]').fill("no-such-provider");
@@ -110,7 +113,7 @@ for (const phone of [false, true]) {
     const evidence = process.env.PI_TEST_WEB_EVIDENCE;
     if (evidence) await page.screenshot({ path: join(evidence, `provider-login-${phone ? "phone" : "desktop"}.png`) });
     await dialog.locator('[data-action="close-login"]').click();
-    await page.locator('[data-provider="controlled-auth"][data-auth-state="oauth"] [data-action="logout"]').waitFor();
+    await page.locator('[data-provider="controlled-auth"][data-auth-state="oauth"][data-action="edit-provider"]').waitFor();
     await assertNoSecrets(page);
 
     // The model picker gains the provider's discovered model without a reload.
@@ -127,13 +130,15 @@ for (const phone of [false, true]) {
       await section.waitFor();
     };
     await reopen();
+    await row.click();
+    assert.equal(await row.locator('[data-action="login-api-key"]').count(), 0);
     await row.locator('[data-action="logout"]').click();
     await row.locator('[data-confirm="logout"]').waitFor();
     await row.locator('[data-action="confirm-logout"]').click();
-    await page.locator('[data-provider="controlled-auth"][data-auth-state="none"]').waitFor();
-    assert.equal(await row.locator('[data-action="logout"]').count(), 0);
+    await row.waitFor({ state: "detached" });
 
     // API key: a masked field that is never autofilled and is empty again once sent.
+    await section.locator('[data-action="add-provider"]').click();
     await row.locator('[data-action="login-api-key"]').click();
     const secret = dialog.locator('#provider-login-prompt[data-prompt-type="secret"] #provider-login-input');
     assert.equal(await secret.getAttribute("type"), "password");
@@ -145,6 +150,7 @@ for (const phone of [false, true]) {
     await page.locator('[data-provider="controlled-auth"][data-auth-state="api_key"]').waitFor();
     await assertNoSecrets(page);
 
+    await section.locator('[data-action="add-provider"]').click();
     // Cancelling a running login ends it on the Gateway and offers a retry.
     await row.locator('[data-action="login-oauth"]').click();
     await prompt.waitFor();

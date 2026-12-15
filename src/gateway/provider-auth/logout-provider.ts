@@ -1,4 +1,6 @@
 import { CredentialSynchronizationError } from "@earendil-works/pi-coding-agent";
+import { projectProviderSource } from "./project-provider-source.ts";
+import { readModelsDocument } from "../models/read-models-document.ts";
 import type { HostContext } from "../host/host-state.ts";
 import type { ProviderLogoutResult } from "./auth-types.ts";
 import { LOGOUT_TIMEOUT_MS } from "./auth-constants.ts";
@@ -11,6 +13,8 @@ export async function providerAuthLogout(ctx: HostContext, providerId: string): 
     throw new WireError("CONFLICT", `Cancel the active login for ${providerId} before logging out.`, { activeLoginId });
   }
   const runtime = await ctx.methods.sharedModelRuntime();
+  const custom = projectProviderSource(ctx, readModelsDocument(ctx.host.paths.agentDir), providerId);
+  if (custom?.keyProtected) throw new WireError("CONFLICT", "PROVIDER_KEY_PROTECTED");
   const stored = await runtime.listCredentials({ signal: AbortSignal.timeout(LOGOUT_TIMEOUT_MS) });
   const hasStored = stored.some((item) => item.providerId === providerId);
   if (!hasStored) {

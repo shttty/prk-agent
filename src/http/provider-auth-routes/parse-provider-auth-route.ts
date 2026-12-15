@@ -3,6 +3,7 @@ import { routingIdentifier } from "../../gateway/wire/fields/is-routing-identifi
 import { decodeRouteIdentity } from "../request/decode-route-identity.ts";
 
 export type ProviderAuthRoute =
+  | { readonly action: "save" }
   | { readonly action: "list" }
   | { readonly action: "loginStart" }
   | { readonly action: "loginGet"; readonly loginId: string }
@@ -14,6 +15,7 @@ const BASE = "/api/settings/provider-auth";
 const LOGIN_PREFIX = `${BASE}/login/`;
 
 export function parseProviderAuthRoute(limits: LimitsOptions, path: string): ProviderAuthRoute | undefined {
+  if (path === "/api/settings/provider-sources") return { action: "save" };
   if (path === BASE) return { action: "list" };
   if (path === `${BASE}/login`) return { action: "loginStart" };
   if (path === `${BASE}/logout`) return { action: "logout" };

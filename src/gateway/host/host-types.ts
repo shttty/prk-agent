@@ -60,7 +60,7 @@ import type { ToolTitleSettings } from "../../config/session/session-options.ts"
 import type { SoulView } from "../soul/read-soul-settings.ts";
 import type { MetricsSettings } from "../../config/metrics/metrics-options.ts";
 import type { MetricsView } from "../metrics/read-settings.ts";
-import type { ProviderAuthList, ProviderAuthLoginRespondInput, ProviderAuthLoginStartInput, ProviderLoginSnapshot, ProviderLogoutResult } from "../provider-auth/auth-types.ts";
+import type { ProviderAuthList, ProviderAuthLoginRespondInput, ProviderAuthLoginStartInput, ProviderLoginSnapshot, ProviderLogoutResult, ProviderSourceInput, ProviderSourceResult } from "../provider-auth/auth-types.ts";
 
 export interface GatewaySessionHost extends Pick<ReturnType<typeof assembleEntries>, "entryCheckIn" | "entryList" | "entryBind" | "entryRename" | "registerEntryPeer"> {
   workbench(): WorkbenchSnapshot;
@@ -88,6 +88,7 @@ export interface GatewaySessionHost extends Pick<ReturnType<typeof assembleEntri
   providerAuthLoginGet(loginId: string): ProviderLoginSnapshot;
   providerAuthLoginRespond(request: ProviderAuthLoginRespondInput): Promise<ProviderLoginSnapshot>;
   providerAuthLoginCancel(loginId: string): Promise<ProviderLoginSnapshot>;
+  providerSourceSave(input: ProviderSourceInput): Promise<ProviderSourceResult>;
   providerAuthLogout(providerId: string): Promise<ProviderLogoutResult>;
   capabilitiesList(instance?: string): Promise<CapabilitySettings>;
   capabilitiesRefresh(instance?: string): Promise<CapabilitySettings>;

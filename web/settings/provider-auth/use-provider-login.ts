@@ -13,13 +13,17 @@ export type LoginRequest = { providerId: string; providerName: string } & ({ typ
  * One interactive login: starts it (or follows the running one a 409 names), reads it back every LOGIN_POLL_MS until it
  * ends, answers its prompts and cancels it. `onFinished` runs once per flow when the Gateway reports an end state.
  */
-export function useProviderLogin(api: PageApi, request: LoginRequest, onFinished: () => void) {
+export function useProviderLogin(api: PageApi, request: LoginRequest, onFinished: (status: ProviderLoginSnapshot["status"]) => void) {
   const [snapshot, setSnapshot] = useState<ProviderLoginSnapshot | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [flow, setFlow] = useState<LoginRequest>(request);
   const finished = useRef(onFinished);
   finished.current = onFinished;
+  const status = snapshot?.status;
+  useEffect(() => {
+    if (status && !LOGIN_ACTIVE.has(status)) finished.current(status);
+  }, [snapshot?.loginId, status]);
   const base = `${PROVIDER_AUTH_PATH}/login`;
   // A poll that left before an answer was posted may return after it; the newer snapshot stays.
   const take = useCallback((next: ProviderLoginSnapshot) => setSnapshot((prev) => (prev?.loginId === next.loginId && prev.updatedAt > next.updatedAt ? prev : next)), []);
@@ -30,7 +34,6 @@ export function useProviderLogin(api: PageApi, request: LoginRequest, onFinished
       if (!live) return;
       take(next);
       if (LOGIN_ACTIVE.has(next.status)) timer = setTimeout(() => void follow(next.loginId), LOGIN_POLL_MS);
-      else finished.current();
     };
     const fail = (cause: unknown) => { if (live) setError(pageErrorMessage(cause) || t("providerAuth.login.disconnected")); };
     const follow = (loginId: string) => api.get<ProviderLoginSnapshot>(`${base}/${encodeURIComponent(loginId)}`).then(adopt, fail);

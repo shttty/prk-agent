@@ -13,4 +13,5 @@ export interface ModelState {
   modelFallbacks: Map<string, NonNullable<SessionHostSnapshot["modelFallback"]>>;
   /** The running catalog refresh; startup and the model menu share it. */
   catalogRefreshInFlight?: Promise<readonly string[]>;
+  providerRefresh?: Promise<void>;
 }
