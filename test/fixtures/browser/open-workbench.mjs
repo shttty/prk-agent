@@ -30,7 +30,8 @@ export async function browserFixture(t, { viewport = { width: 1440, height: 1000
   const browser = await chromium.launch({ executablePath: process.env.PI_TEST_CHROMIUM, args: ["--no-sandbox"] });
   f.onCleanup(() => browser.close());
   const device = phone ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true } : { viewport };
-  const page = await browser.newPage({ ...device, acceptDownloads: true, reducedMotion: "no-preference" });
+  // Journeys run in the reference locale; auto language detection would otherwise follow headless Chromium (en-US).
+  const page = await browser.newPage({ ...device, locale: "zh-CN", acceptDownloads: true, reducedMotion: "no-preference" });
   page.setDefaultTimeout(15_000);
   const errors = [];
   page.on("pageerror", (error) => errors.push(error.message));
