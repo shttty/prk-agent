@@ -4,7 +4,7 @@ import { toFailure } from "../../shell/page/to-failure.ts";
 import { useState } from "react";
 
 type RestartPhase = { status: "idle" | "running" | "done" } | { status: "failed"; message: string };
-export const ERROR_TEXT = {
+const ERROR_TEXT = {
   NOT_CONFIGURED: "gatewayRestart.failure.unconfigured",
   SYSTEMCTL_TIMEOUT: "gatewayRestart.failure.timeout",
 } as const;
