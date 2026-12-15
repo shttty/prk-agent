@@ -33,7 +33,7 @@ export function registerCellTools(pi: ExtensionAPI, client: PythonToolClient, se
           if (result) return args.image_index === undefined ? result : selectImage(result, args.image_index);
           const delivery = args.image_index === undefined && readCellDelivery(manager, args.cell_id);
           if (delivery && delivery.delivery === "unknown") return {
-            content: [{ type: "text", text: `Cell ${args.cell_id}: ${delivery.notice}.` }], details: delivery,
+            content: [{ type: "text", text: `Cell ${args.cell_id}: execution outcome unknown after Gateway interruption.` }], details: delivery,
           };
         }
       }
