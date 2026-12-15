@@ -240,14 +240,14 @@ Main membership lives in `<PRK home>/main-sessions.json`, a JSON array of native
 
 规则：[GEN-1](../contract.md)、[LIFE-1](../contract.md)、[LIFE-3](../contract.md)、[LIFE-4](../contract.md)、[ORD-6](../contract.md)、[LIFE-18](../contract.md)、[模块约定](native.md#约定)、[模块约定](../configuration.md#约定)、[模块约定](targets.md#约定)、[模块约定](../configuration.md#约定)。
 ```sh
-npm run gateway -- [--socket PATH]
-npm run web -- [--socket PATH] [--host HOST] [--port PORT]
+npm run gateway -- [--socket PATH] [--host HOST] [--port PORT]
+npm run gateway -- --no-http          # socket only; --no-ui: API without the Web UI
 ```
 
 Gateway flags：`--home`、repeatable `--extension`、`--no-skills`。
 新建会话由 Pi 读取 agent 默认值并解析模型与思考档。`modelCatalog` 只报告仍可用的已保存默认模型，以及能从设置确定的思考档；没有已保存值或无法确定时省略对应字段。
-Web / attach 也接受 `--home`，共用默认 socket path。
-Web address 的显式覆盖项是 `--host` / `--port`。
+attach 也接受 `--home`，与 Gateway 共用默认 socket path。
+HTTP 监听地址的显式覆盖项是 Gateway 的 `--host` / `--port`（以及 `--strict-port`、`--no-ui`、`--no-auth`、`--no-http`）。
 
 `attach` actions：`workbench`、`create --target INSTANCE_ID`、`reload-targets`、`watch-sessions`、`state`、`messages`、`prompt`、`watch`、`send`、`cancel`、`reload`、`close-session`；会话选择参数为 `--session SESSION_ID`。
 `reload-targets` 使用 `{}`，没有会话 selector。

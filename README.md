@@ -38,7 +38,7 @@ You'll need Node.js 22.19+ and Python 3.9+ on Linux x86_64 with glibc 2.28 or ne
 npx prk-agent              # or: npm i -g prk-agent && prk-agent
 ```
 
-It runs Gateway and Web in the foreground and prints the URL and login link; Ctrl-C stops both. The first run sets up `~/.config/pi-remote-kernel`. Keeping it running (tmux, systemd with `prk-agent run gateway|web`) is up to you.
+It runs the Gateway in the foreground: one process that owns the sessions and serves the HTTP API and the web UI, and prints the URL and login link; Ctrl-C stops it. The first run sets up `~/.config/pi-remote-kernel`. To keep it running, use tmux, or `prk-agent service install` after `npm i -g` for a systemd user unit that restarts it on failure (upgrade with `npm i -g prk-agent@latest && systemctl --user restart prk-agent`; logs with `journalctl --user -u prk-agent -f`). `--no-ui` serves the API only, `--no-http` only the Unix socket.
 
 From source:
 

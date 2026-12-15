@@ -5,10 +5,8 @@ import type { startWebApplication } from "../../http/application/start-applicati
 
 export interface GatewayCommandContext {
   endpoint: Awaited<ReturnType<typeof startGateway>> | undefined;
-}
-
-export interface WebCommandContext {
-  readonly application: Awaited<ReturnType<typeof startWebApplication>>;
+  /** The HTTP API and Web UI the Gateway serves itself; undefined with --no-http. */
+  application: Awaited<ReturnType<typeof startWebApplication>> | undefined;
 }
 
 export interface AttachCommandContext {

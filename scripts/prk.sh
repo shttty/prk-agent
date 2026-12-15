@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# PRK launcher: install dependencies, then run Gateway and Web in the foreground, from this checkout or the
-# prk-agent npm package (its bin). How long PRK runs and whether it restarts is up to whoever starts it.
+# PRK launcher: install dependencies, then run the Gateway (with its HTTP API and Web UI) in the foreground, from this
+# checkout or the prk-agent npm package (its bin). `service install` hands that same run to a systemd user unit.
 # Settings come from the environment or <PRK home>/prk.env (written once by install):
 #   PRK_PYTHON           Python >= 3.9 used for the local target environment (default: python3)
 #   PRK_WEB_HOST         Web listen address (default: 127.0.0.1)
@@ -28,10 +28,10 @@ die() { echo "prk: $*" >&2; exit 1; }
 
 main() {
   case "${1:-}" in
-    "") up ;;
+    ""|--*) up "$@" ;;
     install) shift; install "$@" ;;
-    run) case "${2:-}" in gateway|web) run "$2" ;; *) die "usage: $LAUNCHER run gateway|web" ;; esac ;;
-    *) die "usage: $LAUNCHER [install [OPTIONS] | run gateway|web]; without arguments it runs Gateway and Web in the foreground" ;;
+    service) [ "${2:-}" = install ] && [ "$#" -eq 2 ] || die "usage: $LAUNCHER service install"; service_install ;;
+    *) die "usage: $LAUNCHER [--no-ui | --no-http] | install [OPTIONS] | service install" ;;
   esac
 }
 
@@ -59,8 +59,7 @@ install() {
   node "$ROOT/scripts/migrate-pienv.mjs" --home "$PRK_HOME" "${kernelspec[@]}" --gateway-stopped
   import_tools
   [ ! -f "$ROOT/plugins/packages.json" ] || node "$ROOT/scripts/install-plugins.mjs" --bundle "$ROOT/plugins" --agent-dir "$PRK_HOME/agent"
-  if systemd_managed; then echo "Installed. prk.target runs this install: systemctl --user start prk.target"
-  else echo "Installed. Configure a model provider, then run: $LAUNCHER"; fi
+  echo "Installed. Configure a model provider, then run: $LAUNCHER"
   echo "  settings: $PRK_HOME/prk.env"
   echo "  provider: $PRK_HOME/agent/ (Pi agent dir: settings.json packages, provider config such as cliproxyapi.json)"
 }
@@ -111,80 +110,62 @@ import_tools() {
   cp -a "$ROOT/assets/manifest.json" "$ROOT/assets/store" "$PRK_HOME/assets/"
 }
 
-# Gateway, then Web, in the foreground of this terminal with prefixed logs. Ctrl-C, TERM or a closed terminal stops
-# both, Web first; either one exiting stops the other and fails. Keeping PRK alive is left to whoever runs this.
+# The Gateway in the foreground of this terminal, serving its socket, the HTTP API and the Web UI from one process
+# (--no-ui: API only, --no-http: socket only). Keeping it alive is up to whoever runs it, such as `service install`.
 up() {
-  ! systemd_managed || die "prk.target runs PRK here; use systemctl --user start prk.target (running it here too would take its ports)"
+  ! service_running || in_service || die "prk-agent.service already runs PRK here (a second copy would take its ports); use systemctl --user restart prk-agent, journalctl --user -u prk-agent -f"
   # A package's first run sets up a fresh home the way install does for a checkout.
   [ "$PACKAGED" != true ] || [ -d "$PRK_HOME" ] || install
-  installed
-  command -v setsid >/dev/null || die "setsid (util-linux) is required"
+  installed "$@"
   local socket=()
   [ -z "${PRK_SOCKET:-}" ] || socket=(--socket "$PRK_SOCKET")
-  trap 'shutdown 0' INT TERM HUP
-  component gateway; spawn gateway; GATEWAY=$!
-  # The web command exits when no Gateway answers; a first start also installs the agent's provider packages.
-  until node "$MAIN" attach workbench "${socket[@]}" >/dev/null 2>&1; do
-    kill -0 "$GATEWAY" 2>/dev/null || shutdown 1 "gateway exited"
-    sleep 0.5
-  done
-  component web; spawn web; WEB=$!
-  while kill -0 "$GATEWAY" 2>/dev/null && kill -0 "$WEB" 2>/dev/null; do sleep 0.5; done
-  shutdown 1 "a component exited"
+  export PRK_WEB_HOST PRK_WEB_PORT PRK_WEB_STRICT_PORT PRK_WEB_UI PRK_WEB_AUTH
+  exec node "$MAIN" gateway "${socket[@]}" "$@"
 }
 
-# setsid keeps the terminal's signals away from the component so that shutdown stops them in order; sed ignores them too.
-spawn() { setsid "${CMD[@]}" < /dev/null > >(trap '' INT HUP; exec sed -u "s/^/[$1] /") 2>&1 & }
+service_running() { command -v systemctl >/dev/null && systemctl --user is-active --quiet prk-agent.service; }
+in_service() { grep -q '/prk-agent\.service$' /proc/self/cgroup 2>/dev/null; }
 
-shutdown() {
-  # A second Ctrl-C (npx forwards one more) must not cut the ordered stop short; it is bounded below.
-  trap '' INT TERM HUP
-  [ -z "${2:-}" ] || echo "prk: $2; stopping" >&2
-  stop_component "${WEB:-}" 10
-  # The Gateway closes its kernels itself on TERM.
-  stop_component "${GATEWAY:-}" 60
-  exit "$1"
+# A user unit running the global install's `prk-agent` with no arguments. A unit has neither nvm's nor npm's PATH,
+# so it gets the absolute bin and this node's directory; a non-default PRK home is written in too.
+service_install() {
+  [ "$PACKAGED" = true ] && command -v npm >/dev/null && [ "$ROOT" = "$(readlink -f "$(npm root -g)/prk-agent")" ] \
+    || die "service install needs the global npm install (not npx or a checkout): npm i -g prk-agent, then prk-agent service install"
+  check_node
+  command -v systemctl >/dev/null || die "service install needs systemd (systemctl)"
+  local bin unit environment
+  bin=$(npm prefix -g)/bin/prk-agent
+  [ -x "$bin" ] || die "$bin is missing; reinstall with npm i -g prk-agent"
+  environment="Environment=\"PATH=$(dirname "$(command -v node)"):/usr/local/bin:/usr/bin:/bin\""
+  [ "$PRK_HOME" = "$HOME/.config/pi-remote-kernel" ] || environment+=$'\n'"Environment=\"PRK_HOME=$PRK_HOME\""
+  unit=${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user/prk-agent.service
+  mkdir -p "$(dirname "$unit")"
+  cat > "$unit" <<EOF
+# Written by prk-agent service install.
+[Unit]
+Description=PRK Gateway with its HTTP API and Web UI (prk-agent)
+
+[Service]
+$environment
+ExecStart="$bin"
+Restart=on-failure
+# TERM goes to the Gateway alone; it closes its sessions, kernels and terminals itself.
+KillMode=mixed
+
+[Install]
+WantedBy=default.target
+EOF
+  systemctl --user daemon-reload
+  systemctl --user enable --now prk-agent.service
+  echo "Installed $unit; it runs $bin"
+  echo "  logs: journalctl --user -u prk-agent -f   upgrade: npm i -g prk-agent@latest && systemctl --user restart prk-agent"
+  echo "  keep it running while logged out: loginctl enable-linger \"\$USER\""
 }
-
-stop_component() {
-  local pid=$1 seconds=$2
-  [ -n "$pid" ] && kill -TERM "$pid" 2>/dev/null || return 0
-  for _ in $(seq $((seconds * 4))); do kill -0 "$pid" 2>/dev/null || return 0; sleep 0.25; done
-  echo "prk: pid $pid did not stop within ${seconds}s; killing its process group" >&2
-  kill -KILL -- "-$pid" 2>/dev/null || true
-}
-
-# One component in the foreground, for a service manager (scripts/systemd/); it owns restarts and logs.
-run() {
-  installed
-  component "$1"
-  exec "${CMD[@]}"
-}
-
-# The scripts/systemd units run this checkout through `prk.sh run`.
-systemd_managed() { command -v systemctl >/dev/null && systemctl --user cat prk.target >/dev/null 2>&1; }
 
 installed() {
-  [ -d "$ROOT/node_modules" ] || die "run scripts/prk.sh install first"
-  if [ "${PRK_WEB_UI:-}" != 0 ] && [ "${PRK_WEB_UI:-}" != false ]; then
-    [ -d "$ROOT/web/dist" ] || die "run scripts/prk.sh install first"
-  fi
+  [ -d "$ROOT/node_modules" ] || die "run $LAUNCHER install first"
+  case " $* " in *" --no-ui "*|*" --no-http "*) return ;; esac
+  [ "${PRK_WEB_UI:-}" = 0 ] || [ "${PRK_WEB_UI:-}" = false ] || [ -d "$ROOT/web/dist" ] || die "run $LAUNCHER install first"
 }
-
-# Sets CMD to the command line of a component; up and run share it.
-component() {
-  local socket=() web_flags=()
-  [ -z "${PRK_SOCKET:-}" ] || socket=(--socket "$PRK_SOCKET")
-  [ -z "${PRK_WEB_HOST:-}" ] || web_flags+=(--host "$PRK_WEB_HOST")
-  [ -z "${PRK_WEB_PORT:-}" ] || web_flags+=(--port "$PRK_WEB_PORT")
-  [ "${PRK_WEB_STRICT_PORT:-}" = 1 ] || [ "${PRK_WEB_STRICT_PORT:-}" = true ] && web_flags+=(--strict-port) || true
-  [ "${PRK_WEB_UI:-}" = 0 ] || [ "${PRK_WEB_UI:-}" = false ] && web_flags+=(--no-ui) || true
-  [ "${PRK_WEB_AUTH:-}" = 0 ] || [ "${PRK_WEB_AUTH:-}" = false ] && web_flags+=(--no-auth) || true
-  case "$1" in
-    gateway) CMD=(node "$MAIN" gateway "${socket[@]}") ;;
-    web) CMD=(node "$MAIN" web "${web_flags[@]}" "${socket[@]}") ;;
-  esac
-}
-
 
 main "$@"

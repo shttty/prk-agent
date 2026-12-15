@@ -8,7 +8,7 @@
 | `connectTimeoutMs` | 30000 | **timer**; client connection deadline. |
 | `requestTimeoutMs` | 30000 | **timer**; client request deadline. |
 | `socketCloseGraceMs` | 1000 | **timer**; socket close grace period. |
-| `systemdUnit` | `""` (not configured) | Empty, or a systemd **user** unit name (letters, digits and `: _ . @ \ -`; must not start with `-`) that runs the Gateway, such as `prk-gateway.service`. Read by the web process only: Settings → 通用 → 重启 Gateway and `POST /api/gateway/restart` run `systemctl --user restart -- <unit>` directly, never through the Gateway socket ([WEB-21](../contract.md)). Empty means the API answers `NOT_CONFIGURED` and the button is disabled; no unit name is guessed. Restart the API after changing it. |
+| `systemdUnit` | `""` (not configured) | Empty, or a systemd **user** unit name (letters, digits and `: _ . @ \ -`; must not start with `-`) that runs the Gateway, such as `prk-agent.service`. Read by the HTTP layer only: Settings → 通用 → 重启 Gateway and `POST /api/gateway/restart` run `systemctl --user restart -- <unit>` directly, never through the Gateway socket ([WEB-21](../contract.md)). Empty means the API answers `NOT_CONFIGURED` and the button is disabled; no unit name is guessed. Restart the API after changing it. |
 | `restartTimeoutMs` | 120000 | **timer**; deadline of that `systemctl` call. Keep it above the unit's `TimeoutStopSec` (systemd default 90 s): a Gateway frozen in a synchronous loop ignores SIGTERM and is only killed after that timeout. On expiry the API reports an unknown outcome (504) and never retries. |
 
 ## `http`

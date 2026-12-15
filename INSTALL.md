@@ -148,7 +148,7 @@ unset KEY
 ## 4. 启动并验收
 
 ```sh
-scripts/prk.sh            # 前台：先起 Gateway，就绪后起 Web，日志带 [gateway]/[web] 前缀
+scripts/prk.sh            # 前台运行 Gateway，同一进程提供 socket、/api 和网页
 ```
 
 检查直连 API、网页和网页代理均返回 HTTP 200（使用默认端口）：
@@ -196,46 +196,36 @@ node src/main.ts attach close-session --session "$SID"
 
 ## 5. 访问网页
 
-Web 服务默认监听 `127.0.0.1:8787`（端口被占自动 `+1` 顺延，设 `PRK_WEB_STRICT_PORT=1` 或 `--strict-port` 可关闭顺延），同一进程同时提供 `/api` 和 `web/dist` 静态页，并默认开启 Token 登录（首次启动自动生成 256-bit 随机令牌写入 `$H/web-token`（`0600`），启动日志会打印一次 `http://<host>:<port>/?token=...` 链接）。从自己的电脑用 SSH 隧道访问：
+Gateway 进程自己提供 HTTP，默认监听 `127.0.0.1:8787`（端口被占自动 `+1` 顺延，设 `PRK_WEB_STRICT_PORT=1` 或 `--strict-port` 可关闭顺延），同一端口提供 `/api` 和 `web/dist` 静态页，并默认开启 Token 登录（首次启动自动生成 256-bit 随机令牌写入 `$H/web-token`（`0600`），启动日志会打印一次 `http://<host>:<port>/?token=...` 链接）。从自己的电脑用 SSH 隧道访问：
 
 ```sh
 ssh -L 8787:127.0.0.1:8787 user@server.example.com
 # 用启动日志里的一次性链接登录，或打开 http://127.0.0.1:8787/ 输入 $H/web-token 中的令牌
 ```
 
-只有用户明确要求时才把 `PRK_WEB_HOST` 改成局域网地址；起始端口可用 `PRK_WEB_PORT` 调整，纯 API 模式设 `PRK_WEB_UI=0`（`--no-ui`），可信私网按需免登可在 `config.toml` 配 `[http.auth] enabled = false` 或设 `PRK_WEB_AUTH=0`（`--no-auth`）。不要通过命令行参数传递明文 token。
+只有用户明确要求时才把 `PRK_WEB_HOST` 改成局域网地址；起始端口可用 `PRK_WEB_PORT` 调整，纯 API 模式设 `PRK_WEB_UI=0`（`--no-ui`），完全不开 HTTP、只留 Unix socket 用 `--no-http`，可信私网按需免登可在 `config.toml` 配 `[http.auth] enabled = false` 或设 `PRK_WEB_AUTH=0`（`--no-auth`）。不要通过命令行参数传递明文 token。
 
 ## 6. 日常操作
 
-`scripts/prk.sh`（npm 安装时是 `prk-agent`）不带参数就在当前终端前台运行：先起 Gateway，等它能应答后起 Web，两边日志都输出到这个终端，分别带 `[gateway]`、`[web]` 前缀。Ctrl-C、`kill`（TERM）或关闭终端会先停 Web、再停 Gateway；Gateway 收到 TERM 后自己关掉 kernel，60 秒内没退出才强制结束。任何一个组件自己退出，另一个也会被停掉，命令以非零状态退出。它不会转到后台，也不会自己重启：要常驻就放进 tmux/screen，或者用下面的 systemd 单元（每个组件一个 `run <组件>`，由 systemd 负责保活和日志）。本机及远程 daemon 由 Gateway 按需管理，不需要独立的 Jupyter 服务。
+`scripts/prk.sh`（npm 安装时是 `prk-agent`）不带参数就在当前终端前台运行 Gateway：同一个进程拥有全部会话和 kernel，对外提供 Unix socket、HTTP API 和网页（`--no-ui` 只开 API，`--no-http` 只开 socket）。Ctrl-C、`kill`（TERM）或关闭终端时先关 HTTP，再由 Gateway 关掉自己的 kernel 后退出。它不会转到后台，也不会自己重启：要常驻就放进 tmux/screen，或者用下面的 systemd 用户服务。本机及远程 daemon 由 Gateway 按需管理，不需要独立的 Jupyter 服务。
 
-### 用 systemd 用户服务管理
+### 用 systemd 用户服务常驻
 
-`scripts/systemd/` 里有 `prk-gateway.service`、`prk-web.service` 和把两者编成一组的 `prk.target`。它们运行 `~/prk` 这个 checkout（可以是目录，也可以是指向当前版本的软链），各自执行 `scripts/prk.sh run <组件>`：在前台起一个组件，设置照样读 `$H/prk.env`。装了 `prk.target` 后前台启动会拒绝运行，`install` 结束时也改为提示 `systemctl --user start prk.target`：两套会抢端口和 Gateway socket。
-```sh
-ln -sfn /absolute/path/to/prk-<commit> ~/prk
-mkdir -p ~/.config/systemd/user
-cp ~/prk/scripts/systemd/* ~/.config/systemd/user/
-systemctl --user daemon-reload
-systemctl --user enable --now prk.target
-loginctl enable-linger "$USER"   # 未登录时也保持运行
-```
-
-systemd 用户实例的 `PATH` 通常不含 nvm 等装的 node，在 `$H/prk.env` 写 `export PATH=/path/to/node/bin:$PATH`。PRK home 不在默认位置时，用 `systemctl --user edit prk-gateway.service`（`prk-web.service` 同理）加 `Environment=PRK_HOME=/absolute/path`。日志看 `journalctl --user -u prk-gateway -f` 或 `journalctl --user -u prk-web -f`。
-
-升级：
+npm 全局安装后，`prk-agent service install` 写入 `~/.config/systemd/user/prk-agent.service`，然后 `daemon-reload` 并 `enable --now`。`ExecStart` 是全局安装的 `prk-agent` 绝对路径、不带参数；`PATH` 写入当时 `node` 所在目录（用户服务的 `PATH` 没有 nvm 和 npm 全局目录）；PRK home 不在默认位置时一并写入 `PRK_HOME`；进程异常退出由 systemd 按 `Restart=on-failure` 拉起。从 npx 缓存或源码 checkout 运行 `service install` 会直接报错，提示先 `npm i -g prk-agent`。这个服务在跑时，终端里再起一份前台 `prk-agent` 会被拒绝，免得两份抢端口和 Gateway socket。
 
 ```sh
-systemctl --user stop prk.target
-tar xzf prk-<new>.tar.gz -C /absolute/releases
-cd /absolute/releases/prk-<new> && scripts/prk.sh install --gateway-stopped
-ln -sfn /absolute/releases/prk-<new> ~/prk
-systemctl --user start prk.target
+npm i -g prk-agent
+prk-agent service install
+loginctl enable-linger "$USER"                                  # 未登录时也保持运行
+journalctl --user -u prk-agent -f                               # 日志
+npm i -g prk-agent@latest && systemctl --user restart prk-agent  # 升级
 ```
 
-回滚时把 `~/prk` 指回旧目录再 `systemctl --user start prk.target`。单独重启 Gateway 不会带着重启 Web。
+换了 node 的位置（比如 nvm 切了版本）或 PRK home 后，重新运行一次 `prk-agent service install` 更新 unit。设置页的「重启 Gateway」要在 `config.toml` 配 `[gateway] systemdUnit = "prk-agent.service"`；HTTP 和 Gateway 在同一进程，重启时这次请求的应答会随进程一起断掉，页面按断线重连，重启结果在重连后看。
 
-已经有自己写的 PRK unit（或旧版 `prk-api.service` / `prk-ui.service`）时，先 `systemctl --user disable --now <旧 unit>`，再按上面安装这套；两套同时启用会抢端口和 Gateway socket。
+### 由外部 Web 服务器托管网页（可选）
+
+网页只是 `web/dist` 下的静态文件（npm 安装在 `$(npm root -g)/prk-agent/web/dist`），是 `/api` 的客户端。想交给 nginx 之类托管时，用 `--no-ui`（或 `PRK_WEB_UI=0`）启动 PRK，让 nginx 的 `root` 指向这个目录、`try_files $uri /index.html`，并把 `/api/` 原样反代到 `http://127.0.0.1:8787`（终端和 browser-bridge 走 WebSocket，要带 `Upgrade`/`Connection` 头）。登录页由 PRK 的网页托管提供，`--no-ui` 时没有；网页遇到 401 只会刷新页面，所以这种部署要把认证交给反代（比如客户端证书或 basic auth），PRK 用 `--no-auth`（或 `PRK_WEB_AUTH=0`）启动，并且只监听 `127.0.0.1`。升级 PRK 后 `web/dist` 跟着换，nginx 不用改。
 
 ### 查看 Gateway 指标
 

@@ -38,7 +38,7 @@ PRK 设计给一个人在自己的机器和内网里使用。单进程 `web` 服
 npx prk-agent              # 或者 npm i -g prk-agent && prk-agent
 ```
 
-它在前台运行 Gateway 和 Web，打印地址和登录链接，Ctrl-C 一起停。首次运行会初始化 `~/.config/pi-remote-kernel`。要不要常驻、怎么保活（tmux，或者 systemd 跑 `prk-agent run gateway|web`）由你决定。
+它在前台运行 Gateway：一个进程拥有全部会话，同时提供 HTTP API 和网页，并打印地址和登录链接，Ctrl-C 停止。首次运行会初始化 `~/.config/pi-remote-kernel`。要常驻就放进 tmux，或者在 `npm i -g` 之后运行 `prk-agent service install`，装一个失败自动拉起的 systemd 用户服务（升级：`npm i -g prk-agent@latest && systemctl --user restart prk-agent`；日志：`journalctl --user -u prk-agent -f`）。`--no-ui` 只开 API，`--no-http` 只开 Unix socket。
 
 从源码装：
 

@@ -1,7 +1,7 @@
 # Independent Web workbench HTTP/SSE
 
 规则：[GEN-1](../contract.md)、[WEB-4](../contract.md)、[GEN-7](../contract.md)、[模块约定](native.md#约定)、[LIFE-1](../contract.md)。
-`node src/main.ts web` 统一在同一监听地址提供 `/api`（JSON / SSE / 工作区二进制传输 / 终端与 browser-bridge WebSocket）和构建后的 `web/dist` 静态 UI（可用 `http.ui = false` 或 `--no-ui` 关闭静态 UI 与登录页，非 `/api/*` 返回 404）。
+`node src/main.ts gateway` 在 Gateway 进程内（作为同进程的 socket 客户端）于同一监听地址提供 `/api`（JSON / SSE / 工作区二进制传输 / 终端与 browser-bridge WebSocket）和构建后的 `web/dist` 静态 UI（可用 `http.ui = false` 或 `--no-ui` 关闭静态 UI 与登录页，非 `/api/*` 返回 404；`--no-http` 不开 HTTP，只留 Unix socket）。
 `web/` 仍为独立 npm package，`vite` 仅用于前端开发热更新（`npm --prefix web run dev`）和浏览器测试；`API_ROOT` 为 same-origin `/api`。
 默认从 `http.port`（8787）起监听，遇 `EADDRINUSE` 自动 `+1` 顺延最多 50 次（`--port 0` 取临时端口，`http.strictPort = true` 或 `--strict-port` 关闭顺延）。
 
@@ -36,7 +36,7 @@
 | `POST /api/settings/provider-auth/login/:loginId/respond` | exactly `{promptId,value}`; no query | `providerAuthLoginRespond` → `ProviderLoginSnapshot`；输入仅透传给 SDK `interaction.prompt` |
 | `POST /api/settings/provider-auth/login/:loginId/cancel` | exactly `{}`; no query | `providerAuthLoginCancel` → `ProviderLoginSnapshot` |
 | `POST /api/settings/provider-auth/logout` | exactly `{providerId}`; no query | `providerAuthLogout` → `ProviderLogoutResult` |
-| `POST /api/gateway/restart` | `{}` | 不转发 Gateway；Web 进程执行 `systemctl --user restart -- <gateway.systemdUnit>`，见下 |
+| `POST /api/gateway/restart` | `{}` | 不转发 Gateway；HTTP 层执行 `systemctl --user restart -- <gateway.systemdUnit>`，见下 |
 | `GET /api/sessions/events` | none | `subscribeSessions`；SSE 工作台集合事件 |
 | `POST /api/sessions` | `{target,cwd?,label?,project?:{id,name}|{name}}`，或 `{main:true,target?,cwd?,label?}` | `createSession` |
 | `GET /api/sessions/:sessionId` | none | `state` |
@@ -101,7 +101,7 @@ Browser selection fragment：`/#sessionId=SESSION_ID`。
 
 规则：[WEB-21](../contract.md)、[LIFE-23](../contract.md)。
 
-`POST /api/gateway/restart` 要求 `{}`，沿用其他变更接口的 Origin / `Sec-Fetch-Site` 校验，无额外鉴权。Web 进程自己 `execFile("systemctl", ["--user","restart","--",unit])`（不经 shell），超时为 `gateway.restartTimeoutMs`。`restart` 在 systemd 作业结束后返回，不等待 Gateway 重新接受连接。
+`POST /api/gateway/restart` 要求 `{}`，沿用其他变更接口的 Origin / `Sec-Fetch-Site` 校验，无额外鉴权。HTTP 层自己 `execFile("systemctl", ["--user","restart","--",unit])`（不经 shell），超时为 `gateway.restartTimeoutMs`。`restart` 在 systemd 作业结束后返回，不等待 Gateway 重新接受连接。
 
 | 结果 | Status | Body |
 | --- | --- | --- |
@@ -112,7 +112,7 @@ Browser selection fragment：`/#sessionId=SESSION_ID`。
 
 `output` 为 systemctl 的 stdout+stderr，截断至 4000 字符。超时只终止 systemctl 客户端进程，systemd 的作业可能仍在继续。
 
-重启使 Gateway 进程换代：所有会话进行中的回复中断、结果未知且不重放。`restart` 先发 SIGTERM，Gateway 正常关闭时按 [LIFE-3](../contract.md)、[LIFE-12](../contract.md) 关闭 kernel 与模型终端、保留人工终端；卡死而被 systemd 强杀时按 [LIFE-5](../contract.md) 遗留 kernel。文件不受影响。浏览器沿用既有断线重连和新 `streamId` 规则（[ORD-3](../contract.md)、[ORD-10](../contract.md)），没有重启专用的重连通道。
+重启使 Gateway 进程换代：所有会话进行中的回复中断、结果未知且不重放。`restart` 先发 SIGTERM，Gateway 正常关闭时按 [LIFE-3](../contract.md)、[LIFE-12](../contract.md) 关闭 kernel 与模型终端、保留人工终端；卡死而被 systemd 强杀时按 [LIFE-5](../contract.md) 遗留 kernel。文件不受影响。浏览器沿用既有断线重连和新 `streamId` 规则（[ORD-3](../contract.md)、[ORD-10](../contract.md)），没有重启专用的重连通道。HTTP 层就在要重启的 Gateway 进程里，`systemctl` 作业会连同发起请求的进程一起结束，这次应答通常收不到，客户端按断线、结果未知处理（[WEB-21](../contract.md)）。
 
 ## Topical endpoints
 

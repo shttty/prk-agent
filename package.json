@@ -43,7 +43,6 @@
     "start": "node src/main.ts",
     "gateway": "node src/main.ts gateway",
     "attach": "node src/main.ts attach",
-    "web": "node src/main.ts web",
     "test": "node scripts/verification/run.mjs test",
     "check": "node scripts/verification/run.mjs check"
   },
