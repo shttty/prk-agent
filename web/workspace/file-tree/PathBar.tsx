@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useRef } from "react";
 import { useState } from "react";
 import { useLayoutEffect } from "react";
@@ -11,6 +12,7 @@ type PathBarProps = { visible: boolean; items: Crumb[]; onGo: (path: string) => 
 // crumbs to render; nothing is positioned from the measurement). Clicking the current name or the empty space after the
 // crumbs swaps them for a text field holding the whole path; Enter jumps to what is typed there.
 export function PathBar({ visible, items, onGo, onJump }: PathBarProps) {
+  const { t } = useTranslation();
   const [editing, setEditing] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   const width = useElementWidth(box);
@@ -46,14 +48,14 @@ export function PathBar({ visible, items, onGo, onJump }: PathBarProps) {
   // Crumb buttons (and the folded-crumb menu, whose events bubble through the portal) navigate instead.
   const onClick = (event: MouseEvent<HTMLDivElement>) => { if (!(event.target instanceof Element && event.target.closest("button"))) setEditing(true); };
   // The crumbs stay mounted (hidden) while editing: their width observer is bound to this element.
-  return <>{editing ? <input className="pi-files-path-input" aria-label="路径" defaultValue={full} spellCheck={false} autoComplete="off" autoFocus
+  return <>{editing ? <input className="pi-files-path-input" aria-label={t("fileTree.path.label")} defaultValue={full} spellCheck={false} autoComplete="off" autoFocus
     onFocus={(event) => event.currentTarget.select()} onKeyDown={onKeyDown} onBlur={() => setEditing(false)} /> : null}
   <div className={`pi-files-crumbs${tight ? " is-tight" : ""}`} hidden={editing} ref={box} title={full} data-abs-path={full} onClick={onClick}>
     {shown.map((item, index) => {
       const sep = index > 0 && shown[index - 1]?.label !== "/" ? <span className="pi-files-sep" aria-hidden="true">/</span> : null;
       if (!("path" in item)) {
         return <span key="fold" className="pi-files-crumb-wrap">{sep}<Menu position="bottom-start" withinPortal>
-          <Menu.Target><button type="button" className="pi-files-crumb" aria-label="更多上级目录">…</button></Menu.Target>
+          <Menu.Target><button type="button" className="pi-files-crumb" aria-label={t("fileTree.path.more")}>…</button></Menu.Target>
           <Menu.Dropdown>{folded.map((entry, at) => <Menu.Item key={at} onClick={() => onGo(entry.path)}>{entry.label}</Menu.Item>)}</Menu.Dropdown>
         </Menu></span>;
       }

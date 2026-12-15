@@ -1,3 +1,4 @@
+import { t } from "../../../i18n/assemble-i18n.ts";
 import type { Terminal } from "@xterm/xterm";
 import type { TerminalAction } from "../terminal-types.ts";
 import { copyLiteral } from "../../../chat/clipboard/copy-literal.js";
@@ -14,10 +15,10 @@ async function copySelection(terminal: Terminal) {
 export async function runTerminalAction(action: TerminalAction, terminal: Terminal) {
   if (action === "selectAll") terminal.selectAll();
   else if (action === "copy") {
-    if (terminal.hasSelection() && !(await copySelection(terminal))) throw new Error("复制失败。");
+    if (terminal.hasSelection() && !(await copySelection(terminal))) throw new Error(t("terminal.action.copyFailed"));
   } else if (action === "paste") {
     let text: string;
-    try { text = await navigator.clipboard.readText(); } catch { throw new Error("无法读取剪贴板，请用 Ctrl+Shift+V。"); }
+    try { text = await navigator.clipboard.readText(); } catch { throw new Error(t("terminal.action.readFailed")); }
     terminal.paste(text);
   }
   terminal.focus();

@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import type { ReactNode } from "react";
 import type { PageApi } from "../../shell/page/page-types.ts";
 import type { Engine } from "../editor-dock/engine/engine-types.ts";
@@ -41,6 +42,7 @@ type WorkspacePaneProps = {
  * same tabs in its stage grid (shell/stage). The terminal (xterm) is in this chunk, not split off: the page fetches the
  * chunk before the first open, and a lazy part would still hold the shell back for React's Suspense reveal throttle. */
 export default function WorkspacePane({ api, sessionId, target, cwd, hidden, controls, place, refreshKey, terminalEnabled, onEditorOpen, diffRequest, onDiffServed, terminalRequest, onTerminalServed, onQuote }: WorkspacePaneProps) {
+  const { t } = useTranslation();
   const [engine, setEngine] = useState<Engine | null>(null);
   const [activePath, setActivePath] = useState<string | null>(null);
   const [hasTabs, setHasTabs] = useState(false);
@@ -91,10 +93,10 @@ export default function WorkspacePane({ api, sessionId, target, cwd, hidden, con
     setSheet(false);
   };
 
-  return <section className="pi-workspace-pane" id="workspace-pane" hidden={hidden} data-compact="true" data-tree={treeOpen ? "open" : "closed"} data-editor={hasTabs ? "open" : "closed"} aria-label="工作区">
+  return <section className="pi-workspace-pane" id="workspace-pane" hidden={hidden} data-compact="true" data-tree={treeOpen ? "open" : "closed"} data-editor={hasTabs ? "open" : "closed"} aria-label={t("workspace.pane.label")}>
     <Group component="header" className="pi-pane-bar" gap={5} wrap="nowrap" h="2.6rem" px="0.5rem">
-      <Tooltip label="目录"><ActionIcon id="toggle-tree" size={26} variant={sheet ? "light" : "subtle"} color="gray" aria-label="目录" aria-pressed={sheet} onClick={() => setSheet((value) => !value)}><IconFolder size={17} /></ActionIcon></Tooltip>
-      {terminalEnabled ? <Tooltip label="新终端"><ActionIcon id="new-terminal" size={26} variant="subtle" color="gray" aria-label="新终端" onClick={newTerminal}><IconTerminal2 size={17} /></ActionIcon></Tooltip> : null}
+      <Tooltip label={t("workspace.pane.treeHint")}><ActionIcon id="toggle-tree" size={26} variant={sheet ? "light" : "subtle"} color="gray" aria-label={t("workspace.pane.treeLabel")} aria-pressed={sheet} onClick={() => setSheet((value) => !value)}><IconFolder size={17} /></ActionIcon></Tooltip>
+      {terminalEnabled ? <Tooltip label={t("workspace.pane.terminalHint")}><ActionIcon id="new-terminal" size={26} variant="subtle" color="gray" aria-label={t("workspace.pane.terminalLabel")} onClick={newTerminal}><IconTerminal2 size={17} /></ActionIcon></Tooltip> : null}
       <DebugToolsMenu engine={engine} onOpened={() => setSheet(false)} />
       <Box flex={1} />
       <Group gap={2} wrap="nowrap" className="pi-pane-controls">{controls}</Group>

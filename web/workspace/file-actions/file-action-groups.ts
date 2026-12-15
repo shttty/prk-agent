@@ -16,21 +16,21 @@ import { IconEyeOff } from "@tabler/icons-react";
 import { IconRefresh } from "@tabler/icons-react";
 import { IconTrash } from "@tabler/icons-react";
 export const ACTIONS: Record<FileActionId, FileActionView> = {
-  open: { label: "打开", icon: IconFile },
-  newFile: { label: "新建文件", short: "新文件", icon: IconFilePlus },
-  newFolder: { label: "新建文件夹", short: "新文件夹", icon: IconFolderPlus },
-  upload: { label: "上传", icon: IconUpload },
-  paste: { label: "粘贴", icon: IconClipboard },
-  rename: { label: "重命名", icon: IconPencil },
-  duplicate: { label: "创建副本", short: "副本", icon: IconCopyPlus },
-  copy: { label: "复制", icon: IconCopy },
-  cut: { label: "剪切", icon: IconCut },
-  copyPath: { label: "复制路径", short: "路径", icon: IconLink },
-  download: { label: "下载", icon: IconDownload },
-  toggleHidden: { label: "显示隐藏文件", short: "显示隐藏", activeLabel: "隐藏点文件", activeShort: "隐藏点文件", icon: IconEye, activeIcon: IconEyeOff },
-  refresh: { label: "刷新", icon: IconRefresh },
-  delete: { label: "删除", icon: IconTrash, danger: true },
-};
+  open: { label: "files.action.open", icon: IconFile },
+  newFile: { label: "files.action.newFile", short: "files.action.shortFile", icon: IconFilePlus },
+  newFolder: { label: "files.action.newFolder", short: "files.action.shortFolder", icon: IconFolderPlus },
+  upload: { label: "files.action.upload", icon: IconUpload },
+  paste: { label: "files.action.paste", icon: IconClipboard },
+  rename: { label: "files.action.rename", icon: IconPencil },
+  duplicate: { label: "files.action.duplicate", short: "files.action.shortDuplicate", icon: IconCopyPlus },
+  copy: { label: "files.action.copy", icon: IconCopy },
+  cut: { label: "files.action.cut", icon: IconCut },
+  copyPath: { label: "files.action.copyPath", short: "files.action.shortPath", icon: IconLink },
+  download: { label: "files.action.download", icon: IconDownload },
+  toggleHidden: { label: "files.action.showHidden", short: "files.action.shortShowHidden", activeLabel: "files.action.hideDots", activeShort: "files.action.shortHideDots", icon: IconEye, activeIcon: IconEyeOff },
+  refresh: { label: "files.action.refresh", icon: IconRefresh },
+  delete: { label: "files.action.delete", icon: IconTrash, danger: true },
+} as const;
 
 export function fileActionGroups(entry: DirEntry | null, canPaste: boolean): FileActionId[][] {
   const paste: FileActionId[] = canPaste ? ["paste"] : [];

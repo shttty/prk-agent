@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import type { ReactNode } from "react";
 import type { FileStore, OpenFile } from "../file-store/file-store-types.ts";
 import remarkGfm from "remark-gfm";
@@ -24,6 +25,7 @@ const basicSetup = { foldGutter: true, highlightActiveLine: true, syntaxHighligh
 type FileBodyProps = { store: FileStore; file: OpenFile; scheme: "light" | "dark" };
 
 export function FileBody({ store, file, scheme }: FileBodyProps) {
+  const { t } = useTranslation();
   const language = useLanguage(file.name);
   const python = useMemo(() => isPython({ filename: file.name }) ? pythonEditor(scheme) : null, [file.name, scheme]);
   const extensions = useMemo(() => [language ?? [], python ?? highlightExtensions], [language, python]);
@@ -36,30 +38,30 @@ export function FileBody({ store, file, scheme }: FileBodyProps) {
   if (file.error && !retargeted) return <div className="pi-file-empty"><InlineAlert>{file.error}</InlineAlert></div>;
   const notices = retargeted ? <>
     <InlineAlert id="file-retargeted" color="yellow" role="alert" m="xs" flex="none">
-      <Text size="xs">{STALE_NOTICE}</Text>
-      {file.content !== file.original ? <Text size="xs">重新载入会用当前环境的文件替换编辑区内容，未保存的修改将丢弃。</Text> : null}
-      <Group gap={6} mt={6}><Button data-action="reload-file" size="compact-xs" variant="default" onClick={() => void store.load(file.path)}>重新载入</Button></Group>
+      <Text size="xs">{t(STALE_NOTICE)}</Text>
+      {file.content !== file.original ? <Text size="xs">{t("files.body.discard")}</Text> : null}
+      <Group gap={6} mt={6}><Button data-action="reload-file" size="compact-xs" variant="default" onClick={() => void store.load(file.path)}>{t("files.body.reload")}</Button></Group>
     </InlineAlert>
     {file.error ? <InlineAlert id="file-reload-error" m="xs" flex="none">{file.error}</InlineAlert> : null}
   </> : null;
   const shown = (content: ReactNode) => (retargeted ? <div className="pi-file-body">{notices}{content}</div> : content);
   if (file.kind === "image") return shown(<div className="pi-file-image"><img src={`data:${file.mimetype || "image/png"};base64,${file.content.replace(/\s/g, "")}`} alt={file.name} /></div>);
-  if (file.kind === "binary") return shown(<div className="pi-file-empty">二进制文件，不支持预览。</div>);
+  if (file.kind === "binary") return shown(<div className="pi-file-empty">{t("files.body.binary")}</div>);
   const preview = file.kind === "markdown" && file.view === "preview";
   return <div className="pi-file-body" onKeyDown={(event) => {
     if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "s") { event.preventDefault(); void store.save(file.path); }
   }}>
     {notices}
     {file.conflict ? <InlineAlert id="file-conflict" color="yellow" role="alert" m="xs" flex="none">
-      <Text size="xs">文件已被其他进程修改（可能是 agent）。</Text>
-      <Group gap={6} mt={6}><Button data-action="reload-file" size="compact-xs" variant="default" onClick={() => void store.load(file.path)}>重新载入</Button><Button data-action="overwrite-file" size="compact-xs" color="red" variant="light" onClick={() => void store.save(file.path, true)}>仍然覆盖</Button></Group>
+      <Text size="xs">{t("files.body.conflict")}</Text>
+      <Group gap={6} mt={6}><Button data-action="reload-file" size="compact-xs" variant="default" onClick={() => void store.load(file.path)}>{t("files.body.reloadConflict")}</Button><Button data-action="overwrite-file" size="compact-xs" color="red" variant="light" onClick={() => void store.save(file.path, true)}>{t("files.body.overwrite")}</Button></Group>
     </InlineAlert> : null}
     {file.kind === "markdown" ? <div className="pi-file-toolbar">
-      <SegmentedControl size="xs" value={file.view} onChange={(view: string) => store.setView(file.path, view)} data={[{ value: "preview", label: "预览" }, { value: "source", label: "源码" }]} />
+      <SegmentedControl size="xs" value={file.view} onChange={(view: string) => store.setView(file.path, view)} data={[{ value: "preview", label: t("files.body.preview") }, { value: "source", label: t("files.body.source") }]} />
     </div> : null}
     {preview
       ? <div className="pi-file-markdown pi-markdown"><ReactMarkdown remarkPlugins={markdownPlugins}>{file.content}</ReactMarkdown></div>
       : <CodeMirror className="pi-file-editor" value={file.content} theme={theme} extensions={extensions} editable={file.writable !== false} onChange={onChange}
-        basicSetup={basicSetup} aria-label={`编辑 ${file.path}`} />}
+        basicSetup={basicSetup} aria-label={t("files.body.edit", { path: file.path })} />}
   </div>;
 }

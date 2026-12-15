@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { Button, Group, Modal, Text } from "@mantine/core";
 import { baseName } from "../file-paths/base-name.ts";
 import { isDir } from "../file-paths/is-dir.ts";
@@ -9,20 +10,21 @@ type FileTreeDialogsProps = {
 };
 
 export function FileTreeDialogs({ removing, removingDirty, cancelRemove, confirmRemove, clashes, skipClashes, overwrite }: FileTreeDialogsProps) {
+  const { t } = useTranslation();
   return <>
-    <Modal opened={Boolean(removing)} onClose={cancelRemove} title={removing ? `删除 ${removing.name}？` : ""} size="sm" centered>
-      {removing && isDir(removing) ? <Text size="sm">将删除该目录及其全部内容，不可恢复。</Text> : null}
-      {removingDirty ? <Text size="sm" mt={removing && isDir(removing) ? "xs" : undefined}>有未保存的修改。</Text> : null}
+    <Modal opened={Boolean(removing)} onClose={cancelRemove} title={removing ? t("fileTree.dialog.removeTitle", { name: removing.name }) : ""} size="sm" centered>
+      {removing && isDir(removing) ? <Text size="sm">{t("fileTree.dialog.recursive")}</Text> : null}
+      {removingDirty ? <Text size="sm" mt={removing && isDir(removing) ? "xs" : undefined}>{t("fileTree.dialog.dirty")}</Text> : null}
       <Group justify="flex-end" gap="xs" mt="md">
-        <Button variant="default" onClick={cancelRemove}>取消</Button>
-        <Button id="confirm-file-delete" color="red" onClick={confirmRemove}>删除</Button>
+        <Button variant="default" onClick={cancelRemove}>{t("fileTree.dialog.cancel")}</Button>
+        <Button id="confirm-file-delete" color="red" onClick={confirmRemove}>{t("fileTree.dialog.remove")}</Button>
       </Group>
     </Modal>
-    <Modal opened={Boolean(clashes)} onClose={skipClashes} title="已有同名文件" size="sm" centered>
-      <Text size="sm">{clashes?.items.map((item) => baseName(item.path)).join("、")}</Text>
+    <Modal opened={Boolean(clashes)} onClose={skipClashes} title={t("fileTree.dialog.clash")} size="sm" centered>
+      <Text size="sm">{clashes?.items.map((item) => baseName(item.path)).join(t("fileTree.dialog.separator"))}</Text>
       <Group justify="flex-end" gap="xs" mt="md">
-        <Button variant="default" onClick={skipClashes}>跳过</Button>
-        <Button id="confirm-file-overwrite" color="red" onClick={overwrite}>覆盖</Button>
+        <Button variant="default" onClick={skipClashes}>{t("fileTree.dialog.skip")}</Button>
+        <Button id="confirm-file-overwrite" color="red" onClick={overwrite}>{t("fileTree.dialog.overwrite")}</Button>
       </Group>
     </Modal>
   </>;

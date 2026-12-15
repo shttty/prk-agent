@@ -1,0 +1,63 @@
+export default {
+  menu: {
+    entry: "{{name}} 的操作",
+    directory: "当前目录的操作",
+    sheetEntry: "{{name}} 的操作",
+    sheetDirectory: "当前目录的操作",
+    sheetTitle: "当前目录",
+  },
+  action: {
+    open: "打开",
+    newFile: "新建文件",
+    shortFile: "新文件",
+    newFolder: "新建文件夹",
+    shortFolder: "新文件夹",
+    upload: "上传",
+    paste: "粘贴",
+    rename: "重命名",
+    duplicate: "创建副本",
+    shortDuplicate: "副本",
+    copy: "复制",
+    cut: "剪切",
+    copyPath: "复制路径",
+    shortPath: "路径",
+    download: "下载",
+    showHidden: "显示隐藏文件",
+    shortShowHidden: "显示隐藏",
+    hideDots: "隐藏点文件",
+    shortHideDots: "隐藏点文件",
+    refresh: "刷新",
+    delete: "删除",
+  },
+  upload: {
+    interrupted: "上传连接中断。请检查目标文件后再试。",
+    aborted: "上传已取消。",
+  },
+  body: {
+    discard: "重新载入会用当前环境的文件替换编辑区内容，未保存的修改将丢弃。",
+    reload: "重新载入",
+    binary: "二进制文件，不支持预览。",
+    conflict: "文件已被其他进程修改（可能是 agent）。",
+    reloadConflict: "重新载入",
+    overwrite: "仍然覆盖",
+    preview: "预览",
+    source: "源码",
+    edit: "编辑 {{path}}",
+  },
+  panel: {
+    save: "保存",
+  },
+  tab: {
+    dirty: "未保存",
+    close: "关闭 {{name}}",
+  },
+  load: {
+    tooLarge: "文件过大，无法打开。",
+  },
+  stale: {
+    notice: "执行环境已更换：此文件读自原环境，保存已禁用。",
+  },
+  target: {
+    mismatch: "会话的执行环境已切换，该操作未执行。",
+  },
+} as const;

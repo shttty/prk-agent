@@ -13,6 +13,7 @@ const UI_TEXT_MIGRATED = [
   "shell/**",
   "workbench/**",
   "design-system/**",
+  "workspace/**",
 ];
 
 const reactHookRules = {

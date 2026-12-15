@@ -1,0 +1,52 @@
+export default {
+  end: {
+    title: "关闭此终端？",
+    warning: "未完成的命令可能中断。",
+    cleanup: "此目标不保证连接断开后清理进程。",
+    cancel: "取消",
+    confirm: "关闭",
+  },
+  tab: {
+    title: "{{place}} · {{label}}",
+    end: "结束终端 {{label}}",
+  },
+  view: {
+    connecting: "正在连接终端…",
+    disconnected: "终端连接已断开。",
+    closed: "终端已结束。",
+    failed: "终端已无法接回。",
+    mine: "你已接管",
+    other: "其他窗口已接管",
+    watching: "旁观模型终端",
+    release: "交还给模型",
+    take: "接管",
+    reopen: "重新打开",
+    closeError: "关闭错误提示",
+    label: "终端 {{name}}",
+  },
+  menu: {
+    label: "终端操作",
+    copy: "复制",
+    quote: "引用到输入框",
+    paste: "粘贴",
+    unavailable: "http 下浏览器不允许网页读取剪贴板，请用 Ctrl+Shift+V",
+    selectAll: "全选",
+    find: "查找",
+  },
+  action: {
+    copyFailed: "复制失败。",
+    readFailed: "无法读取剪贴板，请用 Ctrl+Shift+V。",
+  },
+  search: {
+    label: "在终端中查找",
+    placeholder: "查找",
+    previous: "上一个",
+    next: "下一个",
+    close: "关闭查找",
+  },
+  session: {
+    disconnected: "接管连接已断开，请核对最后的输入。",
+    controlFailed: "终端未连接，操作未发送。",
+    inputFailed: "终端未连接，输入未发送。",
+  },
+} as const;

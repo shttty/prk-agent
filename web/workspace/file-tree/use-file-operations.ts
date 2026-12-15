@@ -1,3 +1,4 @@
+import { t } from "../../i18n/assemble-i18n.ts";
 import type { Dispatch, RefObject, SetStateAction, ChangeEvent } from "react";
 import type { PageApi } from "../../shell/page/page-types.ts";
 import type { DirEntry } from "../file-paths/path-types.ts";
@@ -59,7 +60,7 @@ export function useFileOperations({ attempt, generation, target, clip, api, base
     if (!clip) return;
     const live = fresh();
     const { mode, entry, target: owner } = clip;
-    if (isDir(entry) && within(dir, entry.path)) throw new Error("不能移动到自身或其子目录。");
+    if (isDir(entry) && within(dir, entry.path)) throw new Error(t("fileTree.operation.recursive"));
     if (mode === "cut") {
       const to = joinPath(dir, entry.name);
       if (to !== entry.path) {
@@ -81,7 +82,7 @@ export function useFileOperations({ attempt, generation, target, clip, api, base
     else if (id === "rename") setEditing({ kind: "rename", entry, target });
     else if (id === "duplicate") void attempt(async () => { const live = fresh(); await api.post(`${base}/copy`, { target, path: entry.path, toDir: parentOf(entry.path) }); if (live()) reload(parentOf(entry.path)); });
     else if (id === "copy" || id === "cut") setClip({ mode: id, entry, target });
-    else if (id === "copyPath") void copyText(entry.path).then((ok) => { if (!ok) setOpError("写入剪贴板失败。"); });
+    else if (id === "copyPath") void copyText(entry.path).then((ok) => { if (!ok) setOpError(t("fileTree.operation.copyFailed")); });
     else if (id === "download") downloadFile(`${api.root}${base}/download`, target, entry.path);
     else if (id === "delete") setRemoving({ ...entry, target });
   };
@@ -104,7 +105,7 @@ export function useFileOperations({ attempt, generation, target, clip, api, base
     if (!edit) return;
     // A new or renamed dotfile would vanish from the list right away; show hidden files instead.
     if (name.startsWith(".")) toggleHidden(true);
-    if (/[\\/]/.test(name) || name === "." || name === "..") { setOpError("名称不能包含 / 或 \\。"); return; }
+    if (/[\\/]/.test(name) || name === "." || name === "..") { setOpError(t("fileTree.operation.invalidName")); return; }
     void attempt(async () => {
       const live = fresh();
       if (edit.kind === "rename") {
@@ -167,7 +168,7 @@ export function useFileOperations({ attempt, generation, target, clip, api, base
         if (!live()) return;
         if (error.code === "CONFLICT") clash.push({ file, path });
         else if (isTargetMismatch(error)) { setOpError(failure(error)); break; }
-        else setOpError(`${file.name}：${failure(error)}`);
+        else setOpError(t("fileTree.operation.uploadFailed", { name: file.name, reason: failure(error) }));
       }
     }
     if (!live()) return;

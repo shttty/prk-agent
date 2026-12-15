@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { Modal } from "@mantine/core";
 import { Text } from "@mantine/core";
 import { Group } from "@mantine/core";
@@ -9,11 +10,12 @@ import { baseName } from "../file-paths/base-name.ts";
 type ConfirmCloseDialogProps = { confirm: CloseConfirm | null; onCancel: () => void; onDiscard: (id: string) => void };
 
 export function ConfirmCloseDialog({ confirm, onCancel, onDiscard }: ConfirmCloseDialogProps) {
-  return <Modal id="confirm-close-dialog" opened={Boolean(confirm)} onClose={onCancel} title={confirm ? `关闭 ${baseName(confirm.path)}？` : ""} size="sm" centered>
-    <Text size="sm">有未保存的修改。</Text>
+  const { t } = useTranslation();
+  return <Modal id="confirm-close-dialog" opened={Boolean(confirm)} onClose={onCancel} title={confirm ? t("workspace.close.title", { name: baseName(confirm.path) }) : ""} size="sm" centered>
+    <Text size="sm">{t("workspace.close.dirty")}</Text>
     <Group justify="flex-end" gap="xs" mt="md">
-      <Button variant="default" data-action="cancel" onClick={onCancel}>取消</Button>
-      <Button id="confirm-close-discard" color="red" onClick={() => { if (confirm) onDiscard(confirm.id); }}>丢弃并关闭</Button>
+      <Button variant="default" data-action="cancel" onClick={onCancel}>{t("workspace.close.cancel")}</Button>
+      <Button id="confirm-close-discard" color="red" onClick={() => { if (confirm) onDiscard(confirm.id); }}>{t("workspace.close.discard")}</Button>
     </Group>
   </Modal>;
 }

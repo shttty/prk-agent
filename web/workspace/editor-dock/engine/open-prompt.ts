@@ -1,3 +1,4 @@
+import { t } from "../../../i18n/assemble-i18n.ts";
 import { PROMPT_COMPONENT } from "../../editor-layout/editor-layout-constants.ts";
 import { PROMPT_PANEL_ID } from "../../editor-layout/editor-layout-constants.ts";
 import { placementFor } from "../../editor-layout/placement-for.ts";
@@ -9,5 +10,5 @@ export function openPrompt(ctx: EngineContext) {
   const existing = ctx.api.getPanel(PROMPT_PANEL_ID);
   if (existing) { existing.api.setActive(); return; }
   const placement = placementFor(fileGroupIds(ctx), ctx.api.activeGroup?.id);
-  ctx.api.addPanel({ id: PROMPT_PANEL_ID, component: PROMPT_COMPONENT, tabComponent: PROMPT_COMPONENT, title: "提示词", ...(placement ? { position: placement } : {}) });
+  ctx.api.addPanel({ id: PROMPT_PANEL_ID, component: PROMPT_COMPONENT, tabComponent: PROMPT_COMPONENT, title: t("prompt.dock.title"), ...(placement ? { position: placement } : {}) });
 }

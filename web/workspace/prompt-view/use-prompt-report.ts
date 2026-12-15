@@ -1,3 +1,4 @@
+import { t } from "../../i18n/assemble-i18n.ts";
 import { useEffect, useState } from "react";
 import type { PromptReport } from "../../../src/gateway/wire/web-types.ts";
 import { useWorkbench } from "../../workbench/subscription/use-workbench.ts";
@@ -14,7 +15,7 @@ export function usePromptReport(visible: boolean) {
   useEffect(() => {
     if (!visible) return undefined;
     let live = true;
-    loadPrompt().then((report) => { if (live) setState({ status: "ok", report }); }).catch((error: unknown) => { if (live) setState({ status: "error", message: error instanceof Error ? error.message : "无法读取提示词。" }); });
+    loadPrompt().then((report) => { if (live) setState({ status: "ok", report }); }).catch((error: unknown) => { if (live) setState({ status: "error", message: error instanceof Error ? error.message : t("prompt.report.failed") }); });
     return () => { live = false; };
   }, [loadPrompt, visible, serial, requests]);
   return { state, reload: () => setSerial((value) => value + 1) };

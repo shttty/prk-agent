@@ -1,3 +1,4 @@
+import { t } from "../../i18n/assemble-i18n.ts";
 import type { SearchAddon } from "@xterm/addon-search";
 import type { PageApi } from "../../shell/page/page-types.ts";
 import type { TerminalAction } from "./terminal-types.ts";
@@ -110,7 +111,7 @@ export function useTerminalSession({ api, sessionId, name, active, generation: k
       errorTimer = window.setTimeout(() => setError(""), 5000);
     };
     const attach = (next: Access) => {
-      if (!next && attached === "mine" && !finished) report("接管连接已断开，请核对最后的输入。");
+      if (!next && attached === "mine" && !finished) report(t("terminal.session.disconnected"));
       attached = next;
       terminal.options.disableStdin = next !== "human" && next !== "mine";
       setControl(next);
@@ -121,10 +122,10 @@ export function useTerminalSession({ api, sessionId, name, active, generation: k
       socket.send(JSON.stringify(frame));
       return true;
     };
-    controlRef.current = (take) => { if (!send({ type: "control", take })) report("终端未连接，操作未发送。"); };
+    controlRef.current = (take) => { if (!send({ type: "control", take })) report(t("terminal.session.controlFailed")); };
 
     // Keystrokes leave the moment xterm produces them; the socket keeps their order. While detached they are dropped, never queued.
-    const input = terminal.onData((data) => { if (!send({ type: "input", data })) report("终端未连接，输入未发送。"); });
+    const input = terminal.onData((data) => { if (!send({ type: "input", data })) report(t("terminal.session.inputFailed")); });
     // Legacy mouse reports (?1000h without SGR ?1006h) arrive as bytes. The input channel is UTF-8 text, so a byte above
     // 127 (column or row past 95) would reach the program as two bytes: such an event is dropped whole, never sent wrong.
     const binary = terminal.onBinary((data) => { if (!/[\x80-\xff]/u.test(data)) send({ type: "input", data }); });

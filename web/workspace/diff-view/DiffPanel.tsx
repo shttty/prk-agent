@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useState } from "react";
 import { useEffect } from "react";
 import { useMemo } from "react";
@@ -30,6 +31,7 @@ export function DiffPanel({ path, visible }: DiffPanelProps) {
 }
 
 function DiffContent({ cacheKey, path, visible }: { cacheKey: string; path: string; visible: boolean }) {
+  const { t } = useTranslation();
   const { loadDiff } = useEditorContext();
   const [result, setResult] = useState<DiffResult>(() => {
     const reply = lastDiff.get(cacheKey);
@@ -45,22 +47,22 @@ function DiffContent({ cacheKey, path, visible }: { cacheKey: string; path: stri
       if (!live) return;
       lastDiff.set(cacheKey, reply);
       setResult({ status: "ok", reply });
-    }).catch((error) => { if (live) setResult({ status: "error", message: error instanceof Error ? error.message : "无法读取变更。" }); });
+    }).catch((error) => { if (live) setResult({ status: "error", message: error instanceof Error ? error.message : t("diff.panel.failed") }); });
     return () => { live = false; };
-  }, [cacheKey, loadDiff, path, visible, serial]);
+  }, [cacheKey, loadDiff, path, visible, serial, t]);
   const diff = useMemo(() => (result.status === "ok" ? rowsOf(result.reply) : null), [result]);
-  return <section className="pi-file pi-diff" data-path={path} data-status={result.status} data-source={result.status === "ok" ? result.reply.kind : undefined} aria-label={`${baseName(path)} 的变更`}>
+  return <section className="pi-file pi-diff" data-path={path} data-status={result.status} data-source={result.status === "ok" ? result.reply.kind : undefined} aria-label={t("diff.panel.label", { name: baseName(path) })}>
     <div className="pi-diff-body">
       {result.status === "error" ? <div className="pi-file-empty"><InlineAlert>{result.message}</InlineAlert></div>
         : result.status !== "ok" ? <div className="pi-file-empty"><Loader size="sm" /></div>
         : diff ? <DiffBlock diff={diff} query={{ filename: path }} limit={Number.MAX_SAFE_INTEGER} />
-        : <div className="pi-file-empty" data-empty="true">没有可显示的变更。</div>}
+        : <div className="pi-file-empty" data-empty="true">{t("diff.panel.empty")}</div>}
     </div>
     <div className="pi-file-status">
       <span className="pi-file-status-path">{path}</span>
-      {result.status === "ok" && result.reply.truncated ? <Badge component="span" variant="light" color="yellow" size="sm" tt="none">已截断</Badge> : null}
+      {result.status === "ok" && result.reply.truncated ? <Badge component="span" variant="light" color="yellow" size="sm" tt="none">{t("diff.panel.truncated")}</Badge> : null}
       {diff ? <span className="pi-diff-counts"><span className={diff.add > 0 ? "is-add" : "is-zero"}>+{diff.add}</span> <span className={diff.del > 0 ? "is-del" : "is-zero"}>-{diff.del}</span></span> : null}
-      <Button data-action="reload-diff" size="compact-xs" variant="subtle" leftSection={<IconRefresh size={12} />} loading={result.status === "loading"} onClick={() => setSerial((value) => value + 1)}>刷新</Button>
+      <Button data-action="reload-diff" size="compact-xs" variant="subtle" leftSection={<IconRefresh size={12} />} loading={result.status === "loading"} onClick={() => setSerial((value) => value + 1)}>{t("diff.panel.refresh")}</Button>
     </div>
   </section>;
 }

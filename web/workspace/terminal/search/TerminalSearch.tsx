@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import type { RefObject } from "react";
 import type { SearchAddon } from "@xterm/addon-search";
 import type { Terminal } from "@xterm/xterm";
@@ -19,6 +20,7 @@ type TerminalSearchProps = { search: RefObject<SearchAddon | null>; term: RefObj
  * Enter / Shift+Enter step to the next / previous match, Escape closes and returns focus to the terminal.
  * `search`, `term`, `host`: refs to the shell's SearchAddon, its xterm, and the element theme colours are read from. */
 export function TerminalSearch({ search, term: xterm, host, onClose }: TerminalSearchProps) {
+  const { t } = useTranslation();
   const [term, setTerm] = useState("");
   const [results, setResults] = useState({ resultIndex: -1, resultCount: 0 });
   const input = useRef<HTMLInputElement>(null);
@@ -40,14 +42,14 @@ export function TerminalSearch({ search, term: xterm, host, onClose }: TerminalS
   const { resultIndex, resultCount } = results;
   const count = !term ? "" : !resultCount ? "0" : `${resultIndex < 0 ? "?" : resultIndex + 1}/${resultCount}${resultCount >= LIMIT ? "+" : ""}`;
   return <div className="pi-term-search" data-kind="terminal-search" data-count={term ? resultCount : undefined} data-index={term ? resultIndex : undefined}>
-    <TextInput ref={input} size="xs" value={term} aria-label="在终端中查找" placeholder="查找" rightSection={<span className="pi-term-search-count">{count}</span>} rightSectionWidth={64}
+    <TextInput ref={input} size="xs" value={term} aria-label={t("terminal.search.label")} placeholder={t("terminal.search.placeholder")} rightSection={<span className="pi-term-search-count">{count}</span>} rightSectionWidth={64}
       onChange={(event) => { const value = event.currentTarget.value; setTerm(value); find(value, false, true); }}
       onKeyDown={(event) => {
         if (event.key === "Escape") { event.preventDefault(); close(); }
         else if (event.key === "Enter") { event.preventDefault(); find(term, event.shiftKey); }
       }} />
-    <ActionIcon size="sm" variant="subtle" color="gray" data-action="search-previous" aria-label="上一个" disabled={!term} onClick={() => find(term, true)}><IconChevronUp size={15} /></ActionIcon>
-    <ActionIcon size="sm" variant="subtle" color="gray" data-action="search-next" aria-label="下一个" disabled={!term} onClick={() => find(term, false)}><IconChevronDown size={15} /></ActionIcon>
-    <ActionIcon size="sm" variant="subtle" color="gray" data-action="search-close" aria-label="关闭查找" onClick={close}><IconX size={15} /></ActionIcon>
+    <ActionIcon size="sm" variant="subtle" color="gray" data-action="search-previous" aria-label={t("terminal.search.previous")} disabled={!term} onClick={() => find(term, true)}><IconChevronUp size={15} /></ActionIcon>
+    <ActionIcon size="sm" variant="subtle" color="gray" data-action="search-next" aria-label={t("terminal.search.next")} disabled={!term} onClick={() => find(term, false)}><IconChevronDown size={15} /></ActionIcon>
+    <ActionIcon size="sm" variant="subtle" color="gray" data-action="search-close" aria-label={t("terminal.search.close")} onClick={close}><IconX size={15} /></ActionIcon>
   </div>;
 }

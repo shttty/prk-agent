@@ -4,4 +4,4 @@ import type { ApiFailure } from "./file-store-types.ts";
  * (`INVALID_REQUEST`, `details.reason:"target-mismatch"`). Not a timestamp CONFLICT: nothing was executed, nothing is retried. */
 export const isTargetMismatch = (error: ApiFailure | null | undefined) => error?.details?.reason === "target-mismatch";
 
-export const TARGET_MISMATCH_NOTICE = "会话的执行环境已切换，该操作未执行。";
+export const TARGET_MISMATCH_NOTICE = "files.target.mismatch";

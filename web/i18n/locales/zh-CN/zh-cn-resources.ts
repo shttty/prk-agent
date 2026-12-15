@@ -1,11 +1,16 @@
 import archive from "./archive.ts";
 import banners from "./banners.ts";
 import connection from "./connection.ts";
+import debugTools from "./debug-tools.ts";
 import delegation from "./delegation.ts";
 import designSystem from "./design-system.ts";
+import diff from "./diff.ts";
+import fileTree from "./file-tree.ts";
+import files from "./files.ts";
 import layout from "./layout.ts";
 import nativeActions from "./native-actions.ts";
 import payloads from "./payloads.ts";
+import prompt from "./prompt.ts";
 import references from "./references.ts";
 import requests from "./requests.ts";
 import send from "./send.ts";
@@ -18,19 +23,26 @@ import sidebar from "./sidebar.ts";
 import stage from "./stage.ts";
 import stream from "./stream.ts";
 import targets from "./targets.ts";
+import terminal from "./terminal.ts";
 import unreadable from "./unreadable.ts";
 import workbench from "./workbench.ts";
+import workspace from "./workspace.ts";
 
 // One file per feature domain; its name is the first key segment.
 export default {
   archive,
   banners,
   connection,
+  debugTools,
   delegation,
   designSystem,
+  diff,
+  fileTree,
+  files,
   layout,
   nativeActions,
   payloads,
+  prompt,
   references,
   requests,
   send,
@@ -43,6 +55,8 @@ export default {
   stage,
   stream,
   targets,
+  terminal,
   unreadable,
   workbench,
+  workspace,
 } as const;

@@ -1,3 +1,5 @@
+import { t as translate } from "../../i18n/assemble-i18n.ts";
+import { useTranslation } from "react-i18next";
 import type { MouseEvent, ReactNode } from "react";
 import type { PageApi } from "../../shell/page/page-types.ts";
 import type { DirEntry } from "../file-paths/path-types.ts";
@@ -52,11 +54,12 @@ type FileTreeProps = {
   onTogglePin: (() => void) | null; onCollapse: ((event: MouseEvent<HTMLElement>) => void) | null; controls?: ReactNode;
 };
 
-const listFailure = (error: ApiFailure) => (isTargetMismatch(error) ? TARGET_MISMATCH_NOTICE : error.message);
+const listFailure = (error: ApiFailure) => (isTargetMismatch(error) ? translate(TARGET_MISMATCH_NOTICE) : error.message);
 const listed = (result: ListReply): TreeNode => ({ open: true, loading: false, error: "", entries: sortEntries(result.entries), truncated: result.truncated === true });
-const jumpFailure = (error: ApiFailure) => (error.code === "NOT_FOUND" ? "路径不存在。"
-  : error.details?.reason === "invalid-path" ? "请输入绝对路径或以 ~ 开头的路径。" : listFailure(error));
+const jumpFailure = (error: ApiFailure) => (error.code === "NOT_FOUND" ? translate("fileTree.nav.missing")
+  : error.details?.reason === "invalid-path" ? translate("fileTree.nav.invalid") : listFailure(error));
 export default function FileTree({ api, sessionId, target, environment, activePath, visible, onOpenFile, onMoved, onDeleted, onOverwritten, hasUnsaved, pinned, onTogglePin, onCollapse, controls }: FileTreeProps) {
+  const { t } = useTranslation();
   const base = `/sessions/${encodeURIComponent(sessionId)}/files`;
   const key = `${sessionId}\n${environment}`;
   const [listing, setListing] = useState(() => {
@@ -176,30 +179,30 @@ export default function FileTree({ api, sessionId, target, environment, activePa
   const tree: TreeContextValue = { showHidden, query, nodes, goTo, openFile: onOpenFile, activePath, editing, cutPath: clip?.mode === "cut" ? clip.entry.path : null, onMenu, onMore, commitName, cancelEdit: () => setEditing(null) };
   const removingDirty = removing ? hasUnsaved(removing.path) : false;
 
-  return <nav className="pi-files" id="files-panel" aria-label="文件">
+  return <nav className="pi-files" id="files-panel" aria-label={t("fileTree.nav.label")}>
     <Group className="pi-files-top" gap={4} wrap="wrap" mih={36} pl={11} pr={6}>
       <Box className="pi-files-path" flex="1 1 80px" miw={80}>{root !== null ? <PathBar items={pathItems(root)} visible={visible} onGo={goTo} onJump={jump} /> : null}</Box>
       <Group className="pi-files-top-actions" gap={2} wrap="nowrap" ml="auto">
-        <Tooltip label="筛选文件"><ActionIcon id="files-search-toggle" size="sm" variant="subtle" color="gray" aria-label="筛选文件" aria-expanded={searchOpen} onClick={() => (searchOpen ? closeSearch() : openSearch())}><IconSearch size={14} /></ActionIcon></Tooltip>
-        <Tooltip label="新建与目录操作"><ActionIcon id="files-new" size="sm" variant="subtle" color="gray" aria-label="新建" disabled={root === null} onClick={(event) => onMore(event, null)}><IconPlus size={14} /></ActionIcon></Tooltip>
-        {onTogglePin ? <Tooltip label={pinned ? "取消固定" : "固定为侧栏"}><ActionIcon id="pin-tree" size="sm" variant="subtle" color="gray" aria-label={pinned ? "取消固定目录栏" : "固定目录栏"} aria-pressed={pinned} onClick={onTogglePin}>{pinned ? <IconPinFilled size={14} /> : <IconPin size={14} />}</ActionIcon></Tooltip> : null}
-        {onCollapse ? <Tooltip label="收起目录栏"><ActionIcon id="collapse-tree" size="sm" variant="subtle" color="gray" aria-label="收起目录栏" onClick={onCollapse}><IconChevronsRight size={14} /></ActionIcon></Tooltip> : null}
+        <Tooltip label={t("fileTree.nav.filterHint")}><ActionIcon id="files-search-toggle" size="sm" variant="subtle" color="gray" aria-label={t("fileTree.nav.filterLabel")} aria-expanded={searchOpen} onClick={() => (searchOpen ? closeSearch() : openSearch())}><IconSearch size={14} /></ActionIcon></Tooltip>
+        <Tooltip label={t("fileTree.nav.createHint")}><ActionIcon id="files-new" size="sm" variant="subtle" color="gray" aria-label={t("fileTree.nav.createLabel")} disabled={root === null} onClick={(event) => onMore(event, null)}><IconPlus size={14} /></ActionIcon></Tooltip>
+        {onTogglePin ? <Tooltip label={pinned ? t("fileTree.nav.unpinHint") : t("fileTree.nav.pinHint")}><ActionIcon id="pin-tree" size="sm" variant="subtle" color="gray" aria-label={pinned ? t("fileTree.nav.unpinLabel") : t("fileTree.nav.pinLabel")} aria-pressed={pinned} onClick={onTogglePin}>{pinned ? <IconPinFilled size={14} /> : <IconPin size={14} />}</ActionIcon></Tooltip> : null}
+        {onCollapse ? <Tooltip label={t("fileTree.nav.collapseHint")}><ActionIcon id="collapse-tree" size="sm" variant="subtle" color="gray" aria-label={t("fileTree.nav.collapseLabel")} onClick={onCollapse}><IconChevronsRight size={14} /></ActionIcon></Tooltip> : null}
       </Group>
       {controls ? <Box ml="auto">{controls}</Box> : null}
     </Group>
     {searchOpen ? <div className="pi-files-search-row">
       <div className="pi-files-search-box">
         <IconSearch size={13} className="pi-files-search-icon" aria-hidden="true" />
-        <input ref={searchInput} id="files-filter" className="pi-files-filter" type="search" placeholder="筛选文件…" aria-label="筛选当前目录" autoComplete="off" value={query} onChange={(event) => setQuery(event.target.value)} onKeyDown={(event) => { if (event.key === "Escape") closeSearch(); }} />
-        <ActionIcon id="files-search-close" className="pi-files-search-close" size="xs" variant="subtle" color="gray" aria-label="关闭筛选" onClick={closeSearch}><IconX size={13} /></ActionIcon>
+        <input ref={searchInput} id="files-filter" className="pi-files-filter" type="search" placeholder={t("fileTree.nav.placeholder")} aria-label={t("fileTree.nav.query")} autoComplete="off" value={query} onChange={(event) => setQuery(event.target.value)} onKeyDown={(event) => { if (event.key === "Escape") closeSearch(); }} />
+        <ActionIcon id="files-search-close" className="pi-files-search-close" size="xs" variant="subtle" color="gray" aria-label={t("fileTree.nav.closeFilter")} onClick={closeSearch}><IconX size={13} /></ActionIcon>
       </div>
     </div> : null}
-    {opError ? <InlineAlert m="xs" flex="none" withCloseButton closeButtonLabel="关闭错误提示" onClose={() => setOpError("")}>{opError}</InlineAlert> : null}
+    {opError ? <InlineAlert m="xs" flex="none" withCloseButton closeButtonLabel={t("fileTree.nav.closeError")} onClose={() => setOpError("")}>{opError}</InlineAlert> : null}
     {uploadProgress ? <div id="file-upload-progress" data-transferred={uploadProgress.bytes} data-total={uploadProgress.size}>
-      <Text size="xs" mx="xs" truncate>{uploadProgress.bytes < uploadProgress.size ? "正在上传" : "正在保存"}：{uploadProgress.name}</Text>
-      <Progress m="xs" size="xs" aria-label={`上传 ${uploadProgress.name}`} value={uploadProgress.size ? 100 * uploadProgress.bytes / uploadProgress.size : 100} />
+      <Text size="xs" mx="xs" truncate>{uploadProgress.bytes < uploadProgress.size ? t("fileTree.nav.uploading", { name: uploadProgress.name }) : t("fileTree.nav.saving", { name: uploadProgress.name })}</Text>
+      <Progress m="xs" size="xs" aria-label={t("fileTree.nav.progressLabel", { name: uploadProgress.name })} value={uploadProgress.size ? 100 * uploadProgress.bytes / uploadProgress.size : 100} />
     </div> : null}
-    <div className="pi-files-list" aria-label="目录内容" onContextMenu={(event) => { if (root !== null) onMenu(event, null); }}>
+    <div className="pi-files-list" aria-label={t("fileTree.nav.contents")} onContextMenu={(event) => { if (root !== null) onMenu(event, null); }}>
       {rootError ? <InlineAlert m="xs">{rootError}</InlineAlert> : root === null ? <div className="pi-files-note"><Loader size={12} /></div>
         : <TreeContext.Provider value={tree}><DirectoryList path={root} /></TreeContext.Provider>}
     </div>

@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { Group, Text, UnstyledButton } from "@mantine/core";
 import { useState } from "react";
 import type { CapturedRequest, PromptDiff } from "../../../src/gateway/wire/web-types.ts";
@@ -9,15 +10,16 @@ type PromptSystemProps = { latest: CapturedRequest; diff: PromptDiff | null };
 
 /** The system prompt by section: key, size and what changed since the previous request; a row opens that section's full text. */
 export function PromptSystem({ latest, diff }: PromptSystemProps) {
+  const { t } = useTranslation();
   const [open, setOpen] = useState<string | null>(null);
   const { system } = latest;
-  if (!system) return <PromptSection title="系统提示" summary={`${latest.api} 的请求体不解析，只知道总长。`} field="system" />;
+  if (!system) return <PromptSection title={t("prompt.system.unknownTitle")} summary={t("prompt.system.unknown", { api: latest.api })} field="system" />;
   const sections = system.sections;
-  const rows = sections ? [...(sections.baseChars > 0 ? [{ key: "正文", chars: sections.baseChars, start: 0 }] : []), ...sections.entries] : [{ key: "全文", chars: system.chars, start: 0 }];
+  const rows = sections ? [...(sections.baseChars > 0 ? [{ key: t("prompt.system.body"), chars: sections.baseChars, start: 0 }] : []), ...sections.entries] : [{ key: t("prompt.system.full"), chars: system.chars, start: 0 }];
   const removed = diff?.sections?.removed ?? [];
-  const same = diff?.system ? (diff.system.changed ? " · 与上次不同" : " · 与上次相同") : "";
-  const note = sections ? "" : " · 与本轮渲染结果不一致（provider 改写了文本），不分段";
-  return <PromptSection title="系统提示" summary={`${system.chars.toLocaleString()} 字符${same}${note}`} field="system">
+  const same = diff?.system ? (diff.system.changed ? t("prompt.system.changed") : t("prompt.system.same")) : "";
+  const note = sections ? "" : t("prompt.system.rewritten");
+  return <PromptSection title={t("prompt.system.title")} summary={t("prompt.system.summary", { count: system.chars, size: system.chars.toLocaleString(), same, note })} field="system">
     {rows.map((row) => {
       const mark = changeMark(diff?.sections, row.key);
       return <div key={row.key} data-section-key={row.key}>
@@ -33,7 +35,7 @@ export function PromptSystem({ latest, diff }: PromptSystemProps) {
     })}
     {removed.map((entry) => <Group key={entry.key} gap={10} wrap="nowrap" px={8} py={5} data-section-key={entry.key} data-removed="true">
       <Text size="sm" truncate flex={1} c="dimmed">{entry.key}</Text>
-      <Text size="xs" c="dimmed">已移除</Text>
+      <Text size="xs" c="dimmed">{t("prompt.system.removed")}</Text>
       <Text size="xs" c="dimmed" w={72} ta="right">{entry.chars.toLocaleString()}</Text>
     </Group>)}
   </PromptSection>;

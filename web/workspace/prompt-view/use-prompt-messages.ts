@@ -1,3 +1,4 @@
+import { t } from "../../i18n/assemble-i18n.ts";
 import { useCallback, useEffect, useState } from "react";
 import type { PromptMessagesPart } from "../../../src/gateway/wire/web-types.ts";
 import { useEditorContext } from "../file-editor/use-editor-context.ts";
@@ -22,7 +23,7 @@ export function usePromptMessages(total: number, seq: number) {
       const turn = page.turnStart ?? total;
       const opened = new Set(Array.from({ length: OPEN_FROM_TURN }, (_, step) => turn + step).filter((index) => index >= offset && index < total));
       setState({ status: "ok", loaded: { first: offset, messages: page.messages, outline: page.outline, opened } });
-    }).catch((error: unknown) => { if (live) setState({ status: "error", message: error instanceof Error ? error.message : "无法读取消息。" }); });
+    }).catch((error: unknown) => { if (live) setState({ status: "error", message: error instanceof Error ? error.message : t("prompt.load.messages") }); });
     return () => { live = false; };
   }, [loadPromptPart, total, seq]);
   const loadEarlier = useCallback(() => {
@@ -32,7 +33,7 @@ export function usePromptMessages(total: number, seq: number) {
     setEarlier(true);
     loadPromptPart<PromptMessagesPart>(`messages?offset=${offset}&limit=${loaded.first - offset}`).then((page) => {
       if (page.seq === seq) setState({ status: "ok", loaded: { ...loaded, first: offset, messages: [...page.messages, ...loaded.messages], outline: [...page.outline, ...loaded.outline] } });
-    }).catch((error: unknown) => setState({ status: "error", message: error instanceof Error ? error.message : "无法读取消息。" })).finally(() => setEarlier(false));
+    }).catch((error: unknown) => setState({ status: "error", message: error instanceof Error ? error.message : t("prompt.load.earlier") })).finally(() => setEarlier(false));
   }, [loadPromptPart, seq, state, earlier]);
   return { state, loadEarlier, loadingEarlier: earlier };
 }
