@@ -1,4 +1,11 @@
 export default {
+  reload: {
+    unavailable: "会话不可用，已取消重载。",
+    connectionFailed: "会话连接失败，已取消重载。",
+    switched: "已切换会话，已取消重载。",
+    busy: "会话未空闲，已取消重载。",
+    failed: "重载失败，请检查会话状态。"
+  },
   result: {
     sessionFile: "会话文件",
     failed: "原生操作失败。",

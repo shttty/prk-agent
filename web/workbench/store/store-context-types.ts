@@ -20,6 +20,7 @@ export type StoreContext = {
   listeners: Set<() => void>;
   storage: SessionStorage;
   source: EventSource | null;
+  pendingReload?: { sessionId: string; finish: (snapshotAccepted: boolean) => void };
   sendProgressChecks: Set<() => void>;
   workbenchSource: EventSource | null;
   /** Bumped by every selection change; an async step compares it to know the selection moved on. */

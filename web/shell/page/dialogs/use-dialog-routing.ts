@@ -1,5 +1,5 @@
 import type { Dispatch, SetStateAction } from "react";
-import type { DialogState, PageActions, RequestCounter } from "../page-types.ts";
+import type { DialogState, PageActions, PageStore, RequestCounter } from "../page-types.ts";
 import { useMemo } from "react";
 /**
  * Stable handlers that route sidebar/menu requests to dialogs, settings or session actions. They read the current
@@ -8,10 +8,10 @@ import { useMemo } from "react";
 type DialogRoutingOptions = {
   sessionRequest: RequestCounter; setDialog: Dispatch<SetStateAction<DialogState | null>>; actions: PageActions; setSidebarOpen: Dispatch<SetStateAction<boolean>>;
   setSettingsSection: Dispatch<SetStateAction<string | null>>; setSettingsOpen: Dispatch<SetStateAction<boolean>>; setDialogSerial: Dispatch<SetStateAction<number>>;
-  store: { getSnapshot: () => { selectedSessionId: string | null; sessions: Map<string, unknown> } };
+  store: PageStore; setReloadWarning: (text: string | null) => void;
 };
 
-export function useDialogRouting({ sessionRequest, setDialog, actions, setSidebarOpen, setSettingsSection, setSettingsOpen, setDialogSerial, store }: DialogRoutingOptions) {
+export function useDialogRouting({ sessionRequest, setDialog, actions, setSidebarOpen, setSettingsSection, setSettingsOpen, setDialogSerial, store, setReloadWarning }: DialogRoutingOptions) {
   return useMemo(() => {
     const selectSession = (name: string) => { sessionRequest.current += 1; setDialog(null); void actions.selectSession(name); setSidebarOpen(false); };
     const showSettings = (section: string | null) => { setSidebarOpen(false); setSettingsSection(section); setSettingsOpen(true); };
@@ -29,12 +29,12 @@ export function useDialogRouting({ sessionRequest, setDialog, actions, setSideba
       const request = ++sessionRequest.current;
       setDialog(null);
       setSidebarOpen(false);
+      if (type === "reload") { actions.reloadSession(name, setReloadWarning); return; }
       if (store.getSnapshot().selectedSessionId !== name && await actions.selectSession(name) === false) return;
       const current = store.getSnapshot();
       if (request !== sessionRequest.current || current.selectedSessionId !== name || !current.sessions.has(name)) return;
       if (type === "recover") { await actions.recoverSession("auto"); return; }
       if (type === "clone") { await actions.executeNativeAction("clone", {}, { transcript: false }); return; }
-      if (type === "reload") { await actions.executeNativeAction("reload", {}, { transcript: false }); return; }
       if (type === "export-html" || type === "export-jsonl") { await actions.executeNativeAction("export", { format: type.slice("export-".length) }, { transcript: false }); return; }
       setDialogSerial((value) => value + 1);
       setDialog({ type, targetName: name, sessionId: name });
@@ -42,5 +42,5 @@ export function useDialogRouting({ sessionRequest, setDialog, actions, setSideba
     // The store actions report their own failures (banner, notice); nothing is left to catch here.
     const sessionAction = (type: string, name: string) => { void routeSessionAction(type, name); };
     return { selectSession, open, openSettings: () => showSettings(null), openSettingsSection: (section: string) => showSettings(section), sessionAction };
-  }, [sessionRequest, setDialog, actions, setSidebarOpen, setSettingsSection, setSettingsOpen, setDialogSerial, store]);
+  }, [sessionRequest, setDialog, actions, setSidebarOpen, setSettingsSection, setSettingsOpen, setDialogSerial, store, setReloadWarning]);
 }

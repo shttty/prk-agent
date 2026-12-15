@@ -63,6 +63,8 @@ export default function App({ store }: { store: PageStore }) {
   const status = useWorkbench((state: WorkbenchState) => state.session.snapshot?.state || selectedListedRow(state)?.state);
   const recovering = useWorkbench((state: WorkbenchState) => state.session.pending.has("recovering"));
   const notice = useWorkbench((state: WorkbenchState) => state.session.notice);
+  // Selection and the first stream snapshot both replace session notices.
+  const [reloadWarning, setReloadWarning] = useState<string | null>(null);
   const service = useWorkbench((state: WorkbenchState) => state.service);
   const hasTargets = useWorkbench((state: WorkbenchState) => state.targets.length > 0);
   const targetLabel = useWorkbench((state: WorkbenchState) => state.targets.find((target: PublicExecutionTarget) => target.id === selectedListedRow(state)?.target)?.label);
@@ -125,7 +127,7 @@ export default function App({ store }: { store: PageStore }) {
     if (dialog?.sessionId && dialog.sessionId !== selectedSessionId) setDialog(null);
   }, [dialog, selectedSessionId]);
   useEffect(() => setSidebarOpen(false), [mobile, compact]);
-  const { selectSession, open, openSettings, openSettingsSection, sessionAction } = useDialogRouting({ sessionRequest, setDialog, actions, setSidebarOpen, setSettingsSection, setSettingsOpen, setDialogSerial, store });
+  const { selectSession, open, openSettings, openSettingsSection, sessionAction } = useDialogRouting({ setReloadWarning, sessionRequest, setDialog, actions, setSidebarOpen, setSettingsSection, setSettingsOpen, setDialogSerial, store });
   const dialogMatches = !dialog?.sessionId || dialog.sessionId === selectedSessionId;
   // Stable per dialog: dialogs key their data loading on `actions`, so a fresh object on every
   // App render (any store update) would refetch, unmount open dropdowns and reset selections.
@@ -202,7 +204,9 @@ export default function App({ store }: { store: PageStore }) {
     <main className="workspace" id="workspace" onPointerDownCapture={dismissList} onFocusCapture={dismissList}>
       <Topbar mobile={mobile} sessionRow={sessionRow} status={status} place={monitorPlace} sidebarOpen={sidebarOpen} onOpenSidebar={() => setSidebarOpen(true)} recoverButton={recoverButton}
         monitorSheet={monitorSheet} onToggleMonitor={toggleMonitor} workspaceAvailable={workspaceAvailable} workspaceOpen={workspaceOpen} onToggleWorkspace={() => { if (!workspaceOpen) setMonitorSheet(false); toggleWorkspace(); }} />
-      {notice && <Notification className="workbench-notice" role="status" aria-live="polite" color={notice.tone === "warning" ? "yellow" : "blue"} onClose={actions.clearNotice} closeButtonProps={{ "aria-label": t("shell.page.closeNotice") }}>{notice.text}</Notification>}
+      {(notice || reloadWarning) && <Notification className="workbench-notice" role="status" aria-live="polite" color={reloadWarning || notice?.tone === "warning" ? "yellow" : "blue"}
+        closeButtonProps={{ "aria-label": t("shell.page.closeNotice") }} onClose={() => { setReloadWarning(null); actions.clearNotice(); }}>
+        {reloadWarning && <div>{reloadWarning}</div>}{notice?.text}</Notification>}
       {sessionRow ? <div className="chat-container">
         {mobile && monitorPanel && <><Overlay component="button" type="button" fixed bd={0} bg="transparent" zIndex="var(--pi-z-monitor)"
           aria-label={t("shell.page.closeMonitor")} data-action="close-monitor-sheet" onClick={closeMonitorSheet} />{monitorPanel}</>}

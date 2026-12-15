@@ -7,6 +7,7 @@ import { closeObservedEventSource } from "../observation/close-observed-event-so
 import { clearSendProgressChecks } from "./clear-send-progress-checks.ts";
 
 export function closeEventSource(ctx: StoreContext) {
+  ctx.pendingReload?.finish(false);
   clearSendProgressChecks(ctx);
   clearTimeout(ctx.renderTimer);
   ctx.renderTimer = undefined;

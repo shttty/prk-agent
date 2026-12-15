@@ -17,6 +17,7 @@ import { loadHistoryPage } from "./session-stream/load-history-page.ts";
 import { loadHistoryThrough } from "./session-stream/load-history-through.ts";
 import { nativeData } from "./native-actions/native-data.ts";
 import { executeNativeAction } from "./native-actions/execute-native-action.ts";
+import { reloadSession } from "./native-actions/reload-session.ts";
 import { forkMessage } from "./native-actions/fork-message.ts";
 import { rerunMessage } from "./native-actions/rerun-message.ts";
 import { cancelNativeAction } from "./native-actions/cancel-native-action.ts";
@@ -76,6 +77,7 @@ export function createWorkbenchActions(ctx: StoreContext) {
     loadHistoryThrough: bind(loadHistoryThrough),
     nativeData: <Data extends Record<string, unknown> = Record<string, unknown>>(action: string, args?: Record<string, unknown>) => nativeData<Data>(ctx, action, args),
     executeNativeAction: bind(executeNativeAction),
+    reloadSession: bind(reloadSession),
     forkMessage: bind(forkMessage),
     rerunMessage: bind(rerunMessage),
     cancelNativeAction: bind(cancelNativeAction),

@@ -49,8 +49,14 @@ export function openEventSource(ctx: StoreContext, name: string, token: number, 
   const snapshotHandler = (event: Event) => {
     if (!isCurrent()) return;
     const streamId = ctx.state.session.streamId;
-    handleSsePayload(ctx, parseEvent(event));
-    settleReconnecting();
+    let accepted = false;
+    try {
+      const ingested = handleSsePayload(ctx, parseEvent(event));
+      settleReconnecting();
+      accepted = ingested;
+    } finally {
+      if (isCurrent()) ctx.pendingReload?.finish(accepted);
+    }
     // A new stream reloads the catalog while ingesting; a same-stream reconnect may have missed catalog changes.
     if (reopened && streamId !== null && streamId === ctx.state.session.streamId) void loadNativeCatalog(ctx, name, token);
     reopened = false;
@@ -67,6 +73,7 @@ export function openEventSource(ctx: StoreContext, name: string, token: number, 
   current.onmessage = hostHandler;
   current.onerror = (event) => {
     if (!isCurrent()) return;
+    ctx.pendingReload?.finish(false);
     if (event instanceof MessageEvent && typeof event.data === "string") {
       const body = parseEvent(event);
       closeEventSource(ctx);
