@@ -30,7 +30,6 @@ function highlight(text: Text, inline: boolean) {
   for (const match of value.matchAll(REFERENCE)) {
     const [full, added, separator, deleted, token = "", location] = match;
     const commit = !location && COMMIT.test(token) && /[a-f]/i.test(token)
-      // eslint-disable-next-line no-restricted-syntax -- Recognize commit references in message content.
       && (inline || /\d/.test(token) || token.length > 7 || /(?:commit|提交)[:： ]*$/i.test(value.slice(0, match.index)));
     if (!added && !commit && !isPath(token, location)) continue;
     if (start < match.index) parts.push({ type: "text", value: value.slice(start, match.index) });
