@@ -5,6 +5,7 @@ import { c as readColor } from "./contrast/read-color.ts";
 import { mix } from "./contrast/mix.ts";
 import { tint as tintColor } from "./contrast/tint.ts";
 
+export type ThemeContrastId = "body" | "secondary" | "line-number" | "comment" | `diff-${"add" | "del"}${"" | "-number" | "-syntax"}`;
 export function themeWarnings(theme: ThemeDocument) {
   const tokens = resolvedTokens(theme);
   const c = readColor.bind(undefined, tokens);
@@ -13,7 +14,7 @@ export function themeWarnings(theme: ThemeDocument) {
   const dim = mix(c("muted"), c("faint"), 0.3);
   const tint = tintColor.bind(undefined, code, c);
   const gutter = tint("code-ink", 0.06);
-  const pairs: [string, Color, Color, string?][] = [
+  const pairs: [ThemeContrastId | `body-${string}` | `secondary-${string}`, Color, Color, string?][] = [
     ["body", c("ink"), bg],
     ["secondary", c("muted"), bg],
     ["line-number", dim, gutter],

@@ -44,7 +44,7 @@ test("known refusal keeps a failed bubble; retry sends a new ID and preserves un
   assert.equal(ctx.state.draft, "");
   assert.deepEqual(sending.optimistic.attachments, [attachment]);
   setDraft(ctx, "Other draft");
-  refused.resolve(Response.json({ error: "busy", details: { submitted: false, stage: "wake", reason: "offline" } }, { status: 503 }));
+  refused.resolve(Response.json({ error: "busy", details: { submitted: false, stage: "wake", reason: "wake-failed", detail: "offline" } }, { status: 503 }));
   assert.equal(await send, false);
   const failure = ctx.state.session.localMessages.get(original);
   assert.equal(failure.status, "failed");

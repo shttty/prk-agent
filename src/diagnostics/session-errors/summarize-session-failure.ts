@@ -1,10 +1,11 @@
+import type { WireError } from "../../gateway/wire/create-error.ts";
 import type { AgentSession } from "@earendil-works/pi-coding-agent";
 import { DEFAULT_SESSION_OPTIONS, type SessionOptions } from "../../config/session/session-options.ts";
 import { latestAssistantFailure } from "./assistant-history/find-latest-assistant-failure.ts";
 import { firstLine } from "./details/read-first-line.ts";
 
 /** Original-TUI-level user error, enriched only when its transport text is otherwise useless. */
-export function summarizeSessionFailure(session: Pick<AgentSession, "messages">, fallback: string, after = 0, options: SessionOptions = DEFAULT_SESSION_OPTIONS) {
+export function summarizeSessionFailure(session: Pick<AgentSession, "messages">, fallback: string, after = 0, options: SessionOptions = DEFAULT_SESSION_OPTIONS): Pick<WireError, "code" | "message" | "details"> {
   const message = latestAssistantFailure(session, after, options);
   const fallbackLine = firstLine(fallback);
   const error = message ? (message.errorMessage?.trim() || fallbackLine).replace(/\s+/g, " ") : fallbackLine;

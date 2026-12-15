@@ -20,6 +20,7 @@ import { setCustom } from "./answers/set-custom.ts";
 import { answersPayload } from "./answers/answers-payload.ts";
 import { saved } from "./ask-draft-memory.ts";
 import { clamp } from "./clamp.ts";
+import { visibleOptionRows } from "./visible-option-rows.ts";
 import { AskQuestionPanel } from "./AskQuestionPanel.tsx";
 import { AskReview } from "./AskReview.tsx";
 import { AskSource } from "./AskSource.tsx";
@@ -107,7 +108,10 @@ export function AskDialog({ prompt, sessionKey, autoFocus = false, canStop = tru
   const draft = question ? drafts[question.id] ?? blankDraft() : blankDraft();
   const answer = question ? answers[tab] : undefined;
   const other = question ? question.options.length : 0;
-  const cursor = question ? clamp(cursors[question.id] ?? 0, 0, other) : 0;
+  const visible = question ? visibleOptionRows(question) : new Set<number>();
+  const rows = [...visible, other];
+  const position = Math.max(0, rows.indexOf(question ? cursors[question.id] ?? 0 : 0));
+  const cursor = rows[position] ?? other;
   const reviewing = !question;
 
   const choose = (row: number) => {
@@ -129,7 +133,11 @@ export function AskDialog({ prompt, sessionKey, autoFocus = false, canStop = tru
   };
   const onListKey = (event: KeyboardEvent<HTMLDivElement>) => {
     if (!question || event.target !== event.currentTarget) return;
-    if (event.key === "ArrowDown" || event.key === "ArrowUp") { event.preventDefault(); setCursor(question.id, clamp(cursor + (event.key === "ArrowDown" ? 1 : -1), 0, other)); }
+    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      event.preventDefault();
+      const next = position + (event.key === "ArrowDown" ? 1 : -1);
+      setCursor(question.id, rows[next] ?? cursor);
+    }
     else if (!direct && event.key === "ArrowRight") { event.preventDefault(); step(1); }
     else if (!direct && event.key === "ArrowLeft") { event.preventDefault(); step(-1); }
     else if (!direct && event.key === "Tab") { event.preventDefault(); step(event.shiftKey ? -1 : 1); }
@@ -173,7 +181,7 @@ export function AskDialog({ prompt, sessionKey, autoFocus = false, canStop = tru
 
     {question && answer
       ? <AskQuestionPanel id={id} position={tab} question={question} draft={draft} answer={answer} cursor={cursor} openField={openField} listRef={listRef}
-        onChoose={choose} onToggleNote={toggleNote} onKeyDown={onListKey}
+        rows={visible} onChoose={choose} onToggleNote={toggleNote} onKeyDown={onListKey}
         onNoteText={(text) => setDraft(question.id, (value) => ({ ...value, note: { ...value.note, text } }))}
         onCustomText={(text) => setDraft(question.id, (value) => setCustom(value, { ...value.custom, text }))} />
       : <AskReview questions={questions} answers={answers} unanswered={unanswered} onOpen={go} />}

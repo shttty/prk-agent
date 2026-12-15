@@ -1,3 +1,5 @@
+import { hasResourceKey } from "../../i18n/has-resource-key.ts";
+import delegationText from "../../i18n/locales/zh-CN/delegation.ts";
 import { t } from "../../i18n/assemble-i18n.ts";
 import type { DelegationPolicy } from "../../../src/gateway/wire/web-types.ts";
 
@@ -6,17 +8,10 @@ export const delegationLabel = () => t("delegation.delegationConstants.label");
 /** A role without its own level: no delegation policy reaches its prompt. */
 export const DELEGATION_UNSET = { get name() { return t("delegation.delegationConstants.unset"); }, get text() { return t("delegation.delegationConstants.description"); } };
 
-const BUILTIN = {
-  gated: "delegation.builtin.gated",
-  restrained: "delegation.builtin.restrained",
-  eager: "delegation.builtin.eager",
-  always: "delegation.builtin.always",
-  triage: "delegation.builtin.triage",
-} as const;
-const BUILT_IN_ORDER = Object.keys(BUILTIN);
+const BUILT_IN_ORDER = Object.keys(delegationText.builtin);
 
 export function builtinDescription(id: string) {
-  return Object.hasOwn(BUILTIN, id) ? t(BUILTIN[id as keyof typeof BUILTIN]) : undefined;
+  return hasResourceKey(delegationText.builtin, id) ? t(`delegation.builtin.${id}`) : undefined;
 }
 
 export function delegationOptions(policies: Readonly<Record<string, DelegationPolicy>>) {

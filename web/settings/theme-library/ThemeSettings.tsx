@@ -1,3 +1,5 @@
+import { hasResourceKey } from "../../i18n/has-resource-key.ts";
+import themeText from "../../i18n/locales/zh-CN/theme.ts";
 import { useTranslation } from "react-i18next";
 import type { ThemeDocument, ThemeEntry, ThemeImport, ThemeMode, ThemePreview } from "../../../src/gateway/wire/web-types.ts";
 import type { PageApi } from "../../shell/page/page-types.ts";
@@ -10,18 +12,6 @@ import { defaultThemes, resolvedTokens } from "../../../shared/themes.ts";
 import "./themes.css";
 type ImportError = { message: string; key?: string };
 
-const CONTRAST = new Map(Object.entries({
-  "body": "theme.contrast.body",
-  "secondary": "theme.contrast.secondary",
-  "line-number": "theme.contrast.lineNumber",
-  "comment": "theme.contrast.comment",
-  "diff-add": "theme.contrast.diffAdd",
-  "diff-add-number": "theme.contrast.diffAddNumber",
-  "diff-add-syntax": "theme.contrast.diffAddSyntax",
-  "diff-del": "theme.contrast.diffDel",
-  "diff-del-number": "theme.contrast.diffDelNumber",
-  "diff-del-syntax": "theme.contrast.diffDelSyntax",
-} as const));
 const MODES = [{ mode: "light", label: "theme.library.lightTheme" }, { mode: "dark", label: "theme.library.darkTheme" }] as const satisfies { mode: ThemeMode; label: string }[];
 const SCHEMES = [{ value: "auto", label: "theme.library.auto" }, { value: "light", label: "theme.library.light" }, { value: "dark", label: "theme.library.dark" }] as const satisfies { value: MantineColorScheme; label: string }[];
 
@@ -102,8 +92,8 @@ export default function ThemeSettings({ api }: { api: PageApi }) {
         </div>
         {preview.warnings.length > 0 && <Alert id="theme-aa-warnings" color="yellow" title={t("theme.library.contrast")}>
           <ul className="pi-theme-warnings">{preview.warnings.map(({ id, surface, ratio }) => {
-            const key = CONTRAST.get(id);
-            const label = surface ? t(id.startsWith("body-") ? "theme.contrast.bodySurface" : "theme.contrast.secondarySurface", { surface }) : key ? t(key) : id;
+            const label = surface ? t(id.startsWith("body-") ? "theme.surface.body" : "theme.surface.secondary", { surface })
+              : hasResourceKey(themeText.contrast, id) ? t(`theme.contrast.${id}`) : id;
             return <li key={id} data-pair={id} data-ratio={ratio}>{t("theme.library.ratio", { label, ratio: ratio.toFixed(2) })}</li>;
           })}</ul>
         </Alert>}

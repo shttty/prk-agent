@@ -1,6 +1,6 @@
 export default {
   memory: {
-    header: "临时调高 kernel 内存", question: "{{label}}：当前上限 {{current}} 字节，申请 {{max}}。理由：{{reason}}",
+    header: "临时调高 kernel 内存",
     approve: "同意", reject: "拒绝",
   },
   alert: { title: "● 待回答 · {{title}}", body: "有问题等待回答" },

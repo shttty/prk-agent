@@ -10,10 +10,9 @@ import connection from "./connection.ts";
 import debugTools from "./debug-tools.ts";
 import delegation from "./delegation.ts";
 import designSystem from "./design-system.ts";
-import failures from "./failures.ts";
+import wire from "./wire.ts";
 import diff from "./diff.ts";
 import entries from "./entries.ts";
-import errors from "./errors.ts";
 import extensionUi from "./extension-ui.ts";
 import fileTree from "./file-tree.ts";
 import files from "./files.ts";
@@ -70,10 +69,9 @@ export default {
   debugTools,
   delegation,
   designSystem,
-  failures,
+  wire,
   diff,
   entries,
-  errors,
   extensionUi,
   fileTree,
   files,

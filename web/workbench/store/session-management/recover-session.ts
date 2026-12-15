@@ -1,4 +1,4 @@
-import { errorMessage } from "../requests/error-message.ts";
+import { wireText } from "../../payloads/wire-text.ts";
 import { t } from "../../../i18n/assemble-i18n.ts";
 import type { StoreContext } from "../store-context-types.ts";
 import type { RecoverySelection } from "./session-management-types.ts";
@@ -46,7 +46,7 @@ export async function recoverSession(ctx: StoreContext, mode: "new" | "auto", se
       return true;
     }
     if (recovery.status === "unavailable") {
-      const detail = issue ? t("session.recover.setup", { issue: issueLabel(issue) }) : errorMessage(recovery);
+      const detail = issue ? t("session.recover.setup", { issue: issueLabel(issue) }) : wireText(recovery);
       patchSession(ctx, { recoveryMessage: detail });
       const banner = selection
         ? detail ? t("session.recover.startDetail", { detail }) : t("session.recover.start")

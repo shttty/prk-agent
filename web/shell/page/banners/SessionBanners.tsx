@@ -1,4 +1,4 @@
-import { errorMessage } from "../../../workbench/store/requests/error-message.ts";
+import { wireText } from "../../../workbench/payloads/wire-text.ts";
 import type { WorkbenchState } from "../page-types.ts";
 import { memo } from "react";
 import { useState } from "react";
@@ -77,7 +77,7 @@ export const SessionBanners = memo(function SessionBanners({ actions, onBottom }
     </Alert> : null,
     sessionRow && catalogError ? <Alert key="catalog" color="yellow" icon={<IconInfoCircle size={18} />} role="status">{t("banners.catalogUnavailable", { error: catalogError })}</Alert> : null,
     sessionRow && showUnavailable ? <Alert key="recovery" id="recovery-controls" data-kind="unavailable" color="yellow" icon={<IconInfoCircle size={18} />} role="status">
-      <Text size="sm" id="recovery-status">{sessionRow.recovery?.message ? t("banners.startFailedWithReason", { reason: errorMessage(sessionRow.recovery) }) : t("banners.startFailed")}</Text>
+      <Text size="sm" id="recovery-status">{sessionRow.recovery?.message ? t("banners.startFailedWithReason", { reason: wireText(sessionRow.recovery) }) : t("banners.startFailed")}</Text>
     </Alert> : null,
   ].filter((item) => item !== null);
   // Another session never inherits a fold: drop it during this render, before anything is drawn from it.

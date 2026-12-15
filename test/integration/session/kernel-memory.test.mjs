@@ -33,10 +33,10 @@ test("user approves top-level scope increases; the direct parent's model decides
   const ask = (id, max = "512M", reason = "验证内存分配") => call(id, "kernel_memory", { max, reason });
   const prompt = () => until(() => f.state(owner).extensionUi?.prompts.find((p) => p.kind === "ask"), "owner UI memory approval");
   const answer = async (p, index) => {
-    assert.equal(p.questions[0].code, "kernel-memory-approval");
-    assert.equal(p.questions[0].params.current, "268435456");
-    assert.equal(p.questions[0].params.max, "512M");
-    assert.equal(p.questions[0].params.reason, "验证内存分配");
+    assert.equal(p.questions[0].details.reason, "kernel-memory-approval");
+    assert.equal(p.questions[0].details.current, "268435456");
+    assert.equal(p.questions[0].details.max, "512M");
+    assert.equal(p.questions[0].details.justification, "验证内存分配");
     const action = await f.request("nativeAction", { sessionId: owner, requestId: crypto.randomUUID(), action: "extension-ui",
       args: { operation: "dialog", id: p.id, answers: [{ id: "memory", selected: [index] }] } });
     assert.equal(action.status, "completed");

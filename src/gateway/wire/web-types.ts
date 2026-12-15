@@ -40,3 +40,8 @@ export type { MemoryChange } from "../../sessions/memory/memory-types.ts";
 export type { NativeCatalog, NativeReferenceCandidate } from "../../sessions/native-interaction/native-types.ts";
 export type { CapturedRequest, Delta, MessageChange, MessageOutline, PromptDiff, PromptMessagesPart, PromptReport, PromptToolsPart } from "../../sessions/prompt-capture/capture-types.ts";
 export type { TerminalControl, TerminalEvent, TerminalSnapshot } from "../../workspace/terminals/terminals-types.ts";
+
+export type { WireReason } from "./wire-reason.ts";
+export type { BuiltinCapabilityGroupId } from "../../config/capabilities/capability-types.ts";
+export type { BuiltinDelegationId } from "../../config/session/delegation-levels.ts";
+export type { ThemeContrastId } from "../themes/inspect-contrast.ts";

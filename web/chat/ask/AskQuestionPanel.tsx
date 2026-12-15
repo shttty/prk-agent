@@ -1,4 +1,4 @@
-import { askQuestionText } from "./ask-question-text.ts";
+import { wireText } from "../../workbench/payloads/wire-text.ts";
 import { useTranslation } from "react-i18next";
 import type { KeyboardEvent, RefObject } from "react";
 import { ActionIcon, Group, SimpleGrid, Stack, Text } from "@mantine/core";
@@ -10,14 +10,18 @@ import type { AskQuestion, Draft, EffectiveAnswer, OpenField } from "./ask-types
 
 type AskQuestionPanelProps = {
   id: string; position: number; question: AskQuestion; draft: Draft; answer: EffectiveAnswer; cursor: number; openField: OpenField | null;
+  rows: ReadonlySet<number>;
   listRef: RefObject<HTMLDivElement | null>; onChoose: (row: number) => void; onToggleNote: (row: number) => void; onKeyDown: (event: KeyboardEvent<HTMLDivElement>) => void;
   onNoteText: (text: string) => void; onCustomText: (text: string) => void;
 };
 
 /** One question page: its options (with a note button each), the free-text "other" row and the highlighted option's preview. */
-export function AskQuestionPanel({ id, position, question: source, draft, answer, cursor, openField, listRef, onChoose, onToggleNote, onKeyDown, onNoteText, onCustomText }: AskQuestionPanelProps) {
+export function AskQuestionPanel({ id, rows, position, question: source, draft, answer, cursor, openField, listRef, onChoose, onToggleNote, onKeyDown, onNoteText, onCustomText }: AskQuestionPanelProps) {
   const { t } = useTranslation();
-  const question = askQuestionText(source);
+  const question = source.details?.reason === "kernel-memory-approval" ? {
+    ...source, question: wireText(source, source.question),
+    options: [{ label: t("ask.memory.approve") }, { label: t("ask.memory.reject") }],
+  } : source;
   const other = question.options.length;
   const active = question.options[cursor];
   const customOpen = openField?.kind === "custom" && openField.qid === question.id;
@@ -30,6 +34,7 @@ export function AskQuestionPanel({ id, position, question: source, draft, answer
       <Stack gap={8} miw={0}>
         <Stack ref={listRef} gap={2} className="pi-ask-list" role="listbox" tabIndex={0} aria-multiselectable={multi} aria-activedescendant={`${id}-row-${cursor}`} aria-label={question.question} onKeyDown={onKeyDown}>
           {question.options.map((option, row) => {
+            if (!rows.has(row)) return null;
             const selected = answer.selected.includes(row);
             const recommended = question.recommended === row;
             const hasNote = draft.note.row === row && Boolean(draft.note.text.trim());

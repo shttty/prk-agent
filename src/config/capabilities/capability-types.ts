@@ -2,6 +2,7 @@ import type { ToolExposure } from "@earendil-works/pi-coding-agent";
 import type { TerminalOptions } from "../terminal/terminal-options.ts";
 import type { ProviderPolicyError } from "../../sessions/model-providers/provider-types.ts";
 import type { LoadablePackage } from "../../plugins/package-load/package-load-types.ts";
+export type BuiltinCapabilityGroupId = `group:tools:${"kernel" | "local" | "library"}` | `group:skills:${"shared" | "global"}`;
 export type CapabilitySwitches = Record<string, boolean>;
 export type CapabilityChanges = Record<string, boolean | null>;
 

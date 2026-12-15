@@ -1,3 +1,4 @@
+import type { WireError } from "../../gateway/wire/create-error.ts";
 import type { AgentToolResult } from "@earendil-works/pi-agent-core";
 import type { AgentSession, AutocompleteProviderFactory, ExtensionUIContext, ReadonlyFooterDataProvider, WorkingIndicatorOptions, ToolRenderers, Theme } from "@earendil-works/pi-coding-agent";
 import type { AutocompleteProvider, Component, SelectItem, SettingItem, OverlayOptions, TUI } from "@earendil-works/pi-tui";
@@ -96,7 +97,7 @@ export type HostedExtensionUiSnapshot = {
 
 export type UserWait = { readonly blocked?: true; readonly asking?: true };
 
-export type ExtensionNotice = { readonly message: string; readonly code?: string; readonly details?: Record<string, unknown> };
+export type ExtensionNotice = { readonly message: string; readonly code?: string; readonly details?: WireError["details"] };
 export interface HostedExtensionUI {
   readonly notice: (notice: ExtensionNotice, type: "info" | "warning" | "error") => void;
   readonly context: ExtensionUIContext;

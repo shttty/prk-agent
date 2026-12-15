@@ -1,5 +1,4 @@
 export default {
-  unreachable: { target: "目标不可达：{{target}}。", host: "目标不可达：{{target}} ({{host}})。" },
   issue: {
     open: "{{label}}，打开实例设置",
     notice: "{{issue}}：在侧栏该实例的「待补」标记或「实例」设置中补全后才能执行。",
@@ -126,23 +125,8 @@ export default {
     tools: "工具",
   },
   error: {
-    pythonVersion: "Python 版本低于 3.9，不能使用",
-    executable: "该路径不是可执行的 Python",
-    connection: "连接命令执行失败或连接中断",
-    deployment: "目标机上的部署失败",
-    timeout: "连接或探测超时",
-    unreachable: "无法连接目标机",
-    busy: "实例有正在使用的资源",
-    invalid: "输入无效",
-    missing: "实例不存在",
     fallback: "操作失败",
     detail: "{{head}}：{{detail}}",
     headline: "{{head}}。",
-    referenceMissingTarget: "会话没有可用的实例",
-    referenceInvalidPath: "路径无效：不能包含反斜杠或控制字符",
-    referenceNotDirectory: "不是目录",
-    referenceNotFound: "目录不存在或不可读",
-    referenceForbidden: "目标机拒绝访问该目录",
-    referenceUnreachable: "无法连接目标机",
   },
 } as const;

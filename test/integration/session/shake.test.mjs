@@ -60,13 +60,13 @@ test("/shake changes the next model request, keeps raw history, marks the cut an
     assert.equal(notice.code, "INVALID_REQUEST");
     assert.equal(notice.details.reason, "shake-usage");
   }
-  assert.equal((await command("/shake keep=60000")).code, "SHAKE_EMPTY");
+  assert.equal((await command("/shake keep=60000")).details.reason, "shake-empty");
   assert.equal((await f.request("state", { sessionId: id })).historyThrough, initial.historyThrough);
   const events = webEvents(t, `${f.url}/api/sessions/${id}/events`);
   assert.equal((await events.next()).value.historyThrough, initial.historyThrough);
   const shaken = await command("/shake keep=500 block=1400", webSend);
   assert.equal(shaken.type, "info");
-  assert.equal(shaken.code, "SHAKE_APPLIED");
+  assert.equal(shaken.details.reason, "shake-applied");
   assert.equal(shaken.details.count, 3); // Two tool results and the code block, not the smaller XML block.
   const { tokensSaved } = shaken.details;
   assert(tokensSaved > 5_000);
@@ -95,7 +95,7 @@ test("/shake changes the next model request, keeps raw history, marks the cut an
 
   assert.equal((await command("  /shake\timages keep=500")).details.count, 1);
   assert.equal((await command("/shake thinking keep=500")).details.count, 1);
-  assert.equal((await command("/shake")).code, "SHAKE_EMPTY"); // One-shot keep did not change the configured default.
+  assert.equal((await command("/shake")).details.reason, "shake-empty"); // One-shot keep did not change the configured default.
   const pending = Promise.withResolvers();
   const release = Promise.withResolvers();
   f.provider.setResponses([async (context) => {

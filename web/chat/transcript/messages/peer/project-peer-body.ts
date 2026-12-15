@@ -1,4 +1,4 @@
-import { operationError } from "../../../../workbench/payloads/operation-error.ts";
+import { wireText } from "../../../../workbench/payloads/wire-text.ts";
 import { t } from "../../../../i18n/assemble-i18n.ts";
 import { isPayload } from "../../../payload/is-payload.ts";
 import type { Payload } from "../../../payload/is-payload.ts";
@@ -48,7 +48,7 @@ function projectStatus([, child = "", event = "", noResult]: RegExpExecArray, da
       break;
     case "stopped":
       outcome = t("transcript.peer.stopped");
-      reason = operationError(data.error);
+      reason = wireText(data.error);
       break;
     case "kernel_exited":
       outcome = t("transcript.peer.exited");
@@ -88,7 +88,7 @@ function projectResult([, child = "", taskId = "", resultId = ""]: RegExpExecArr
 
 function projectFailure([, child = ""]: RegExpExecArray, data: Payload | null): PeerBody {
   if (!data || data.sessionId !== child || typeof data.summary !== "string" || !data.summary.trim()) return TEXT;
-  return { kind: "failure", child, status: typeof data.type === "string" ? data.type : "failed", summary: operationError(data.error) || data.summary, detail: JSON.stringify(data, null, 2) };
+  return { kind: "failure", child, status: typeof data.type === "string" ? data.type : "failed", summary: wireText(data.error) || data.summary, detail: JSON.stringify(data, null, 2) };
 }
 
 function readObject(text: string): Payload | null {

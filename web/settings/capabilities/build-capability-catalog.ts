@@ -7,7 +7,7 @@ import { BUILTIN } from "./provider-categories.ts";
 export function buildCapabilityCatalog(data: CapabilityData | null, kind: "tools" | "skills", library: LibraryEntry[]): CatalogView {
   const catalog = data?.catalog;
   const savedGroup = kind === "skills" ? "group:skills:shared" : "group:tools:library";
-  const savedLabel = kind === "skills" ? t("capabilities.catalog.skills") : t("capabilities.catalog.tools");
+  const savedLabel = capabilityGroupName({ id: savedGroup, name: savedGroup });
   const savedEmpty = kind === "skills" ? t("capabilities.catalog.noSkills") : t("capabilities.catalog.noTools");
   const entries: CapabilityEntry[] = (catalog?.entries || []).filter((entry) => entry.kind === (kind === "skills" ? "skill" : "tool")).map((entry) => ({
     ...entry, catalogued: true, library: entry.library ? library.find((saved) => saved.name === entry.library?.name) : undefined,

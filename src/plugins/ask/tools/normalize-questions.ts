@@ -1,6 +1,6 @@
 import type { AskOption, AskQuestion } from "./ask-types.ts";
 import { RESERVED_LABELS } from "./question-constants.ts";
-import { reservedKey } from "./reserved-key.ts";
+import { reservedKey } from "../../../../shared/ask-reserved-key.ts";
 /** Drop blank optional strings and an out-of-range `recommended`, and refuse what the UI could not show unambiguously. */
 export function normalizeQuestions(questions: readonly { id: string; question: string; header?: string; options: readonly AskOption[]; multi?: boolean; recommended?: number }[]): AskQuestion[] {
   const ids = new Set<string>();

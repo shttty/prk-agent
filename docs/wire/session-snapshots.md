@@ -44,7 +44,7 @@ type ManagedSessionSnapshot = {
     status: "available" | "unavailable" | "new";
     message: string;
     code?: string; // underlying WireError or TARGET_UNREACHABLE
-    details?: Record<string, unknown>; // failure parameters; recoveryPrefix precedes localized detail on rebuild failure
+    details?: Record<string, unknown>; // reason: kernel-rebuild (cause = underlying details, detail = diagnostic), kernel-orphan, saved-target-missing or original reason
   };
   derivation?: DerivedSessionInfo;
   startedAt?: number;  // epoch ms the session started its current task

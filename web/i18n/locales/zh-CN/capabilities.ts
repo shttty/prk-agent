@@ -1,6 +1,15 @@
+import type { BuiltinCapabilityGroupId } from "../../../../src/gateway/wire/web-types.ts";
+
 export default {
+  builtinGroup: {
+    "group:tools:kernel": "kernel 函数",
+    "group:tools:local": "本机工具",
+    "group:tools:library": "沉淀工具",
+    "group:skills:shared": "沉淀 Skills",
+    "group:skills:global": "全局 · ~/.agents/skills",
+  } satisfies Record<BuiltinCapabilityGroupId, string>,
   group: {
-    kernel: "kernel 函数", native: "原生工具", local: "本机工具", global: "全局 · ~/.agents/skills",
+    native: "原生工具",
     directory: "{{path}} · {{machine}}", localDirectory: "{{path}} · 本机",
   },
   panel: {
@@ -24,8 +33,6 @@ export default {
     description: "说明",
   },
   catalog: {
-    skills: "沉淀 Skills",
-    tools: "沉淀工具",
     noSkills: "还没有沉淀的 Skills。模型用 skill_manage 创建的 skill 会出现在这里。",
     noTools: "还没有沉淀的工具。模型在 kernel 里用 @tool(persist=True) 保存的函数会出现在这里。",
   },

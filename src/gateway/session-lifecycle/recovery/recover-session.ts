@@ -30,7 +30,7 @@ export async function recoverSession(ctx: HostContext, sessionId: Parameters<Gat
         const target = ctx.instances.targets.find((candidate) => candidate.id === (retargeting ? request.target : entry.target));
         if (!target) {
           if (retargeting) throw new WireError("NOT_FOUND", "The selected execution target is not configured.");
-          return ctx.methods.historicalResult(entry, ctx.methods.markUnavailable(sessionId, "The saved session target is no longer configured; choose a new target explicitly."));
+          return ctx.methods.historicalResult(entry, ctx.methods.markUnavailable(sessionId, "The saved session target is no longer configured; choose a new target explicitly.", undefined, "saved-target-missing"));
         }
         if (ctx.methods.isMainSession(sessionId) && target.local !== true) throw new WireError("INVALID_REQUEST", "A main session requires a local target.");
         const previous = { target: entry.target, cwd: entry.cwd };
@@ -98,7 +98,7 @@ export async function recoverSession(ctx: HostContext, sessionId: Parameters<Gat
           }
           const failureDetail = boundedError(error instanceof Error ? error.message : String(error), ctx.host.config.session.errorDetailChars);
           if (cleanupFailure) console.error(`[${new Date().toISOString()}] Session recovery cleanup was not confirmed for ${sessionId}.\n${boundedError(describeError(cleanupFailure, ctx.host.config.session), ctx.host.config.session.errorDetailChars)}`);
-          return ctx.methods.historicalResult(ctx.methods.stored(sessionId), ctx.methods.markUnavailable(sessionId, `${failureMessage} ${failureDetail}`, error, failureMessage));
+          return ctx.methods.historicalResult(ctx.methods.stored(sessionId), ctx.methods.markUnavailable(sessionId, `${failureMessage} ${failureDetail}`, error, "kernel-rebuild", failureDetail));
         }
       });
     }

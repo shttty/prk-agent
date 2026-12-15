@@ -1,4 +1,4 @@
-import { errorMessage } from "../../workbench/store/requests/error-message.ts";
+import { wireText } from "../../workbench/payloads/wire-text.ts";
 import { t } from "../../i18n/assemble-i18n.ts";
 import type { SearchAddon } from "@xterm/addon-search";
 import type { TerminalAction, TerminalFrame, TerminalSessionOptions } from "./terminal-types.ts";
@@ -151,7 +151,7 @@ export function useTerminalSession({ api, sessionId, name, active, generation: k
           setStatus(frame.connectionStatus || "connected");
           fitTerminal(element, fitter);
         } else if (frame.type === "closed") { finished = true; setStatus("closed"); closedRef.current?.(name); }
-        else if (frame.type === "error") report(errorMessage(frame));
+        else if (frame.type === "error") report(wireText(frame));
         else if (frame.type === "pong") window.clearTimeout(pongTimer);
       };
       current.onclose = (event) => {

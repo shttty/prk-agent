@@ -8,7 +8,7 @@ import { parseEvent } from "../../payloads/parse-event.ts";
 import { selectSession } from "../selection/select-session.ts";
 import { setError } from "../notices/set-error.ts";
 import { patch } from "../updates/patch.ts";
-import { errorMessage } from "../requests/error-message.ts";
+import { wireText } from "../../payloads/wire-text.ts";
 import { deferConnectionBanner } from "../lifecycle/defer-connection-banner.ts";
 import { settleConnectionGrace } from "../lifecycle/settle-connection-grace.ts";
 import { watchEventSource } from "../observation/watch-event-source.ts";
@@ -55,7 +55,7 @@ export function openWorkbenchEventSource(ctx: StoreContext) {
       // The Gateway refused the subscription before its first snapshot; the stream has ended.
       closeWorkbenchEventSource(ctx);
       settleConnectionGrace(ctx, true);
-      const message = errorMessage(parseEvent(event), 503);
+      const message = wireText(parseEvent(event), t("requests.error.http", { status: 503 }));
       if (ctx.state.service === "ready") patch(ctx, { linkLost: "workbench" });
       else patch(ctx, { service: "error", session: { ...ctx.state.session, error: message } });
       return;

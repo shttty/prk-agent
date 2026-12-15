@@ -10,7 +10,7 @@ export type DelegationPolicy = {
 export const DEFAULT_DELEGATION_LEVEL: DelegationLevel = "eager";
 export const DEFAULT_MAIN_DELEGATION_LEVEL: DelegationLevel = "triage";
 
-export const DEFAULT_DELEGATION_POLICIES: Readonly<Record<string, DelegationPolicy>> = Object.freeze({
+export const DEFAULT_DELEGATION_POLICIES = Object.freeze({
   gated: Object.freeze({
     prompt: "Delegate only when the user, an applicable AGENTS.md, or a skill explicitly requires it. Otherwise work directly.",
   }),
@@ -27,4 +27,6 @@ export const DEFAULT_DELEGATION_POLICIES: Readonly<Record<string, DelegationPoli
     prompt: "Keep main responsive. For multi-step reading, log inspection, research, or any tool turn expected to block for more than 5 seconds, spawn a temporary small or research child session via session_spawn instead of blocking main. For real project development or persistent work, hand off to a top-level project session (prefer an existing session via session_send; use session_open only when needed).",
     spawns: Object.freeze(["small", "research"]),
   }),
-});
+}) satisfies Readonly<Record<string, DelegationPolicy>>;
+
+export type BuiltinDelegationId = keyof typeof DEFAULT_DELEGATION_POLICIES;

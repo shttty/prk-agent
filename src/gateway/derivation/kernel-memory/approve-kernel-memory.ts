@@ -39,9 +39,8 @@ async function askUser(ctx: HostContext, sessionId: string, label: string, { cur
   if (!session) throw new Error("The approving session UI is unavailable.");
   signal.throwIfAborted();
   const options = [{ label: "Approve" }, { label: "Reject" }];
-  const outcome = await session.extensionUi.ask([{ id: "memory", header: "Temporarily raise kernel memory limit",
-    code: "kernel-memory-approval", params: { label, current, max, reason },
-    question: `${label}: current limit ${current} bytes, requested ${max}. Reason: ${reason}`,
+  const outcome = await session.extensionUi.ask([{ id: "memory", question: "",
+    details: { reason: "kernel-memory-approval", label, current, max, justification: reason },
     options, recommended: 1 }], { signal, timeoutMs: ctx.host.config.session.askTimeoutMs });
   if (!outcome) throw new Error("Kernel memory approval was cancelled.");
   const answer = outcome.kind === "answers" ? outcome.answers[0] : undefined;
