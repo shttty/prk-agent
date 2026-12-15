@@ -9,8 +9,7 @@ export function reloadSession(ctx: StoreContext, sessionId: string, warn: (text:
   warn(null);
   if (ctx.disposed || !ctx.state.sessions.has(sessionId)) return warn(t("nativeActions.reload.unavailable"));
   if (ctx.state.selectedSessionId === sessionId && ctx.state.session.connection === "connected") {
-    void executeNativeAction(ctx, "reload", {}, { transcript: false });
-    return;
+    return sendReload(ctx.selectionToken);
   }
   // For a live row selectSession binds the stream synchronously. Do not await across a selection change.
   if (ctx.state.selectedSessionId !== sessionId) void selectSession(ctx, sessionId);
@@ -25,7 +24,11 @@ export function reloadSession(ctx: StoreContext, sessionId: string, warn: (text:
     if (ctx.disposed || !sessions.has(sessionId)) return warn(t("nativeActions.reload.unavailable"));
     if (!accepted || session.connection !== "connected" || session.snapshot?.sessionId !== sessionId) return warn(t("nativeActions.reload.connectionFailed"));
     if (session.snapshot.state !== "idle" || session.pending.has("nativeActionPending")) return warn(t("nativeActions.reload.busy"));
-    const streamId = session.streamId;
+    sendReload(token);
+  }
+
+  function sendReload(token: number) {
+    const streamId = ctx.state.session.streamId;
     void executeNativeAction(ctx, "reload", {}, { transcript: false }).then((ok) => {
       if (ctx.disposed || token !== ctx.selectionToken || ctx.state.selectedSessionId !== sessionId) return;
       // Reload can publish the replacement stream before its HTTP reply. Native feedback is scoped to the old stream.
