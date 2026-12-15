@@ -4,6 +4,7 @@ import ask from "./ask.ts";
 import backgroundTasks from "./background-tasks.ts";
 import banners from "./banners.ts";
 import capabilities from "./capabilities.ts";
+import chat from "./chat.ts";
 import composer from "./composer.ts";
 import connection from "./connection.ts";
 import debugTools from "./debug-tools.ts";
@@ -18,6 +19,8 @@ import gatewayRestart from "./gateway-restart.ts";
 import instances from "./instances.ts";
 import layout from "./layout.ts";
 import mainSpace from "./main-space.ts";
+import markdown from "./markdown.ts";
+import memoryNotice from "./memory-notice.ts";
 import memorySettings from "./memory-settings.ts";
 import monitor from "./monitor.ts";
 import nativeActions from "./native-actions.ts";
@@ -43,7 +46,10 @@ import subsessions from "./subsessions.ts";
 import targets from "./targets.ts";
 import terminal from "./terminal.ts";
 import theme from "./theme.ts";
+import toolCalls from "./tool-calls.ts";
+import transcript from "./transcript.ts";
 import unreadable from "./unreadable.ts";
+import usage from "./usage.ts";
 import workbench from "./workbench.ts";
 import workspace from "./workspace.ts";
 
@@ -55,6 +61,7 @@ export default {
   backgroundTasks,
   banners,
   capabilities,
+  chat,
   composer,
   connection,
   debugTools,
@@ -69,6 +76,8 @@ export default {
   instances,
   layout,
   mainSpace,
+  markdown,
+  memoryNotice,
   memorySettings,
   monitor,
   nativeActions,
@@ -94,7 +103,10 @@ export default {
   targets,
   terminal,
   theme,
+  toolCalls,
+  transcript,
   unreadable,
+  usage,
   workbench,
   workspace,
 } as const;

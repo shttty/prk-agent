@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useState } from "react";
 import { ActionIcon } from "@mantine/core";
 import { IconPencil } from "@tabler/icons-react";
@@ -11,6 +12,7 @@ import type { ChatActions } from "../../thread/chat-actions-types.ts";
 type RerunMessageButtonsProps = { message: { role: string; metadata: { custom: MessageCustom } }; actions: ChatActions; onError: (text: string) => void };
 
 export function RerunMessageButtons({ message, actions, onError }: RerunMessageButtonsProps) {
+  const { t } = useTranslation();
   const hostState = useWorkbench((state) => state.session.snapshot?.state);
   const connected = useWorkbench((state) => state.session.connection === "connected");
   const nativePending = useWorkbench((state) => state.session.pending.has("nativeActionPending"));
@@ -23,17 +25,17 @@ export function RerunMessageButtons({ message, actions, onError }: RerunMessageB
     if (!liveIdle || retrying) return;
     setRetrying(true);
     try {
-      if (!await actions.rerunMessage(message, { mode: "retry", destination: "here" })) onError("无法回退到这条消息之前。");
+      if (!await actions.rerunMessage(message, { mode: "retry", destination: "here" })) onError(t("transcript.rerun.retryFailed"));
     } finally { setRetrying(false); }
   };
   const confirm = async (destination: "new" | "here") => {
     if (!rerun) return;
     setRerun(null);
-    if (!await actions.rerunMessage(message, { mode: rerun.mode, destination })) onError(destination === "new" ? "新会话创建失败。" : "无法回退到这条消息之前。");
+    if (!await actions.rerunMessage(message, { mode: rerun.mode, destination })) onError(destination === "new" ? t("transcript.rerun.forkFailed") : t("transcript.rerun.rollbackFailed"));
   };
   return <>
-    {(liveIdle || retrying) && <ActionIcon data-action="retry-message" variant="subtle" size="sm" onClick={() => void retry()} loading={retrying} aria-label={RERUN_LABELS.retry} title={RERUN_LABELS.retry}><IconRefresh size={15} /></ActionIcon>}
-    {liveIdle && <ActionIcon data-action="edit-message" variant="subtle" size="sm" onClick={() => { setDialogMounted(true); setRerun({ mode: "edit", canFork: Boolean(message.metadata.custom.forkBeforeEntryId) }); }} aria-label={RERUN_LABELS.edit} title={RERUN_LABELS.edit}><IconPencil size={15} /></ActionIcon>}
+    {(liveIdle || retrying) && <ActionIcon data-action="retry-message" variant="subtle" size="sm" onClick={() => void retry()} loading={retrying} aria-label={t(RERUN_LABELS.retry)} title={t(RERUN_LABELS.retry)}><IconRefresh size={15} /></ActionIcon>}
+    {liveIdle && <ActionIcon data-action="edit-message" variant="subtle" size="sm" onClick={() => { setDialogMounted(true); setRerun({ mode: "edit", canFork: Boolean(message.metadata.custom.forkBeforeEntryId) }); }} aria-label={t(RERUN_LABELS.edit)} title={t(RERUN_LABELS.edit)}><IconPencil size={15} /></ActionIcon>}
     {dialogMounted ? <RerunDialog request={rerun} onClose={() => setRerun(null)} onConfirm={(destination) => void confirm(destination)} /> : null}
   </>;
 }

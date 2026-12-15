@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import "../composer/composer.css";
 import "../transcript/transcript.css";
 import { useState } from "react";
@@ -62,6 +63,7 @@ const DOCUMENT_INTENTS = ["keydown", "pointerup", "pointercancel"];
 type ChatSurfaceProps = { actions: ChatActions; messageCount: number; onViewTerminal: (sessionId: string, task: TerminalTask) => void; onOpenSettings: (section: string) => void };
 
 export function ChatSurface({ actions, messageCount, onViewTerminal, onOpenSettings }: ChatSurfaceProps) {
+  const { t } = useTranslation();
   const aui = useAui();
   const renderedMessageCount = useAuiState(({ thread: { messages } }) => {
     // assistant-ui adds its own pending assistant row; it is not part of the projected message count.
@@ -120,11 +122,11 @@ export function ChatSurface({ actions, messageCount, onViewTerminal, onOpenSetti
   const [source, setSource] = useState<{ sessionId: string; entryId: string }>();
   const revealSource = useCallback(async (sessionId: string, entryId?: string) => {
     if (sessionId !== snapshotSessionId && !await actions.selectSession(sessionId)) {
-      actions.setNotice("来源会话不可用。", "warning");
+      actions.setNotice(t("chat.surface.unavailable"), "warning");
       return;
     }
     if (entryId) setSource({ sessionId, entryId });
-  }, [actions, snapshotSessionId]);
+  }, [actions, snapshotSessionId, t]);
   const presentationValue = usePresentationValue({ actions, preserveDisclosure, revealKernelCell, revealSource });
   useLayoutEffect(() => { return anchorDisclosureBody({ listRef, disclosureRef, viewportRef, lastScrollTopRef, setAwayFromBottom }); }, [disclosureRevision]);
   const history = useHistoryPagination({ actions, beforePrepend, setFollowing, scrollReady });
@@ -180,8 +182,8 @@ export function ChatSurface({ actions, messageCount, onViewTerminal, onOpenSetti
               {outcome ? <InlineAlert className={`pi-operation-outcome${outcome.status === "cancelled" || outcome.status === "canceled" ? "" : " is-error"}`} color={outcome.status === "cancelled" || outcome.status === "canceled" ? "gray" : "red"} role="status" data-status={outcome.status}>{outcome.text}</InlineAlert> : null}
               <ThreadPrimitive.Empty>
                 {historyLoading
-                  ? <Group id="history-loading" className="pi-messages-empty messages-empty" justify="center" gap={8} c="dimmed"><Loader size="xs" color="gray" /><Text size="sm" c="dimmed">加载会话历史…</Text></Group>
-                  : <Text className="pi-messages-empty messages-empty" c="dimmed" ta="center">想让它做点什么？</Text>}
+                  ? <Group id="history-loading" className="pi-messages-empty messages-empty" justify="center" gap={8} c="dimmed"><Loader size="xs" color="gray" /><Text size="sm" c="dimmed">{t("chat.surface.loading")}</Text></Group>
+                  : <Text className="pi-messages-empty messages-empty" c="dimmed" ta="center">{t("chat.surface.empty")}</Text>}
               </ThreadPrimitive.Empty>
             </Stack>
             </div>
@@ -192,7 +194,7 @@ export function ChatSurface({ actions, messageCount, onViewTerminal, onOpenSetti
               showJump={scrollReady && awayFromBottom} newMessages={newMessages} onJump={followLatest}>
               {snapshotSessionId && <BackgroundTasks key={snapshotSessionId} sessionId={snapshotSessionId} actions={actions} onViewTerminal={onViewTerminal} onRevealKernel={revealKernelCell} />}
             </ComposerFeedback>
-            {archived ? <Button id="find-current-page" size="compact-sm" variant="subtle" onClick={findCurrentPage}>查找已加载的历史</Button> : <>
+            {archived ? <Button id="find-current-page" size="compact-sm" variant="subtle" onClick={findCurrentPage}>{t("chat.surface.find")}</Button> : <>
               <ComposerDock key={presentationValue.sessionId} actions={actions} onFindInPage={findCurrentPage} onSend={followLatest} onOpenSettings={onOpenSettings} />
               <SendStatus />
               <ModelCatalogAlert />

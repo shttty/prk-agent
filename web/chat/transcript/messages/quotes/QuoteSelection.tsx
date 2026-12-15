@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { SelectionToolbarPrimitive } from "@assistant-ui/react";
 import { Button } from "@mantine/core";
 import { IconQuote } from "@tabler/icons-react";
@@ -6,6 +7,7 @@ import { useWorkbenchStore } from "../../../../workbench/subscription/use-workbe
 import { attachQuote } from "./attach-quote.ts";
 
 export function QuoteSelection({ actions }: { actions: ChatActions }) {
+  const { t } = useTranslation();
   const store = useWorkbenchStore();
   const quote = () => {
     const selection = window.getSelection();
@@ -17,6 +19,6 @@ export function QuoteSelection({ actions }: { actions: ChatActions }) {
     attachQuote(actions, store.getSnapshot(), selection.toString(), source?.quoteRole ?? "", source?.quoteSession, source?.quoteEntry);
   };
   return <SelectionToolbarPrimitive.Root>
-    <Button size="compact-sm" data-action="quote-selection" leftSection={<IconQuote size={14} />} onClick={quote}>引用</Button>
+    <Button size="compact-sm" data-action="quote-selection" leftSection={<IconQuote size={14} />} onClick={quote}>{t("transcript.selection.quote")}</Button>
   </SelectionToolbarPrimitive.Root>;
 }

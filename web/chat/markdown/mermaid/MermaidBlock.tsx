@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import "../markdown.css";
 import "../visual/visual-block.css";
 import { useCallback, useEffect, useRef, useState, type ElementType, type KeyboardEvent, type MouseEvent } from "react";
@@ -25,6 +26,7 @@ type DiagramState = {
 };
 
 export function MermaidBlock({ code, language = "mermaid", fenceOpen = false, Pre = "pre", Code = "code" }: MermaidBlockProps) {
+  const { t } = useTranslation();
   const theme = useVisualTheme();
   const [showSource, setShowSource] = useState(false);
   const [lightboxOpen, setLightboxOpen] = useState(false);
@@ -86,7 +88,7 @@ export function MermaidBlock({ code, language = "mermaid", fenceOpen = false, Pr
           ref={stageRef}
           role="button"
           tabIndex={0}
-          aria-label="放大查看 Mermaid 图表"
+          aria-label={t("markdown.mermaid.enlarge")}
           className="pi-visual-surface pi-mermaid-stage"
           data-mermaid-svg-id={output.id}
           onClick={handleStageClick}
@@ -96,11 +98,11 @@ export function MermaidBlock({ code, language = "mermaid", fenceOpen = false, Pr
           <VisualCornerMenu code={code} onViewSource={() => setShowSource(true)} />
         </div>
       ) : (
-        <VisualSource pending={fenceOpen} rendering={visualState === "rendering"} label="正在生成图表…">
+        <VisualSource pending={fenceOpen} rendering={visualState === "rendering"} label={t("markdown.mermaid.pending")}>
           <VisualBlockToolbar
             language={language || "mermaid"}
             code={code}
-            previewLabel="图表"
+            previewLabel={t("markdown.mermaid.preview")}
             canPreview={Boolean(output)}
             errorNotice={error}
             onShowPreview={() => setShowSource(false)}

@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useRef } from "react";
 import { useContext } from "react";
 import { useState } from "react";
@@ -13,6 +14,7 @@ import { PresentationContext } from "../presentation-context.ts";
 type FoldedContentProps = { compact?: boolean; more?: ReactNode; revision: unknown; children: ReactNode };
 
 export function FoldedContent({ compact = false, more = null, revision, children }: FoldedContentProps) {
+  const { t } = useTranslation();
   const contentRef = useRef<HTMLDivElement>(null);
   const context = useContext(PresentationContext);
   const [expanded, setExpanded] = useState(false);
@@ -43,7 +45,7 @@ export function FoldedContent({ compact = false, more = null, revision, children
       </div>
       {expanded ? more : null}
       {overflowing || more ? <Button className="pi-message-fold-toggle" data-action="toggle-message-fold" variant="subtle" size="compact-xs" type="button" onClick={toggleExpanded} aria-expanded={expanded}>
-        {expanded ? "收起" : compact ? "展开" : "显示更多"}
+        {expanded ? t("transcript.fold.collapse") : compact ? t("transcript.fold.expand") : t("transcript.fold.more")}
       </Button> : null}
     </>
   );

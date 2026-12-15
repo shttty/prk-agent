@@ -6,4 +6,4 @@ import { IconHelpCircle } from "@tabler/icons-react";
 import { IconCircleDashed } from "@tabler/icons-react";
 export const TOOL_STATE_ICONS = { done: IconCheck, running: IconLoader2, interrupted: IconPlayerStopFilled, error: IconAlertTriangle, unknown: IconHelpCircle, pending: IconCircleDashed };
 
-export const TOOL_TITLES: Record<string, string> = { session_send: "发送会话消息", session_list: "列出会话", session_manage: "管理会话" };
+export const TOOL_TITLES = new Map(Object.entries({ session_send: "toolCalls.title.send", session_list: "toolCalls.title.list", session_manage: "toolCalls.title.manage" } as const));

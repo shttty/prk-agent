@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import "./tool-calls.css";
 import { kernelDisplayText } from "../../../../shared/kernel-output.ts";
 import { useContext } from "react";
@@ -34,6 +35,7 @@ import type { ToolRowProps } from "./tool-row-types.ts";
 import { isPayload } from "../../payload/is-payload.ts";
 import { contentText } from "../../../workbench/payloads/content-text.ts";
 export function ToolRow(props: ToolRowProps) {
+  const { t } = useTranslation();
   const { toolCallId, toolName, argsText, result, artifact, metadata, timing, kernelCell } = props;
   const title = props.title || kernelCell?.taskName;
   const context = useContext(PresentationContext);
@@ -42,7 +44,7 @@ export function ToolRow(props: ToolRowProps) {
   const toolState = resolveToolState(props, kernelCell);
   const key = context ? presentationKey(context.sessionId, toolCallId) : toolCallId;
   const deferred = Boolean((metadata?.inputPreview && !metadata.inputLoaded) || (metadata?.outputPreview && !metadata.outputLoaded));
-  const loadContent = async () => { if (context) return context.actions.loadToolContent(toolCallId, metadata); throw new Error("工具内容暂不可用。"); };
+  const loadContent = async () => { if (context) return context.actions.loadToolContent(toolCallId, metadata); throw new Error(t("toolCalls.row.unavailable")); };
   const open = readDisclosure(context?.openedTools, key, { fallbackId: toolCallId, defaultOpen: context?.expandTools });
   const partialOutput = safeText(artifact?.output);
   const output = result === undefined ? partialOutput : resultBody?.content !== undefined || metadata.outputPreview?.imageCount
@@ -52,9 +54,9 @@ export function ToolRow(props: ToolRowProps) {
   const running = toolState === "running";
   const unknown = toolState === "unknown";
   const toolReturned = result !== undefined || artifact?.running === false;
-  const runningLabel = kernelCell?.stopping ? "停止中" : kernelCell?.freezing ? "收尾中" : kernelCell?.waitingForAsk ? "等待回答"
-    : kernelCell && toolReturned ? "后台运行" : "运行中";
-  const label = { interrupted: "已中断", unknown: "结果未知", error: "失败", running: runningLabel, pending: "等待结果", done: "已完成" }[toolState];
+  const runningLabel = kernelCell?.stopping ? "toolCalls.row.stopping" : kernelCell?.freezing ? "toolCalls.row.finishing" : kernelCell?.waitingForAsk ? "toolCalls.row.asking"
+    : kernelCell && toolReturned ? "toolCalls.row.background" : "toolCalls.row.running";
+  const label = t(({ interrupted: "toolCalls.row.interrupted", unknown: "toolCalls.row.unknown", error: "toolCalls.row.failed", running: runningLabel, pending: "toolCalls.row.pending", done: "toolCalls.row.done" } as const)[toolState]);
   const observation = toolObservation(toolState, toolName, resultBody, partialOutput, kernelCell, display);
   const StateIcon = TOOL_STATE_ICONS[toolState];
   const startedAt = Number(kernelCell?.startedAt ?? timing?.startedAt);
@@ -71,7 +73,7 @@ export function ToolRow(props: ToolRowProps) {
   const renderId = metadata?.renderId || toolCallId;
   const extensionTool = useWorkbench((state) => builtin || deferred ? undefined : state.session.extensionUiRender?.tools?.[renderId]);
   const rendererErrors = useWorkbench((state) => builtin ? undefined : state.session.extensionUiRender?.toolErrors?.[renderId]);
-  const rendererError = [...new Set([rendererErrors?.call, rendererErrors?.result].filter((value) => typeof value === "string" && value))].map(stripAnsi).join(" · ");
+  const rendererError = [...new Set([rendererErrors?.call, rendererErrors?.result].filter((value) => typeof value === "string" && value))].map(stripAnsi).join(t("toolCalls.row.errorSeparator"));
   const diff = kind === "edit" ? details?.diff : undefined;
   const parsedDiff = useMemo(() => (typeof diff === "string" ? parseDiff(diff) : null), [diff]);
   // Only session_send rows name a session; others do not subscribe to the session list.
@@ -85,10 +87,10 @@ export function ToolRow(props: ToolRowProps) {
 
   const disclosure = useProcessDisclosure(key, open);
 
-  const outputText = display ?? (output || (running ? "正在等待执行结果…" : unknown ? "执行结果未知，请检查当前状态。" : "（暂无输出）"));
+  const outputText = display ?? (output || (running ? t("toolCalls.row.waiting") : unknown ? t("toolCalls.row.uncertain") : t("toolCalls.row.empty")));
   if (extensionTool?.shell === "self") return <div data-tool-key={key} data-tool-name={toolName} data-via={metadata?.via} data-extension-shell="self" data-state={toolState}>
     {rendererError ? <InlineAlert data-extension-renderer-error={renderId}>{rendererError}</InlineAlert> : null}
-    {extensionTool.call ? <ExtensionNode node={extensionTool.call} /> : <CodeBlock code={code || "（无输入）"} />}
+    {extensionTool.call ? <ExtensionNode node={extensionTool.call} /> : <CodeBlock code={code || t("toolCalls.row.noInput")} />}
     {extensionTool.result ? <ExtensionNode node={extensionTool.result} /> : <CodeBlock output code={outputText} />}
   </div>;
 
@@ -121,11 +123,11 @@ export function ToolRow(props: ToolRowProps) {
               {parsedDiff ? <span className="pi-tool-diffstat" data-add={parsedDiff.add} data-del={parsedDiff.del}>(<span className="is-add">+{parsedDiff.add}</span> <span className="is-del">-{parsedDiff.del}</span>)</span> : null}</>}</span>
           {observation ? <Text component="span" size="xs" className="pi-tool-observation" truncate title={observation}>{observation}</Text> : null}
         </Flex>
-        {metadata?.via ? <span className="pi-tool-via" data-via={metadata.via} title={`经 ${metadata.via} 调用`}>{metadata.via}</span> : null}
+        {metadata?.via ? <span className="pi-tool-via" data-via={metadata.via} title={t("toolCalls.row.via", { via: metadata.via })}>{metadata.via}</span> : null}
         {running && kernelCell?.mode ? <span className="pi-tool-via" data-kind="kernel-mode">{kernelCell.mode}</span> : null}
         {rendererError ? <InlineAlert py={2} data-extension-renderer-error={renderId}>{rendererError}</InlineAlert> : null}
         <span className="tool-status" data-state={toolState}>{label}</span>
-        {running ? (Number.isFinite(startedAt) ? <span className="tool-elapsed" title="已运行时长">{formatElapsed(elapsedMs ?? now - startedAt)}</span> : null)
+        {running ? (Number.isFinite(startedAt) ? <span className="tool-elapsed" title={t("toolCalls.row.elapsed")}>{formatElapsed(elapsedMs ?? now - startedAt)}</span> : null)
           : <span className="tool-duration" data-duration-state={durationMs === null ? "unavailable" : "available"} {...(durationMs === null ? {} : { "data-duration-ms": String(durationMs) })}>{durationMs === null ? <VisuallyHidden>{toolDuration(null)}</VisuallyHidden> : toolDuration(durationMs)}</span>}
         <IconChevronRight className="pi-tool-caret" size={16} stroke={2.2} aria-hidden="true" />
       </summary>

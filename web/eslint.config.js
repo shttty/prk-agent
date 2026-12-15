@@ -36,6 +36,14 @@ const UI_TEXT_MIGRATED = [
   "settings/provider-policy/**",
   "settings/subsessions/**",
   "settings/select/**",
+  "chat/transcript/**",
+  "chat/conversation/**",
+  "chat/code/**",
+  "chat/thread/**",
+  "chat/markdown/**",
+  "chat/references/**",
+  "chat/memory-notice/**",
+  "chat/session-usage/**",
 ];
 
 const reactHookRules = {

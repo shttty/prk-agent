@@ -1,3 +1,5 @@
+import { useTranslation } from "react-i18next";
+import type { TFunction } from "i18next";
 import "./peer-message.css";
 import { useContext, useState } from "react";
 import { Code, Group, UnstyledButton } from "@mantine/core";
@@ -12,36 +14,37 @@ import { useWorkbench } from "../../../../workbench/subscription/use-workbench.t
  */
 type PeerMessageHeaderProps = { peer: NonNullable<MessageCustom["peerMessage"]>; raw?: string };
 export function PeerMessageHeader({ peer, raw }: PeerMessageHeaderProps) {
+  const { t } = useTranslation();
   const [expanded, setExpanded] = useState(false);
   const { report } = peer;
-  const outcome = report.kind === "result" ? "已交付结果" : report.kind === "status" ? report.outcome
-    : report.kind === "failure" ? failureLabel(report.status) : "";
+  const outcome = report.kind === "result" ? t("transcript.sender.delivered") : report.kind === "status" ? report.outcome
+    : report.kind === "failure" ? failureLabel(t, report.status) : "";
   const context = useContext(PresentationContext);
   const known = useWorkbench((state) => state.sessions.get(peer.sender));
   const name = known?.label || peer.label || shortSessionId(peer.sender);
-  const kind = peer.label ? "会话" : "Agent";
+  const kind = peer.label ? t("transcript.sender.session") : t("transcript.sender.agent");
   const open = known && context ? () => { void context.actions.selectSession(peer.sender); } : null;
   return <>
     <Group className="pi-peer-header" pr={32} gap={6} wrap="nowrap" data-peer-report={report.kind === "status" ? "status" : undefined}
       data-peer-event={report.kind === "status" ? report.event : undefined}>
       <IconMessageForward className="pi-peer-icon" size={14} aria-hidden="true" />
-      {outcome ? null : <span className="pi-peer-prefix">来自{kind}</span>}
+      {outcome ? null : <span className="pi-peer-prefix">{kind}</span>}
       {open
-        ? <UnstyledButton className="pi-peer-sender" onClick={open} title={`打开「${name}」`}>{name}</UnstyledButton>
+        ? <UnstyledButton className="pi-peer-sender" onClick={open} title={t("transcript.sender.open", { name })}>{name}</UnstyledButton>
         : <span className="pi-peer-sender">{name}</span>}
-      {outcome ? <span className="pi-peer-outcome">· {outcome}</span> : null}
+      {outcome ? <span className="pi-peer-outcome">{t("transcript.sender.outcome", { outcome })}</span> : null}
       {raw ? <UnstyledButton className="pi-peer-source" ml="auto" px={4} fz="xs" aria-expanded={expanded}
         data-action="toggle-peer-source" onClick={(event) => {
           context?.preserveDisclosure(event.currentTarget);
           setExpanded(!expanded);
-        }}>{expanded ? "收起原文" : "原文"}</UnstyledButton> : null}
+        }}>{expanded ? t("transcript.sender.collapse") : t("transcript.sender.expand")}</UnstyledButton> : null}
     </Group>
     {expanded ? <Code block className="pi-peer-source-text">{raw}</Code> : null}
   </>;
 }
 
-function failureLabel(status: string) {
-  if (status === "cancelled") return "已取消";
-  if (status === "unknown") return "结果未知";
-  return "运行失败";
+function failureLabel(t: TFunction, status: string) {
+  if (status === "cancelled") return t("transcript.sender.cancelled");
+  if (status === "unknown") return t("transcript.sender.unknown");
+  return t("transcript.sender.failed");
 }

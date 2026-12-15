@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import "../tool-calls/tool-calls.css";
 import "./thinking.css";
 import { useContext } from "react";
@@ -14,6 +15,7 @@ import { partIndex } from "../part-index.ts";
 import { thinkingPreview } from "./thinking-preview.ts";
 /** A model thinking block: one collapsed row in the turn's process fold, shaped like a tool row; opens to the full text. */
 export function ThinkingPart({ text, status }: ReasoningMessagePartProps) {
+  const { t } = useTranslation();
   const context = useContext(PresentationContext);
   const aui = useAui();
   const key = presentationKey(context?.sessionId, `turn:${aui.message.getState().id}:reasoning-${partIndex(aui)}`);
@@ -25,7 +27,7 @@ export function ThinkingPart({ text, status }: ReasoningMessagePartProps) {
     <details className="pi-thinking" {...details} data-state={streaming ? "running" : "done"}>
       <summary onClick={toggle}>
         <span className="pi-tool-state" aria-hidden="true"><IconBrain size={14} stroke={1.8} /></span>
-        <span className="pi-tool-title"><strong className="tool-name">思考</strong>{preview ? <span className="pi-thinking-preview">{preview}</span> : null}</span>
+        <span className="pi-tool-title"><strong className="tool-name">{t("transcript.thinking.title")}</strong>{preview ? <span className="pi-thinking-preview">{preview}</span> : null}</span>
         <IconChevronRight className="pi-tool-caret" size={16} stroke={2.2} aria-hidden="true" />
       </summary>
       {active ? <StaticMarkdown className="pi-thinking-body" text={text} />

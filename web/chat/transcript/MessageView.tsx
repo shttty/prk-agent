@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import "./messages/messages.css";
 import { useCallback, useContext } from "react";
 import { Box, Code, Loader, Text } from "@mantine/core";
@@ -28,6 +29,7 @@ import { hideOptimisticAssistant } from "../conversation/messages/hide-optimisti
 import { SearchMatchContext } from "./search-match-context.ts";
 const HiddenPart = () => null;
 export function MessageView({ message }: { message: TranscriptMessage }) {
+  const { t } = useTranslation();
   const presentationContext = useContext(PresentationContext);
   const actions = presentationContext?.actions;
   const matchClass = useContext(SearchMatchContext) === message.id ? " pi-search-match" : "";
@@ -62,13 +64,13 @@ export function MessageView({ message }: { message: TranscriptMessage }) {
     <MemoryNotice notice={custom.memoryNotice} />
   </MessagePrimitive.Root>;
   if (custom.terminalEvents) return <MessagePrimitive.Root className={`message-row pi-message pi-message-system system${matchClass}`} data-message-id={message.id}>
-    {custom.terminalEvents.map((event, index) => <NoteAccordion key={index} className="pi-terminal-event" data-kind={event.kind} data-terminal={event.result.name} title={`终端 ${event.result.name}：${event.kind === "quiet" ? `安静了 ${Math.round((event.quiet_ms ?? 0) / 1000)}s` : event.kind === "exit" ? "shell 已退出" : event.result.status === "killed" ? "命令已终止" : `命令结束 exit ${event.result.exit_code}`}`}>
+    {custom.terminalEvents.map((event, index) => <NoteAccordion key={index} className="pi-terminal-event" data-kind={event.kind} data-terminal={event.result.name} title={t("transcript.message.terminal", { name: event.result.name, status: event.kind === "quiet" ? t("transcript.message.quiet", { count: Math.round((event.quiet_ms ?? 0) / 1000) }) : event.kind === "exit" ? t("transcript.message.exited") : event.result.status === "killed" ? t("transcript.message.killed") : t("transcript.message.ended", { code: String(event.result.exit_code) }) })}>
       <Code block className="pi-terminal-event-json">{JSON.stringify(event.result, null, 2)}</Code>
     </NoteAccordion>)}
   </MessagePrimitive.Root>;
   if (custom.kernelEvent) return <MessagePrimitive.Root className={`message-row pi-message pi-message-system system${matchClass}`} data-message-id={message.id}>
     <Text component="a" size="xs" c="dimmed" href={`#kernel-cell-${custom.kernelEvent.cellId}`} data-kind="kernel-event" data-event-kind={custom.kernelEvent.kind} data-event-id={custom.kernelEvent.eventId} data-cell-id={custom.kernelEvent.cellId} data-tool-call-id={custom.kernelEvent.toolCallId} onClick={(event) => { if (custom.kernelEvent) presentationContext?.revealKernelCell(event, custom.kernelEvent); }}>
-      {custom.kernelEvent.kind === "checkpoint" ? `运行提醒 ${custom.kernelEvent.step}` : `执行结束 · ${custom.kernelEvent.outcome}`}
+      {custom.kernelEvent.kind === "checkpoint" ? t("transcript.message.checkpoint", { step: String(custom.kernelEvent.step) }) : t("transcript.message.finished", { outcome: String(custom.kernelEvent.outcome) })}
     </Text>
   </MessagePrimitive.Root>;
   if (custom.extensionNotification) {
@@ -84,7 +86,7 @@ export function MessageView({ message }: { message: TranscriptMessage }) {
       data-text-buffered={!showText ? true : undefined}
       data-entry-id={message.role === "user" ? custom.entryId : undefined}
       data-pending={custom.pending ? true : undefined}
-      aria-label={custom.nativeFeedback ? "原生操作结果" : peer ? "同伴消息" : message.role === "user" ? "你" : message.role === "assistant" ? "助手" : "系统记录"}
+      aria-label={custom.nativeFeedback ? t("transcript.message.native") : peer ? t("transcript.message.peer") : message.role === "user" ? t("transcript.message.user") : message.role === "assistant" ? t("transcript.message.assistant") : t("transcript.message.system")}
     >
       <Box className="message-body pi-message-body">
         {peer ? <PeerMessageHeader peer={peer} raw={custom.copyText} /> : null}
@@ -94,7 +96,7 @@ export function MessageView({ message }: { message: TranscriptMessage }) {
           {!custom.extensionNode && report?.kind !== "result" && report?.kind !== "failure" ? <MessagePrimitive.Unstable_PartsGrouped groupingFunction={groupParts} components={{ Text: textComponent, Reasoning: showThinking ? ThinkingPart : HiddenPart, tools: { Fallback: ToolPart }, Group: TurnGroup }} /> : null}
         </TurnContext.Provider>
         {custom.extensionNode ? <ExtensionNode node={custom.extensionNode} onAction={(args) => { if (presentationContext?.actions?.extensionUiAction) void presentationContext.actions.extensionUiAction("component", args); }} /> : null}
-        {incomplete ? <Text className="message-status pi-message-status is-error" size="xs">生成未完成，请检查当前状态。</Text> : null}
+        {incomplete ? <Text className="message-status pi-message-status is-error" size="xs">{t("transcript.message.incomplete")}</Text> : null}
         {streaming && !custom.extensionNode && !custom.nativeFeedback ? <WaitingDots /> : null}
       </Box>
       {actions && !custom.peerMessage && (custom.sendState || (!custom.pending && (message.role === "user" || (message.role === "assistant" && showText && !custom.nativeFeedback)))) ? <MessageActions role={message.role} custom={custom} content={message.content} actions={actions} /> : null}

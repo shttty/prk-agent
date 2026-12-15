@@ -1,3 +1,4 @@
+import { t } from "../../../../i18n/assemble-i18n.ts";
 import { isPayload } from "../../../payload/is-payload.ts";
 import type { Payload } from "../../../payload/is-payload.ts";
 import type { ChatActions } from "../../../thread/chat-actions-types.ts";
@@ -10,7 +11,7 @@ export async function loadKernelResult(api: ChatActions["api"], cell: Pick<Kerne
   if (imageIndex !== undefined) query.set("imageIndex", String(imageIndex));
   // Boundary: the Gateway's reply.
   const value: unknown = await api.get(`/sessions/${encodeURIComponent(cell.sessionId)}/kernel/result?${query}`);
-  if (!sameCell(value, cell)) throw new Error("执行结果不属于当前 cell。");
-  if (!isPayload(value) || !isPayload(value.result)) throw new Error("执行结果尚不可用。");
+  if (!sameCell(value, cell)) throw new Error(t("toolCalls.result.wrongCell"));
+  if (!isPayload(value) || !isPayload(value.result)) throw new Error(t("toolCalls.result.unavailable"));
   return { ...value.result, content: Array.isArray(value.result.content) ? value.result.content : [] };
 }

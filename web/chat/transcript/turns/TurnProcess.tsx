@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import "./turns.css";
 import { Children, useContext } from "react";
 import type { ReactNode } from "react";
@@ -17,6 +18,7 @@ import { formatWorkTime } from "./format-work-time.ts";
 import { isSingleTool } from "./is-single-tool.ts";
 import { turnGrouping } from "./turn-grouping.ts";
 export function TurnProcess({ groupKey, indices, children }: { groupKey: string; indices: number[]; children?: ReactNode }) {
+  const { t } = useTranslation();
   const message = useContext(TurnContext);
   const context = useContext(PresentationContext);
   const parts = message?.content ?? [];
@@ -62,7 +64,7 @@ export function TurnProcess({ groupKey, indices, children }: { groupKey: string;
     defaultOpen: !interim && Boolean(context?.expandTools || childOpen || autoOpen),
   });
   const { details, toggle } = useProcessDisclosure(key, bare || requested, live && (steps || whole));
-  const region = live && (steps || whole || expanded) ? { role: "region", "aria-label": "执行过程" } : undefined;
+  const region = live && (steps || whole || expanded) ? { role: "region", "aria-label": t("transcript.process.region") } : undefined;
   if (expanded) {
     // In the expanded presets only adjacent calls share a fold. Thoughts remain their own rows.
     const rows = Children.toArray(children);
@@ -76,10 +78,10 @@ export function TurnProcess({ groupKey, indices, children }: { groupKey: string;
   const body = <div {...region} className={bare ? undefined : "pi-turn-steps"}>{children}</div>;
   // Keep the same parents when a second call streams in: remounting loses focus and the input/output folds.
   if (bare) return <details {...details}><summary hidden />{body}</details>;
-  const count = tools.length ? `${tools.length} 次工具调用` : "";
-  const verb = { running: "正在处理", interrupted: "已中断", error: "有失败", unknown: "结果未知", pending: "等待结果", done: "已处理" }[state];
+  const count = tools.length ? t("transcript.process.calls", { count: tools.length }) : "";
+  const verb = t(({ running: "transcript.process.running", interrupted: "transcript.process.interrupted", error: "transcript.process.error", unknown: "transcript.process.unknown", pending: "transcript.process.pending", done: "transcript.process.done" } as const)[state]);
   const time = whole && !running && Number.isFinite(workMs) && workMs > 0 ? ` ${formatWorkTime(workMs)}` : "";
-  const label = interim ? "中间正文" : !whole && state === "done" ? count : `${verb}${time}${count ? ` · ${count}` : ""}`;
+  const label = interim ? t("transcript.process.interim") : !whole && state === "done" ? count : count ? t("transcript.process.summary", { verb, time, calls: count }) : `${verb}${time}`;
   return (
     <details className="pi-turn-process" {...details} data-turn-fold={whole ? "whole" : interim ? "interim" : "segmented"} data-state={state}>
       <summary className="pi-turn-summary" onClick={toggle}>

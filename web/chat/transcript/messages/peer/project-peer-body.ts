@@ -1,8 +1,12 @@
+import { t } from "../../../../i18n/assemble-i18n.ts";
 import { isPayload } from "../../../payload/is-payload.ts";
 import type { Payload } from "../../../payload/is-payload.ts";
 // Bodies written by the Gateway's derivation lifecycle (docs/wire/sessions.md): a one-line tag, then one JSON object.
+// eslint-disable-next-line no-restricted-syntax -- Parse the Gateway peer envelope.
 const RESULT = /^\[派生会话任务结果 \/ child=([^\s/\]]+) \/ task=([^\s/\]]+) \/ result=([^\s/\]]+)\]\n/;
+// eslint-disable-next-line no-restricted-syntax -- Parse the Gateway peer envelope.
 const FAILURE = /^\[派生会话运行失败 \/ child=([^\s/\]]+)\]\n/;
+// eslint-disable-next-line no-restricted-syntax -- Parse the Gateway peer envelope.
 const STATUS = /^\[会话状态变化 \/ target=([^\s/\]]+) \/ event=([^\s/\]]+)( \/ no-result)?\]\n/;
 // Formats the target image route serves.
 const IMAGE = /\.(?:png|jpe?g|gif|webp)$/i;
@@ -37,23 +41,23 @@ function projectStatus([, child = "", event = "", noResult]: RegExpExecArray, da
   let reason: unknown;
   switch (event) {
     case "idle":
-      outcome = noResult ? "已空闲，未交付" : data.outcome === "cancelled" ? "已取消"
-        : data.outcome === "completed" ? "已空闲" : "已空闲，结果未知";
+      outcome = noResult ? t("transcript.peer.idleMissing") : data.outcome === "cancelled" ? t("transcript.peer.cancelled")
+        : data.outcome === "completed" ? t("transcript.peer.idle") : t("transcript.peer.unknown");
       break;
     case "blocked":
-      outcome = data.asking ? "等待回答" : "等待操作";
+      outcome = data.asking ? t("transcript.peer.asking") : t("transcript.peer.blocked");
       reason = data.waitSummary;
       break;
     case "stopped":
-      outcome = "已停止";
+      outcome = t("transcript.peer.stopped");
       reason = data.error;
       break;
     case "kernel_exited":
-      outcome = "Kernel 已退出";
+      outcome = t("transcript.peer.exited");
       reason = data.reason;
       break;
-    case "closed": outcome = "已关闭"; break;
-    case "archived": outcome = "已归档"; break;
+    case "closed": outcome = t("transcript.peer.closed"); break;
+    case "archived": outcome = t("transcript.peer.archived"); break;
     default: return TEXT;
   }
   const status: Extract<PeerBody, { kind: "status" }> = { kind: "status", child, event, outcome, summary: "" };
@@ -64,7 +68,7 @@ function projectStatus([, child = "", event = "", noResult]: RegExpExecArray, da
   }
   const call = data.lastToolCall;
   if (isPayload(call) && typeof call.toolName === "string" && typeof call.toolCallId === "string") {
-    return { ...status, summary: `最后调用：${call.toolName}`, excerptId: `tool:${call.toolCallId}` };
+    return { ...status, summary: t("transcript.peer.last", { tool: call.toolName }), excerptId: `tool:${call.toolCallId}` };
   }
   return status;
 }

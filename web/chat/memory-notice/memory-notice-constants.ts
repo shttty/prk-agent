@@ -1,3 +1,3 @@
-export const actionNames = { add: "新增", replace: "修改", remove: "删除" };
+export const actionNames = { add: "memoryNotice.action.add", replace: "memoryNotice.action.replace", remove: "memoryNotice.action.remove" } as const;
 
-export const actionMarks = { add: "+", replace: "改", remove: "删" };
+export const actionMarks = { add: "memoryNotice.action.plus", replace: "memoryNotice.action.changed", remove: "memoryNotice.action.deleted" } as const;

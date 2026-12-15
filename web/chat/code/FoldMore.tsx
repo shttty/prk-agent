@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useContext, useState } from "react";
 import { PresentationContext } from "../transcript/presentation-context.ts";
 import InlineAlert from "../../design-system/inline-alert/InlineAlert.tsx";
@@ -8,6 +9,7 @@ type FoldMoreProps = {
 
 /** A local remainder or an on-demand loader; failed loads keep the preview and can be retried. */
 export function FoldMore({ lines, bytes, totalLines, rest, onExpand, action = "expand-lines", imageIndex, label }: FoldMoreProps) {
+  const { t } = useTranslation();
   const context = useContext(PresentationContext);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -22,7 +24,7 @@ export function FoldMore({ lines, bytes, totalLines, rest, onExpand, action = "e
       const value = typeof rest === "function" ? await rest() : rest;
       onExpand?.(value);
     }
-    catch (cause) { setError(cause instanceof Error ? cause.message : "工具内容加载失败。"); }
+    catch (cause) { setError(cause instanceof Error ? cause.message : t("chat.fold.failed")); }
     finally { setLoading(false); }
   };
   return <>
@@ -30,7 +32,7 @@ export function FoldMore({ lines, bytes, totalLines, rest, onExpand, action = "e
       context?.preserveDisclosure(event.currentTarget.parentElement);
       void expand();
     }}>
-      {loading ? "正在加载…" : label ?? (bytes !== undefined ? `加载全文 · ${totalLines} 行 · ${size}` : `显示前 ${lines} 行`)}
+      {loading ? t("chat.fold.loading") : label ?? (bytes !== undefined ? t("chat.fold.full", { count: totalLines ?? 0, size }) : t("chat.fold.first", { count: lines ?? 0 }))}
     </button>
     {error ? <InlineAlert data-kind="tool-content-error" m="xs">{error}</InlineAlert> : null}
   </>;

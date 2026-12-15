@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useState } from "react";
 import { ActionIcon, Group, Tooltip, UnstyledButton } from "@mantine/core";
 import { IconCopy, IconEye } from "@tabler/icons-react";
@@ -22,18 +23,19 @@ export function VisualBlockToolbar({
   errorNotice,
   onShowPreview,
 }: VisualBlockToolbarProps) {
+  const { t } = useTranslation();
   const [feedback, setFeedback] = useFeedback();
   const [copySucceeded, setCopySucceeded] = useState<boolean | null>(null);
   const copy = async () => {
     const success = await copyLiteral(code);
     setCopySucceeded(success);
-    setFeedback(success ? "已复制" : "复制失败，请手动复制");
+    setFeedback(success ? t("markdown.toolbar.copied") : t("markdown.toolbar.failed"));
   };
-  const previewTitle = `查看${previewLabel}`;
+  const previewTitle = t("markdown.toolbar.view", { preview: previewLabel });
   return (
     <div className="code-toolbar">
       <span className="code-language">{language}</span>
-      {errorNotice ? <span className="pi-visual-error" data-visual-error="true" title={errorNotice}>图表语法有误</span> : null}
+      {errorNotice ? <span className="pi-visual-error" data-visual-error="true" title={errorNotice}>{t("markdown.toolbar.syntax")}</span> : null}
       <Group gap={4} wrap="nowrap">
         {canPreview ? (
           <UnstyledButton
@@ -62,8 +64,8 @@ export function VisualBlockToolbar({
             variant="subtle"
             size="sm"
             onClick={() => void copy()}
-            aria-label={`复制 ${language} 代码`}
-            title={`复制 ${language} 代码`}
+            aria-label={t("markdown.toolbar.copy", { language })}
+            title={t("markdown.toolbar.title", { language })}
           >
             <IconCopy size={15} />
           </ActionIcon>

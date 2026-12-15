@@ -1,0 +1,33 @@
+export default {
+  source: { collapse: "收起源码", expand: "查看源码" },
+  corner: { more: "更多操作", hint: "查看源码或复制代码", source: "查看源码", copy: "复制代码" },
+  image: {
+    failed: "无法显示图片：{{source}}",
+    unavailable: "无法显示图片",
+    externalAlt: "{{alt}} · 打开外链图片",
+    external: "打开外链图片",
+    target: "无法显示图片：{{path}}",
+  },
+  toolbar: {
+    copied: "已复制",
+    failed: "复制失败，请手动复制",
+    view: "查看{{preview}}",
+    syntax: "图表语法有误",
+    copy: "复制 {{language}} 代码",
+    title: "复制 {{language}} 代码",
+  },
+  chart: { close: "关闭图表预览", zoomIn: "放大", zoomOut: "缩小", preview: "Mermaid 图表预览" },
+  mermaid: { enlarge: "放大查看 Mermaid 图表", pending: "正在生成图表…", preview: "图表" },
+  html: { title: "HTML 预览", close: "关闭 HTML 预览", enlarge: "放大查看并交互 HTML 预览", pending: "正在绘制…", preview: "预览" },
+  file: {
+    path: "请只写一行目标机上的 .html 或 .htm 文件路径。",
+    workspace: "当前会话的工作区不可用。",
+    empty: "文件为空。",
+    missing: "找不到文件。",
+    large: "文件过大。{{message}}",
+    loading: "正在读取 {{path}}…",
+    failed: "无法预览",
+    separator: "：",
+  },
+  frame: { title: "HTML 预览" },
+} as const;

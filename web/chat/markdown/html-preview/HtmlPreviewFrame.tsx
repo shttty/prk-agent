@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import "../visual/visual-block.css";
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { VisualThemeSnapshot } from "../visual/visual-theme-types.ts";
@@ -37,6 +38,7 @@ export function HtmlPreviewFrame({
   onInlineHeightChange,
   onEscape,
 }: HtmlPreviewFrameProps) {
+  const { t } = useTranslation();
   const channelId = useId();
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
   const [docSeed, setDocSeed] = useState(() => ({ code, theme }));
@@ -93,7 +95,7 @@ export function HtmlPreviewFrame({
   return (
     <iframe
       ref={iframeRef}
-      title="HTML 预览"
+      title={t("markdown.frame.title")}
       sandbox="allow-scripts"
       referrerPolicy="no-referrer"
       srcDoc={srcDoc}

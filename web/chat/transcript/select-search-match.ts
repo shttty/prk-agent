@@ -1,3 +1,4 @@
+import { t } from "../../i18n/assemble-i18n.ts";
 import type { ChatActions } from "../thread/chat-actions-types.ts";
 import type { ScrollRef, SetState, RevealOptions } from "./scroll-types.ts";
 import { matchTranscriptMessages } from "./match-transcript-messages.ts";
@@ -27,7 +28,7 @@ export async function selectSearchMatch({ searchRequest, setSearchError, setSear
   } catch (error) {
     if (request !== searchRequest.current) return;
     setSearchStatus("error");
-    setSearchError(error instanceof Error ? error.message : "查找失败。");
+    setSearchError(error instanceof Error ? error.message : t("transcript.search.failed"));
     setSearchMatches([]);
   }
 }

@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import "./visual-source.css";
 import { useContext, useState, type ReactNode } from "react";
 import { Group, UnstyledButton } from "@mantine/core";
@@ -18,6 +19,7 @@ export function VisualSource({ pending, rendering, label, children }: VisualSour
 }
 
 function PendingSource({ label, children }: Pick<VisualSourceProps, "label" | "children">) {
+  const { t } = useTranslation();
   const [expanded, setExpanded] = useState(false);
   return (
     <>
@@ -27,7 +29,7 @@ function PendingSource({ label, children }: Pick<VisualSourceProps, "label" | "c
         </svg>
         <span role="status">{label}</span>
         <UnstyledButton className="pi-visual-toggle" ml="auto" data-action="view-visual-source" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
-          {expanded ? "收起源码" : "查看源码"}
+          {expanded ? t("markdown.source.collapse") : t("markdown.source.expand")}
           <IconCode size={14} aria-hidden />
         </UnstyledButton>
       </Group>

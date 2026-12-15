@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { memo, useState } from "react";
 import { Tooltip } from "@mantine/core";
 import { Group, Text } from "@mantine/core";
@@ -18,6 +19,7 @@ import { sendFailureLabel } from "./send-failure-label.ts";
 type MessageActionsProps = { role: string; custom: MessageCustom; content: readonly MessagePart[]; actions: ChatActions };
 
 export const MessageActions = memo(function MessageActions({ role, custom, content, actions }: MessageActionsProps) {
+  const { t } = useTranslation();
   const [feedback, setFeedbackText] = useFeedback();
   // Overlays (feedback tooltip, menu) mount on first use only: most messages are never touched.
   const [mounted, setMounted] = useState({ feedback: false, menu: false });
@@ -33,9 +35,9 @@ export const MessageActions = memo(function MessageActions({ role, custom, conte
   const quote = () => {
     if (!text) return;
     attachQuote(actions, store.getSnapshot(), text, role, custom.entrySessionId, custom.live ? undefined : custom.entryId);
-    setFeedback("已加入引用");
+    setFeedback(t("transcript.actions.quoted"));
   };
-  const copy = async () => setFeedback(await copyLiteral(text) ? "已复制" : "复制失败，请手动复制");
+  const copy = async () => setFeedback(await copyLiteral(text) ? t("transcript.actions.copied") : t("transcript.actions.failed"));
   const { sendState, sendError, sendUnconfirmable, requestId } = custom;
   const failed = sendState === "failed" || sendState === "unknown";
   if (!sendState && !text.trim()) return null;
@@ -43,14 +45,14 @@ export const MessageActions = memo(function MessageActions({ role, custom, conte
   return (
     <Group className={`pi-message-actions${sendState ? " pi-message-send-actions" : ""}`} gap={2} wrap={failed ? "wrap" : "nowrap"}>
       {sendState ? <Text component="span" size="xs" role="status" mr={failed ? 4 : 0} className={`pi-message-status${failed ? " is-error" : ""}`} data-send-state={sendState} title={failed ? sendError : undefined}>
-        {sendState === "sending" ? "发送中…" : sendFailureLabel(sendError)}
+        {sendState === "sending" ? t("transcript.actions.sending") : sendFailureLabel(sendError)}
       </Text> : null}
-      {mounted.feedback ? <Tooltip opened={Boolean(feedback)} label={<span data-copy-feedback="message" role="status" aria-live="polite">{feedback}</span>} position="top-end" withinPortal={false} color={feedback.includes("失败") || feedback.includes("没能") ? "red" : undefined}><span className="pi-message-feedback-anchor" /></Tooltip> : null}
+      {mounted.feedback ? <Tooltip opened={Boolean(feedback)} label={<span data-copy-feedback="message" role="status" aria-live="polite">{feedback}</span>} position="top-end" withinPortal={false} color={feedback && feedback !== t("transcript.actions.quoted") && feedback !== t("transcript.actions.copied") ? "red" : undefined}><span className="pi-message-feedback-anchor" /></Tooltip> : null}
       {failed && requestId ? <>
-        {!sendUnconfirmable ? <ActionIcon data-action="resend-local" variant="subtle" size="sm" onClick={() => void actions.resendLocalMessage(requestId)} aria-label="重新发送" title="重新发送"><IconRefresh size={15} /></ActionIcon> : null}
-        <ActionIcon data-action="edit-local" variant="subtle" size="sm" onClick={() => actions.editLocalMessage(requestId)} aria-label="重新编辑" title="重新编辑"><IconPencil size={15} /></ActionIcon>
+        {!sendUnconfirmable ? <ActionIcon data-action="resend-local" variant="subtle" size="sm" onClick={() => void actions.resendLocalMessage(requestId)} aria-label={t("transcript.actions.resend")} title={t("transcript.actions.resendTitle")}><IconRefresh size={15} /></ActionIcon> : null}
+        <ActionIcon data-action="edit-local" variant="subtle" size="sm" onClick={() => actions.editLocalMessage(requestId)} aria-label={t("transcript.actions.edit")} title={t("transcript.actions.editTitle")}><IconPencil size={15} /></ActionIcon>
       </> : null}
-      {sendState !== "sending" && text ? <ActionIcon data-action="copy-message" variant="subtle" size="sm" onClick={() => void copy()} aria-label="复制消息全文" title="复制消息全文"><IconCopy size={15} /></ActionIcon> : null}
+      {sendState !== "sending" && text ? <ActionIcon data-action="copy-message" variant="subtle" size="sm" onClick={() => void copy()} aria-label={t("transcript.actions.copy")} title={t("transcript.actions.copyTitle")}><IconCopy size={15} /></ActionIcon> : null}
       {reply ? <ForkMessageButton message={message} actions={actions} onError={setFeedback} /> : null}
       {rerunnable ? <RerunMessageButtons message={message} actions={actions} onError={setFeedback} /> : null}
       {!sendState ? mounted.menu ? <MessageMenu text={text} onQuote={quote} /> : <MessageMenuButton onClick={() => mount("menu")} /> : null}

@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import "./thread.css";
 import { memo } from "react";
 import { useMemo } from "react";
@@ -22,6 +23,7 @@ import { ChatSurface } from "./ChatSurface.tsx";
 type ChatProps = { actions: ChatActions; onViewTerminal: (sessionId: string, task: TerminalTask) => void; onOpenSettings: (section: string) => void };
 
 function Chat({ actions, onViewTerminal, onOpenSettings }: ChatProps) {
+  const { t } = useTranslation();
   const store = useWorkbenchStore();
   const selectedSessionId = useWorkbench((state) => state.selectedSessionId);
   const streamId = useWorkbench((state) => state.session.streamId);
@@ -97,12 +99,12 @@ function Chat({ actions, onViewTerminal, onOpenSettings }: ChatProps) {
       const state = store.getSnapshot();
       if (!text.trim() || state.session.pending.has("sending") || !state.selectedSessionId || extensionUiInitializing(state) || readOnly) return;
       const admitted = await actions.sendMessage(text, { queue: state.queue || "steer", mode: "auto", attachments: state.attachments, references: state.references });
-      if (!admitted) throw new Error("消息未发送。");
+      if (!admitted) throw new Error(t("chat.send.failed"));
     },
     onCancel: async () => { await actions.cancelOperation(); },
     onRefetchThread: async () => { await actions.reconnect(); },
     unstable_capabilities: { copy: false },
-  }), [actions, store, messages, running, selectedSessionId, uiLoading, sending, readOnly]);
+  }), [actions, store, messages, running, selectedSessionId, uiLoading, sending, readOnly, t]);
   const runtime = useExternalStoreRuntime<ThreadMessage>(adapter);
   return (
     <AssistantRuntimeProvider runtime={runtime}>

@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import "yet-another-react-lightbox/styles.css";
 import "yet-another-react-lightbox/plugins/captions.css";
 import "yet-another-react-lightbox/plugins/counter.css";
@@ -18,7 +19,6 @@ import { OpenOriginalButton } from "./OpenOriginalButton.tsx";
 
 type ImageViewerProps = { items: readonly ImageItem[]; index: number; close: () => void; resolve: (item: ImageItem) => Promise<string | undefined> };
 
-const LABELS = { Previous: "上一张", Next: "下一张", Close: "关闭图片预览", "Zoom in": "放大", "Zoom out": "缩小", Lightbox: "图片预览", Caption: "图片来源" };
 const PLUGINS = [Captions, Counter, Zoom];
 // Default contain still caps the initial view at native size; explicit zoom can magnify small images.
 const ZOOM = { scrollToZoom: true, maxZoomPixelRatio: 8, pinchZoomV4: true };
@@ -54,6 +54,7 @@ const PHONE_STYLES: LightboxProps["styles"] = { ...STYLES, slide: { ...STYLES.sl
 
 /** The conversation's images in a yet-another-react-lightbox; an image's bytes load when its slide becomes current. */
 export function ImageViewer({ items, index, close, resolve }: ImageViewerProps) {
+  const { t } = useTranslation();
   useBackToClose(true, close);
   const phone = useMediaQuery("(max-width: 48em)", false, { getInitialValueInEffect: false });
   const touch = useMediaQuery("(pointer: coarse)", false, { getInitialValueInEffect: false });
@@ -76,7 +77,7 @@ export function ImageViewer({ items, index, close, resolve }: ImageViewerProps) 
     };
   }), [items, sources]);
   if (!item) return null;
-  return <Lightbox open close={close} slides={slides} index={current} plugins={PLUGINS} zoom={ZOOM} labels={LABELS} styles={phone ? PHONE_STYLES : STYLES}
+  return <Lightbox open close={close} slides={slides} index={current} plugins={PLUGINS} zoom={ZOOM} labels={{ Previous: t("transcript.viewer.previous"), Next: t("transcript.viewer.next"), Close: t("transcript.viewer.close"), "Zoom in": t("transcript.viewer.zoomIn"), "Zoom out": t("transcript.viewer.zoomOut"), Lightbox: t("transcript.viewer.preview"), Caption: t("transcript.viewer.caption") }} styles={phone ? PHONE_STYLES : STYLES}
     className="pi-image-viewer" portal={{ container: { id: "message-image-viewer" } }}
     // The carousel padding sizes the image; on phones it matches the 8px screen inset.
     carousel={{ finite: true, padding: phone ? 8 : 44 }} controller={touch ? TOUCH_CONTROLLER : POINTER_CONTROLLER}
@@ -85,6 +86,6 @@ export function ImageViewer({ items, index, close, resolve }: ImageViewerProps) 
     on={{ view: ({ index: next }) => setCurrent(next) }}
     render={{ ...(phone ? { buttonPrev: NO_BUTTON, buttonNext: NO_BUTTON } : null), slide: ({ slide }) => slide.type === "pending"
       ? <Text c="white" data-image-status={slide.failed ? "error" : "loading"} role="status">
-        {slide.failed ? `无法显示：${slide.label}` : <Loader size="sm" color="white" aria-label="正在加载图片" />}
+        {slide.failed ? t("transcript.viewer.failed", { label: slide.label }) : <Loader size="sm" color="white" aria-label={t("transcript.viewer.loading")} />}
       </Text> : undefined }} />;
 }

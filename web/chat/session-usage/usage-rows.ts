@@ -1,3 +1,4 @@
+import { t } from "../../i18n/assemble-i18n.ts";
 import { contextText } from "./context-text.ts";
 import { formatCost } from "./format-cost.ts";
 import { formatCount as count } from "./format-count.ts";
@@ -5,20 +6,20 @@ import type { ContextUsageFacts, SessionStats, UsageRow } from "./session-usage-
 
 /** Rows for a `<dl>`: context, messages, cumulative tokens and cost, as the SDK reports them. */
 export function usageRows(stats: SessionStats | null | undefined, contextUsage: ContextUsageFacts | null | undefined): UsageRow[] {
-  const rows: UsageRow[] = [["context", "上下文", contextText(contextUsage || stats?.contextUsage)]];
+  const rows: UsageRow[] = [["context", t("usage.rows.context"), contextText(contextUsage || stats?.contextUsage)]];
   if (stats && Number.isFinite(stats.totalMessages)) {
-    rows.push(["messages", "消息", `${count(stats.totalMessages)} 条 · 你 ${count(stats.userMessages)} · 助手 ${count(stats.assistantMessages)} · 工具调用 ${count(stats.toolCalls)}`]);
+    rows.push(["messages", t("usage.rows.messages"), t("usage.rows.breakdown", { total: count(stats.totalMessages), user: count(stats.userMessages), assistant: count(stats.assistantMessages), tools: count(stats.toolCalls), count: stats.totalMessages })]);
   } else if (stats && Number.isFinite(stats.messageCount)) {
-    rows.push(["messages", "消息", `${count(stats.messageCount)} 条 · 只读历史没有 token 统计`]);
+    rows.push(["messages", t("usage.rows.history"), t("usage.rows.historyCount", { total: count(stats.messageCount), count: stats.messageCount })]);
   }
   const tokens = stats?.tokens;
   if (tokens && typeof tokens === "object") {
-    rows.push(["cumulative-tokens", "累计 token", count(tokens.total)]);
-    rows.push(["token-breakdown", "明细", `输入 ${count(tokens.input)} · 输出 ${count(tokens.output)} · 缓存读 ${count(tokens.cacheRead)} · 缓存写 ${count(tokens.cacheWrite)}`]);
+    rows.push(["cumulative-tokens", t("usage.rows.tokens"), count(tokens.total)]);
+    rows.push(["token-breakdown", t("usage.rows.details"), t("usage.rows.tokenBreakdown", { input: count(tokens.input), output: count(tokens.output), read: count(tokens.cacheRead), write: count(tokens.cacheWrite) })]);
     const hitRate = cacheHitRate(tokens);
-    if (hitRate !== null) rows.push(["cache-hit-rate", "缓存命中", `${(hitRate * 100).toFixed(1)}%`]);
+    if (hitRate !== null) rows.push(["cache-hit-rate", t("usage.rows.hitRate"), `${(hitRate * 100).toFixed(1)}%`]);
   }
-  if (stats && Number.isFinite(stats.cost)) rows.push(["cost", "费用", formatCost(stats.cost)]);
+  if (stats && Number.isFinite(stats.cost)) rows.push(["cost", t("usage.rows.cost"), formatCost(stats.cost)]);
   return rows;
 }
 

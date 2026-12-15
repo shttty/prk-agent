@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import "yet-another-react-lightbox/styles.css";
 import "../../transcript/image-viewer/image-viewer.css";
 import "../visual/visual-block.css";
@@ -15,7 +16,6 @@ type MermaidLightboxProps = {
 };
 
 const PLUGINS = [Zoom];
-const LABELS = { Close: "关闭图表预览", "Zoom in": "放大", "Zoom out": "缩小", Lightbox: "Mermaid 图表预览" };
 const ZOOM = { supports: ["mermaid"] as const, maxZoom: 8, scrollToZoom: true, pinchZoomV4: true };
 const TOUCH_CONTROLLER = { closeOnPullDown: true };
 const POINTER_CONTROLLER = { closeOnBackdropClick: true };
@@ -53,6 +53,7 @@ function parseSvgSize(svg: string): { width: number; height: number } {
 
 /** Fullscreen zoomable lightbox for an inline sanitized Mermaid SVG, matching PRK's ImageViewer experience. */
 export function MermaidLightbox({ svgId, svg, close }: MermaidLightboxProps) {
+  const { t } = useTranslation();
   useBackToClose(true, close);
   const phone = useMediaQuery("(max-width: 48em)", false, { getInitialValueInEffect: false });
   const touch = useMediaQuery("(pointer: coarse)", false, { getInitialValueInEffect: false });
@@ -68,7 +69,7 @@ export function MermaidLightbox({ svgId, svg, close }: MermaidLightboxProps) {
       index={0}
       plugins={PLUGINS}
       zoom={ZOOM}
-      labels={LABELS}
+      labels={{ Close: t("markdown.chart.close"), "Zoom in": t("markdown.chart.zoomIn"), "Zoom out": t("markdown.chart.zoomOut"), Lightbox: t("markdown.chart.preview") }}
       styles={phone ? PHONE_STYLES : STYLES}
       className="pi-image-viewer"
       portal={{ container: { id: "mermaid-diagram-viewer" } }}

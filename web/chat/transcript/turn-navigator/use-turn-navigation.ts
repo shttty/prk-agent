@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useAui, type ThreadMessage } from "@assistant-ui/react";
 import { prefersReducedMotion } from "../../../design-system/motion/prefers-reduced-motion.ts";
@@ -27,6 +28,7 @@ type PendingJump = {
 export function useTurnNavigation({
   actions, viewportRef, listRef, revealMessage, setFollowing, scrollReady, sessionId, streamId, messageCount, historyRevision, turnJumpRef, source, clearSource,
 }: TurnNavigatorProps) {
+  const { t } = useTranslation();
   const aui = useAui();
   const snapshotMessages = useWorkbench((state) => transcriptSnapshot(state)?.messages);
   const messageEntryIds = useWorkbench((state) => transcriptSnapshot(state)?.messageEntryIds);
@@ -103,12 +105,12 @@ export function useTurnNavigation({
     setBusyTurn(item.turn);
     void actions.loadHistoryThrough(item.entryId, () => jumpRef.current?.token !== token, item.turn === null).then((ok) => {
       if (jumpRef.current?.token !== token) return;
-      if (!ok) { cancelJump(false); if (item.turn === null) actions.setNotice("当前分支找不到原消息。", "warning"); return; }
+      if (!ok) { cancelJump(false); if (item.turn === null) actions.setNotice(t("transcript.navigation.notFound"), "warning"); return; }
       jump.phase = "landing";
       setBusyTurn(null);
       setLandTick((tick) => tick + 1);
     });
-  }, [actions, aui, cancelJump, dispatchLand, setFollowing, turnJumpRef]);
+  }, [actions, aui, cancelJump, dispatchLand, setFollowing, turnJumpRef, t]);
 
   useEffect(() => {
     if (!source || !scrollReady) return;

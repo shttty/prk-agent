@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import "./tool-body.css";
 import { KERNEL_FAILURE_LINES } from "../../../../../shared/kernel-output.ts";
 import { toolInputText } from "../../../../../shared/tool-input-text.ts";
@@ -29,7 +30,7 @@ import type { Payload } from "../../../payload/is-payload.ts";
 import type { ToolCallPart } from "../../../conversation/conversation-types.ts";
 import type { ExtensionToolRender } from "../../../../workbench/store/extension-ui/extension-render-types.ts";
 import type { parseDiff } from "../../../tool-text/parse-diff.ts";
-export const NO_INPUT = "（无输入）";
+
 
 type ToolBodyProps = {
   kind: string; toolCallId: string; showResultImages: boolean; args: Payload | null; code: string; output: string; outputText: string;
@@ -45,6 +46,7 @@ type ToolBodyProps = {
  * `active` is the row's open state: syntax highlighting waits for it.
  */
 export function ToolBody({ kind, toolCallId, showResultImages, args, code, output, outputText, result, toolState, parsedDiff, extensionTool, headerOnlyCall, active, contentMetadata, loadContent, kernelCell }: ToolBodyProps) {
+  const { t } = useTranslation();
   const context = useContext(PresentationContext);
   const inputDeferred = contentMetadata?.inputLoaded ? undefined : contentMetadata?.inputPreview;
   const outputDeferred = contentMetadata?.outputLoaded ? undefined : contentMetadata?.outputPreview;
@@ -53,7 +55,7 @@ export function ToolBody({ kind, toolCallId, showResultImages, args, code, outpu
   const nested = nestedSummary(result);
   const record = kind === "ask" ? askRecord(args, result) : null;
   const nestedNode = nested.length ? <NestedCalls calls={nested} /> : null;
-  const genericInput = <CodeBlock code={code || NO_INPUT} query={args ? { name: "json" } : undefined} {...inputOptions} />;
+  const genericInput = <CodeBlock code={code || t("toolCalls.body.noInput")} query={args ? { name: "json" } : undefined} {...inputOptions} />;
   const cleaned = Boolean(output && output !== outputText);
   const details = isPayload(result?.details) ? result.details : undefined;
   const kernel = kind === "kernel_code";
@@ -95,7 +97,7 @@ export function ToolBody({ kind, toolCallId, showResultImages, args, code, outpu
     outputNode = <KernelCellBody key={`${context?.streamId}:${kernelCell.kernelId}:${kernelCell.cellId}:${toolCallId}`} cell={kernelCell} active={active} />;
   } else if (imageCount && !output) {
     outputNode = outputDeferred && context?.showImages !== false
-      ? <FoldMore key={outputDeferred.version} bytes={outputDeferred.bytes} label="加载图片" rest={loadContent} /> : null;
+      ? <FoldMore key={outputDeferred.version} bytes={outputDeferred.bytes} label={t("toolCalls.body.load")} rest={loadContent} /> : null;
   } else if (done && kind === "read" && output) {
     const offset = Math.floor(Number(args?.offset));
     const truncation = isPayload(details?.truncation) ? details.truncation : undefined;
@@ -129,14 +131,14 @@ export function ToolBody({ kind, toolCallId, showResultImages, args, code, outpu
     }
   }
   const meta = kind === "bash" ? bashMeta(args) : "";
-  const label = error ? "错误输出" : running ? "运行日志" : done && parsedDiff ? "变更" : "执行结果";
+  const label = error ? t("toolCalls.body.error") : running ? t("toolCalls.body.log") : done && parsedDiff ? t("toolCalls.body.changes") : t("toolCalls.body.result");
   return (
     <div className="pi-io" data-kind={kind}>
       {input ? <details className="pi-io-section" data-section="input" open>
-        <ToolSectionContent label={record ? "问答" : kernel ? "代码" : "输入"} text={record && !outputNode ? output : inputText}
+        <ToolSectionContent label={record ? t("toolCalls.body.ask") : kernel ? t("toolCalls.body.code") : t("toolCalls.body.input")} text={record && !outputNode ? output : inputText}
           formatted={Boolean(record && !outputNode)} preview={Boolean(inputDeferred)}
           detail={kernel ? <span data-kind="kernel-language" data-language={language || undefined}>
-            {[syntax ? language === "bun" ? "Bun" : "Python" : "", mode, `${inputDeferred ? inputDeferred.lines - Number(code.endsWith("\n")) : splitRows(code).rows.length} 行`].filter(Boolean).join(" · ")}
+            {[syntax ? language === "bun" ? "Bun" : "Python" : "", mode, t("toolCalls.body.lines", { count: inputDeferred ? inputDeferred.lines - Number(code.endsWith("\n")) : splitRows(code).rows.length })].filter(Boolean).join(t("toolCalls.body.separator"))}
           </span> : null}>
           {input}
           {meta ? <div className="pi-io-note" data-kind="meta" data-timeout-seconds={Number(args?.timeout)}>{meta}</div> : null}
@@ -144,8 +146,8 @@ export function ToolBody({ kind, toolCallId, showResultImages, args, code, outpu
       </details> : null}
       {outputNode || imageCount ? <details className="pi-io-section" data-section="output" data-error={error || undefined} open>
         {kernelCell ? outputNode : <ToolSectionContent label={label} text={outputDeferred?.preview ?? output} preview={Boolean(outputDeferred) || running} formatted={formatted}
-          detail={imageCount ? <span data-kind={kernel ? "kernel-images" : "tool-images"} data-count={imageCount}>{imageCount} 张图片</span>
-            : count !== undefined ? `${count} 项` : null}>
+          detail={imageCount ? <span data-kind={kernel ? "kernel-images" : "tool-images"} data-count={imageCount}>{t("toolCalls.body.images", { count: imageCount })}</span>
+            : count !== undefined ? t("toolCalls.body.items", { count }) : null}>
           {reason ? <div className="pi-io-reason">{reason}</div> : null}
           {outputNode}
         </ToolSectionContent>}

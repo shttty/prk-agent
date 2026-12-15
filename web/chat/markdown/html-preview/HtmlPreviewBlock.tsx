@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import "../markdown.css";
 import "../visual/visual-block.css";
 import {
@@ -39,6 +40,7 @@ export function HtmlPreviewBlock({
   Pre = "pre",
   Code = "code",
 }: HtmlPreviewBlockProps) {
+  const { t } = useTranslation();
   const theme = useVisualTheme();
   const titleId = useId();
   const [hasPreviewed, setHasPreviewed] = useState(false);
@@ -131,11 +133,11 @@ export function HtmlPreviewBlock({
           >
             <div className="pi-html-dialog-shell">
               <div className="pi-html-dialog-header">
-                <span id={titleId} className="pi-html-dialog-title">HTML 预览</span>
+                <span id={titleId} className="pi-html-dialog-title">{t("markdown.html.title")}</span>
                 <CloseButton
                   size="sm"
                   data-action="close-html-modal"
-                  aria-label="关闭 HTML 预览"
+                  aria-label={t("markdown.html.close")}
                   onClick={closeModal}
                 />
               </div>
@@ -159,7 +161,7 @@ export function HtmlPreviewBlock({
                 type="button"
                 className="pi-html-preview-hit"
                 data-action="expand-visual"
-                aria-label="放大查看并交互 HTML 预览"
+                aria-label={t("markdown.html.enlarge")}
                 onClick={openModal}
               />
               <VisualCornerMenu code={code} onViewSource={() => setManualMode("source")} />
@@ -168,11 +170,11 @@ export function HtmlPreviewBlock({
         </div>
       ) : null}
       {!showingPreview ? (
-        <VisualSource pending={autoPreview && fenceOpen} label="正在绘制…">
+        <VisualSource pending={autoPreview && fenceOpen} label={t("markdown.html.pending")}>
           <VisualBlockToolbar
             language={language}
             code={code}
-            previewLabel="预览"
+            previewLabel={t("markdown.html.preview")}
             canPreview={canPreview}
             onShowPreview={showPreview}
           />

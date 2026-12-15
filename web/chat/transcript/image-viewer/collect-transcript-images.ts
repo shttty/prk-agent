@@ -1,3 +1,4 @@
+import { t } from "../../../i18n/assemble-i18n.ts";
 import { unified } from "unified";
 import remarkParse from "remark-parse";
 import remarkGfm from "remark-gfm";
@@ -41,7 +42,7 @@ export function collectTranscriptImages(messages: readonly TranscriptMessage[], 
         const cell = toolName === "kernel_code" ? deliveries.get(toolCallId) : undefined;
         if (cell?.imageCount) {
           for (let index = 0; index < cell.imageCount; index++) {
-            images.push({ key: imageKey("kernel", toolCallId, index), kind: "kernel", messageId, toolCallId, cell, index, label: `执行图片 ${index + 1}` });
+            images.push({ key: imageKey("kernel", toolCallId, index), kind: "kernel", messageId, toolCallId, cell, index, label: t("transcript.images.kernel", { index: index + 1 }) });
           }
           continue;
         }
@@ -52,7 +53,7 @@ export function collectTranscriptImages(messages: readonly TranscriptMessage[], 
         for (let index = 0; index < count; index++) {
           const src = sources[index];
           if (src || deferred) images.push({ key: imageKey("tool", toolCallId, index), kind: "tool", messageId, toolCallId, toolName, index, src,
-            metadata: part.metadata, label: `${toolName === "kernel_code" ? "执行图片" : "工具图片"} ${index + 1}` });
+            metadata: part.metadata, label: toolName === "kernel_code" ? t("transcript.images.execution", { index: index + 1 }) : t("transcript.images.tool", { index: index + 1 }) });
         }
       }
     }

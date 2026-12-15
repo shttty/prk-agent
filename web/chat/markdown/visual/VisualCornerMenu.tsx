@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useState, type SyntheticEvent } from "react";
 import { Menu } from "@mantine/core";
 import { IconCode, IconCopy } from "@tabler/icons-react";
@@ -14,6 +15,7 @@ function stopBubble(event: SyntheticEvent): void {
 
 /** Subtle top-right folded-corner trigger with a 2-item action menu shared across desktop and phone. */
 export function VisualCornerMenu({ code, onViewSource }: VisualCornerMenuProps) {
+  const { t } = useTranslation();
   const [opened, setOpened] = useState(false);
 
   return (
@@ -31,8 +33,8 @@ export function VisualCornerMenu({ code, onViewSource }: VisualCornerMenuProps) 
             type="button"
             className="pi-visual-corner-trigger"
             data-action="visual-corner-menu"
-            aria-label="更多操作"
-            title="查看源码或复制代码"
+            aria-label={t("markdown.corner.more")}
+            title={t("markdown.corner.hint")}
           >
             <span className="pi-visual-corner-fold" aria-hidden="true" />
           </button>
@@ -43,14 +45,14 @@ export function VisualCornerMenu({ code, onViewSource }: VisualCornerMenuProps) 
             leftSection={<IconCode size={14} stroke={1.8} />}
             onClick={onViewSource}
           >
-            查看源码
+            {t("markdown.corner.source")}
           </Menu.Item>
           <Menu.Item
             data-action="copy-visual-code"
             leftSection={<IconCopy size={14} stroke={1.8} />}
             onClick={() => void copyLiteral(code)}
           >
-            复制代码
+            {t("markdown.corner.copy")}
           </Menu.Item>
         </Menu.Dropdown>
       </Menu>

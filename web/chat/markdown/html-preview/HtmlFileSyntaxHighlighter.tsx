@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useContext, useEffect, useState } from "react";
 import { Text } from "@mantine/core";
 import type { SyntaxHighlighterProps } from "@assistant-ui/react-markdown";
@@ -11,6 +12,7 @@ import { PresentationContext } from "../../transcript/presentation-context.ts";
 import { HtmlPreviewBlock } from "./HtmlPreviewBlock.tsx";
 
 export function HtmlFileSyntaxHighlighter({ node, code, language, components: { Pre, Code } }: SyntaxHighlighterProps) {
+  const { t } = useTranslation();
   const { sessionId, target, actions } = useContext(PresentationContext) ?? {};
   const cwd = useWorkbench((state) => sessionId ? state.sessions.get(sessionId)?.cwd : undefined);
   if (node?.properties.dataFenceOpen !== "false") {
@@ -21,9 +23,9 @@ export function HtmlFileSyntaxHighlighter({ node, code, language, components: { 
   const line = code.replace(/\n$/, "");
   const input = line.trim();
   if (!/\.html?$/i.test(input) || /[\\\p{Cc}\p{Zl}\p{Zp}]/u.test(line) || /^(?:~|\/\/|[a-z][a-z\d+.-]*:)/i.test(input)) {
-    return <PreviewError path={input} reason="请只写一行目标机上的 .html 或 .htm 文件路径。" />;
+    return <PreviewError path={input} reason={t("markdown.file.path")} />;
   }
-  if (!sessionId || !target || !cwd || !actions) return <PreviewError path={input} reason="当前会话的工作区不可用。" />;
+  if (!sessionId || !target || !cwd || !actions) return <PreviewError path={input} reason={t("markdown.file.workspace")} />;
   const path = previewPath(input, cwd);
   // A new key discards both the old iframe and the destination of any outstanding read.
   return <TargetPreview key={JSON.stringify([sessionId, target, path])} api={actions.api} sessionId={sessionId} target={target} path={path} />;
@@ -41,20 +43,22 @@ function previewPath(input: string, cwd: string) {
 type TargetPreviewProps = { api: PageApi; sessionId: string; target: string; path: string };
 
 function TargetPreview({ api, sessionId, target, path }: TargetPreviewProps) {
+  const { t } = useTranslation();
   const [result, setResult] = useState<{ content: string } | { error: string }>();
   useEffect(() => {
     void api.post<{ content: string }>(`/sessions/${encodeURIComponent(sessionId)}/files/read`, { target, path, format: "text" })
-      .then(({ content }) => setResult(content.trim() ? { content } : { error: "文件为空。" }))
+      .then(({ content }) => setResult(content.trim() ? { content } : { error: t("markdown.file.empty") }))
       .catch((cause: unknown) => {
         const { code, message } = toFailure(cause);
-        setResult({ error: code === "NOT_FOUND" ? "找不到文件。" : code === "TOO_LARGE" ? `文件过大。${message}` : message });
+        setResult({ error: code === "NOT_FOUND" ? t("markdown.file.missing") : code === "TOO_LARGE" ? t("markdown.file.large", { message }) : message });
       });
-  }, [api, sessionId, target, path]);
-  if (!result) return <Text size="sm" c="dimmed" role="status">正在读取 {path}…</Text>;
+  }, [api, sessionId, target, path, t]);
+  if (!result) return <Text size="sm" c="dimmed" role="status">{t("markdown.file.loading", { path })}</Text>;
   if ("error" in result) return <PreviewError path={path} reason={result.error} />;
   return <HtmlPreviewBlock code={result.content} autoPreview />;
 }
 
 function PreviewError({ path, reason }: { path: string; reason: string }) {
-  return <InlineAlert role="alert" data-visual-error="true">无法预览{path && <> <code>{path}</code></>}：{reason}</InlineAlert>;
+  const { t } = useTranslation();
+  return <InlineAlert role="alert" data-visual-error="true">{t("markdown.file.failed")}{path && <> <code>{path}</code></>}{t("markdown.file.separator")}{reason}</InlineAlert>;
 }

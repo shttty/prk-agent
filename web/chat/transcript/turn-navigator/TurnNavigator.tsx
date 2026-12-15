@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import "./turn-navigator.css";
 import { memo, useId, useRef } from "react";
 import { useMediaQuery } from "@mantine/hooks";
@@ -20,6 +21,7 @@ const PILL_EDGE_PAD_PX = 18;
 
 /** Right-edge virtualized turn rail with unified soft-fisheye arc, compact single-line pill, and touch scrubbing. */
 export const TurnNavigator = memo(function TurnNavigator(props: TurnNavigatorProps) {
+  const { t } = useTranslation();
   const { items, activeTurn, busyTurn, navigate } = useTurnNavigation(props);
   const navRef = useRef<HTMLElement>(null);
   const scrollerRef = useRef<HTMLDivElement>(null);
@@ -73,7 +75,7 @@ export const TurnNavigator = memo(function TurnNavigator(props: TurnNavigatorPro
     <nav
       ref={navRef}
       className={navClasses.join(" ")}
-      aria-label="对话轮次导航"
+      aria-label={t("transcript.navigator.label")}
       data-turn-count={items.length}
       data-engaged={engaged ? "true" : undefined}
       data-scrubbing={scrubbing ? "true" : undefined}

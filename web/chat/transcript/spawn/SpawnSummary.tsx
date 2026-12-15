@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import "./spawn.css";
 import { DeliverySummary } from "../messages/peer/DeliverySummary.tsx";
 import { useContext } from "react";
@@ -16,6 +17,7 @@ import { useWorkbench } from "../../../workbench/subscription/use-workbench.ts";
  * run time when the row has `startedAt`) and, once handed in, its result summary quoted with who and where. All live
  * from the workbench rows. */
 export function SpawnSummary() {
+  const { t } = useTranslation();
   const message = useContext(TurnContext);
   const context = useContext(PresentationContext);
   const parts = message?.content ?? [];
@@ -30,13 +32,13 @@ export function SpawnSummary() {
   const running = rows.filter((row) => IN_FLIGHT.has(row.state.key)).length;
   const delivered = rows.filter((row) => row.state.key === "delivered").length;
   return <div className="pi-spawn" data-count={total} data-running={running} data-delivered={delivered}>
-    <div className="pi-spawn-head"><strong>子会话 ×{total}</strong><span>{running} 个运行中 · {delivered} 个已交付</span></div>
+    <div className="pi-spawn-head"><strong>{t("transcript.spawn.total", { count: total })}</strong><span>{t("transcript.spawn.running", { count: running })}{t("transcript.spawn.separator")}{t("transcript.spawn.delivered", { count: delivered })}</span></div>
     {rows.map((row) => <div key={row.sessionId} data-child={row.sessionId} data-state={row.state.key}>
       <button type="button" className="pi-spawn-row" data-action="select-child" onClick={() => void context?.actions?.selectSession?.(row.sessionId)}>
         <StatusDot tone={statusTone(row.state.tone)} size={6} /><span className="pi-spawn-name">{row.label}</span><span className="pi-spawn-place">{row.place}</span><span className="pi-spawn-state">{row.state.label}<RunTime startedAt={row.startedAt} finishedAt={row.finishedAt} delivered={row.state.key === "delivered"} now={now} /></span>
       </button>
       {row.state.key === "delivered" && row.summary ? <blockquote className="pi-spawn-result">
-        <cite>{row.label} · {row.place}</cite><DeliverySummary text={row.summary} />
+        <cite>{t("transcript.spawn.origin", { label: row.label, place: row.place })}</cite><DeliverySummary text={row.summary} />
       </blockquote> : null}
     </div>)}
   </div>;

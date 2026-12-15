@@ -1,3 +1,4 @@
+import { t } from "../../../i18n/assemble-i18n.ts";
 import { stripAnsi } from "../../ansi/strip-ansi.ts";
 import { contentText } from "../../conversation/content-text.ts";
 import { isPayload, type Payload } from "../../payload/is-payload.ts";
@@ -13,7 +14,7 @@ export function toolObservation(state: ReturnType<typeof toolState>, name: strin
     const step = cell?.checkpoint?.step;
     const output = stripAnsi((cell?.progress ?? cell?.output ?? partial).slice(-512)).trimEnd();
     const latest = output.split(/[\r\n]/).at(-1);
-    return [step ? `提醒 ${step}` : "", firstLine(latest)].filter(Boolean).join(" · ");
+    return [step ? t("toolCalls.observation.reminder", { step }) : "", firstLine(latest)].filter(Boolean).join(t("toolCalls.observation.progressSeparator"));
   }
   const details = isPayload(result?.details) ? result.details : undefined;
   if (state === "error" || state === "unknown" || state === "interrupted") {
@@ -22,12 +23,12 @@ export function toolObservation(state: ReturnType<typeof toolState>, name: strin
     const text = stripAnsi(cell?.output ?? display ?? contentText(result));
     const tail = state === "error" && (display !== undefined || cell?.originalOutput !== undefined);
     const preview = firstLine(tail ? text.trimEnd().split(/[\r\n]/).at(-1) : text);
-    return preview ? `输出：${preview}` : firstLine(cell?.notice);
+    return preview ? t("toolCalls.observation.output", { preview }) : firstLine(cell?.notice);
   }
   if (name !== "kernel_code" || state !== "done") return "";
   const trace = Array.isArray(details?.traces) ? details.traces.at(-1) : undefined;
   const callback = Array.isArray(details?.callbacks) ? details.callbacks.at(-1) : undefined;
   const operation = isPayload(trace) ? firstLine(trace.operation ?? trace.event) : "";
   const called = cell?.lastCallback || (isPayload(callback) ? firstLine(callback.name) : "");
-  return [operation && `最近操作：${operation}`, called && `最近回调：${called}`].filter(Boolean).join(" · ");
+  return [operation && t("toolCalls.observation.operation", { operation }), called && t("toolCalls.observation.callback", { called })].filter(Boolean).join(t("toolCalls.observation.activitySeparator"));
 }

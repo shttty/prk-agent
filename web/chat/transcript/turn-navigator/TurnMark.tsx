@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { memo, type KeyboardEvent } from "react";
 import type { TurnRailItem } from "./turn-navigator-types.ts";
 
@@ -24,12 +25,13 @@ export const TurnMark = memo(function TurnMark({
   item, index, top, height, barWidth, barHeight, barOpacity, active, focal, busy, previewId,
   onNavigate, onFocusIndex, onKeyNavigate, isTouchClickSuppressed,
 }: TurnMarkProps) {
+  const { t } = useTranslation();
   const classes = ["pi-turn-nav-mark"];
   if (!item.loaded) classes.push("is-unloaded");
   if (active) classes.push("is-active");
   if (focal) classes.push("is-focal");
   if (busy) classes.push("is-busy");
-  const label = item.loaded ? `跳到第 ${item.turn} 轮` : `加载并跳到第 ${item.turn} 轮`;
+  const label = item.loaded ? t("transcript.turn.jump", { turn: item.turn }) : t("transcript.turn.load", { turn: item.turn });
   return (
     <button
       type="button"

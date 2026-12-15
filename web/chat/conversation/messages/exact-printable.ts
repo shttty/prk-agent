@@ -1,3 +1,4 @@
+import { t } from "../../../i18n/assemble-i18n.ts";
 import { isPayload } from "../../payload/is-payload.ts";
 import { contentText } from "../content-text.ts";
 export function exactPrintable(value: unknown): string {
@@ -9,5 +10,5 @@ export function exactPrintable(value: unknown): string {
       || (Array.isArray(value.content) && value.content.every((part) => isPayload(part) && typeof part.text === "string"));
     if (text || hasText) return text;
   }
-  try { return JSON.stringify(value, null, 2) || ""; } catch { return "[结果无法显示]"; }
+  try { return JSON.stringify(value, null, 2) || ""; } catch { return t("chat.printable.failed"); }
 }

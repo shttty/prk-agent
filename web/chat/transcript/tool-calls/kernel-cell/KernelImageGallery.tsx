@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useContext, useEffect, useState } from "react";
 import { ImageThumbnail } from "../../image-viewer/ImageThumbnail.tsx";
 import { imageKey } from "../../image-viewer/image-key.ts";
@@ -51,6 +52,7 @@ function Gallery({ loadKernelImage, cell, toolCallId, count, sources, failed }: 
 type ThumbnailProps = { loadKernelImage?: KernelImageLoader | null; sessionId?: string; kernelId?: string; cellId?: string; toolCallId: string; index: number; source?: string; failed?: boolean };
 
 function Thumbnail({ loadKernelImage, sessionId, kernelId, cellId, toolCallId, index, source, failed }: ThumbnailProps) {
+  const { t } = useTranslation();
   const [loaded, setLoaded] = useState<string | null>(null);
   const [broken, setBroken] = useState(false);
   useEffect(() => {
@@ -62,9 +64,9 @@ function Thumbnail({ loadKernelImage, sessionId, kernelId, cellId, toolCallId, i
     return () => { current = false; };
   }, [loadKernelImage, sessionId, kernelId, cellId, toolCallId, index]);
   const image = broken || failed ? "" : source ?? loaded;
-  const label = `执行图片 ${index}`;
+  const label = t("toolCalls.gallery.label", { index });
   if (!image) return <span className="pi-kernel-thumbnail" data-image-status={image === null ? "loading" : "error"}>
-    {image === null ? `正在加载${label}…` : `无法显示${label}`}
+    {image === null ? t("toolCalls.gallery.loading", { label }) : t("toolCalls.gallery.failed", { label })}
   </span>;
   return <ImageThumbnail className="pi-kernel-thumbnail" imageId={imageKey(cellId ? "kernel" : "tool", toolCallId, index - 1)} label={label}>
     <img src={image} alt={label} decoding="async" onError={() => setBroken(true)} />

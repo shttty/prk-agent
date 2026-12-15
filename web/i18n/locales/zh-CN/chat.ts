@@ -1,0 +1,30 @@
+export default {
+  native: {
+    separator: "、",
+    tokens: "压缩前约 {{total}} tokens",
+    version: "版本 {{version}}",
+    actions: "操作：{{list}}",
+    prefixes: "前缀：{{list}}",
+    failed: "返回的数据无法显示。",
+  },
+  reference: { file: "文件", current: "当前会话", quote: "引用", sessionSeparator: " · ", quoteSeparator: " · " },
+  fold: {
+    failed: "工具内容加载失败。",
+    loading: "正在加载…",
+    full_other: "加载全文 · {{count}} 行 · {{size}}",
+    first_other: "显示前 {{count}} 行",
+  },
+  surface: { unavailable: "来源会话不可用。", loading: "加载会话历史…", empty: "想让它做点什么？", find: "查找已加载的历史" },
+  send: { failed: "消息未发送。" },
+  display: { truncated: "{{text}}\n…输出已截断" },
+  feedback: {
+    completed: "已完成",
+    cancelled: "已取消",
+    failed: "失败",
+    unavailable: "失败",
+    running: "执行中",
+    unknown: "结果未知",
+    heading: "/{{command}} · {{status}}",
+  },
+  printable: { failed: "[结果无法显示]" },
+} as const;
