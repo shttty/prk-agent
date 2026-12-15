@@ -3,48 +3,8 @@ import globals from "globals";
 import tseslint from "typescript-eslint";
 
 // UI text lives in i18n/locales/: a CJK string, template or JSX text elsewhere is a hardcoded label.
-// Covers the directories migrated so far; it becomes all of web/ once every batch is done.
 const CJK = "[\\u3000-\\u303f\\u3400-\\u4dbf\\u4e00-\\u9fff\\uf900-\\ufaff\\uff00-\\uffef]";
 const CJK_MESSAGE = "Put UI text in web/i18n/locales and read it with t().";
-const UI_TEXT_MIGRATED = [
-  "shell/page/banners/**",
-  "workbench/store/messages/**",
-  "sessions/**",
-  "shell/**",
-  "workbench/**",
-  "design-system/**",
-  "workspace/**",
-  "chat/composer/**",
-  "chat/ask/**",
-  "chat/ask-alert/**",
-  "chat/background-tasks/**",
-  "chat/extension-ui/**",
-  "monitor/**",
-  "instances/**",
-  "settings/dialog/**",
-  "settings/entries/**",
-  "settings/gateway-restart/**",
-  "settings/list-page/**",
-  "settings/main-space/**",
-  "settings/memory/**",
-  "settings/soul/**",
-  "settings/theme-library/**",
-  "settings/artifacts/**",
-  "settings/capabilities/**",
-  "settings/plugins/**",
-  "settings/provider-auth/**",
-  "settings/provider-policy/**",
-  "settings/subsessions/**",
-  "settings/select/**",
-  "chat/transcript/**",
-  "chat/conversation/**",
-  "chat/code/**",
-  "chat/thread/**",
-  "chat/markdown/**",
-  "chat/references/**",
-  "chat/memory-notice/**",
-  "chat/session-usage/**",
-];
 
 const reactHookRules = {
   "react-hooks/rules-of-hooks": "error",
@@ -90,7 +50,8 @@ export default tseslint.config(
     },
   },
   {
-    files: UI_TEXT_MIGRATED,
+    files: ["**/*.{js,jsx,ts,tsx}"],
+    ignores: ["i18n/locales/**"],
     rules: {
       "no-restricted-syntax": ["error",
         { selector: `Literal[value=/${CJK}/]`, message: CJK_MESSAGE },
