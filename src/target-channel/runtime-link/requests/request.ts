@@ -2,7 +2,7 @@ import { errorOf } from "../../connection-error/normalize-error.ts";
 import type { Reply, RuntimeLinkContext } from "../link-state.ts";
 import { exit } from "../connection/end-link.ts";
 
-export function request(ctx: RuntimeLinkContext, mod: string, op: string, args: Record<string, unknown> = {}, signal?: AbortSignal): Promise<Reply> {
+export function request(ctx: RuntimeLinkContext, mod: string, op: string, args: Record<string, unknown> = {}, signal?: AbortSignal, timeoutMs = ctx.timeoutMs): Promise<Reply> {
   if (signal?.aborted) return Promise.reject(errorOf(signal.reason));
   if (ctx.exited !== undefined) return Promise.reject(Object.assign(new Error(ctx.exited), { code: "unknown" }));
   if (ctx.stage !== "run") return Promise.reject(new Error("Target channel is not ready."));
@@ -24,7 +24,7 @@ export function request(ctx: RuntimeLinkContext, mod: string, op: string, args: 
     if (error) result.reject(error); else result.resolve(reply!);
   };
   const abort = (): void => settle(errorOf(signal!.reason));
-  const timer = setTimeout(() => settle(Object.assign(new Error(`Target channel ${mod}.${op} request timed out.`), { code: "unknown" })), ctx.timeoutMs);
+  const timer = setTimeout(() => settle(Object.assign(new Error(`Target channel ${mod}.${op} request timed out.`), { code: "unknown" })), timeoutMs);
   ctx.replies.set(id, { reject: (error) => settle(error), resolve: (reply) => settle(undefined, reply) });
   signal?.addEventListener("abort", abort, { once: true });
   try { ctx.transport.write(frame); }

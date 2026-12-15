@@ -284,7 +284,7 @@ Gateway 在首次定向停止时从自己的单调钟计 `interruptTimeoutMs`；
 
 `kernel.memoryMax` 默认 `"4G"`，`memorySwapMax` 默认 `"0"`，`telemetryIntervalMs` 默认 1000 ms。运行中及 cell 结束时采样；空闲时保留最后一次内存样本。
 
-`targetConnection.startTimeoutMs` defaults to 15000 ms and `targetConnection.requestTimeoutMs` to 10000 ms. `processWindow` bounds requests, unconsumed bytes and frame size for the shared target process transport; the same effective window is used by its consumers. See [target environment](design-notes/target-environment.md#process-目标-runtime-与消费窗口).
+`targetConnection.worktreeCreateTimeoutMs` defaults to 300000 ms for isolated checkouts. `targetConnection.startTimeoutMs` defaults to 15000 ms and `targetConnection.requestTimeoutMs` to 10000 ms. `processWindow` bounds requests, unconsumed bytes and frame size for the shared target process transport; the same effective window is used by its consumers. See [target environment](design-notes/target-environment.md#process-目标-runtime-与消费窗口).
 
 
 ## `namespace`

@@ -3,7 +3,7 @@ import type { ProcessWindowLimits } from "../../target-environment/process-windo
 
 export interface TargetLease {
   readonly processWindow: ProcessWindowLimits;
-  request(mod: string, op: string, args?: Record<string, unknown>): Promise<Record<string, unknown>>;
+  request(mod: string, op: string, args?: Record<string, unknown>, timeoutMs?: number): Promise<Record<string, unknown>>;
   subscribe(listener: (event: TargetEvent) => void): () => void;
   /** Immediately reports the current generation's state, then every transition. */
   onState(listener: (state: TargetState) => void): () => void;
