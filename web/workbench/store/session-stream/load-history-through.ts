@@ -1,3 +1,4 @@
+import { t } from "../../../i18n/assemble-i18n.ts";
 import type { StoreContext } from "../store-context-types.ts";
 import { getJson } from "../requests/get-json.ts";
 import { patchSession } from "../updates/patch-session.ts";
@@ -44,10 +45,10 @@ export async function loadHistoryThrough(ctx: StoreContext, targetEntryId: strin
         return true;
       }
       if (latest.historyBefore !== before) continue;
-      if (!validHistoryPage(page)) throw new Error("服务返回的历史分页格式无效。");
+      if (!validHistoryPage(page)) throw new Error(t("stream.history.invalidThrough"));
       const ids = new Set(latest.messageEntryIds);
       if (page.messageEntryIds.some((id) => ids.has(id)) || page.historyBefore === before) {
-        throw new Error("历史分页边界无效。");
+        throw new Error(t("stream.history.boundaryThrough"));
       }
       const merged = {
         ...latest,
@@ -72,7 +73,7 @@ export async function loadHistoryThrough(ctx: StoreContext, targetEntryId: strin
     return false;
   } catch (error) {
     if (sameSession()) {
-      patchSession(ctx, { historyPage: { loading: false, error: error instanceof Error ? error.message : "读取目标轮次失败。" } });
+      patchSession(ctx, { historyPage: { loading: false, error: error instanceof Error ? error.message : t("stream.history.throughFailed") } });
     }
     return false;
   }

@@ -1,3 +1,4 @@
+import { t } from "../../../i18n/assemble-i18n.ts";
 import { readJsonResponse } from "./read-json-response.ts";
 import { RequestError } from "./request-error.ts";
 import { reloadOnUnauthorized } from "./reload-on-unauthorized.ts";
@@ -21,9 +22,9 @@ export async function requestJson(path: string, { timeoutMs, method, body, heade
     response = await fetch(request);
     text = await response.text();
   } catch (error) {
-    if (request.signal.aborted) throw new RequestError("请求超时。", 0, { code: "TIMEOUT" }, { cause: error });
+    if (request.signal.aborted) throw new RequestError(t("requests.error.timeout"), 0, { code: "TIMEOUT" }, { cause: error });
     if (!(error instanceof TypeError)) throw error;
-    throw new RequestError("无法连接工作台服务。", 0, undefined, { cause: error });
+    throw new RequestError(t("requests.error.connection"), 0, undefined, { cause: error });
   }
   if (response.status === 401) reloadOnUnauthorized();
   return readJsonResponse(text, response.status);

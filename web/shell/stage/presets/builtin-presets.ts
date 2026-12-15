@@ -13,9 +13,9 @@ const leaf = (kinds: PresetKind[], size: number | null, main = false): PresetLea
  * main area (`main`: it absorbs window and sidebar changes), and whether the workspace is open. 1: the chat is the main
  * area on the left, files and shells in a group on its right. 2: the other way round, the workspace is the main area on
  * the left and the chat a fixed column on the right. */
-type BuiltinPreset = { id: string; name: string; layout: Preset };
+type BuiltinPreset = { id: string; nameKey: "layout.builtin.first" | "layout.builtin.second"; layout: Preset };
 
 export const BUILTIN_PRESETS: [BuiltinPreset, BuiltinPreset] = [
-  { id: "builtin:1", name: "布局 1", layout: { orientation: Orientation.HORIZONTAL, workspaceOpen: true, root: { type: "branch", size: null, data: [leaf(["chat"], null, true), leaf(["files", "terminal"], FIRST_GROUP_WIDTH)] } } },
-  { id: "builtin:2", name: "布局 2", layout: { orientation: Orientation.HORIZONTAL, workspaceOpen: true, root: { type: "branch", size: null, data: [leaf(["files", "terminal"], null, true), leaf(["chat"], CHAT_COLUMN)] } } },
+  { id: "builtin:1", nameKey: "layout.builtin.first", layout: { orientation: Orientation.HORIZONTAL, workspaceOpen: true, root: { type: "branch", size: null, data: [leaf(["chat"], null, true), leaf(["files", "terminal"], FIRST_GROUP_WIDTH)] } } },
+  { id: "builtin:2", nameKey: "layout.builtin.second", layout: { orientation: Orientation.HORIZONTAL, workspaceOpen: true, root: { type: "branch", size: null, data: [leaf(["files", "terminal"], null, true), leaf(["chat"], CHAT_COLUMN)] } } },
 ];

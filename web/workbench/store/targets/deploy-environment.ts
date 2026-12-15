@@ -1,3 +1,4 @@
+import { t } from "../../../i18n/assemble-i18n.ts";
 import type { StoreContext } from "../store-context-types.ts";
 import type { TargetEnvironmentView } from "./target-types.ts";
 import { postJson } from "../requests/post-json.ts";
@@ -9,6 +10,6 @@ import { applyTargetEnvironment } from "./apply-target-environment.ts";
 export async function deployEnvironment(ctx: StoreContext, targetName: string): Promise<TargetEnvironmentView> {
   const body = await postJson(`${ctx.apiRoot}/targets/${encodeURIComponent(targetName)}/environment`, {});
   const environment = normalizeEnvironment(body);
-  if (!environment || environment.target !== targetName) throw new Error("远端环境状态未确认。");
+  if (!environment || environment.target !== targetName) throw new Error(t("targets.config.deploymentUnconfirmed"));
   return applyTargetEnvironment(ctx, environment) ?? environment;
 }

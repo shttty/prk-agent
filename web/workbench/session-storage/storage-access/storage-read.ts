@@ -1,3 +1,4 @@
+import { t } from "../../../i18n/assemble-i18n.ts";
 import type { StorageContext } from "../session-storage-types.ts";
 import { notifyStorageFailure } from "./notify-storage-failure.ts";
 
@@ -11,7 +12,7 @@ export function storageRead(ctx: StorageContext, key: string): unknown {
     ctx.memoryStorage.set(key, value);
     return value;
   } catch {
-    notifyStorageFailure(ctx, "浏览器存储不可用，刷新后草稿不会保留。");
+    notifyStorageFailure(ctx, t("session.storage.read"));
     return undefined;
   }
 }

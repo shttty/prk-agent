@@ -1,3 +1,4 @@
+import { t } from "../../../i18n/assemble-i18n.ts";
 import { clearSendProgressChecks } from "./clear-send-progress-checks.ts";
 import type { StoreContext } from "../store-context-types.ts";
 import type { SelectedSessionState } from "../store-types.ts";
@@ -23,7 +24,7 @@ import { loadTurnOutline } from "./load-turn-outline.ts";
 /** Take a session snapshot as the page's base (a new stream starts the session state over). Throws on a malformed snapshot; false when it is older than the one held. */
 export function ingestSnapshot(ctx: StoreContext, value: unknown, observation = false): boolean {
   let snapshot = normalizeSnapshot(value);
-  if (!snapshot) throw new Error("服务返回的会话快照格式无效。");
+  if (!snapshot) throw new Error(t("stream.snapshot.invalid"));
   const { cachedDisplay } = ctx.state.session;
   const cached = !observation && cachedDisplay?.snapshot.streamId === snapshot.streamId ? cachedDisplay : null;
   const previous = ctx.state.session.snapshot;

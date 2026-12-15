@@ -1,3 +1,4 @@
+import { t } from "../../../i18n/assemble-i18n.ts";
 import type { StoreContext } from "../store-context-types.ts";
 import { validHistoryPage } from "./validate-history-page.ts";
 import { getJson } from "../requests/get-json.ts";
@@ -18,15 +19,15 @@ export async function loadHistoryPage(ctx: StoreContext, beforePrepend?: () => v
     const page = await getJson(`${ctx.apiRoot}/sessions/${encodeURIComponent(sessionId)}/history-page?${new URLSearchParams({ before })}`);
     const latest = ctx.state.session.snapshot;
     if (!current() || !latest) return false;
-    if (!validHistoryPage(page)) throw new Error("服务返回的历史分页格式无效。");
+    if (!validHistoryPage(page)) throw new Error(t("stream.history.invalid"));
     const ids = new Set(latest.messageEntryIds);
-    if (page.messageEntryIds.some((id) => ids.has(id)) || page.historyBefore === before) throw new Error("历史分页边界无效。");
+    if (page.messageEntryIds.some((id) => ids.has(id)) || page.historyBefore === before) throw new Error(t("stream.history.boundary"));
     const merged = { ...latest, messages: [...page.messages, ...latest.messages], messageEntryIds: [...page.messageEntryIds, ...(latest.messageEntryIds ?? [])], historyBefore: page.historyBefore, historyForkBefore: page.historyForkBefore };
     beforePrepend?.();
     patchSession(ctx, { snapshot: merged, toolRuns: reconcileHistoryToolRuns(merged, ctx.state.session.toolRuns, sessionId), historyPage: { loading: false, error: "" }, historyPageRevision: ctx.state.session.historyPageRevision + 1, ...(merged.historyBefore === null ? { turnOutline: null } : {}) });
     return true;
   } catch (error) {
-    if (current()) patchSession(ctx, { historyPage: { loading: false, error: error instanceof Error ? error.message : "读取更早历史失败。" } });
+    if (current()) patchSession(ctx, { historyPage: { loading: false, error: error instanceof Error ? error.message : t("stream.history.failed") } });
     return false;
   }
 }

@@ -1,3 +1,4 @@
+import { t } from "../../../i18n/assemble-i18n.ts";
 import type { StoreContext } from "../store-context-types.ts";
 import { requestId } from "../requests/request-id.ts";
 import { sessionRequestCurrent } from "../selection/session-request-current.ts";
@@ -18,10 +19,10 @@ export async function cancelNativeAction(ctx: StoreContext, requestIdValue: stri
     if (!isCurrent()) return false;
     const feedback = await applyNativeActionResult(ctx, result, { requestId: cancellationRequestId, action: "cancel-native" });
     const acknowledged = feedback.status === "completed" && isRecord(feedback.data) && feedback.data.acknowledged === true;
-    if (acknowledged) upsertNativeFeedback(ctx, { ...current, cancellable: false, message: "已请求取消。" });
+    if (acknowledged) upsertNativeFeedback(ctx, { ...current, cancellable: false, message: t("nativeActions.cancel.requested") });
     return acknowledged;
   } catch (error) {
-    if (isCurrent()) await applyNativeActionResult(ctx, null, { requestId: cancellationRequestId, action: "cancel-native", message: error instanceof Error ? error.message : "原生操作取消失败。" });
+    if (isCurrent()) await applyNativeActionResult(ctx, null, { requestId: cancellationRequestId, action: "cancel-native", message: error instanceof Error ? error.message : t("nativeActions.cancel.failed") });
     return false;
   }
 }

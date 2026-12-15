@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { Flex, SimpleGrid, Text, Tooltip, UnstyledButton } from "@mantine/core";
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import "./tri-switch.css";
@@ -16,11 +17,11 @@ type PrkTriSwitchProps = {
   onChange: (next: TriStop) => void;
 };
 
-const STOPS: readonly { value: TriStop; label: string }[] = [
-  { value: "off", label: "关闭" },
-  { value: "lazy", label: "懒加载" },
-  { value: "on", label: "开启" },
-];
+const STOPS = [
+  { value: "off", label: "designSystem.triSwitch.off" },
+  { value: "lazy", label: "designSystem.triSwitch.lazy" },
+  { value: "on", label: "designSystem.triSwitch.on" },
+] as const;
 const FLASH_MS = 1200;
 
 /** 12px knob glyphs: hollow ring / half-filled disc / solid dot, readable without colour. */
@@ -36,10 +37,11 @@ function Glyph({ value }: { value: TriStop }) {
  * click (and on desktop hover). The three hit zones are the cells of a 3-column grid over the track.
  */
 export function PrkTriSwitch({ label, value, lazyReason, disabled = false, leading = null, onChange }: PrkTriSwitchProps) {
+  const { t } = useTranslation();
   const [flash, setFlash] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
-  const stops = STOPS.map((stop) => ({ ...stop, disabled: disabled || (stop.value === "lazy" && Boolean(lazyReason)) }));
+  const stops = STOPS.map((stop) => ({ ...stop, label: t(stop.label), disabled: disabled || (stop.value === "lazy" && Boolean(lazyReason)) }));
   const pick = (next: TriStop) => {
     clearTimeout(timer.current);
     setFlash(true);
@@ -55,7 +57,7 @@ export function PrkTriSwitch({ label, value, lazyReason, disabled = false, leadi
     const next = enabled[Math.max(0, Math.min(enabled.length - 1, (index < 0 ? (step > 0 ? -1 : enabled.length) : index) + step))];
     if (next) pick(next.value);
   };
-  const shown = STOPS.find((stop) => stop.value === value)?.label ?? "混合";
+  const shown = stops.find((stop) => stop.value === value)?.label ?? t("designSystem.triSwitch.mixed");
   return <Flex component="span" align="center" gap={6} pos="relative" flex="none" className="tri prk-tri-switch" data-value={value ?? "mixed"} data-lazy={lazyReason ? "unavailable" : "available"} data-flash={flash ? "true" : undefined} data-disabled={disabled ? "true" : undefined}>
     <Text component="span" className="tri-status" aria-hidden="true" w={42} flex="0 0 42px" py={2} ta="right" fz={12} lh={1.4} c="var(--pi-ink-2)">{shown}</Text>
     {leading}

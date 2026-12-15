@@ -1,3 +1,4 @@
+import { t } from "../../i18n/assemble-i18n.ts";
 import type { StorageContext } from "./session-storage-types.ts";
 import { sessionStorageKey } from "./storage-access/session-storage-key.ts";
 import { rememberedSession } from "./remembered-session.ts";
@@ -9,6 +10,6 @@ export function forgetSession(ctx: StorageContext, sessionId: string) {
   for (const key of keys) {
     ctx.memoryStorage.delete(key);
     try { globalThis.sessionStorage?.removeItem(key); }
-    catch { notifyStorageFailure(ctx, "历史已删除，但浏览器存储清理失败。"); }
+    catch { notifyStorageFailure(ctx, t("session.storage.cleanup")); }
   }
 }

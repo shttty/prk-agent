@@ -1,3 +1,4 @@
+import { t } from "../../../i18n/assemble-i18n.ts";
 import type { StoreContext } from "../store-context-types.ts";
 import type { NativeFeedback } from "../store-types.ts";
 import type { NativeFallback } from "./native-action-types.ts";
@@ -26,17 +27,17 @@ import { addActivity } from "../notices/add-activity.ts";
 import { lightSettingChanges } from "./light-setting-changes.ts";
 import { LIGHT_SETTINGS, updateLightSetting } from "./update-light-setting.ts";
 
-export const QUIET_NOTICES: Record<string, string> = {
-  reload: "已重新加载。",
-  tree: "已回到这条消息之前。",
-  clone: "已复制为新会话。",
-};
+const QUIET_NOTICES = {
+  reload: "nativeActions.result.reload",
+  tree: "nativeActions.result.tree",
+  clone: "nativeActions.result.clone",
+} as const;
 
 /** Show a native action's outcome: the transcript feedback and every page effect its `data` asks for. */
 export async function applyNativeActionResult(ctx: StoreContext, result: unknown, fallback: NativeFallback, { transcript = true, preserveDraft = false }: { transcript?: boolean; preserveDraft?: boolean } = {}): Promise<NativeFeedback> {
   const feedback: NativeFeedback = nativeActionResult(result)
     ? { ...result, requestId: safeText(result.requestId) || fallback.requestId, action: safeText(result.action) || fallback.action }
-    : { ...fallback, status: "failed", message: fallback.message || "操作结果无效。" };
+    : { ...fallback, status: "failed", message: fallback.message || t("nativeActions.result.invalid") };
   const completed = feedback.status === "completed";
   const isCurrent = sessionRequestCurrent(ctx);
   const data = isRecord(feedback.data) ? feedback.data : {};
@@ -45,7 +46,7 @@ export async function applyNativeActionResult(ctx: StoreContext, result: unknown
     if (!messages.length && typeof data.text === "string") messages.push(data.text);
     patch(ctx, { ...joinDrafts(ctx.state, ...messages.map(unpackDraft)), session: { ...ctx.state.session, transcriptRevision: ctx.state.session.transcriptRevision + 1 } });
     persistCurrentSession(ctx);
-    setNotice(ctx, messages.length ? `已将 ${messages.length} 条排队消息移回输入框。` : "没有排队消息。", "notice");
+    setNotice(ctx, messages.length ? t("nativeActions.result.dequeued", { count: messages.length }) : t("nativeActions.result.empty"), "notice");
   }
   if (completed && !preserveDraft && feedback.action === "tree" && typeof data.editorText === "string") {
     patch(ctx, { draft: data.editorText, session: { ...ctx.state.session, transcriptRevision: ctx.state.session.transcriptRevision + 1 } });
@@ -67,11 +68,11 @@ export async function applyNativeActionResult(ctx: StoreContext, result: unknown
   if (completed && (feedback.action === "copy" || feedback.action === "tree-copy" || data.clipboard === true) && clipboardText) {
     const copied = await copyLiteral(clipboardText);
     if (!isCurrent()) return feedback;
-    setNotice(ctx, copied ? "已复制原生内容。" : "复制失败，请手动复制。", copied ? "notice" : "error");
+    setNotice(ctx, copied ? t("nativeActions.result.copied") : t("nativeActions.result.copyFailed"), copied ? "notice" : "error");
   }
   if (completed && feedback.action === "settings" && isRecord(data.showImages) && typeof data.showImages.requested === "boolean") {
     setShowImages(ctx, data.showImages.requested);
-    setNotice(ctx, data.showImages.requested ? "已在浏览器中显示消息图片。" : "已在浏览器中隐藏消息图片。", "notice");
+    setNotice(ctx, data.showImages.requested ? t("nativeActions.result.shown") : t("nativeActions.result.hidden"), "notice");
   }
   const managed = normalizeSession(data.session);
   if (completed && managed) {
@@ -96,11 +97,13 @@ export async function applyNativeActionResult(ctx: StoreContext, result: unknown
     patch(ctx, { selectedSessionId: null });
   }
   if (!transcript && completed) {
-    const quiet = feedback.action === "export" ? `已导出 ${safeText(data.filename) || "会话文件"}。` : QUIET_NOTICES[feedback.action];
+    const notices: Record<string, typeof QUIET_NOTICES[keyof typeof QUIET_NOTICES]> = QUIET_NOTICES;
+    const key = notices[feedback.action];
+    const quiet = feedback.action === "export" ? t("nativeActions.result.exported", { filename: safeText(data.filename) || t("nativeActions.result.sessionFile") }) : key ? t(key) : undefined;
     if (quiet) setNotice(ctx, quiet, "notice");
   }
   if (transcript && !(feedback.action === "compact" && feedback.status === "running")) upsertNativeFeedback(ctx, feedback);
-  else if (!["completed", "running"].includes(feedback.status)) setError(ctx, feedback.message || "原生操作失败。");
-  addActivity(ctx, { title: `原生操作 · ${feedback.status}`, time: new Date().toISOString(), meta: feedback.message || feedback.action, tone: ["completed", "running"].includes(feedback.status) ? "" : "error" });
+  else if (!["completed", "running"].includes(feedback.status)) setError(ctx, feedback.message || t("nativeActions.result.failed"));
+  addActivity(ctx, { title: t("nativeActions.result.activity", { status: feedback.status }), time: new Date().toISOString(), meta: feedback.message || feedback.action, tone: ["completed", "running"].includes(feedback.status) ? "" : "error" });
   return feedback;
 }

@@ -1,3 +1,4 @@
+import { t } from "../../../i18n/assemble-i18n.ts";
 import type { EditableExecutionTarget } from "../../../../src/gateway/wire/web-types.ts";
 import type { StoreContext } from "../store-context-types.ts";
 import { mutateWorkbench } from "../workbench-snapshot/mutate-workbench.ts";
@@ -10,6 +11,6 @@ export async function saveTarget(ctx: StoreContext, target: Partial<EditableExec
   const request = () => (existingName
     ? requestJson(`${ctx.apiRoot}/targets/${encodeURIComponent(existingName)}`, { method: "PATCH", body: JSON.stringify({ target }) })
     : postJson(`${ctx.apiRoot}/targets`, { target })).catch((error: unknown) => { if (error instanceof Error) outcome.failure = error; throw error; });
-  const saved = await mutateWorkbench(ctx, "targetMutating", request, existingName ? "实例已保存。" : "实例已添加。", "实例保存失败。", "实例配置保存未确认。");
+  const saved = await mutateWorkbench(ctx, "targetMutating", request, existingName ? t("targets.save.saved") : t("targets.save.added"), t("targets.save.failed"), t("targets.save.unconfirmed"));
   return saved || outcome.failure || false;
 }

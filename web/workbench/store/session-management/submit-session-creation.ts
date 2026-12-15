@@ -1,3 +1,4 @@
+import { t } from "../../../i18n/assemble-i18n.ts";
 import type { StoreContext } from "../store-context-types.ts";
 import type { SessionRow } from "../store-types.ts";
 import type { CreateSessionPayload } from "./session-management-types.ts";
@@ -24,11 +25,11 @@ export async function submitSessionCreation(ctx: StoreContext, payload: CreateSe
     const response = await postJson(`${ctx.apiRoot}/sessions`, payload);
     const snapshot = isRecord(response) ? normalizeSnapshot(response.snapshot) : null;
     const sessionRow = isRecord(response) ? normalizeSession(response.session) : null;
-    if (!snapshot || !sessionRow) throw new Error("新会话未确认，请刷新列表。");
+    if (!snapshot || !sessionRow) throw new Error(t("session.create.unconfirmed"));
     const sessions = new Map(ctx.state.sessions).set(sessionRow.sessionId, { ...sessionRow, state: rowStateOf(snapshot.state) });
     patch(ctx, { sessions, pending: withPending(ctx.state.pending, "creating", false) });
     if (ctx.state.selectedSessionId === selectedBefore && ctx.selectionToken === tokenBefore) await selectSession(ctx, sessionRow.sessionId, { snapshot });
-    setNotice(ctx, `已创建${sessionRow.label || "新会话"}。`, "notice");
+    setNotice(ctx, t("session.create.created", { label: sessionRow.label || t("session.create.newSession") }), "notice");
     return sessionRow;
   } catch (error) {
     patch(ctx, { pending: withPending(ctx.state.pending, "creating", false) });
@@ -39,8 +40,8 @@ export async function submitSessionCreation(ctx: StoreContext, payload: CreateSe
       return error;
     }
     // A session created despite the error reaches the list through its collection row event.
-    setError(ctx, error instanceof Error ? error.message : "创建会话失败。");
-    setBanner(ctx, "新会话未确认，请刷新列表。", "error");
+    setError(ctx, error instanceof Error ? error.message : t("session.create.failed"));
+    setBanner(ctx, t("session.create.banner"), "error");
     return false;
   }
 }

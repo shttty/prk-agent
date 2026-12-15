@@ -1,3 +1,4 @@
+import { t } from "../../../i18n/assemble-i18n.ts";
 import type { NativeCatalog } from "../../../../src/gateway/wire/web-types.ts";
 import type { StoreContext } from "../store-context-types.ts";
 import { patchSession } from "../updates/patch-session.ts";
@@ -13,10 +14,10 @@ export async function loadNativeCatalog(ctx: StoreContext, name = ctx.state.sele
   try {
     const catalog = await getJson(nativePath(ctx, name));
     if (!current()) return;
-    if (!isNativeCatalog(catalog)) throw new Error("读取命令目录失败。");
+    if (!isNativeCatalog(catalog)) throw new Error(t("nativeActions.catalog.failed"));
     patchSession(ctx, { nativeCatalog: { value: catalog, loading: false, error: null } });
   } catch (error) {
-    if (current()) patchSession(ctx, { nativeCatalog: { ...ctx.state.session.nativeCatalog, loading: false, error: error instanceof Error ? error.message : "原生能力目录不可用。" } });
+    if (current()) patchSession(ctx, { nativeCatalog: { ...ctx.state.session.nativeCatalog, loading: false, error: error instanceof Error ? error.message : t("nativeActions.catalog.unavailable") } });
   }
 }
 

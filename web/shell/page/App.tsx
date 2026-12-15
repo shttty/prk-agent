@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import type { PublicExecutionTarget } from "../../../src/gateway/wire/web-types.ts";
 import type { CssVars, DialogState, PageStore, WorkbenchState } from "./page-types.ts";
 import type { StageShape } from "../stage/stage-types.ts";
@@ -56,6 +57,7 @@ void loadMonitor();
 const MonitorPanel = lazy(loadMonitor);
 /** The page shell. Its store subscription covers only the fields below; regions subscribe to their own (see useWorkbench). */
 export default function App({ store }: { store: PageStore }) {
+  const { t } = useTranslation();
   const selectedSessionId = useWorkbench((state: WorkbenchState) => state.selectedSessionId);
   const sessionRow = useWorkbench((state: WorkbenchState) => findSessionRow(state, state.selectedSessionId));
   const status = useWorkbench((state: WorkbenchState) => state.session.snapshot?.state || selectedListedRow(state)?.state);
@@ -149,7 +151,7 @@ export default function App({ store }: { store: PageStore }) {
     window.setTimeout(() => document.getElementById("composer")?.focus(), 0);
   }, [mobile, actions, store]);
   const recoverButton = sessionRow && (closed || unavailable)
-    ? <Button id="topbar-recover" size="compact-sm" variant="light" leftSection={<IconPlugConnected size={14} />} loading={recovering} onClick={() => void actions.recoverSession("auto")}>恢复</Button> : null;
+    ? <Button id="topbar-recover" size="compact-sm" variant="light" leftSection={<IconPlugConnected size={14} />} loading={recovering} onClick={() => void actions.recoverSession("auto")}>{t("shell.page.recover")}</Button> : null;
   // The workspace (files, diffs, terminals) belongs to every session row; the toggle is enabled wherever there is one.
   const workspaceShown = Boolean(workspaceSessionId) && workspaceOpen;
   const [prevWorkspaceShown, setPrevWorkspaceShown] = useState(workspaceShown);
@@ -158,7 +160,7 @@ export default function App({ store }: { store: PageStore }) {
     if (workspaceShown && monitorPeek) setMonitorPeek(false);
   }
   // Phone: the workspace overlay's own close button.
-  const closeWorkspace = mobile ? <ActionIcon id="toggle-workspace" variant="subtle" color="gray" aria-label="关闭工作区" onClick={() => setWorkspaceOpen(false)}><IconX size={17} /></ActionIcon> : null;
+  const closeWorkspace = mobile ? <ActionIcon id="toggle-workspace" variant="subtle" color="gray" aria-label={t("shell.page.closeWorkspace")} onClick={() => setWorkspaceOpen(false)}><IconX size={17} /></ActionIcon> : null;
   const chatWidth = stageShape?.chatWidth ?? fit?.chat ?? 0;
   const filesOpen = Boolean(workspaceSessionId) && editorOpen.sessionId === workspaceSessionId && editorOpen.open;
   // Monitor panel: desktop at the right of the chat column, unfolded from the pill at its top corner (folded is saved
@@ -193,17 +195,17 @@ export default function App({ store }: { store: PageStore }) {
     <AskAlert onOpen={selectSession} />
     {!mobile && <div className="desktop-sidebar" ref={desktopSidebar} data-collapsed={sessionBarOpen ? undefined : "true"}>{sidebar}</div>}
     <ChromeMotion mobile={mobile} monitor={monitorUnfolded} pane={mobile && workspaceShown} workspace={workspaceShown} />
-    {!mobile && !compact && sessionBarOpen ? <div className="pi-splitter is-x is-session" id="session-splitter" aria-label="调整会话栏宽度" {...sessionSplitter} /> : null}
+    {!mobile && !compact && sessionBarOpen ? <div className="pi-splitter is-x is-session" id="session-splitter" aria-label={t("shell.page.resizeSessions")} {...sessionSplitter} /> : null}
     <Drawer opened={mobile && sidebarOpen} inert={!mobile || !sidebarOpen} keepMounted onClose={closeDrawer} withCloseButton={false} size="min(320px, 100%)" classNames={{ body: "mobile-sidebar-body" }}>
       {mobile && sidebar}
     </Drawer>
     <main className="workspace" id="workspace" onPointerDownCapture={dismissList} onFocusCapture={dismissList}>
       <Topbar mobile={mobile} sessionRow={sessionRow} status={status} place={monitorPlace} sidebarOpen={sidebarOpen} onOpenSidebar={() => setSidebarOpen(true)} recoverButton={recoverButton}
         monitorSheet={monitorSheet} onToggleMonitor={toggleMonitor} workspaceAvailable={workspaceAvailable} workspaceOpen={workspaceOpen} onToggleWorkspace={() => { if (!workspaceOpen) setMonitorSheet(false); toggleWorkspace(); }} />
-      {notice && <Notification className="workbench-notice" role="status" aria-live="polite" color={notice.tone === "warning" ? "yellow" : "blue"} onClose={actions.clearNotice} closeButtonProps={{ "aria-label": "关闭提示" }}>{notice.text}</Notification>}
+      {notice && <Notification className="workbench-notice" role="status" aria-live="polite" color={notice.tone === "warning" ? "yellow" : "blue"} onClose={actions.clearNotice} closeButtonProps={{ "aria-label": t("shell.page.closeNotice") }}>{notice.text}</Notification>}
       {sessionRow ? <div className="chat-container">
         {mobile && monitorPanel && <><Overlay component="button" type="button" fixed bd={0} bg="transparent" zIndex="var(--pi-z-monitor)"
-          aria-label="关闭监控" data-action="close-monitor-sheet" onClick={closeMonitorSheet} />{monitorPanel}</>}
+          aria-label={t("shell.page.closeMonitor")} data-action="close-monitor-sheet" onClick={closeMonitorSheet} />{monitorPanel}</>}
         <div className="pi-stage">
         {mobile ? <div className="pi-columns">
           {chatColumn}
@@ -212,10 +214,10 @@ export default function App({ store }: { store: PageStore }) {
           terminalEnabled={Boolean(terminalSessionId)} workspaceAvailable={workspaceAvailable} recoverButton={recoverButton} chat={chatColumn} onShape={setStageShape} onEditorOpen={onEditorOpen} diffRequest={diffRequest} onDiffServed={clearDiffRequest} terminalRequest={terminalRequest} onTerminalServed={clearTerminalRequest} onQuote={quoteToComposer} /></Suspense>}
       </div></div> : <section className="empty-view" id="empty-view">
         {banners}
-        {service === "loading" ? <><Loader size="sm" /><Text c="dimmed">正在连接工作台…</Text></> : <>
+        {service === "loading" ? <><Loader size="sm" /><Text c="dimmed">{t("shell.page.connecting")}</Text></> : <>
           <div className="empty-wordmark" aria-hidden="true">Pi.</div>
-          <Title order={2} size="h2">{service === "error" ? "暂时无法连接工作台" : "从一个会话开始"}</Title>
-          {service === "error" ? <Button id="retry-load" onClick={() => actions.start()}>重新连接</Button> : <Group justify="center"><Button id="create-session-empty" onClick={() => open("create")}>新建会话</Button>{!hasTargets && <Button id="add-target-empty" variant="default" onClick={() => open("targets")}>添加实例</Button>}</Group>}
+          <Title order={2} size="h2">{service === "error" ? t("shell.page.unavailable") : t("shell.page.start")}</Title>
+          {service === "error" ? <Button id="retry-load" onClick={() => actions.start()}>{t("shell.page.retry")}</Button> : <Group justify="center"><Button id="create-session-empty" onClick={() => open("create")}>{t("shell.page.create")}</Button>{!hasTargets && <Button id="add-target-empty" variant="default" onClick={() => open("targets")}>{t("shell.page.addTarget")}</Button>}</Group>}
         </>}
       </section>}
     </main>

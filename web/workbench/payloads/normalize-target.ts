@@ -1,3 +1,4 @@
+import { t } from "../../i18n/assemble-i18n.ts";
 import type { TargetRow } from "../store/targets/target-types.ts";
 import { isRecord } from "./is-record.ts";
 import { normalizeEnvironment } from "./normalize-environment.ts";
@@ -8,7 +9,7 @@ export function normalizeTarget(target: unknown): TargetRow | null {
   const issue = target.configurationIssue;
   return {
     id: target.id,
-    label: typeof target.label === "string" && target.label.trim() ? target.label : "未命名实例",
+    label: typeof target.label === "string" && target.label.trim() ? target.label : t("payloads.display.unnamed"),
     local: target.local === true,
     tags: Array.isArray(target.tags)
       ? target.tags.filter((tag): tag is string => typeof tag === "string" && Boolean(tag.trim())).map((tag) => tag.trim())

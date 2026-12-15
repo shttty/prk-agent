@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import type { ReactNode } from "react";
 import type { PageApi } from "../page/page-types.ts";
 import type { Engine } from "../../workspace/editor-dock/engine/engine-types.ts";
@@ -20,13 +21,14 @@ type StageTreeProps = {
  * `shown`: the workspace is open; `treeWidth` is already clamped; `controls`: the stage's buttons, which a pinned
  * directory holds in its header (it owns the stage's top-right corner). */
 export function StageTree({ api, sessionId, target, cwd, shown, activePath, engine, store, treeOpen, treePinned, treeWidth, treeMax, controls }: StageTreeProps) {
+  const { t } = useTranslation();
   const visible = shown && treeOpen;
   useDismissOutside(visible && !treePinned, () => layout.set({ treeOpen: false }));
   const clamp = (value: number) => clampTreeWidth(value, treeMax);
   const splitter = useSplitter("x", treeWidth, (width) => layout.set({ treeWidth: width }), clamp);
   return <>
     {/* Exception to native layout: the column's resize handle (a drag handle sits on the gap between two cards). */}
-    {visible && treePinned ? <div className="pi-splitter is-x pi-stage-tree-splitter" aria-label="调整目录栏宽度" {...splitter} /> : null}
+    {visible && treePinned ? <div className="pi-splitter is-x pi-stage-tree-splitter" aria-label={t("stage.controls.resizeTree")} {...splitter} /> : null}
     <aside className="pi-tree" id="file-tree" data-mode={treePinned ? "pinned" : "popover"} data-open={visible ? "true" : "false"} inert={!visible || undefined} aria-hidden={!visible || undefined}>
       <FileTree api={api} sessionId={sessionId} target={target} environment={`${target}\n${cwd}`} activePath={activePath}
         visible={visible}

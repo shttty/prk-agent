@@ -1,3 +1,4 @@
+import { t } from "../../../i18n/assemble-i18n.ts";
 import type { ToolRun } from "./tool-run-types.ts";
 import { isRecord } from "../is-record.ts";
 import { safeText } from "../safe-text.ts";
@@ -20,13 +21,13 @@ export function historicalToolRuns(messages: unknown, sessionId: string | null):
         if (!isRecord(part) || typeof part.type !== "string" || !CALL_TYPES.includes(part.type)) continue;
         const id = safeText(part.id || part.toolCallId) || `historical-call-${messageIndex}-${partIndex}`;
         const key = `${displaySessionId}:${id}`;
-        runs.set(key, emptyToolRun(key, displaySessionId, safeText(part.name || part.toolName) || "tool", "历史消息", toolCode(part)));
+        runs.set(key, emptyToolRun(key, displaySessionId, safeText(part.name || part.toolName) || "tool", t("payloads.display.historyCall"), toolCode(part)));
       }
     }
     if (message.role === "toolResult") {
       const id = safeText(message.toolCallId || message.id) || `historical-result-${messageIndex}`;
       const key = `${displaySessionId}:${id}`;
-      const old = runs.get(key) || emptyToolRun(key, displaySessionId, safeText(message.toolName) || "tool", "历史消息");
+      const old = runs.get(key) || emptyToolRun(key, displaySessionId, safeText(message.toolName) || "tool", t("payloads.display.historyResult"));
       runs.set(key, {
         ...old,
         toolName: safeText(message.toolName) || old.toolName,

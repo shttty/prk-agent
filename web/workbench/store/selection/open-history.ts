@@ -1,3 +1,4 @@
+import { t } from "../../../i18n/assemble-i18n.ts";
 import type { StoreContext } from "../store-context-types.ts";
 import { getJson } from "../requests/get-json.ts";
 import { isRecord } from "../../payloads/is-record.ts";
@@ -15,13 +16,13 @@ export async function openHistory(ctx: StoreContext, name: string, token: number
   const value = await getJson(`${ctx.apiRoot}/sessions/${encodeURIComponent(name)}/history`);
   if (token !== ctx.selectionToken || ctx.state.selectedSessionId !== name) return true;
   const sessionRow = isRecord(value) ? normalizeSession(value.session) : null;
-  if (!isRecord(value) || sessionRow?.sessionId !== name || value.readOnly !== true) throw new Error("服务未返回匹配的只读历史。");
+  if (!isRecord(value) || sessionRow?.sessionId !== name || value.readOnly !== true) throw new Error(t("session.open.invalidHistory"));
   if (sessionRow.state !== "closed") {
     patch(ctx, { sessions: new Map(ctx.state.sessions).set(name, sessionRow) });
     return false;
   }
   const snapshot = normalizeSnapshot(value.snapshot);
-  if (!snapshot || snapshot.state !== "closed") throw new Error("服务未返回匹配的只读历史。");
+  if (!snapshot || snapshot.state !== "closed") throw new Error(t("session.open.invalidSnapshot"));
   ingestSnapshot(ctx, snapshot);
   patchSession(ctx, { connection: "disconnected", transcriptRevision: ctx.state.session.transcriptRevision + 1, banner: null });
   return true;

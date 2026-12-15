@@ -1,3 +1,4 @@
+import { t } from "../../../i18n/assemble-i18n.ts";
 import type { OperationCompletion, SessionHostEvent } from "../../../../src/gateway/wire/web-types.ts";
 import type { StoreContext } from "../store-context-types.ts";
 import { isRecord } from "../../payloads/is-record.ts";
@@ -39,9 +40,9 @@ export function handleOperationCompletion(ctx: StoreContext, details: unknown, e
   restoreReturnedMessages(ctx, operationId, raw.returnedMessages, event.sessionId || snapshot?.sessionId);
   for (const requestIdValue of completion.requestIds) settleUnknownSend(ctx, requestIdValue, "accepted");
   addActivity(ctx, {
-    title: `操作终态 · ${completionLabel(completion.status)}`,
+    title: t("stream.activity.completed", { status: completionLabel(completion.status) }),
     time: event.timestamp,
-    meta: `${operationId}${completion.error ? ` · ${completion.error}` : ""}`,
+    meta: completion.error ? t("stream.activity.errorDetail", { operationId, error: completion.error }) : `${operationId}`,
     tone: completion.status === "unknown" || completion.status === "failed" ? "error" : completion.status === "completed" ? "" : "notice",
   });
   persistCurrentSession(ctx);

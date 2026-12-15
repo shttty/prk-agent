@@ -10,6 +10,9 @@ const UI_TEXT_MIGRATED = [
   "shell/page/banners/**",
   "workbench/store/messages/**",
   "sessions/**",
+  "shell/**",
+  "workbench/**",
+  "design-system/**",
 ];
 
 const reactHookRules = {

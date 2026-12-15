@@ -1,3 +1,4 @@
+import { t } from "../../../i18n/assemble-i18n.ts";
 import type { StoreContext } from "../store-context-types.ts";
 import { patchSession } from "../updates/patch-session.ts";
 import { withPending } from "../updates/with-pending.ts";
@@ -22,7 +23,7 @@ import { closeObservedEventSource } from "../observation/close-observed-event-so
  */
 export function openEventSource(ctx: StoreContext, name: string, token: number, refreshCatalog = false) {
   if (typeof globalThis.EventSource !== "function") {
-    patchSession(ctx, { connection: "disconnected", banner: { text: "浏览器不支持实时连接。", tone: "error" } });
+    patchSession(ctx, { connection: "disconnected", banner: { text: t("stream.connection.unsupported"), tone: "error" } });
     return;
   }
   const current = new EventSource(`${ctx.apiRoot}/sessions/${encodeURIComponent(name)}/events`);
@@ -70,7 +71,7 @@ export function openEventSource(ctx: StoreContext, name: string, token: number, 
       const body = parseEvent(event);
       closeEventSource(ctx);
       settleConnectionGrace(ctx, true);
-      patchSession(ctx, { cachedDisplay: null, connection: "disconnected", error: errorMessage(body, 503), banner: { text: "读取会话失败，请重试。", tone: "error", ...(isRecord(body) && typeof body.code === "string" ? { code: body.code } : {}) }, pending: withPending(ctx.state.session.pending, "reconnecting", false) });
+      patchSession(ctx, { cachedDisplay: null, connection: "disconnected", error: errorMessage(body, 503), banner: { text: t("stream.connection.failed"), tone: "error", ...(isRecord(body) && typeof body.code === "string" ? { code: body.code } : {}) }, pending: withPending(ctx.state.session.pending, "reconnecting", false) });
       return;
     }
     // Stop the browser's own retry (fixed interval, and none at all after a non-SSE reply such as a proxy's 502);

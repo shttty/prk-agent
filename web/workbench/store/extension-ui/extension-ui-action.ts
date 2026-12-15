@@ -1,3 +1,4 @@
+import { t } from "../../../i18n/assemble-i18n.ts";
 import type { StoreContext } from "../store-context-types.ts";
 import { patchSession } from "../updates/patch-session.ts";
 import { setError } from "../notices/set-error.ts";
@@ -22,8 +23,11 @@ export async function extensionUiAction(ctx: StoreContext, operation: string, ar
   if (background && hostState !== "idle" && hostState !== "background" && hostState !== "running" && hostState !== "cancel_requested") return null;
   const report = (status: string, detail: string) => {
     if (background && status === "unavailable") return;
-    const fact = background ? "插件界面更新失败。" : status === "unavailable" ? "插件界面已失效。" : "插件操作失败。";
-    setError(ctx, status === "unavailable" || !detail ? fact : `${fact} ${detail}`);
+    if (status === "unavailable") return setError(ctx, t("workbench.extension.unavailable"));
+    const fact = background
+      ? detail ? t("workbench.extension.updateDetail", { detail }) : t("workbench.extension.update")
+      : detail ? t("workbench.extension.failedDetail", { detail }) : t("workbench.extension.failed");
+    setError(ctx, fact);
   };
   const token = ctx.selectionToken;
   const clientId = ctx.state.session.extensionUiClientId;

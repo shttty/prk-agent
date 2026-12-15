@@ -1,5 +1,8 @@
-const LABELS: Record<string, string> = { completed: "已完成", failed: "执行失败", cancelled: "已停止", canceled: "已停止", unknown: "结果未知" };
+import { t } from "../../i18n/assemble-i18n.ts";
+const LABELS = { completed: "payloads.completion.completed", failed: "payloads.completion.failed", cancelled: "payloads.completion.cancelled", canceled: "payloads.completion.canceled", unknown: "payloads.completion.unknown" } as const;
 
 export function completionLabel(status: string): string {
-  return LABELS[status] || status || "状态未知";
+  const labels: Record<string, typeof LABELS[keyof typeof LABELS]> = LABELS;
+  const key = labels[status];
+  return key ? t(key) : status || t("payloads.completion.missing");
 }

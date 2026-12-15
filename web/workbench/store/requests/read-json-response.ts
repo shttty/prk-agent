@@ -1,3 +1,4 @@
+import { t } from "../../../i18n/assemble-i18n.ts";
 import { errorMessage } from "./error-message.ts";
 import { RequestError } from "./request-error.ts";
 
@@ -6,7 +7,7 @@ export function readJsonResponse(text: string, status: number): unknown {
   let body: unknown;
   try { body = text.trim() ? JSON.parse(text) : {}; }
   catch {
-    if (status >= 200 && status < 300) throw new Error("服务响应无法解析。");
+    if (status >= 200 && status < 300) throw new Error(t("requests.error.parse"));
   }
   if (status >= 200 && status < 300) return body;
   throw new RequestError(errorMessage(body, status), status, body);

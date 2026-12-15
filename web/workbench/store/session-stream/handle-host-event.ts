@@ -1,3 +1,4 @@
+import { t } from "../../../i18n/assemble-i18n.ts";
 import { clearSendProgressChecks } from "./clear-send-progress-checks.ts";
 import type { SessionHostSnapshot } from "../../../../src/gateway/wire/web-types.ts";
 import type { StoreContext } from "../store-context-types.ts";
@@ -71,18 +72,18 @@ export function handleHostEvent(ctx: StoreContext, value: unknown) {
     }
   } else if (event.type === "request_rejected") {
     const requestIdValue = safeText(event.requestId);
-    if (requestIdValue) markLocalSendFailed(ctx, requestIdValue, safeText(details.error) || "请求被拒绝，消息未发送。");
-    addActivity(ctx, { title: "请求被拒绝", time: event.timestamp, meta: printable(event.details), tone: "error" });
+    if (requestIdValue) markLocalSendFailed(ctx, requestIdValue, safeText(details.error) || t("stream.activity.rejectedMessage"));
+    addActivity(ctx, { title: t("stream.activity.rejected"), time: event.timestamp, meta: printable(event.details), tone: "error" });
     persistCurrentSession(ctx);
   } else if (event.type === "operation_cancel_requested") {
     const operationId = safeText(event.operationId);
     patchSession(ctx, { operations: mergeEntry(ctx.state.session.operations, operationId, { cancelRequested: true }) });
     restoreReturnedMessages(ctx, operationId, details.returnedMessages, event.sessionId);
-    addActivity(ctx, { title: "已请求取消 · 尚未代表完成", time: event.timestamp, meta: operationId, tone: "notice" });
+    addActivity(ctx, { title: t("stream.activity.cancelling"), time: event.timestamp, meta: operationId, tone: "notice" });
   } else if (event.type === "operation_completed") {
     handleOperationCompletion(ctx, event.details, event);
   } else if (event.type === "host_closed") {
-    if (Number(details.failureCount) > 0) addActivity(ctx, { title: "会话已结束 · 资源清理未确认", time: event.timestamp, meta: printable(event.details), tone: "error" });
+    if (Number(details.failureCount) > 0) addActivity(ctx, { title: t("stream.activity.cleanup"), time: event.timestamp, meta: printable(event.details), tone: "error" });
     const closing = ctx.state.session.snapshot;
     patchSession(ctx, { snapshot: closing ? { ...closing, state: "closed" } : closing });
     if (ctx.state.selectedSessionId) updateSessionRow(ctx, ctx.state.selectedSessionId, { state: "closed" });

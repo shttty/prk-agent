@@ -1,3 +1,4 @@
+import { t } from "../../../i18n/assemble-i18n.ts";
 import type { StoreContext } from "../store-context-types.ts";
 import type { SessionRow } from "../store-types.ts";
 import { isRecord } from "../../payloads/is-record.ts";
@@ -17,10 +18,10 @@ import type { ArchiveGroup } from "../../../../src/gateway/wire/web-types.ts";
 /** Take a whole workbench (stream snapshot or an instance mutation's answer) as the page's base. Throws when it is not one. */
 export function applyWorkbenchSnapshot(ctx: StoreContext, body: unknown, fromStream = false) {
   if (!isRecord(body) || !Array.isArray(body.targets) || !Array.isArray(body.sessions)) {
-    throw new Error("配置变更结果未确认。");
+    throw new Error(t("workbench.snapshot.unconfirmed"));
   }
   const delegationPolicies = fromStream ? parseDelegationPolicies(body.delegationPolicies) : null;
-  if (fromStream && !delegationPolicies) throw new Error("工作台快照的委派档位格式无效。");
+  if (fromStream && !delegationPolicies) throw new Error(t("workbench.snapshot.invalidPolicies"));
   const sessions = new Map<string, SessionRow>();
   for (const value of body.sessions) {
     const sessionRow = normalizeSession(value);

@@ -1,3 +1,4 @@
+import { t } from "../../../i18n/assemble-i18n.ts";
 import type { StoreContext } from "../store-context-types.ts";
 import { patchSession } from "../updates/patch-session.ts";
 import { withPending } from "../updates/with-pending.ts";
@@ -17,7 +18,7 @@ export async function archiveSession(ctx: StoreContext): Promise<boolean> {
   patchSession(ctx, { error: null, pending: withPending(ctx.state.session.pending, "archiving", true) });
   try {
     const result = await postJson(`${ctx.apiRoot}/sessions/${encodeURIComponent(name)}/archive`, { confirm: true });
-    if (!isOkReply(result)) throw new Error("移入归档未确认。");
+    if (!isOkReply(result)) throw new Error(t("session.archive.moveUnconfirmed"));
     ctx.storage.forgetSession(name);
     const sessions = new Map([...ctx.state.sessions].filter(([key]) => key !== name));
     if (requestToken !== ctx.selectionToken || ctx.state.selectedSessionId !== name) {
@@ -33,7 +34,7 @@ export async function archiveSession(ctx: StoreContext): Promise<boolean> {
   } catch (error) {
     if (requestToken === ctx.selectionToken) patchSession(ctx, { pending: withPending(ctx.state.session.pending, "archiving", false) });
     if (requestToken === ctx.selectionToken && ctx.state.selectedSessionId === name) {
-      setError(ctx, error instanceof Error ? error.message : "归档结果未确认。");
+      setError(ctx, error instanceof Error ? error.message : t("session.archive.failed"));
     }
     return false;
   }

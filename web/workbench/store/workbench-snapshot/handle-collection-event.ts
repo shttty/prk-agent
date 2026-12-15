@@ -1,3 +1,4 @@
+import { t } from "../../../i18n/assemble-i18n.ts";
 import type { StoreContext } from "../store-context-types.ts";
 import type { SessionRow } from "../store-types.ts";
 import { parseEvent } from "../../payloads/parse-event.ts";
@@ -41,7 +42,7 @@ export function handleCollectionEvent(ctx: StoreContext, current: EventSource, e
   if (type === "derivation_settings_changed") {
     const delegationPolicies = parseDelegationPolicies(details.delegationPolicies);
     if (delegationPolicies) patch(ctx, { delegationPolicies });
-    else setError(ctx, "未更新委派档位：工作台推送格式无效。");
+    else setError(ctx, t("workbench.snapshot.policiesFailed"));
     return;
   }
   const sessionId = typeof payload.sessionId === "string" ? payload.sessionId : null;

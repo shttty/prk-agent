@@ -1,3 +1,4 @@
+import { t } from "../../../i18n/assemble-i18n.ts";
 import type { StoreContext } from "../store-context-types.ts";
 import type { RecoverySelection } from "./session-management-types.ts";
 import { patchSession } from "../updates/patch-session.ts";
@@ -31,7 +32,7 @@ export async function recoverSession(ctx: StoreContext, mode: "new" | "auto", se
     const snapshot = isRecord(value) ? normalizeSnapshot(value.snapshot) : null;
     const recovery = restored?.recovery;
     if (!restored || !snapshot || !recovery || restored.sessionId !== name || (recovery.status !== "unavailable" && recovery.status !== "new")) {
-      throw new Error("恢复结果未确认，请刷新。");
+      throw new Error(t("session.recover.refresh"));
     }
     if (ctx.state.selectedSessionId !== name) return false;
     patch(ctx, { sessions: mergeEntry(ctx.state.sessions, name, restored), session: { ...ctx.state.session, pending: withPending(ctx.state.session.pending, "recovering", false) } });
@@ -40,20 +41,23 @@ export async function recoverSession(ctx: StoreContext, mode: "new" | "auto", se
     const issue = restored.configurationIssue;
     if (selection && issue) {
       patchSession(ctx, { recoveryMessage: "" });
-      setNotice(ctx, `已换到新的执行环境；${issueLabel(issue)}，补全实例设置后才能执行。`, "notice");
+      setNotice(ctx, t("session.recover.switched", { issue: issueLabel(issue) }), "notice");
       return true;
     }
     if (recovery.status === "unavailable") {
-      const detail = issue ? `${issueLabel(issue)}，补全实例设置后才能执行。` : recovery.message;
+      const detail = issue ? t("session.recover.setup", { issue: issueLabel(issue) }) : recovery.message;
       patchSession(ctx, { recoveryMessage: detail });
-      setBanner(ctx, `${selection ? "无法在新的执行环境中启动" : "无法恢复执行环境"}。${detail ? ` ${detail}` : ""}`, "error", { kind: "recovery", stage, code: issue?.code ?? recovery.code });
+      const banner = selection
+        ? detail ? t("session.recover.startDetail", { detail }) : t("session.recover.start")
+        : detail ? t("session.recover.failedDetail", { detail }) : t("session.recover.failed");
+      setBanner(ctx, banner, "error", { kind: "recovery", stage, code: issue?.code ?? recovery.code });
       return false;
     }
     patchSession(ctx, { recoveryMessage: "" });
     return true;
   } catch (error) {
     if (ctx.state.selectedSessionId === name) {
-      patchSession(ctx, { error: error instanceof Error ? error.message : "会话恢复结果未确认。", banner: { text: "恢复结果未确认，请刷新。", tone: "warning", kind: "recovery", stage }, pending: withPending(ctx.state.session.pending, "recovering", false) });
+      patchSession(ctx, { error: error instanceof Error ? error.message : t("session.recover.error"), banner: { text: t("session.recover.banner"), tone: "warning", kind: "recovery", stage }, pending: withPending(ctx.state.session.pending, "recovering", false) });
     }
     return false;
   } finally { if (ctx.state.session.pending.has("recovering")) patchSession(ctx, { pending: withPending(ctx.state.session.pending, "recovering", false) }); }

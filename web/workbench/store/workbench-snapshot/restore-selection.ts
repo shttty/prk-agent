@@ -1,3 +1,4 @@
+import { t } from "../../../i18n/assemble-i18n.ts";
 import type { StoreContext } from "../store-context-types.ts";
 import { viewQuery } from "../selection/view-query.ts";
 import { selectSession } from "../selection/select-session.ts";
@@ -8,7 +9,7 @@ import { findSessionRow } from "../../payloads/find-session-row.ts";
 export function restoreSelection(ctx: StoreContext) {
   const query = viewQuery();
   if (query && !findSessionRow(ctx.state, query.sessionId)) {
-    patch(ctx, { service: "error", session: { ...ctx.state.session, error: "该会话不存在。" } });
+    patch(ctx, { service: "error", session: { ...ctx.state.session, error: t("workbench.snapshot.missingSession") } });
     return;
   }
   const sessionId = query?.sessionId || ctx.storage.rememberedSession()?.sessionId;

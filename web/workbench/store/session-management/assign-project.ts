@@ -1,3 +1,4 @@
+import { t } from "../../../i18n/assemble-i18n.ts";
 import type { StoreContext } from "../store-context-types.ts";
 import { mutateWorkbench } from "../workbench-snapshot/mutate-workbench.ts";
 import { requestJson } from "../requests/request-json.ts";
@@ -7,5 +8,5 @@ export async function assignProject(ctx: StoreContext, projectOrNull: { id?: str
   const name = sessionId || ctx.state.selectedSessionId;
   if (!name || ctx.state.pending.has("projectMutating")) return false;
   return mutateWorkbench(ctx, "projectMutating", () => requestJson(`${ctx.apiRoot}/sessions/${encodeURIComponent(name)}/project`, { method: "PATCH", body: JSON.stringify({ project: projectOrNull }) }), null,
-    "项目归属保存失败。", "项目归属保存失败。");
+    t("session.project.assignFailed"), t("session.project.assignUnconfirmed"));
 }

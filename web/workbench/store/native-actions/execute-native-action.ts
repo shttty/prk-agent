@@ -1,3 +1,4 @@
+import { t } from "../../../i18n/assemble-i18n.ts";
 import type { StoreContext } from "../store-context-types.ts";
 import { hostState } from "../selection/host-state.ts";
 import { requestId } from "../requests/request-id.ts";
@@ -26,7 +27,7 @@ export async function executeNativeAction(ctx: StoreContext, action: string, arg
   const lightSetting = Object.hasOwn(LIGHT_SETTINGS, action) ? LIGHT_SETTINGS[action] : undefined;
   const blocksNativeActions = !lightSetting && action !== "fork-reply";
   const rollback = lightSetting ? updateLightSetting(ctx, lightSettingChanges({ [lightSetting.field]: args[lightSetting.arg] })) : null;
-  if (transcript && action !== "compact") upsertNativeFeedback(ctx, { requestId: id, action, status: "running", message: "正在执行…", ...(cancellable ? { cancellable: true } : {}) });
+  if (transcript && action !== "compact") upsertNativeFeedback(ctx, { requestId: id, action, status: "running", message: t("nativeActions.execute.running"), ...(cancellable ? { cancellable: true } : {}) });
   patchSession(ctx, { ...(!transcript ? { error: null } : {}), ...(blocksNativeActions ? { pending: withPending(ctx.state.session.pending, "nativeActionPending", true) } : {}) });
   try {
     const result = await postJson(nativePath(ctx, name), { requestId: id, action, args });
@@ -37,7 +38,7 @@ export async function executeNativeAction(ctx: StoreContext, action: string, arg
   } catch (error) {
     if (isCurrent()) {
       rollback?.();
-      await applyNativeActionResult(ctx, null, { requestId: id, action, message: error instanceof Error ? error.message : "原生操作失败。" }, { transcript });
+      await applyNativeActionResult(ctx, null, { requestId: id, action, message: error instanceof Error ? error.message : t("nativeActions.execute.failed") }, { transcript });
     }
     return false;
   } finally {

@@ -1,3 +1,4 @@
+import { t } from "../../../i18n/assemble-i18n.ts";
 import type { StoreContext } from "../store-context-types.ts";
 import { getJson } from "../requests/get-json.ts";
 import { patchSession } from "../updates/patch-session.ts";
@@ -26,7 +27,7 @@ export async function refreshHistory(ctx: StoreContext, through: string | null) 
     const page = await getJson(url);
     const latest = ctx.state.session.snapshot;
     if (!current() || !latest) return;
-    if (!validHistoryPage(page)) throw new Error("服务返回的历史分页格式无效。");
+    if (!validHistoryPage(page)) throw new Error(t("stream.refresh.invalid"));
     const anchored = mergeLoadedHistory(latest, { ...latest, ...page, historyThrough: through });
     const newerPreviews = latest.messages.slice((latest.messageEntryIds?.length || 0) + previewCount);
     const merged = newerPreviews.length ? { ...anchored, messages: [...anchored.messages, ...newerPreviews] } : anchored;
@@ -39,7 +40,7 @@ export async function refreshHistory(ctx: StoreContext, through: string | null) 
     });
     if (merged.historyBefore) void loadTurnOutline(ctx, sessionId, through);
   } catch (error) {
-    if (current()) setBanner(ctx, error instanceof Error ? error.message : "读取最新历史失败。", "error");
+    if (current()) setBanner(ctx, error instanceof Error ? error.message : t("stream.refresh.failed"), "error");
   } finally {
     if (ctx.historyRefresh === pending) ctx.historyRefresh = undefined;
   }

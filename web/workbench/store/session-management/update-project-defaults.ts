@@ -1,3 +1,4 @@
+import { t } from "../../../i18n/assemble-i18n.ts";
 import type { ProjectDefaults, ProjectSnapshot } from "../../../../src/gateway/wire/web-types.ts";
 import type { StoreContext } from "../store-context-types.ts";
 import { postJson } from "../requests/post-json.ts";
@@ -8,7 +9,7 @@ import { upsertProject } from "../workbench-snapshot/upsert-project.ts";
 export async function updateProjectDefaults(ctx: StoreContext, projectId: string, defaults: ProjectDefaults): Promise<ProjectSnapshot> {
   const body = await postJson(`${ctx.apiRoot}/projects/${encodeURIComponent(projectId)}/defaults`, defaults);
   const project = normalizeProject(body);
-  if (!project) throw new Error("项目默认目录保存结果未确认。");
+  if (!project) throw new Error(t("session.project.defaultsUnconfirmed"));
   upsertProject(ctx, project);
   return project;
 }

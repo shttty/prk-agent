@@ -1,3 +1,4 @@
+import { t } from "../../../i18n/assemble-i18n.ts";
 import type { StoreContext } from "../store-context-types.ts";
 import { handleCollectionEvent } from "./handle-collection-event.ts";
 import { persistCurrentSession } from "../drafts/persist-current-session.ts";
@@ -38,7 +39,7 @@ export function openWorkbenchEventSource(ctx: StoreContext) {
       const heldState = ctx.state.session.snapshot?.state;
       const recovered = (heldState === "closed" || heldState === "unavailable") && sessionRow && !["closed", "closing", "unavailable"].includes(sessionRow.state);
       if (name && recovered) void selectSession(ctx, name);
-    } catch (error) { setError(ctx, error instanceof Error ? error.message : "工作台快照格式无效。"); }
+    } catch (error) { setError(ctx, error instanceof Error ? error.message : t("workbench.snapshot.invalid")); }
   });
   current.addEventListener("collection", (event) => { handleCollectionEvent(ctx, current, event); });
   current.onopen = () => {

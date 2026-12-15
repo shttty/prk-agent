@@ -1,3 +1,4 @@
+import { t } from "../../../i18n/assemble-i18n.ts";
 import type { StoreContext } from "../store-context-types.ts";
 import { updateSessionRow } from "../workbench-snapshot/update-session-row.ts";
 import { hostState } from "./host-state.ts";
@@ -60,7 +61,7 @@ export async function selectSession(ctx: StoreContext, name: string, { snapshot 
     return true;
   } catch (error) {
     if (token !== ctx.selectionToken || ctx.state.selectedSessionId !== name) return false;
-    patchSession(ctx, { cachedDisplay: null, connection: "disconnected", error: error instanceof Error ? error.message : "无法打开执行会话。", banner: { text: "读取会话失败，请重试。", tone: "error" } });
+    patchSession(ctx, { cachedDisplay: null, connection: "disconnected", error: error instanceof Error ? error.message : t("session.open.failed"), banner: { text: t("session.open.banner"), tone: "error" } });
     return false;
   }
 }

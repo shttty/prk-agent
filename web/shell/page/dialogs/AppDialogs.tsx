@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import type { WorkbenchState } from "../page-types.ts";
 import type { PublicExecutionTarget } from "../../../../src/gateway/wire/web-types.ts";
 import type { LayoutCodeContext } from "../../layout/layout-types.ts";
@@ -21,6 +22,7 @@ type AppDialogsProps = {
  * `dialog` is the open session/instance dialog (`dialogMatches`: it belongs to the selected session).
  */
 export const AppDialogs = memo(function AppDialogs({ dialog, dialogMatches, dialogSerial, actions, dialogActions, mobile, onCloseDialog, settingsOpen, settingsSection, onCloseSettings, onReset, layoutContext }: AppDialogsProps) {
+  const { t } = useTranslation();
   const toolsDialog = dialogMatches && dialog && (dialog.type === "tools" || dialog.type === "skills") ? dialog : null;
   const instance = dialog?.type === "instance" ? dialog : null;
   const instanceLabel = useWorkbench((state: WorkbenchState) => state.targets.find((target: PublicExecutionTarget) => target.id === dialog?.targetName)?.label);
@@ -28,10 +30,10 @@ export const AppDialogs = memo(function AppDialogs({ dialog, dialogMatches, dial
   return <>
     <Management contentKey={dialogSerial} actions={dialogActions} dialog={dialogMatches ? dialogRequest(dialog) : null} mobile={mobile} onClose={onCloseDialog} />
     <SessionSettingsDialog {...settingsProps} />
-    <Modal id="session-capabilities-dialog" opened={Boolean(toolsDialog)} onClose={onCloseDialog} title={dialog?.type === "skills" ? "会话 Skills" : "会话工具"} size="min(1000px, 94vw)" fullScreen={mobile} centered closeButtonProps={{ id: "close-session-capabilities", "aria-label": "关闭会话工具设置" }}>
+    <Modal id="session-capabilities-dialog" opened={Boolean(toolsDialog)} onClose={onCloseDialog} title={dialog?.type === "skills" ? t("shell.dialog.skills") : t("shell.dialog.tools")} size="min(1000px, 94vw)" fullScreen={mobile} centered closeButtonProps={{ id: "close-session-capabilities", "aria-label": t("shell.dialog.closeTools") }}>
       {toolsDialog?.sessionId ? <SessionCapabilities key={`${toolsDialog.sessionId}:${toolsDialog.type}`} kind={toolsDialog.type === "skills" ? "skills" : "tools"} sessionId={toolsDialog.sessionId} actions={actions} mobile={mobile} /> : null}
     </Modal>
-    <Modal id="instance-settings-dialog" opened={Boolean(instance)} onClose={onCloseDialog} title={instanceLabel || ""} size="min(1000px, 94vw)" fullScreen={mobile} centered closeButtonProps={{ id: "close-instance-settings", "aria-label": "关闭实例设置" }}>
+    <Modal id="instance-settings-dialog" opened={Boolean(instance)} onClose={onCloseDialog} title={instanceLabel || ""} size="min(1000px, 94vw)" fullScreen={mobile} centered closeButtonProps={{ id: "close-instance-settings", "aria-label": t("shell.dialog.closeInstance") }}>
       {instance?.targetName ? <InstanceSettings key={instance.targetName} actions={actions} id={instance.targetName} mobile={mobile} onClose={onCloseDialog} onBack={undefined} /> : null}
     </Modal>
     <SettingsDialog opened={settingsOpen} onClose={onCloseSettings} fullScreen={mobile} initialSection={settingsSection} actions={actions} onReset={onReset} layoutContext={layoutContext} />

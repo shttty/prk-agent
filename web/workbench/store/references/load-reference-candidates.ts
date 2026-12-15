@@ -1,3 +1,4 @@
+import { t } from "../../../i18n/assemble-i18n.ts";
 import type { NativeReferenceCandidate } from "../../../../src/gateway/wire/web-types.ts";
 import type { StoreContext } from "../store-context-types.ts";
 import { patchSession } from "../updates/patch-session.ts";
@@ -28,7 +29,7 @@ export async function loadReferenceCandidates(ctx: StoreContext, path = ""): Pro
     if (!isRecord(result) || safeText(result.status) !== "completed") throw new Error(isRecord(result) ? safeText(result.message) : "");
     const data = isRecord(result.data) ? result.data : {};
     const { candidates, truncated } = data;
-    if (!Array.isArray(candidates) || typeof truncated !== "boolean") throw new Error("服务未返回有效的引用候选。");
+    if (!Array.isArray(candidates) || typeof truncated !== "boolean") throw new Error(t("references.error.invalid"));
     // The Gateway builds the candidates; the list is taken as sent.
     const value = candidates as NativeReferenceCandidate[];
     patchSession(ctx, { referenceCandidates: { value, truncated, loading: false, error: null } });
