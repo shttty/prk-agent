@@ -53,6 +53,8 @@ export default function ModelEditor({ catalog, providerId, id, model, template, 
       <Text size="sm" c="dimmed">{providerId} · {api}</Text>
       {id ? <Text fw={600} style={{ overflowWrap: "anywhere" }}>{id}</Text> : <TextInput required data-action="model-id" label={t("providerModels.models.id")} value={name} onChange={event => setName(event.currentTarget.value)} />}
       <Select label={t("providerModels.models.template")} placeholder={t("providerModels.models.custom")} searchable clearable limit={60}
+        comboboxProps={{ withinPortal: true, zIndex: 400, shadow: "md", position: "bottom-start", middlewares: { flip: true, shift: true } }}
+        classNames={{ dropdown: "pi-settings-select-dropdown", option: "pi-settings-select-option pi-settings-select-label" }}
         data-action="model-template" data={options} value={selectedIndex < 0 ? null : String(selectedIndex)} onChange={value => {
           const item = value === null ? undefined : choices[Number(value)];
           select(item);
