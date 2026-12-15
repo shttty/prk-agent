@@ -40,7 +40,7 @@ export function ProviderSourceForm({ api, provider, sourceApis, onSaved, onManag
     setBusy(true); setError("");
     let saved = false;
     try {
-      const result = await api.post<ProviderSourceResult>("/api/settings/provider-sources", input);
+      const result = await api.post<ProviderSourceResult>("/settings/provider-sources", input);
       saved = true;
       if (!result.refreshed) return onSaved(t("providerAuth.source.refreshFailed"));
       const notice = !provider || proxy !== custom?.proxy || field("endpoint") || (proxy !== "default" && input.api)

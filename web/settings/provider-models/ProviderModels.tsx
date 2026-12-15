@@ -7,7 +7,7 @@ import type { PageApi } from "../../shell/page/page-types.ts";
 import InlineAlert from "../../design-system/inline-alert/InlineAlert.tsx";
 import ModelEditor from "./ModelEditor.tsx";
 
-const path = "/api/settings/provider-models";
+const path = "/settings/provider-models";
 type Candidate = { id: string; model?: ProviderModel; template?: ModelTemplate; selected?: boolean; edited?: boolean };
 type ProviderModelsProps = { api: PageApi; providerId: string; onBack: () => void };
 
