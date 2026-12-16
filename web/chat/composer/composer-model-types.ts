@@ -23,7 +23,7 @@ export type ComposerModel = {
   status: string | undefined; connected: boolean; queueMode: QueueMode; composerText: string;
   inputChanged: (draft: TaskDraft) => void; setExtensionCursor: Setter<number>; composingRef: RefObject<boolean>; compositionEndAtRef: RefObject<number>; setComposition: Setter<boolean>;
   uploadFiles: (files: Iterable<File> | ArrayLike<File>) => Promise<void>;
-  resumable: boolean; sleeping: boolean; selectedSessionId: string; uiLoading: boolean;
+  resumable: boolean; sleeping: boolean; selectedSessionId: string; uiLoading: boolean; waitingForSession: boolean;
   handleInputKeyDown: (event: KeyboardEvent<HTMLDivElement>) => void; setComposerValue: (value: unknown) => void;
   findCurrentPage: () => void; setShortcutsOpen: Setter<boolean>; hasDraft: boolean; submitting: boolean; otherQueue: QueueMode;
   /** The large multi-line editor: Enter inserts a line break, only the send button sends. */

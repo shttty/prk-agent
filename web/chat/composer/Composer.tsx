@@ -50,6 +50,8 @@ export function Composer({ actions, model }: { actions: ChatActions; model: Comp
   const stopping = useWorkbench((state) => state.session.pending.has("stopping"));
   const promptKey = useWorkbench((state) => (state.session.extensionUi?.prompts ?? []).map((prompt) => prompt.id).join("|"));
   const canStop = Boolean(stopTarget && connected && !cancelling && !stopping);
+  const sendDisabled = model.waitingForSession || compacting || !hasDraft || !selectedSessionId || submitting || uiLoading || (referenceMenuOpen && model.referenceCandidates.loading);
+  const waitingTitle = model.waitingForSession ? t("composer.input.waitingTitle") : undefined;
   const footer = useElementSize();
   const phone = useMediaQuery("(max-width: 700px)", false, { getInitialValueInEffect: false });
   // Row width in px (0 before the first measurement) decides which settings are shown or shortened beside "+" and send:
@@ -148,8 +150,8 @@ export function Composer({ actions, model }: { actions: ChatActions; model: Comp
                 <Group gap={6} wrap="nowrap">
                   {busy || stopTarget?.cell ? <Tooltip label={t("composer.input.stopTitle")} openDelay={400}><ActionIcon id="cancel-operation" className="pi-composer-stop" type="button" variant="filled" radius="xl" size={34} onClick={onStopClick} disabled={!canStop} aria-label={t("composer.input.stopLabel")}><IconPlayerStopFilled size={14} /></ActionIcon></Tooltip> : null}
                   {busy && !compacting
-                    ? <Button id="send-message" className={`pi-composer-send is-queue${hasDraft ? "" : " is-idle-hidden"}`} type="submit" radius="xl" size="compact-md" loading={submitting} rightSection={<IconArrowUp size={15} stroke={2} />} disabled={!hasDraft || !selectedSessionId || submitting || uiLoading || (referenceMenuOpen && model.referenceCandidates.loading)} aria-label={t("composer.input.queueLabel")} title={t("composer.input.queueTitle", { primary: QUEUE_LABELS[queueMode], secondary: QUEUE_LABELS[otherQueue] })} data-queue={queueMode}>{t(QUEUE_SHORT[queueMode])}</Button>
-                    : <ActionIcon id="send-message" className="pi-composer-send" type="submit" variant="filled" radius="xl" size={34} loading={submitting} disabled={compacting || !hasDraft || !selectedSessionId || submitting || uiLoading || (referenceMenuOpen && model.referenceCandidates.loading)} aria-label={t("composer.input.sendLabel")} title={t("composer.input.sendTitle")}><IconArrowUp size={18} stroke={2} /></ActionIcon>}
+                    ? <Button id="send-message" className={`pi-composer-send is-queue${hasDraft ? "" : " is-idle-hidden"}`} type="submit" radius="xl" size="compact-md" loading={submitting} rightSection={<IconArrowUp size={15} stroke={2} />} disabled={sendDisabled} aria-label={t("composer.input.queueLabel")} title={waitingTitle ?? t("composer.input.queueTitle", { primary: QUEUE_LABELS[queueMode], secondary: QUEUE_LABELS[otherQueue] })} data-queue={queueMode}>{t(QUEUE_SHORT[queueMode])}</Button>
+                    : <ActionIcon id="send-message" className="pi-composer-send" type="submit" variant="filled" radius="xl" size={34} loading={submitting} disabled={sendDisabled} aria-label={t("composer.input.sendLabel")} title={waitingTitle ?? t("composer.input.sendTitle")}><IconArrowUp size={18} stroke={2} /></ActionIcon>}
                 </Group>
               </Group>
             </ComposerPrimitive.Root>

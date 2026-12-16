@@ -6,6 +6,7 @@ import { patchSession } from "../updates/patch-session.ts";
 import { withPending } from "../updates/with-pending.ts";
 import { reconnect } from "../session-stream/reconnect.ts";
 import { admitMessage } from "./admit-message.ts";
+import { messageRoute } from "./message-route.ts";
 import { closeEventSource } from "../session-stream/close-event-source.ts";
 import { selectSession } from "../selection/select-session.ts";
 import { setError } from "../notices/set-error.ts";
@@ -28,13 +29,13 @@ export async function sendMessage(ctx: StoreContext, text: string, queueOrOption
   const matches = () => !ctx.disposed && token === ctx.selectionToken && ctx.state.selectedSessionId === name;
   // No runtime (closed sessionRow, or an unavailable session), or a sessionRow whose kernel can no longer execute: the
   // Gateway starts a new runtime for this message. Post it directly, then attach a fresh stream to the new runtime.
-  const dormant = ["closed", "unavailable"].includes(hostState(ctx));
-  const restarts = dormant || ["failed", "unavailable"].includes(ctx.state.session.snapshot?.kernel?.state ?? "");
+  const route = messageRoute(ctx.state);
+  const restarts = route === "restart" || ["failed", "unavailable"].includes(ctx.state.session.snapshot?.kernel?.state ?? "");
   const rowState = ctx.state.sessions.get(name)?.state;
   const waking = hostState(ctx) === "sleeping" || rowState === "waking" || rowState === "starting";
   patchSession(ctx, { restoredDraft: null, pending: withPending(ctx.state.session.pending, "sending", true) });
   try {
-    if (!dormant && ctx.state.session.connection !== "connected") {
+    if (route === "waiting") {
       // Without a live stream there is no current base to send against: reopen an ended stream, keep the draft.
       void reconnect(ctx);
       setError(ctx, t("send.linkNotRestored"));

@@ -23,6 +23,7 @@ export default {
     stopTitle: "Stop task", stopLabel: "Stop task",
     queueLabel: "Send message", sendLabel: "Send message",
     sendTitle: "Send (Enter)",
+    waitingTitle: "Waiting for the session to reconnect",
     queueTitle: "Enter {{primary}} · Ctrl+Enter {{secondary}}",
   },
   placeholder: {

@@ -7,6 +7,8 @@ import { useEffect } from "react";
 import { useMemo } from "react";
 import { safeText } from "../../workbench/payloads/safe-text.js";
 import { useWorkbench } from "../../workbench/subscription/use-workbench.ts";
+import { messageRoute } from "../../workbench/store/messages/message-route.ts";
+import { settingsCommandSection } from "./commands/settings-command-section.ts";
 import { extensionUiInitializing } from "../thread/extension-ui-initializing.ts";
 import { isResumableSession } from "../conversation/is-resumable-session.ts";
 import { referenceState } from "./reference-state.ts";
@@ -76,6 +78,7 @@ export const ComposerDock = memo(function ComposerDock({ actions, onFindInPage, 
   const [referenceIndex, setReferenceIndex] = useState(0);
   const referenceListRef = useRef<HTMLDivElement>(null);
   const [plainMode, setPlainMode] = useState(false);
+  const waitingForSession = useWorkbench(messageRoute) === "waiting" && (plainMode || !settingsCommandSection(composerText));
   const [composition, setComposition] = useState(false);
   const composingRef = useRef(false);
   const compositionEndAtRef = useRef(0);
@@ -134,7 +137,7 @@ export const ComposerDock = memo(function ComposerDock({ actions, onFindInPage, 
     const value = selectReferenceBody({ referenceBase, rowTarget, rowSessionId, snapshotSessionId, attachedReferences }, reference);
     if (value !== undefined) completeReference.current?.(value);
   }, [referenceBase, attachedReferences, snapshotSessionId, rowTarget, rowSessionId]);
-  const sendDraft = useCallback((sendQueue: QueueMode = queueMode) => { return sendDraftBody({ composerText, composingRef, compositionEndAtRef, selectedSessionId, submitting, uiLoading, compacting, onSend: sendFolds, actions, plainMode, attachments, attachedReferences, setPlainMode, setHistoryCursor, setComposerText, onOpenSettings }, sendQueue); }, [actions, compacting, composerText, plainMode, queueMode, selectedSessionId, submitting, uiLoading, sendFolds, attachments, attachedReferences, setComposerText, onOpenSettings]);
+  const sendDraft = useCallback((sendQueue: QueueMode = queueMode) => { return sendDraftBody({ composerText, composingRef, compositionEndAtRef, selectedSessionId, submitting, uiLoading, waitingForSession, compacting, onSend: sendFolds, actions, plainMode, attachments, attachedReferences, setPlainMode, setHistoryCursor, setComposerText, onOpenSettings }, sendQueue); }, [actions, compacting, composerText, plainMode, queueMode, selectedSessionId, submitting, uiLoading, waitingForSession, sendFolds, attachments, attachedReferences, setComposerText, onOpenSettings]);
   const submitDraft = useCallback((event: FormEvent) => { return submitDraftBody({ sendDraft }, event); }, [sendDraft]);
   const { promptHistory } = usePromptHistory({ messages });
   const setComposerValue = useCallback((value: unknown) => { return setComposerValueBody({ setComposerText, setPopupDismissed }, value); }, [setComposerText]);
@@ -155,7 +158,7 @@ export const ComposerDock = memo(function ComposerDock({ actions, onFindInPage, 
     setHistoryCursor(null);
     setPopupDismissed(false);
   };
-  const model: ComposerModel = { busy, cancelling, compacting, autoCompacting, referenceMenuOpen, sessionSearch: sessionQuery !== null, referenceListRef, references, referenceCandidates, referenceIndex, setReferenceIndex, selectReference, submitDraft, popupDismissed, extensionCompletion, extensionListRef, extensionIndex, setExtensionIndex, applyExtensionCompletion, commandMenuOpen, candidateOptions, candidateIndex, selectCandidate, setCandidateIndex, setHelpCommand, plainSuggested, commandElsewhere, unknownControl, normalizedComposerText, plainMode, setPlainMode, nextCursor, completeReference, setTrigger, attach, attachments, attachedReferences, status, connected, queueMode, composerText, inputChanged, setExtensionCursor, composingRef, compositionEndAtRef, setComposition, uploadFiles: attach.add, resumable, sleeping, selectedSessionId, uiLoading, handleInputKeyDown, setComposerValue, findCurrentPage: onFindInPage, setShortcutsOpen, hasDraft, submitting, otherQueue, expanded, setExpanded };
+  const model: ComposerModel = { busy, cancelling, compacting, autoCompacting, referenceMenuOpen, sessionSearch: sessionQuery !== null, referenceListRef, references, referenceCandidates, referenceIndex, setReferenceIndex, selectReference, submitDraft, popupDismissed, extensionCompletion, extensionListRef, extensionIndex, setExtensionIndex, applyExtensionCompletion, commandMenuOpen, candidateOptions, candidateIndex, selectCandidate, setCandidateIndex, setHelpCommand, plainSuggested, commandElsewhere, unknownControl, normalizedComposerText, plainMode, setPlainMode, nextCursor, completeReference, setTrigger, attach, attachments, attachedReferences, status, connected, queueMode, composerText, inputChanged, setExtensionCursor, composingRef, compositionEndAtRef, setComposition, uploadFiles: attach.add, resumable, sleeping, selectedSessionId, uiLoading, waitingForSession, handleInputKeyDown, setComposerValue, findCurrentPage: onFindInPage, setShortcutsOpen, hasDraft, submitting, otherQueue, expanded, setExpanded };
   return <>
     <Composer actions={actions} model={model} />
     <ShortcutsModal opened={shortcutsOpen} onClose={() => setShortcutsOpen(false)} />

@@ -23,6 +23,7 @@ export default {
     stopTitle: "停止任务", stopLabel: "停止任务",
     queueLabel: "发送消息", sendLabel: "发送消息",
     sendTitle: "发送（Enter）",
+    waitingTitle: "等待会话恢复",
     queueTitle: "Enter {{primary}} · Ctrl+Enter {{secondary}}",
   },
   placeholder: {
