@@ -3,6 +3,7 @@ import type { StoreContext } from "../store-context-types.ts";
 import { handleCollectionEvent } from "./handle-collection-event.ts";
 import { persistCurrentSession } from "../drafts/persist-current-session.ts";
 import { applyWorkbenchSnapshot } from "./apply-workbench-snapshot.ts";
+import { loadModelCatalog } from "./load-model-catalog.ts";
 import { restoreSelection } from "./restore-selection.ts";
 import { parseEvent } from "../../payloads/parse-event.ts";
 import { selectSession } from "../selection/select-session.ts";
@@ -20,6 +21,8 @@ import { closeObservedEventSource } from "../observation/close-observed-event-so
 export function openWorkbenchEventSource(ctx: StoreContext) {
   if (typeof globalThis.EventSource !== "function" || ctx.workbenchSource) return;
   const current = new EventSource(`${ctx.apiRoot}/sessions/events`);
+  // onopen marks the link healthy before the first snapshot arrives.
+  let reloadCatalog = !ctx.state.workbenchLinked && ctx.state.workbenchLinkLosses > 0;
   ctx.workbenchSource = current;
   watchEventSource(current, ["snapshot", "collection", "message"], () => {
     if (ctx.workbenchSource !== current) return;
@@ -33,6 +36,10 @@ export function openWorkbenchEventSource(ctx: StoreContext) {
       const first = ctx.state.service !== "ready";
       persistCurrentSession(ctx);
       applyWorkbenchSnapshot(ctx, parseEvent(event), true);
+      if (reloadCatalog) {
+        reloadCatalog = false;
+        void loadModelCatalog(ctx);
+      }
       if (first && !ctx.state.selectedSessionId) { restoreSelection(ctx); return; }
       const name = ctx.state.selectedSessionId;
       const sessionRow = name ? ctx.state.sessions.get(name) : undefined;
