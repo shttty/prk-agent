@@ -20,7 +20,7 @@ export default {
     factSeparator: " · ",
     openSidebar: "Open session list",
     child: "Child session",
-    title: "Pi workbench",
+    title: "prk-agent workbench",
     status: "Session status: {{status}}",
     workspace: "Workspace",
     expandWorkspace: "Expand workspace",

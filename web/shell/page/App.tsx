@@ -219,7 +219,7 @@ export default function App({ store }: { store: PageStore }) {
       </div></div> : <section className="empty-view" id="empty-view">
         {banners}
         {service === "loading" ? <><Loader size="sm" /><Text c="dimmed">{t("shell.page.connecting")}</Text></> : <>
-          <div className="empty-wordmark" aria-hidden="true">Pi.</div>
+          <div className="empty-wordmark" aria-hidden="true">prk-agent</div>
           <Title order={2} size="h2">{service === "error" ? t("shell.page.unavailable") : t("shell.page.start")}</Title>
           {service === "error" ? <Button id="retry-load" onClick={() => actions.start()}>{t("shell.page.retry")}</Button> : <Group justify="center"><Button id="create-session-empty" onClick={() => open("create")}>{t("shell.page.create")}</Button>{!hasTargets && <Button id="add-target-empty" variant="default" onClick={() => open("targets")}>{t("shell.page.addTarget")}</Button>}</Group>}
         </>}

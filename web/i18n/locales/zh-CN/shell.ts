@@ -20,7 +20,7 @@ export default {
     factSeparator: " · ",
     openSidebar: "打开会话列表",
     child: "子会话",
-    title: "Pi 工作台",
+    title: "prk-agent 工作台",
     status: "会话状态：{{status}}",
     workspace: "工作区",
     expandWorkspace: "展开工作区",

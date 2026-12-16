@@ -112,7 +112,8 @@
 .empty-wordmark {
   color: var(--pi-accent);
   font-family: var(--pi-font-flourish);
-  font-size: 72px;
+  font-size: 62px;
+  white-space: nowrap;
   font-style: italic;
   font-weight: 500;
   letter-spacing: -.02em;
@@ -135,5 +136,5 @@
   .topbar-status { border-color: transparent; background: transparent; }
   .workbench-notice { top: 66px; right: 10px; width: min(420px, calc(100vw - 20px)); max-width: calc(100vw - 20px); }
   .empty-view { padding: 24px; }
-  .empty-wordmark { font-size: 60px; }
+  .empty-wordmark { font-size: 42px; }
 }
