@@ -5,7 +5,10 @@ import type { MemoryToolContext } from "./review-types.ts";
 
 export async function execute(ctx: MemoryToolContext, ...[_id, request, signal]: Parameters<AgentTool<typeof MEMORY_REQUEST_SCHEMA>["execute"]>) {
   const { store, scope, saved } = ctx;
-signal?.throwIfAborted();
+  // The review loop passes its abort signal even if write access has since been restored.
+  signal?.throwIfAborted();
+  // A nested call can wait on other extensions after tool_call while the session is idle.
+  if (ctx.writable && !ctx.writable()) throw new Error("Memory writes are disabled in this session.");
   const result = store.apply(request, scope);
   await saved?.(result);
   const response = { usage: result.usage, message: result.message };

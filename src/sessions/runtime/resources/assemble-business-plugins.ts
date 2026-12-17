@@ -3,6 +3,8 @@ import { assembleAskPlugin } from "../../../plugins/ask/assemble-ask-plugin.ts";
 import { ASK_PLUGIN_GROUP, ASK_PLUGIN_NAME } from "../../../plugins/ask/plugin-identity.ts";
 import { assembleSkillToolsPlugin } from "../../../plugins/skill-tools/assemble-skill-tools-plugin.ts";
 import { SKILL_TOOLS_PLUGIN_GROUP, SKILL_TOOLS_PLUGIN_NAME } from "../../../plugins/skill-tools/plugin-identity.ts";
+import { MEMORY_TOOL_NAME } from "../../../plugins/memory/tool-metadata.ts";
+import { readNativeSettings } from "../../history/read-native-settings.ts";
 import { assembleMemoryPlugin } from "../../../plugins/memory/assemble-memory-plugin.ts";
 import { MEMORY_PLUGIN_GROUP, MEMORY_PLUGIN_NAME } from "../../../plugins/memory/plugin-identity.ts";
 import { assemblePluginConfigPlugin } from "../../../plugins/plugin-config/assemble-plugin-config-plugin.ts";
@@ -13,6 +15,7 @@ import { sendMemoryNotice } from "../../memory-review/send-memory-notice.ts";
 import { explicitLayerNames } from "../../memory/layers/explicit-layer-names.ts";
 import type { RuntimeContext } from "../runtime-state.ts";
 import { capabilityEnabled } from "../capabilities/is-capability-enabled.ts";
+import { refreshToolDeclarations } from "../tools/refresh-declarations.ts";
 import { toolEnabled } from "../capabilities/is-tool-enabled.ts";
 import { localEnabled } from "../configuration/read-native-tools.ts";
 import { directories } from "../tools/directories.ts";
@@ -41,7 +44,16 @@ export function assembleBusinessPlugins(ctx: RuntimeContext, sessionManager: Ses
       sessionId: ctx.sessionManager.getSessionId(), instance: ctx.target.id, source: "model",
       ...(ctx.dependencies.projectId?.() === undefined ? {} : { project: ctx.dependencies.projectId()! }),
     }, {
-      enabled: () => capabilityEnabled(ctx, MEMORY_PLUGIN_GROUP), callableTools,
+      enabled: () => capabilityEnabled(ctx, MEMORY_PLUGIN_GROUP) && capabilityEnabled(ctx, `tool:${MEMORY_TOOL_NAME}`, MEMORY_PLUGIN_GROUP), callableTools,
+      ui: () => ctx.hostedUi,
+      writable: () => toolEnabled(ctx, MEMORY_TOOL_NAME),
+      toggleReadOnly: () => {
+        const memoryReadOnly = !readNativeSettings(sessionManager, ctx.dependencies.limits).memoryMode?.readOnly;
+        sessionManager.appendCustomEntry("gateway-native-session-state", { version: 1, memoryReadOnly });
+        if (memoryReadOnly) ctx.memoryReview?.interrupt();
+        if (ctx.active) refreshToolDeclarations(ctx);
+        return memoryReadOnly;
+      },
       input: (source) => { ctx.memoryReview?.input(source); },
       saved: async (result) => {
         ctx.memoryReview?.saved();

@@ -17,6 +17,10 @@ export function webCommands(commands: readonly NativeCommand[]): ComposerCommand
     const copy = builtin ? COMMAND_HELP[command.name] : null;
     if (builtin && !copy) return [];
     const description = typeof command.description === "string" ? command.description.trim() : "";
+    if (command.source === "extension" && command.name === "memories" && description === "/memories readonly") {
+      const summary = t("memoryNotice.command.summary");
+      return [{ ...command, summary, help: { usage: [description], body: [summary], notes: [] } }];
+    }
     const summary = copy ? t(copy.summary) : description;
     const help = copy ? {
       usage: [copy.help.usage[0], t(copy.help.usage[1])],

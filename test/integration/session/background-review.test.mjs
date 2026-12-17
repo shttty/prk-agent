@@ -106,7 +106,7 @@ test("top-level session triggers memory review and learning review independently
       const declared = getCurrentTools(context.messages).map((item) => item.name);
 
       if (body.startsWith("PRK background memory review")) {
-        reviewCalls.push({ kind: "memory", sessionId: options?.sessionId, cacheRetention: options?.cacheRetention, tools: declared });
+        reviewCalls.push({ kind: "memory", sessionId: options?.sessionId, cacheRetention: options?.cacheRetention, tools: declared, messages: context.messages.map(text) });
         return fauxAssistantMessage([fauxToolCall("memory", {
           operations: [{ target: "memory", action: "add", content: "Fixture note from review." }],
         })], { stopReason: "toolUse" });
@@ -131,6 +131,10 @@ test("top-level session triggers memory review and learning review independently
   await f.stageArtifacts();
 
   const id = await f.create("TopLevel");
+  const toggle = async () => f.complete(id, await f.send(id, "/memories readonly"));
+  await toggle();
+  await f.complete(id, await f.send(id, "Read-only marker"));
+  await toggle();
   assert.equal((await f.complete(id, await f.send(id, `TOOL ${JSON.stringify({ name: "session_list", args: {} })}`))).status, "completed");
   await until(() => reviewCalls.some((c) => c.kind === "memory" && c.sessionId === id), "memory review triggered at toolCall 1");
   await until(() => f.state(id).messages.some((m) => m.role === "custom" && m.customType === "memory-notice"), "memory-notice emitted");
@@ -144,6 +148,8 @@ test("top-level session triggers memory review and learning review independently
   const learnCall = reviewCalls.find((c) => c.kind === "learning" && c.sessionId === id);
   assert.equal(memCall.cacheRetention, "none");
   assert.deepEqual(memCall.tools, ["memory"]);
+  assert(!memCall.messages.some((body) => body.includes("Read-only marker")));
+  assert(memCall.messages.some((body) => body.includes("session_list")));
   assert.equal(learnCall.cacheRetention, "none");
   assert(!learnCall.tools.includes("memory"));
   assert(learnCall.tools.includes("skill_manage"));

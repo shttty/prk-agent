@@ -20,6 +20,9 @@ export function observeSettled(ctx: MemoryReviewContext, event: Parameters<Param
   ctx.toolCalls = 0;
   let layers;
   try { layers = store.settings().layers; } catch { return; }
+  const boundary = ctx.resumeEntry();
+  const messages = boundary ? resumedMessages(session, boundary) : undefined;
+  if (messages?.length === 0) return;
   const changes: MemoryChange[] = [];
   const explicit = explicitLayerNames(store);
   const tool = createMemoryAgentTool(store, { ...scope, source: "review" }, async (result) => {
@@ -30,6 +33,7 @@ export function observeSettled(ctx: MemoryReviewContext, event: Parameters<Param
   ctx.running = runReviewLoop({
     session,
     modelRuntime,
+    ...(messages ? { messages } : {}),
     label: "Memory review",
     sessionId: scope.sessionId,
     prompt: reviewPrompt(layers, store.render({ instance: scope.instance, ...(scope.project === undefined ? {} : { project: scope.project }) })),
@@ -39,4 +43,29 @@ export function observeSettled(ctx: MemoryReviewContext, event: Parameters<Param
     },
     onFinally: () => { ctx.running = undefined; },
   });
+}
+
+// Projection order can differ from storage order. Summaries may span the boundary.
+function resumedMessages(session: AgentSession, boundary: string): AgentSession["messages"] {
+  const manager = session.sessionManager;
+  const recent = new Set<string>();
+  for (const entry of manager.getEntries().reverse()) {
+    if (entry.id === boundary) break;
+    if (entry.type === "message") recent.add(entry.id);
+  }
+  const result: AgentSession["messages"] = [];
+  for (const { sourceEntry, messages } of manager.buildSessionProjection().entries) {
+    if (!recent.has(sourceEntry.id)) continue;
+    for (const message of messages) {
+      if (message.role !== "user" && message.role !== "assistant") continue;
+      if (typeof message.content === "string") {
+        if (message.content) result.push(message);
+      } else {
+        const content = message.content.flatMap((part) => part.type === "text" ? [part] : []);
+        if (!content.length) continue;
+        result.push({ ...message, content });
+      }
+    }
+  }
+  return result;
 }

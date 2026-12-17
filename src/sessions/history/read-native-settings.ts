@@ -13,7 +13,7 @@ import { reuseProjection } from "./projection-cache/reuse-projection.ts";
 import type { DelegationLevel } from "../../config/session/delegation-levels.ts";
 
 // Earlier entries can include kernelLanguage alongside toolMode; only the key is recognized, never its value.
-const NATIVE_STATE_FIELDS = ["version", "autoCompaction", "autoRetry", "models", "toolMode", "kernelLanguage", "delegation", "localTools", "capabilities", "speed"];
+const NATIVE_STATE_FIELDS = ["version", "autoCompaction", "autoRetry", "models", "toolMode", "kernelLanguage", "delegation", "localTools", "capabilities", "speed", "memoryReadOnly"];
 
 // The request hook and active snapshot already have the SDK model. Don't rebuild the whole conversation for them.
 export function readNativeSettings(manager: SessionManager, limits: LimitsOptions = DEFAULT_LIMITS_OPTIONS): NativeSessionState {
@@ -21,6 +21,7 @@ export function readNativeSettings(manager: SessionManager, limits: LimitsOption
 }
 
 function nativeState(manager: SessionManager, limits: LimitsOptions): NativeSessionState {
+  let memoryMode: NativeSessionState["memoryMode"];
   let speed: NativeSessionState["speed"];
   let autoCompaction: boolean | undefined;
   let autoRetry: boolean | undefined;
@@ -36,6 +37,10 @@ function nativeState(manager: SessionManager, limits: LimitsOptions): NativeSess
     const unexpected = Object.keys(entry.data).find((key) => !NATIVE_STATE_FIELDS.includes(key));
     if (unexpected !== undefined) invalid(`native session state at /${unexpected.replaceAll("~", "~0").replaceAll("/", "~1")}`);
     if (entry.data.version !== 1) invalid("native session state at /version");
+    if (entry.data.memoryReadOnly !== undefined) {
+      if (typeof entry.data.memoryReadOnly !== "boolean") invalid("native session state at /memoryReadOnly");
+      memoryMode = Object.freeze({ readOnly: entry.data.memoryReadOnly, entryId: entry.id });
+    }
     const choice = entry.data.speed;
     if (choice !== undefined) {
       if (!isRecord(choice) || !speedLevel(choice.level) || !modelSpec(choice.model, limits)
@@ -71,6 +76,7 @@ function nativeState(manager: SessionManager, limits: LimitsOptions): NativeSess
   }
   // Shared by every reader until the history changes.
   return Object.freeze({
+    ...(memoryMode ? { memoryMode } : {}),
     ...(speed === undefined ? {} : { speed }),
     ...(autoCompaction === undefined ? {} : { autoCompaction }),
     ...(autoRetry === undefined ? {} : { autoRetry }),

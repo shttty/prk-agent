@@ -46,7 +46,7 @@ export function assembleCatalogPlugins(ctx: CatalogContext, sessionManager: Sess
     }) },
     { name: MEMORY_PLUGIN_NAME, factory: assembleMemoryPlugin(input.config.memory.enabled ? input.memoryStore : undefined, {
       sessionId: sessionManager.getSessionId(), instance: "", source: "model",
-    }, { enabled: () => true, callableTools: () => [] }) },
+    }, { enabled: () => true, callableTools: () => [], writable: () => false }) },
     { name: PLUGIN_CONFIG_PLUGIN_NAME, factory: assemblePluginConfigPlugin(input.pluginConfig) },
     { name: TERMINALS_PLUGIN_NAME, factory: assembleTerminalsPlugin(() => { throw new Error("Terminal operations require a session context."); }) },
   ];

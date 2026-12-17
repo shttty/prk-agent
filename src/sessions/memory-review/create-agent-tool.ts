@@ -6,8 +6,8 @@ import { MEMORY_TOOL_NAME, describeMemoryTool } from "../../plugins/memory/tool-
 import type { MemoryScope } from "./review-types.ts";
 import { execute } from "./execute.ts";
 
-export function createMemoryAgentTool(store: MemoryStore, scope: MemoryScope, saved?: (result: MemoryResult) => void | Promise<void>): AgentTool<typeof MEMORY_REQUEST_SCHEMA> {
-  const ctx = { store, scope, saved };
+export function createMemoryAgentTool(store: MemoryStore, scope: MemoryScope, saved?: (result: MemoryResult) => void | Promise<void>, writable?: () => boolean): AgentTool<typeof MEMORY_REQUEST_SCHEMA> {
+  const ctx = { store, scope, saved, writable };
   let layers;
   try { layers = store.settings().layers; } catch { layers = undefined; }
   return {

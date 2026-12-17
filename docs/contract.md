@@ -63,6 +63,7 @@
 - `WEB-62` 共享技能清单不得按实例／项目划分。新建、唤醒或模型回退时，技能／扩展若被加载策略排除，不得仅因未注册触发 `requiresReload`。
 - `WEB-63` 实例定义、接口、工作台和 `space_status` 必须以 `id` 路由、`label` 显示，拒绝定义 `name`；会话及其余引用仍用 `target`。
 - `WEB-64` 手动压缩必须确认operationId，终态走操作事件，按ID停，文本指令；快照补算未知占用。`/shake`空闲auto send，不调模型，结果走通知。
+- `WEB-68` `/memories readonly`仅空闲auto send切换本会话内置记忆写入，不得调模型，结果走通知。
 - `WEB-65` 项目归属创建/分配/清除必须先落盘并覆盖指定会话及当前未归档子树；逐会话推集合行，应答仍只返指定会话。
 ## Gateway ↔ kernel
 - `KER-1` 回调必须沿用 SDK 可调用工具的声明与校验，不得暴露禁用工具；`skill_manage` 须按 action/section 校验平铺参数。

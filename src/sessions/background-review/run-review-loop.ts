@@ -8,7 +8,7 @@ export function runReviewLoop(options: ReviewRunOptions): RunningReview | undefi
   const model = session.model;
   if (!model || parentSignal?.aborted) return undefined;
   // Public finalized snapshot, including native system/tool changes and compaction. Never rebuild history.
-  const messages = structuredClone(session.messages);
+  const messages = structuredClone(options.messages ?? session.messages);
   const controller = new AbortController();
   const onParentAbort = () => controller.abort();
   parentSignal?.addEventListener("abort", onParentAbort, { once: true });

@@ -3,6 +3,7 @@ import type { AgentSession, ModelRuntime } from "@earendil-works/pi-coding-agent
 
 export interface ReviewRunOptions {
   readonly session: AgentSession;
+  readonly messages?: AgentSession["messages"];
   readonly modelRuntime: ModelRuntime;
   readonly label: string;
   readonly sessionId: string;

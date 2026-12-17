@@ -1,6 +1,6 @@
 # Gateway 文件记忆
 
-规则：[GEN-2](../contract.md)、[TGT-8](../contract.md)、[模块约定](memory.md#约定)。
+规则：[GEN-2](../contract.md)、[WEB-68](../contract.md)、[TGT-8](../contract.md)、[模块约定](memory.md#约定)。
 ## Model API
 
 Direct tool：`memory`；code mode：`gateway.memory(...)`。
@@ -8,6 +8,12 @@ Request 为 `{operations:[{target,action,content?,old_text?}, ...]}`，单次修
 `target`：`localmemory.toml` 里配置的层名（默认 `control|user|memory|instance|project`）；`action`：`add|replace|remove`。
 `add` 仅需 `content`，`replace` 需 `content` 和 `old_text`，`remove` 仅需 `old_text`；不接受多余字段。`content` 是完整新条目，`old_text` 是用于定位的非空精确子串。
 Model 的 instance 层取调用会话的绑定目标，project 层取会话所属项目；无项目时 project 层不可写。
+
+## 会话只读
+
+空闲时用 auto send 发送 `/memories readonly`，重复执行恢复读写。内置 memory 组禁用时沿用扩展命令禁用规则。
+通知 `details.reason` 为 `memories-readonly` / `memories-writable`；参数、忙碌或禁用错误分别为 `memories-usage`、`memories-busy`、`memories-disabled`。
+只读保留启动时注入的记忆，屏蔽模型的 `memory` 声明与调用（含 `gateway.memory`），不改变能力配置、操作者接口或学习复盘。
 
 ## Operator routes
 
@@ -64,6 +70,9 @@ Public delivered-message source 的限制见 [design notes](../design-notes.md#�
 
 
 ## 约定
+
+- `gateway-native-session-state` 的 `memoryReadOnly` 布尔值按原生设置存储顺序生效。切入只读清零记忆复盘计数并取消在途复盘。
+- 无切换记录时仍用完整快照；恢复后记忆复盘只取 SDK 当前投影中来源消息条目在最近恢复条目之后的用户和助手文本，排除摘要和工具交互。
 
 - 记忆请求必须在存储边界校验。
 - 记忆批次必须先规划完整批次。

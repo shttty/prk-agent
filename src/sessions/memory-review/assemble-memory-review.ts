@@ -15,12 +15,14 @@ export function createMemoryReview(
   scope: Omit<MemoryScope, "source">,
   thresholds: Pick<ReviewSettings, "userTurns" | "toolCalls">,
   enabled: () => boolean = () => true,
+  resumeEntry: () => string | undefined = () => undefined,
 ): MemoryReview {
-  const ctx: MemoryReviewContext = { session, modelRuntime, store, scope, thresholds, enabled, turns: 0, toolCalls: 0, closed: false };
+  const ctx: MemoryReviewContext = { session, modelRuntime, store, scope, thresholds, enabled, resumeEntry, turns: 0, toolCalls: 0, closed: false };
   const unsubscribe = session.subscribe((event) => observeSettled(ctx, event));
   return {
     input(source): void { countInput(ctx, source); },
     saved(): void { resetCount(ctx); },
+    interrupt(): void { resetCount(ctx); ctx.running?.controller.abort(); },
     async close(): Promise<void> { await closeReview(ctx, unsubscribe); },
   };
 }

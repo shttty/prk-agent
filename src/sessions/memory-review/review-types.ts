@@ -8,12 +8,14 @@ export type MemoryScope = { readonly sessionId: string; readonly instance: strin
 export interface MemoryReview {
   input(source: InputSource): void;
   saved(): void;
+  interrupt(): void;
   close(): Promise<void>;
 }
 
 export interface MemoryToolContext {
   readonly store: MemoryStore;
   readonly scope: MemoryScope;
+  readonly writable?: () => boolean;
   readonly saved?: (result: MemoryResult) => void | Promise<void>;
 }
 
@@ -25,6 +27,7 @@ export interface MemoryReviewContext {
   /** Thresholds fixed when the session starts, like its frozen memory snapshot. */
   readonly thresholds: Pick<ReviewSettings, "userTurns" | "toolCalls">;
   readonly enabled: () => boolean;
+  readonly resumeEntry: () => string | undefined;
   turns: number;
   toolCalls: number;
   closed: boolean;

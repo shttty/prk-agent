@@ -1,3 +1,5 @@
+import { MEMORY_TOOL_NAME } from "../../../plugins/memory/tool-metadata.ts";
+import { readNativeSettings } from "../../history/read-native-settings.ts";
 import { isLibraryCallback } from "../../../codemode/kernel-protocol/is-library-callback.ts";
 import { workspaceFileName } from "../../../codemode/kernel-protocol/workspace-file.ts";
 import { ENTRY_SEND_TOOL } from "../../../plugins/sessions/plugin-identity.ts";
@@ -7,6 +9,7 @@ import { readDelegation } from "../delegation/read-level.ts";
 import type { RuntimeContext } from "../runtime-state.ts";
 
 export function toolEnabled(ctx: RuntimeContext, name: string): boolean {
+    if (name === MEMORY_TOOL_NAME && ctx.memoryStore && readNativeSettings(ctx.sessionManager, ctx.dependencies.limits).memoryMode?.readOnly) return false;
     if (isLibraryCallback(name)) return true;
     if (workspaceFileName(name)) return false;
     if (name === "session_spawn" && ctx.dependencies.sessions?.isMain()) {

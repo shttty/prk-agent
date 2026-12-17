@@ -4,7 +4,8 @@ import { createSessionHost } from "../../host/assemble-host.ts";
 import { createHostedExtensionUI } from "../../extension-ui/assemble-extension-ui.ts";
 import { createMemoryReview } from "../../memory-review/assemble-memory-review.ts";
 import { createLearningReview } from "../../learning-review/assemble-learning-review.ts";
-import { MEMORY_PLUGIN_GROUP } from "../../../plugins/memory/plugin-identity.ts";
+import { readNativeSettings } from "../../history/read-native-settings.ts";
+import { toolEnabled } from "../capabilities/is-tool-enabled.ts";
 import { MEMORY_TOOL_NAME } from "../../../plugins/memory/tool-metadata.ts";
 import { SKILL_TOOLS_PLUGIN_GROUP } from "../../../plugins/skill-tools/plugin-identity.ts";
 import { TOOL_LIBRARY_PLUGIN_GROUP } from "../../../plugins/tool-library/plugin-identity.ts";
@@ -30,7 +31,8 @@ export async function attachHost(ctx: RuntimeContext, conversation: Conversation
       ctx.memoryStore,
       { sessionId: ctx.sessionManager.getSessionId(), instance: ctx.target.id, ...(project === undefined ? {} : { project }) },
       review,
-      () => capabilityEnabled(ctx, `tool:${MEMORY_TOOL_NAME}`, MEMORY_PLUGIN_GROUP),
+      () => toolEnabled(ctx, MEMORY_TOOL_NAME),
+      () => readNativeSettings(ctx.sessionManager, ctx.dependencies.limits).memoryMode?.entryId,
     );
   }
   if (ctx.learningOptions.review && (ctx.dependencies.skillLibrary || ctx.dependencies.toolLibrary)) {
