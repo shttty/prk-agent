@@ -360,6 +360,8 @@ node scripts/migrate-pienv.mjs --home /absolute/path/to/prk-home-copy \
 
 The kernelspec directory is optional. The migration reads the old local spec's actual absolute interpreter path; a missing or permission-unreadable spec leaves the instance needing configuration, never silently selects `python3`. Remote commands are not inferred. It preflights all data, creates one `before-pienv` backup and replaces files atomically. If only the instance ID key changes, it backs up just `instances.toml` under `before-instance-id` and leaves any prior `before-pienv` backup alone. On failure do not start the Gateway and follow its backup/recovery diagnostic. Repeating a completed migration validates the current format without changes. The normal Gateway parser has no legacy compatibility path. See [installation](../INSTALL.md) for the operator sequence.
 
+Before starting the new Gateway on an existing home, complete the separate [archive, native settings and reference cutover](../INSTALL.md#旧会话升级归档原生设置与引用). The pi-env migration alone does not convert archive markers or browser drafts.
+
 When preparing a new independent home:
 
 1. Create the selected home and `agent/` directory. Keep global settings in `config.toml` and complete instance definitions in `instances.toml` using `[[instances]]` tables; all connection, identity, execution policy and capability fields belong to the instance file. Create `instances.toml` with mode `0600`; global settings use the process umask. Normal startup does not read old formats.

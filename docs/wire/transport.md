@@ -59,6 +59,9 @@ Pi sessionId 是唯一会话路由身份；host operation、task/result 和 clie
 
 规则：[REQ-6](../contract.md)、[REQ-7](../contract.md)、[REQ-8](../contract.md)、[LIFE-1](../contract.md)。
 低层 timeout / socket loss 的本地错误为 `CLIENT_ERROR`，message 包含 `request outcome unknown`。
+远端 `createSession` 可在终答前收到 `{v:1,id,progress:{target,sha256,stage,completed}}`。只在本次预检或等待共享下发期间，按原控制连接和请求 ID 发送。阶段推进、上传确认字节和目标制品进度刷新该请求的空闲期限；超时后忽略进度，唯一终答释放占位。普通 RPC 仍用原期限。
+
+目标通道 `remoteExtensions` 的 `assetCheck`、`assetBegin`、`assetFinish` 以 `{mod:"remoteExtensions",t:"assetProgress",id,sha256,stage,completed}` 报告开始处理（`start`）、校验字节（`verify`）、已检查和解包成员数（`scan`、`extract`）及发布成功（`publish`）。进度仅对本代匹配命令有效，排队和停滞均计时。只有终答确认窗口；等待超时不代表目标中断，迟答只记结果。
 重连后的观察入口是 `workbench`、当前 `sessionId`、operation、messages 和 bounded recent outcomes。
 每次 SSE 观察连接对应独立 Gateway connection，并从新 snapshot 开始。
 

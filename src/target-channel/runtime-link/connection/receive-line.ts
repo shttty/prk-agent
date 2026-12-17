@@ -40,7 +40,9 @@ export function line(ctx: RuntimeLinkContext, text: string): void {
     ctx.handshake.resolve();
     return;
   }
-  if (typeof message.re === "number") {
+  if (message.mod === "remoteExtensions" && message.t === "assetProgress") {
+    if (typeof message.id === "number") ctx.replies.get(message.id)?.progress?.(message);
+  } else if (typeof message.re === "number") {
     if (!Number.isSafeInteger(message.re) || message.re < 0) { exit(ctx, "Invalid process reply id"); return; }
     ctx.window.confirm(message.re);
     const reply = ctx.replies.get(message.re);

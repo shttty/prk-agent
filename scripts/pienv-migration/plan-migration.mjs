@@ -7,6 +7,7 @@ import { renameInstanceIds } from "../config-toml-migration/rename-instance-ids.
 import { convertConfig } from "./convert-config.mjs";
 import { convertHistory } from "./convert-history.mjs";
 import { resolvePythonSelections } from "./resolve-python-selections.mjs";
+import { removeBindingLimit } from "./remove-binding-limit.mjs";
 
 export function planMigration(home, kernelspecDirectory) {
   if (!home || !isAbsolute(home) || !statSync(home).isDirectory()) throw new Error("--home must be an explicit absolute existing directory");
@@ -16,7 +17,7 @@ export function planMigration(home, kernelspecDirectory) {
   const originals = new Map();
   const configText = existsSync(join(home, "config.toml")) ? readFileSync(join(home, "config.toml"), "utf8") : "";
   const instanceText = readFileSync(join(home, "instances.toml"), "utf8");
-  const originalConfig = parse(configText);
+  const { config: originalConfig, text: cleanedConfig } = removeBindingLimit(configText);
   const originalInstances = parse(instanceText);
   const renamedInstances = renameInstanceIds(originalInstances);
   const converted = convertConfig(originalConfig, renamedInstances);
@@ -38,7 +39,10 @@ export function planMigration(home, kernelspecDirectory) {
   for (const [name, before, after, text] of [["config.toml", originalConfig, converted.config, configText], ["instances.toml", originalInstances, converted.instances, instanceText]]) {
     const path = join(home, name);
     originals.set(path, text);
-    if (isDeepStrictEqual(before, after)) continue;
+    if (isDeepStrictEqual(before, after)) {
+      if (name === "config.toml" && cleanedConfig !== text) changes.push({ path, text: cleanedConfig, mode: 0o666 });
+      continue;
+    }
     const output = stringify(after);
     if (!isDeepStrictEqual(parse(output), after)) throw new Error(`TOML roundtrip changes ${name}`);
     changes.push({ path, text: output, mode: name === "instances.toml" ? 0o600 : 0o666 });

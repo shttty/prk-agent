@@ -8,17 +8,15 @@ import { thinkingLevel } from "./validate-thinking-level.ts";
 export function activeModelAndThinking(
   manager: SessionManager,
   limits: LimitsOptions,
-  fallbackModel?: string,
-  fallbackThinking?: PersistedThinkingLevel,
 ): { readonly model?: string; readonly thinkingLevel?: PersistedThinkingLevel } {
   const context = manager.buildSessionContext();
-  let model = fallbackModel;
+  let model: string | undefined;
   if (context.model !== null) {
     const candidate = `${context.model.provider}/${context.model.modelId}`;
     if (!modelSpec(candidate, limits)) invalid("native model state at /model");
     model = candidate;
   }
-  let effectiveThinkingLevel = fallbackThinking;
+  let effectiveThinkingLevel: PersistedThinkingLevel | undefined;
   if (manager.getBranch().some((entry) => entry.type === "thinking_level_change")) {
     if (!thinkingLevel(context.thinkingLevel)) invalid("native thinking state at /thinkingLevel");
     effectiveThinkingLevel = context.thinkingLevel;

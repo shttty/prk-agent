@@ -15,16 +15,18 @@ export function runtimeLink(
   timeoutMs: number,
   onEvent: (event: TargetEvent) => void,
   onExit: (reason: string) => void,
+  target: string,
+  log: (message: string) => void,
   limits: ProcessWindowLimits = parseProcessWindowLimits(),
 ): RuntimeLink {
   const ctx: RuntimeLinkContext = {
-    transport, timeoutMs, onEvent, onExit,
+    transport, timeoutMs, target, log, onEvent, onExit,
     handshake: Promise.withResolvers<void>(), replies: new Map(), stage: "ready", pending: "", nextId: 0,
     limits, window: createProcessWindow(limits),
     exited: undefined, closing: undefined, startTimer: undefined,
   };
   return {
-    request: (mod, op, args, signal, timeoutMs) => request(ctx, mod, op, args, signal, timeoutMs),
+    request: (...args) => request(ctx, ...args),
     close: () => close(ctx),
     start: (command, signal) => start(ctx, command, signal),
   };

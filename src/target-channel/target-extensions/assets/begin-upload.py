@@ -1,5 +1,6 @@
 def begin_upload(ctx, command, check_only=False):
     sha = asset_sha(command.get("sha256"))
+    progress = asset_progress(ctx, command, sha)
     size = command.get("size")
     kind = command.get("kind")
     if type(size) is not int or size < 0 or size > 9007199254740991:
@@ -16,7 +17,7 @@ def begin_upload(ctx, command, check_only=False):
     asset = {"sha256": sha, "size": size, "kind": kind, "blob": blob,
              "path": os.path.join(ctx.root, "bundle", sha) if kind == "tar" else blob}
     ctx.assets[sha] = asset
-    if verify_cached_asset(ctx, asset):
+    if verify_cached_asset(ctx, asset, progress):
         return {"cached": True, "path": asset["path"]}
     if check_only:
         return {"cached": False, "path": asset["path"]}

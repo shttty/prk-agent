@@ -34,7 +34,8 @@ export async function readArtifact(ctx: DeploymentContext, target: ArtifactTarge
     : await readPinnedMetadata(ctx, target);
   if (!("sha256" in metadata) || !Number.isSafeInteger(metadata.size) || metadata.size < 0) throw new Error(`Invalid artifact metadata for ${name}.`);
   const result = await ctx.lease.request("remoteExtensions", "assetCheck", { ...metadata, kind: target.kind,
-    ...(target.kind === "tool" ? { name } : {}) });
+    ...(target.kind === "tool" ? { name } : {}) }, undefined, ctx.onProgress);
   if (typeof result.cached !== "boolean" || typeof result.path !== "string" || !result.path.startsWith("/")) throw new Error(`Invalid target artifact result for ${name}.`);
+  ctx.onProgress?.({ sha256: metadata.sha256, stage: "checked", completed: 1 });
   return { name, ...(version === undefined ? {} : { version }), kind: target.kind, ...metadata, cached: result.cached, path: result.path };
 }

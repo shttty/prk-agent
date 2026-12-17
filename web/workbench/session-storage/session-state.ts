@@ -12,11 +12,9 @@ import { normalizeSendReceipts } from "./sanitizing/normalize-send-receipts.ts";
 export function sessionState(ctx: StorageContext, sessionId: string): SavedSessionState {
   const value = storageRead(ctx, sessionStorageKey(ctx, sessionId));
   const stored = isRecord(value) ? value : {};
-  const presentation = normalizePresentation(stored.presentation, typeof stored.scrollTop === "number" ? stored.scrollTop : undefined);
   return {
     draft: typeof stored.draft === "string" ? stored.draft : "",
-    scrollTop: presentation.scrollTop,
-    presentation,
+    presentation: normalizePresentation(stored.presentation),
     attachments: sanitizeAttachments(stored.attachments, true),
     references: sanitizeReferences(stored.references),
     restoredQueueCounts: normalizeRestoredQueueCounts(stored.restoredQueueCounts),

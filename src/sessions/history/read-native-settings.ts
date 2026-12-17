@@ -12,8 +12,7 @@ import { invalid } from "./reject-invalid-history.ts";
 import { reuseProjection } from "./projection-cache/reuse-projection.ts";
 import type { DelegationLevel } from "../../config/session/delegation-levels.ts";
 
-// Earlier entries can include kernelLanguage alongside toolMode; only the key is recognized, never its value.
-const NATIVE_STATE_FIELDS = ["version", "autoCompaction", "autoRetry", "models", "toolMode", "kernelLanguage", "delegation", "localTools", "capabilities", "speed", "memoryReadOnly"];
+const NATIVE_STATE_FIELDS = ["version", "autoCompaction", "autoRetry", "models", "toolMode", "delegation", "localTools", "capabilities", "speed", "memoryReadOnly"];
 
 // The request hook and active snapshot already have the SDK model. Don't rebuild the whole conversation for them.
 export function readNativeSettings(manager: SessionManager, limits: LimitsOptions = DEFAULT_LIMITS_OPTIONS): NativeSessionState {

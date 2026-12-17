@@ -480,7 +480,7 @@ PRK 文件模式不按整文件、写入请求或完整差异的总字节数拒�
 - **取消归档**：归档组回到列表，状态 `closed`，不分配运行实例；后续选择或消息按 worker 的恢复规则处理。归属尽力恢复：上级仍在列表（含同组）就保留；上级已不存在或仍在归档里，就作为独立会话恢复（`gateway-derived-detached`），不阻塞、不重建上级。被接回的已确认任务子会话重新计入上级的未收尾子会话，上级可再次归档它。
 - **所有会话均为 worker**：正常 Gateway 重启后休眠 worker 由后续选择／消息唤醒；明确关闭或崩溃丢失的 worker 保持关闭并按现有恢复规则处理。归档与恢复不另建会话种类或启动路径。
 - **永久删除**只在归档视图里，二次确认后删除该组 SDK 文件（`purgeArchive`）。
-- 命名：wire `archiveSession`／`archivePreview`／`unarchive`／`purgeArchive`，事件 `session_archived`／`session_unarchived`／`session_purged`，HTTP `POST /api/workers/:name/archive`、`GET …/archive-preview`、`POST /api/archive/:group/unarchive|purge`；旧 `deleteHistory`／`deletePreview`／`restoreTrash`／`purgeTrash`、`/delete-history`、`/delete-preview`、`/api/trash/*` 与 `POST /api/workers/:name/close` 直接删除，不留别名。Gateway socket 的 `closeWorker` 保留给 CLI。磁盘记录类型 `gateway-session-trash`（含 `trashed` 字段）不改名，旧回收站里的会话直接按归档显示，不写迁移。
+- 现行 wire `archiveSession`／`archivePreview`／`unarchive`／`purgeArchive` 与事件 `session_archived`／`session_unarchived`／`session_purged` 不变。2026-12-16 取代原保留旧磁盘命名的决定：仅使用 `gateway-session-archive` 和 `archived`，升级前按 [INSTALL.md](INSTALL.md#旧会话升级归档原生设置与引用) 离线转换旧历史、设置与引用，不在运行时兼容。受管会话仍有自属旧归档标记时报告不可读和离线迁移入口，不加入普通会话列表。
 
 ## 2026-10-13 取消 session 的“失败”状态（用户决定，`PRK-SESSION-STATE-20261013-A1`）
 

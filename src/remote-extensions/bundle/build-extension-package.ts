@@ -33,9 +33,10 @@ export async function buildRemoteExtensionPackage(options: {
   }
   const work = await mkdtemp(join(tmpdir(), "prk-remote-extension-build-"));
   try {
-    const packed = JSON.parse(await npm(["pack", "--json", "--ignore-scripts", "--pack-destination", work, "--", options.source], work)) as Array<{ name: string; version: string; filename: string }>;
-    const info = packed[0];
-    if (packed.length !== 1 || !info || !packageName.test(info.name) || !exactVersion.test(info.version)
+    const packed = JSON.parse(await npm(["pack", "--json", "--ignore-scripts", "--pack-destination", work, "--", options.source], work)) as Record<string, { name: string; version: string; filename: string }>;
+    const entries = Object.entries(packed);
+    const [name, info] = entries[0] ?? [];
+    if (Array.isArray(packed) || entries.length !== 1 || !info || name !== info.name || !packageName.test(info.name) || !exactVersion.test(info.version)
       || (expectedName !== undefined && (info.name !== expectedName || info.version !== expectedVersion))) {
       throw new Error("The npm package identity does not match its pinned source.");
     }
@@ -45,7 +46,7 @@ export async function buildRemoteExtensionPackage(options: {
     await writeFile(join(bundle, "package.json"), JSON.stringify({ name: "prk-remote-extension-bundle", private: true, type: "module", dependencies: { [info.name]: "file:source.tgz" } }, null, 2) + "\n");
     // Native install scripts are deliberately not executed. Cross-architecture native addons
     // requiring compilation are unsupported; aarch64 selection is a contract, not tested here.
-    const install = ["install", "--legacy-peer-deps", "--ignore-scripts", "--include=dev", "--no-audit", "--no-fund", "--save-exact", "--os=linux", `--cpu=${platform === "aarch64" ? "arm64" : "x64"}`];
+    const install = ["install", "--ignore-scripts", "--include=dev", "--no-audit", "--no-fund", "--save-exact", "--os=linux", `--cpu=${platform === "aarch64" ? "arm64" : "x64"}`];
     await npm([...install, "--package-lock-only"], bundle);
     await npm(["ci", ...install.slice(1)], bundle);
     const root = join(bundle, "node_modules", info.name);

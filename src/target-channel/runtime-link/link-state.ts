@@ -3,8 +3,14 @@ import type { TargetEvent } from "../channels/channel-types.ts";
 import type { ProcessWindow, ProcessWindowLimits } from "../../target-environment/process-window/window-state.ts";
 
 export type Reply = Record<string, unknown>;
-export interface PendingReply { reject(error: Error): void; resolve(reply: Reply): void }
+export interface PendingReply {
+  reject(error: Error): void;
+  resolve(reply: Reply): void;
+  progress?(event: Reply): void;
+}
 export interface RuntimeLinkContext {
+  readonly target: string;
+  readonly log: (message: string) => void;
   readonly transport: TargetTransport;
   readonly timeoutMs: number;
   readonly onEvent: (event: TargetEvent) => void;

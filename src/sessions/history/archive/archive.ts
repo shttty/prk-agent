@@ -13,7 +13,7 @@ export function archive(ctx: HistoryContext, sessionId: string, group: string, k
   if (record === undefined) invalid(`unknown session ${JSON.stringify(sessionId)}`);
   if (latestArchivedState(projectAuthorityEntries(record.manager, limits), limits)) return;
   record.manager.appendCustomEntry(ARCHIVED_STATE_TYPE, {
-    version: 1, sessionId: record.manager.getSessionId(), trashed: true, group, at: new Date().toISOString(),
+    version: 1, sessionId: record.manager.getSessionId(), archived: true, group, at: new Date().toISOString(),
     ...(kernelOrphan ? { kernelOrphan: true } : {}),
   });
 }

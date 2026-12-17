@@ -83,7 +83,6 @@ Changes to `config.toml` made by hand, and to `stallThresholdMs` and `eventLoopW
 | `nativeTreeNodes` | 512 | **positive**; displayed native tree node cap. |
 | `nativeTreeDepth` | 64 | **positive**; displayed native tree depth cap. |
 | `exportEnvelopeReserveBytes` | 4096 | **positive**; response framing reserve for exports. |
-| `bindingMessageChars` | 500 | **positive**; unavailable-binding diagnostic bound. |
 | `scopedModelsMax` | 32 | **positive**; native model-scope count and persisted scope bounds. |
 | `derivedSummaryChars` | 32768 | **positive**; derived result summary bound. |
 | `derivedArtifactsMax` | 100 | **positive**; derived result artifact count cap. |

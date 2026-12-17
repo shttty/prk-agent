@@ -6,6 +6,7 @@ import { parsePrkDocument } from "../../src/config/document/storage/parse-prk-do
 import { formatTomlDocument } from "../../src/config/document/storage/format-toml-document.ts";
 import { renameInstanceIds } from "./rename-instance-ids.mjs";
 import { migrateCacheRoot } from "./migrate-cache-root.mjs";
+import { dropBindingOption } from "../pienv-migration/drop-binding-option.mjs";
 
 export function planMigration(home) {
   if (!home || !isAbsolute(home)) throw new Error("--home must be an explicit absolute directory; no environment default is used.");
@@ -51,6 +52,8 @@ export function planMigration(home) {
   let before;
   let after;
   try {
+    dropBindingOption(original[0]);
+    dropBindingOption(converted[0]);
     before = parsePrkConfig(...original);
     after = parsePrkConfig(...converted);
   } catch {

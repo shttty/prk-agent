@@ -7,26 +7,31 @@ import { deployTargetEnvironment } from "./deploy-environment.ts";
 import { managedPythonPaths } from "../../target-environment/python/managed-paths.ts";
 import { resolveCacheRoot } from "../../target-environment/python/resolve-cache-root.ts";
 import { pythonBootstrapRemote, runPythonBootstrapCommand } from "../../target-environment/python/run-python-bootstrap-command.ts";
-import type { TargetLease } from "../../target-channel/lease/lease-types.ts";
+import type { AssetProgress, TargetLease } from "../../target-channel/lease/lease-types.ts";
+import { creationScope } from "./creation-scope.ts";
 
 /** Session start (create, wake, reload) brings the instance environment to the current version first: a cache-only
  * check, and when anything is missing the instance's one deployment, started or joined, awaited until it settles. */
 export async function ensureEnvironment(ctx: HostContext, target: string): Promise<void> {
   getTargetEnvironment(ctx, { target });
   const record = ctx.instances.environments.get(target)!;
-  if (!record.pending && await isCurrent(ctx, target)) {
+  const scope = creationScope.getStore();
+  const onProgress = scope?.target === target && !ctx.instances.targets.find(item => item.id === target)?.local ? scope.onProgress : undefined;
+  if (!record.pending && await isCurrent(ctx, target, onProgress)) {
     if (!record.pending && record.snapshot.status !== "ready") publishEnvironment(ctx, record, { status: "ready", transferredBytes: 0, totalBytes: 0, percent: 100, bytesPerSecond: 0, error: undefined });
     return;
   }
   deployTargetEnvironment(ctx, { target });
   // A deployment that settles may be followed at once by another (a manual retry): wait for whichever is last.
-  while (record.pending) await record.pending;
+  if (onProgress) (record.progressListeners ??= new Set()).add(onProgress);
+  try { while (record.pending) await record.pending; }
+  finally { if (onProgress) record.progressListeners?.delete(onProgress); }
   if (record.snapshot.status === "ready") return;
   throw new WireError("DEPLOYMENT_FAILED", `Instance environment deployment failed: ${record.snapshot.error?.message ?? record.snapshot.status}`, { target, environment: record.snapshot });
 }
 
 /** Builders and the managed-Python check answer from caches only; ENVIRONMENT_REQUIRED from them means "not current". */
-async function isCurrent(ctx: HostContext, target: string): Promise<boolean> {
+async function isCurrent(ctx: HostContext, target: string, onProgress?: (progress: AssetProgress) => void): Promise<boolean> {
   let lease: TargetLease | undefined;
   try {
     const instance = ctx.instances.targets.find(({ id }) => id === target)!;
@@ -40,7 +45,7 @@ async function isCurrent(ctx: HostContext, target: string): Promise<boolean> {
       } finally { await environment.release(); }
     }
     lease = ctx.host.channels.acquire(target);
-    return (await planEnvironment(ctx, target, lease)).artifacts.every(({ cached }) => cached);
+    return (await planEnvironment(ctx, target, lease, false, onProgress)).artifacts.every(({ cached }) => cached);
   } catch (error) {
     if (error instanceof WireError && error.code === "ENVIRONMENT_REQUIRED") return false;
     throw error;

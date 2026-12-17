@@ -31,6 +31,8 @@ jobs:
           node_modules/.bin/tsc -p web/tsconfig.json
       - name: Build package
         run: |
+          npm install --global --prefix "$RUNNER_TEMP/npm" npm@12 --no-audit --no-fund
+          export PATH="$RUNNER_TEMP/npm/bin:$PATH"
           scripts/build-npm-package.sh "$RUNNER_TEMP/package"
           stat -c '%n: %s bytes' "$RUNNER_TEMP"/package/*.tgz
       - uses: actions/upload-artifact@v7

@@ -9,6 +9,8 @@
 
 停止 Gateway 和 QQ 并备份数据后，运行 `node scripts/migrate-session-id.mjs --home /绝对路径/PRK-home --qq-state /绝对路径/QQ-state`；两条路径均须显式指定。脚本使用配置的 `session.historyDir`，把受管会话及其引用、终端绑定和 QQ 选择迁为原生 ID；QQ 的 TOML 配置须另行改为 `prk.session`。旧引用无法对应唯一 ID 时会列出记录并在写入前退出；写入阶段发生 IO 错误时从备份恢复后再试。
 
+此步骤只迁移身份，输出仍为 v3 绑定。继续按 [升级顺序](../../INSTALL.md#旧会话升级归档原生设置与引用) 完成 pi-env 的 v4 转换，再预检并执行 `scripts/migrate-archive.mjs`，最后启动新版。
+
 ## Methods
 
 Target configuration methods 见 [targets](targets.md#target-methods)；native actions 见 [native](native.md#methods-exact-parameters-and-results)。

@@ -1,3 +1,4 @@
+import type { AssetProgress } from "../../target-channel/lease/lease-types.ts";
 import type { DelegationPolicy } from "../../config/session/delegation-levels.ts";
 import type { EntryChangedEvent } from "../../../shared/entry-bindings/entry-types.ts";
 import type { SessionLifecycleEvent } from "../../sessions/collection/collection-types.ts";
@@ -17,6 +18,7 @@ export interface TargetEnvironmentSnapshot {
 export interface EnvironmentRecord {
   snapshot: TargetEnvironmentSnapshot;
   pending?: Promise<void>;
+  progressListeners?: Set<(progress: AssetProgress) => void>;
   abort: AbortController;
 }
 export interface TargetEnvironmentEvent {

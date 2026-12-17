@@ -99,7 +99,7 @@ test("children spawned by main stay under MAIN_GROUP instead of leaking to ungro
   }
 });
 
-test("settings section resolver keeps the flat navigation order and legacy visual-effects alias", () => {
+test("settings section resolver keeps the flat navigation order", () => {
   assert.deepEqual(SETTINGS_SECTION_ORDER, [
     "general", "appearance", "targets", "artifacts", "provider-auth", "entries",
     "main-space", "subsessions", "tools", "plugins", "skills", "memory", "soul", "system", "archive",
@@ -107,7 +107,6 @@ test("settings section resolver keeps the flat navigation order and legacy visua
   assert.deepEqual(resolveSettingsSection(null, false), { section: "general", addTarget: false });
   assert.deepEqual(resolveSettingsSection(null, true), { section: null, addTarget: false });
   assert.deepEqual(resolveSettingsSection("general", false), { section: "general", addTarget: false });
-  assert.deepEqual(resolveSettingsSection("visual-effects", false), { section: "appearance", addTarget: false });
   assert.deepEqual(resolveSettingsSection("artifacts", false), { section: "artifacts", addTarget: false });
   assert.deepEqual(resolveSettingsSection("main-space", false), { section: "main-space", addTarget: false });
   assert.deepEqual(resolveSettingsSection("targets:add", false), { section: "targets", addTarget: true });

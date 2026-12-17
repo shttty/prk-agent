@@ -3,12 +3,12 @@ import { isRecord } from "../../payloads/is-record.ts";
 import { MAX_TOOL_KEYS } from "../session-storage-constants.ts";
 import { safeScrollTop } from "./safe-scroll-top.ts";
 
-export function normalizePresentation(value: unknown, fallbackTop = 0): Presentation {
+export function normalizePresentation(value: unknown): Presentation {
   const raw = isRecord(value) ? value : {};
   return {
-    scrollTop: safeScrollTop(raw.scrollTop ?? fallbackTop),
+    scrollTop: safeScrollTop(raw.scrollTop),
     anchor: normalizeAnchor(raw.anchor),
-    ...(typeof raw.atEnd === "boolean" ? { atEnd: raw.atEnd } : {}),
+    atEnd: raw.atEnd !== false,
     openedTools: Array.isArray(raw.openedTools)
       ? raw.openedTools.filter((key): key is string => typeof key === "string").slice(-MAX_TOOL_KEYS)
       : [],

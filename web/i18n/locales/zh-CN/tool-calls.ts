@@ -16,7 +16,6 @@ export default {
   },
   sessions: {
     pending: "待 {{name}} 接收",
-    creator: "创建者 {{name}}",
     none: "父会话 无",
     parent: "父会话 {{name}}",
     empty: "无可联系的会话",

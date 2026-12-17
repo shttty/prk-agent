@@ -1,5 +1,5 @@
 import type { HostContext } from "../host/host-state.ts";
-import type { TargetLease } from "../../target-channel/lease/lease-types.ts";
+import type { AssetProgress, TargetLease } from "../../target-channel/lease/lease-types.ts";
 import type { ArtifactTarget, DeploymentArtifact, DeploymentContext } from "../../remote-extensions/deployment/deployment-types.ts";
 import { buildNativeToolHost } from "../../remote-extensions/bundle/build-native-tool-host.ts";
 import { readArtifact } from "../../remote-extensions/deployment/read-artifact.ts";
@@ -9,13 +9,13 @@ import { listBinaries } from "../../codemode/binary-delivery/list-binaries.ts";
 import { discoverKernelToolCatalog } from "../../codemode/module-catalog/discover-kernel-tool-catalog.ts";
 import { WireError } from "../wire/create-error.ts";
 
-export async function planEnvironment(ctx: HostContext, targetName: string, lease: TargetLease, allowBuild = false): Promise<{ context: DeploymentContext; artifacts: DeploymentArtifact[] }> {
+export async function planEnvironment(ctx: HostContext, targetName: string, lease: TargetLease, allowBuild = false, onProgress?: (progress: AssetProgress) => void): Promise<{ context: DeploymentContext; artifacts: DeploymentArtifact[] }> {
   const target = ctx.instances.targets.find(({ id }) => id === targetName);
   if (!target) throw new WireError("NOT_FOUND", "Execution target is not configured.");
   const platform = await lease.request("remoteExtensions", "platform");
   const architecture = platform.machine === "x86_64" || platform.machine === "amd64" ? "x86_64" : platform.machine === "aarch64" || platform.machine === "arm64" ? "aarch64" : undefined;
   if (platform.system !== "Linux" || !architecture) throw new Error(`Unsupported environment platform: ${platform.system}/${platform.machine}`);
-  const context: DeploymentContext = { lease, storeDir: ctx.host.artifactStore.directory, target: { system: "Linux", machine: architecture }, binChunkBytes: ctx.host.config.codemode.binChunkBytes };
+  const context: DeploymentContext = { lease, onProgress, storeDir: ctx.host.artifactStore.directory, target: { system: "Linux", machine: architecture }, binChunkBytes: ctx.host.config.codemode.binChunkBytes };
   const native = await buildNativeToolHost({ store: ctx.host.artifactStore, platform: architecture, cacheOnly: !allowBuild });
   const required = new Map<string, ArtifactTarget>();
   const add = (item: ArtifactTarget) => {

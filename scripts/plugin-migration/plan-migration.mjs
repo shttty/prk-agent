@@ -5,6 +5,7 @@ import { parse, stringify } from "smol-toml";
 import { parsePrkConfig } from "../../src/config/document/parse-prk-config.ts";
 import { parsePluginPackages } from "../../src/plugins/packages/parse-packages.ts";
 import { convertPackages } from "./convert-packages.mjs";
+import { dropBindingOption } from "../pienv-migration/drop-binding-option.mjs";
 
 export function planMigration(home, sourceHome, sources = {}) {
   if (!isAbsolute(home) || !isAbsolute(sourceHome)) throw new Error("--home and --source-home must be absolute paths.");
@@ -31,6 +32,7 @@ export function planMigration(home, sourceHome, sources = {}) {
   parsePluginPackages(settings.packages);
   if (config.extensions) { delete config.extensions.defaultRemote; delete config.extensions.locations; }
   for (const instance of instances.instances ?? []) delete instance.remoteExtensions;
+  dropBindingOption(config);
   parsePrkConfig(config, instances);
   return { home: owned, packages: settings.packages, files: [
     { path: settingsPath, before: settingsText, after: JSON.stringify(settings, null, 2) + "\n", mode: 0o600 },

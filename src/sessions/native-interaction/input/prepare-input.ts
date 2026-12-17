@@ -33,9 +33,9 @@ export async function prepareInput(target: NativeTarget, request: ExtendedSendRe
       if (!pathMatches || !(TEXT_TYPES as readonly string[]).includes(loaded.type) || Buffer.byteLength(loaded.content, "utf8") > referencesOptions.maxBytes) throw new WireError("INVALID_REQUEST", "Target-file reference must resolve to bounded text content at send time.");
       total += Buffer.byteLength(loaded.content, "utf8");
       textParts.push(`[target-file target=${JSON.stringify(target.target)} session=${JSON.stringify(target.sessionId)} path=${JSON.stringify(loaded.path)}]\n${loaded.content}\n[/target-file]`);
-    } else if (reference.type === "browser-upload" && reference.path) {
+    } else if (reference.type === "browser-upload") {
       textParts.push(formatAttachmentReferences("", [reference.path]));
-    } else if ((reference.type === "text" || reference.type === "message") && reference.source === "user" && reference.text !== undefined) {
+    } else if (reference.type === "message") {
       const bytes = Buffer.byteLength(reference.text, "utf8");
       total += bytes;
       textParts.push(`[reference-text name=${JSON.stringify(reference.name ?? "reference")} bytes=${bytes}]\n${reference.text}\n[/reference-text]`);

@@ -4,7 +4,8 @@ def finish_upload(ctx, command):
     if asset is None:
         raise ValueError("assetBegin is required before assetFinish")
     try:
-        if not verify_cached_asset(ctx, asset):
+        progress = asset_progress(ctx, command, sha)
+        if not verify_cached_asset(ctx, asset, progress):
             raise ValueError("environment artifact was not installed or failed SHA-256 verification")
         return {"path": asset["path"]}
     finally:

@@ -1,11 +1,11 @@
-def verify_cached_asset(ctx, asset):
+def verify_cached_asset(ctx, asset, progress):
     path = asset["blob"]
     try:
         signature = file_signature(path)
         if signature[0] != asset["size"]:
             return False
         if ctx.verified.get(path) != signature:
-            if file_sha256(path) != asset["sha256"]:
+            if file_sha256(path, progress) != asset["sha256"]:
                 return False
             ctx.verified[path] = signature
     except OSError:
@@ -17,6 +17,6 @@ def verify_cached_asset(ctx, asset):
         if not os.access(path, os.X_OK):
             raise ValueError("remote extension artifact is not executable: " + path)
     elif not os.path.isdir(asset["path"]):
-        publish_bundle(ctx, asset)
+        publish_bundle(ctx, asset, progress)
     return True
 

@@ -42,7 +42,7 @@ export function convertHistory(file, text, limits) {
       if (typeof data.kernelId !== "string" || !data.kernelId.trim() || !["active", "closed", "unavailable"].includes(data.status)) throw new Error(`${file}: ${entry.id} invalid kernel binding`);
       const url = new URL(data.url);
       if (!["http:", "https:"].includes(url.protocol) || url.username || url.password || url.search || url.hash) throw new Error(`${file}: ${entry.id} invalid kernel endpoint`);
-      if (data.message !== undefined && (typeof data.message !== "string" || data.message.length > limits.bindingMessageChars)) throw new Error(`${file}: ${entry.id} invalid kernel diagnostic`);
+      if (data.message !== undefined && typeof data.message !== "string") throw new Error(`${file}: ${entry.id} invalid kernel diagnostic`);
       return line; // Inert SDK history: retain the entire entry and parent chain, never adopt it.
     }
     if (!old) return line;

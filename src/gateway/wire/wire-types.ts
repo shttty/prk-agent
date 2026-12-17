@@ -14,15 +14,23 @@ export type WireReference = { readonly offset?: number } & ({
   readonly sessionId: string;
   readonly name?: string;
 } | {
-  readonly type: "target-file" | "browser-upload" | "text" | "message";
-  readonly entryId?: string;
-  readonly source: "session-target" | "browser" | "user";
-  readonly path?: string;
-  readonly text?: string;
+  readonly type: "target-file";
+  readonly source: "session-target";
+  readonly target: string;
+  readonly sessionId: string;
+  readonly path: string;
   readonly name?: string;
-  readonly target?: string;
+} | {
+  readonly type: "browser-upload";
+  readonly source: "browser";
+  readonly path: string;
+} | {
+  readonly type: "message";
+  readonly source: "user";
+  readonly text: string;
+  readonly name?: string;
   readonly sessionId?: string;
-  readonly label?: string;
+  readonly entryId?: string;
 });
 export interface ExtendedSendRequest {
   readonly sessionId: string;

@@ -14,9 +14,7 @@ export function restoreScroll({ viewportRef, listRef, sessionId, savedPresentati
   const list = listRef.current;
   if (!viewport || !list || scrollReady || renderedMessageCount !== messageCount) return;
   restoringScrollRef.current = true;
-  // Older saved positions do not say whether they were following the tail. An empty position has no reading anchor.
-  const savedAtEnd = savedPresentation?.atEnd ?? !(savedPresentation?.anchor || savedPresentation?.scrollTop);
-  const position = savedAtEnd ? null : savedPresentation;
+  const position = savedPresentation?.atEnd ? null : savedPresentation;
   let frame = 0;
   const finish = () => {
     frame = requestAnimationFrame(() => {

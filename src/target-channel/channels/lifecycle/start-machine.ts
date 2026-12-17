@@ -25,7 +25,7 @@ export async function start(ctx: ChannelsContext, machine: MachineRecord): Promi
       for (const lease of [...machine.leases]) for (const listener of [...lease.events]) {
         try { listener(event); } catch { log("target channel event listener failed"); }
       }
-    }, (reason) => { if (current()) ctx.fail(machine, reason); }, options.processWindow);
+    }, (reason) => { if (current()) ctx.fail(machine, reason); }, machine.id, log, options.processWindow);
     machine.link = link;
     await link.start(opened.command, abort.signal);
     if (!current()) return;

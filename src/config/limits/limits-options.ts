@@ -24,7 +24,6 @@ export interface LimitsOptions {
   readonly nativeTreeNodes: number;
   readonly nativeTreeDepth: number;
   readonly exportEnvelopeReserveBytes: number;
-  readonly bindingMessageChars: number;
   readonly scopedModelsMax: number;
   readonly derivedSummaryChars: number;
   readonly derivedArtifactsMax: number;
@@ -57,7 +56,6 @@ export const DEFAULT_LIMITS_OPTIONS: LimitsOptions = Object.freeze({
   nativeTreeNodes: 512,
   nativeTreeDepth: 64,
   exportEnvelopeReserveBytes: 4096,
-  bindingMessageChars: 500,
   scopedModelsMax: 32,
   derivedSummaryChars: 32768,
   derivedArtifactsMax: 100,

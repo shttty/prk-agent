@@ -43,9 +43,46 @@ scripts/prk.sh install --gateway-stopped --kernelspec-directory /absolute/old/ju
 
 旧主目录仍有 `config.json` 或 `instances.json` 时，安装与 Gateway 启动会拒绝继续；不双读、不回退。`node scripts/migrate-config-toml.mjs --home /absolute/prk-home-copy` 只接受已符合当前 local/sshCommand/python schema 的 JSON，并须先在离线副本操作；它使用当前 parser 校验，不能将旧 Jupyter JSON 转成 TOML 再接 pi-env 迁移。S6 专用迁移的输入是旧 split TOML。详见[配置迁移](docs/configuration.md#operator-migration-manual-not-automatic)。Pi/provider 的 `agent/*.json`、目标项目 `.prk/settings.json` 与 PRK 状态文件仍是 JSON。
 
+### 旧会话升级：归档、原生设置与引用
+
+已有 home 在打开新版前执行，空白新装跳过。受管会话只要还留有自己的 `gateway-session-trash` 记录（包括取消归档），新版就会将其列为不可读，提示停机后用 `scripts/migrate-archive.mjs` 离线转换。旧 `kernelLanguage` 会导致历史校验失败。`install` 只负责 pi-env 等安装步骤，不代替本次迁移。以下命令在新版源码根目录（依赖已就绪）或解开的新版 npm 包根目录执行，完整的旧 ID 和插件历史脚本仅在源码中。
+
+1. 先保住每个设备、每个来源和标签页的草稿。等上传和发送结束，单独保存还在页面内存里的内容。保持旧站可访问，在**原标签页**直接打开该站一份不运行工作台的静态资源（如已加载的 `/assets/` 下的 CSS），不要新开标签。用 DevTools Snippets 运行 `scripts/archive-migration/migrate-tab.js` 的内容，再在控制台执行：
+
+   ```js
+   const plan = planPrkTab(); plan.keys
+   // 确认列表后再应用
+   plan.apply(); planPrkTab().keys
+   ```
+
+   复查应为空。脚本只操作当前来源 `/api` 的 `sessionStorage`，把顶层滚动位置合入 `presentation`，补旧 `atEnd`，转换草稿及发送回执中的旧引文。不会提交或重发。`plan.backup()` 返回原值，含私密内容；默认只留在内存。保留此页直至服务端核对完成，失败在同页运行 `plan.rollback()`（也适用于部分写入）；刷新或离开即失去内存备份。无法用控制台的设备请先手工保存草稿、引文和附件路径；服务器不能代迁浏览器数据。
+
+2. 停止使用该 home 的所有 Gateway 及其他写入端，备份完整 home，先在离线副本操作。按原格式只做所需前序步骤：旧路由名按[原生 ID 迁移](docs/wire/sessions.md)先转 ID（含 QQ 状态），产物仍是 v3；旧 split TOML / v3 绑定按[pi-env 迁移](docs/configuration.md#operator-migration-manual-not-automatic)转成 v4。现有 v4 直接做下一步。旧 JSON 的支持范围见上文。已有配置或插件不符合当前 schema 时先解决对应前置，不能用本次迁移跨过未支持的旧版本。
+
+3. 核对 `session.historyDir` 指向副本内实际历史目录（默认 `sessions`，仅直属 `.jsonl`），显式指定绝对路径；外置历史需先连同配置整理到离线副本内。先单独执行预检，确认 `directory`、`scanned` 和变更列表，再应用：
+
+   ```sh
+   H=/absolute/path/to/offline-home
+   node scripts/migrate-archive.mjs --home "$H"
+   # 预检通过、确认无写入端后
+   node scripts/migrate-archive.mjs --home "$H" --apply --gateway-stopped
+   node scripts/migrate-archive.mjs --home "$H"
+   ```
+
+   `--gateway-stopped` 是操作员确认，不负责停服。脚本按原顺序转换受管会话各分支的归档/取消归档记录为 `gateway-session-archive` + `archived`，移除原生设置中的 `kernelLanguage` 和配置的 `limits.bindingMessageChars`，只改用户消息末尾结构化目录的旧引用类型，保留正文、引用块、来源、ID、父链和组。无法配对的来源或无效旧目录边界会报错，勿猜 ID。未受管历史不转换。复查 `changes` 应为空；重复应用无变化时不写备份。
+
+4. 脚本先暂存、复查原文、备份变更文件到 `$H/before-archive/`，再逐文件原子替换，**不是多文件事务**。异常保持停机。只有确认备份完整才可用下列命令恢复本步骤（`preservation.json` 是清单）；不完整的备份不可用，必要时丢弃副本并从完整备份重做。
+
+   ```sh
+   rsync -a --exclude=/preservation.json "$H/before-archive/" "$H/"
+   ```
+
+   核对后把已用备份移出 home 再重试，不覆盖旧备份。前序迁移须按各自说明逆序恢复，或还原完整原版 home 和对应程序。确认成功后才切换到已转换的数据并启动新版，在原标签页直接导航至新版，勿后退恢复旧工作台。
+
 
 ### 从 npm 包安装
 
+构建主包和远程插件包需使用 npm 12。远程插件打包在 Gateway 机器执行，确认其服务环境中的 `npm` 版本。
 `scripts/build-npm-package.sh [输出目录]` 从已提交的 HEAD 构建 `prk-agent-<版本>.tgz`（默认放 `dist/`），发布就发这个文件（`npm publish dist/prk-agent-<版本>.tgz`）；在仓库里直接 `npm publish` 会被 `prepublishOnly` 拒绝，免得发出未编译的源码。正式发布由 `.github/workflows/release.yml` 在推送 `v*` tag 时完成。构建产物：TypeScript 预编译成 JavaScript，前端预构建为 `web/dist/`，生产依赖整树按锁文件打进包（`bundleDependencies`），Pi SDK 补丁在打包时已打好。目标机不跑安装脚本、不需要 registry，也不装前端依赖。
 
 ```sh

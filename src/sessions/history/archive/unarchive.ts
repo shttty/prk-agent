@@ -10,5 +10,5 @@ export function unarchive(ctx: HistoryContext, sessionId: string): void {
   const record = getRecord(ctx, sessionId);
   if (record === undefined) invalid(`unknown session ${JSON.stringify(sessionId)}`);
   if (!latestArchivedState(projectAuthorityEntries(record.manager, limits), limits)) return;
-  record.manager.appendCustomEntry(ARCHIVED_STATE_TYPE, { version: 1, sessionId: record.manager.getSessionId(), trashed: false });
+  record.manager.appendCustomEntry(ARCHIVED_STATE_TYPE, { version: 1, sessionId: record.manager.getSessionId(), archived: false });
 }

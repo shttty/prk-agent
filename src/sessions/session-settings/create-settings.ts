@@ -14,10 +14,7 @@ export function createSessionSettings(cwd: string, agentDir: string, extensionFi
   if (fileSettings.drainErrors().length > 0) throw new Error("Unable to load SDK settings from the independent PRK home/project.");
   const global = fileSettings.getGlobalSettings();
   const packages = parsePluginPackages(global.packages);
-  const native = projectPluginPackages(packages.filter(({ source, location }) => location !== "gateway" || !pluginFailures?.has(source))).map((pkg) => {
-    const source = typeof pkg === "string" ? pkg : pkg.source;
-    return packages.find((entry) => entry.source === source)?.location === "host" ? { ...(typeof pkg === "string" ? { source: pkg } : pkg), extensions: [] } : pkg;
-  });
+  const native = projectPluginPackages(packages.filter(({ source, location }) => location !== "gateway" || !pluginFailures?.has(source)));
   const project = fileSettings.getProjectSettings();
   // The last manually selected model and thinking level belong to the PRK agent, not a project.
   delete project.defaultProvider;

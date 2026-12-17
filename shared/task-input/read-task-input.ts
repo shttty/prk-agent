@@ -56,7 +56,7 @@ function readPart(entry: object, block: string): TaskPart | null {
     return { type, source: "session-target", sessionId, path, target, name: name || path };
   }
   const close = "\n[/reference-text]";
-  if ((type !== "message" && type !== "text") || !block.startsWith("[reference-text ") || !block.endsWith(close)) return null;
+  if (type !== "message" || !block.startsWith("[reference-text ") || !block.endsWith(close)) return null;
   const text = block.slice(block.indexOf("\n") + 1, -close.length);
   const quote = { type, source: "user", text, ...(name ? { name } : {}) };
   if (sessionId === undefined && entryId === undefined) return quote;

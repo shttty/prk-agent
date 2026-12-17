@@ -5,13 +5,13 @@ import type { TaskPart } from "../../../shared/task-input/task-input-types.ts";
  */
 export type StoredAttachment = { id: string; name: string; type: string; size: number; loaded: number; path?: string; error?: string; offset?: number };
 
-export type StoredReference = TaskPart & { targetIdentity?: string };
+export type StoredReference = TaskPart;
 export type TaskDraft = Pick<SavedSessionState, "draft" | "attachments" | "references">;
 
 /** Where the transcript was scrolled to: the row at the viewport top and the offset into it. */
 export type PresentationAnchor = { key: string; offset: number };
 
-export type Presentation = { scrollTop: number; anchor: PresentationAnchor | null; atEnd?: boolean; openedTools: string[] };
+export type Presentation = { scrollTop: number; anchor: PresentationAnchor | null; atEnd: boolean; openedTools: string[] };
 
 /** Browser-only receipt. The Gateway remains authoritative for whether a send was admitted. */
 export type SavedSend = {
@@ -29,7 +29,6 @@ export type SavedSendEntry = [requestId: string, send: SavedSend];
 /** Everything the page keeps per session across reloads. */
 export type SavedSessionState = {
   draft: string;
-  scrollTop: number;
   presentation: Presentation;
   attachments: StoredAttachment[];
   references: StoredReference[];
@@ -40,7 +39,6 @@ export type SavedSessionState = {
 /** Fields a caller replaces; the rest are read back from what was saved. Values are sanitized on the way in. */
 export type SavedSessionChanges = {
   draft?: string;
-  scrollTop?: number;
   presentation?: Presentation | null;
   attachments?: readonly StoredAttachment[];
   references?: readonly StoredReference[];
@@ -64,5 +62,5 @@ export type SessionStorage = {
   persistSelectedSession: (sessionId: string) => void;
   rememberedSession: () => { sessionId: string } | null;
   forgetSession: (sessionId: string) => void;
-  normalizePresentation: (value: unknown, fallbackTop?: number) => Presentation;
+  normalizePresentation: (value: unknown) => Presentation;
 };

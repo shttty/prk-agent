@@ -12,6 +12,9 @@
   "include": [
     "src/**/*",
     "shared/**/*",
+    "scripts/migrate-archive.mjs",
+    "scripts/archive-migration/*.mjs",
+    "scripts/session-id-migration/metadata/legacy-types.mjs",
     "scripts/migrate-pienv.mjs",
     "scripts/pienv-migration/*.mjs",
     "scripts/migrate-config-toml.mjs",

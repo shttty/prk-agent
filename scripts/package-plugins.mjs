@@ -47,7 +47,7 @@ function stageNpm(packages, installedRoot, prefix) {
   });
   mkdirSync(prefix, { recursive: true });
   writeFileSync(join(prefix, "package.json"), `${JSON.stringify({ name: "prk-agent-extensions", private: true }, null, 2)}\n`);
-  npm(["install", ...specs, "--prefix", prefix, "--legacy-peer-deps", "--no-audit", "--no-fund"]);
+  npm(["install", ...specs, "--prefix", prefix, "--no-audit", "--no-fund"]);
 }
 
 // Exports committed files only, so the bundle matches a commit rather than whatever the working tree holds.
@@ -59,7 +59,7 @@ function stageLocal(source, parent) {
   mkdirSync(target, { recursive: true });
   execFileSync("sh", ["-c", 'git -C "$1" archive HEAD | tar -x -C "$2"', "_", source, target], { stdio: "inherit" });
   const manifest = JSON.parse(readFileSync(join(target, "package.json"), "utf8"));
-  if (Object.keys(manifest.dependencies ?? {}).length > 0) npm(["install", "--prefix", target, "--omit=dev", "--legacy-peer-deps", "--ignore-scripts", "--no-audit", "--no-fund"]);
+  if (Object.keys(manifest.dependencies ?? {}).length > 0) npm(["install", "--prefix", target, "--omit=dev", "--ignore-scripts", "--no-audit", "--no-fund"]);
   return directory;
 }
 

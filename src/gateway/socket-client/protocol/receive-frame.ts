@@ -1,3 +1,4 @@
+import { isArtifactDigest } from "../../../artifacts/store/is-artifact-digest.ts";
 import type { EntryMessage } from "../../../../shared/entry-bindings/entry-types.ts";
 import type { ClientContext } from "../client-state.ts";
 import type { SessionHostEvent } from "../../../sessions/host/host-types.ts";
@@ -79,13 +80,31 @@ export function receiveFrame(ctx: ClientContext, lose: () => void, value: unknow
       });
       return;
     }
+    if ("progress" in value) {
+      const progress = value.progress;
+      const entry = pending.get(value.id as number);
+      if (!keys(value, ["v", "id", "progress"]) || !entry?.creation || !object(progress)
+        || !keys(progress, ["target", "sha256", "stage", "completed"]) || progress.target !== entry.creation.target
+        || typeof progress.sha256 !== "string" || !isArtifactDigest(progress.sha256)
+        || typeof progress.stage !== "string" || !progress.stage || typeof progress.completed !== "number"
+        || !Number.isSafeInteger(progress.completed) || progress.completed < 0) { lose(); return; }
+      if (entry.timedOutAt !== undefined) return;
+      entry.creation.last = { sha256: progress.sha256, stage: progress.stage, completed: progress.completed };
+      entry.timer.refresh();
+      return;
+    }
     if (!Number.isSafeInteger(value.id) || typeof value.ok !== "boolean") { lose(); return; }
     const entry = pending.get(value.id as number);
     if (!entry) { lose(); return; }
     pending.delete(value.id as number); clearTimeout(entry.timer);
     if (entry.timedOutAt !== undefined) {
       const lateMs = Math.round(performance.now() - entry.timedOutAt);
-      console.error(`[${new Date().toISOString()}] Gateway response ${value.id} for ${entry.method} arrived ${lateMs} ms late.`);
+      const details = entry.creation ? ` ${JSON.stringify({
+        target: entry.creation.target, elapsedMs: Math.round(performance.now() - entry.creation.started), ok: value.ok,
+        sessionId: object(value.result) && object(value.result.session) ? value.result.session.sessionId : undefined,
+        code: object(value.error) ? value.error.code : undefined, last: entry.creation.last,
+      })}` : "";
+      console.error(`[${new Date().toISOString()}] Gateway response ${value.id} for ${entry.method} arrived ${lateMs} ms late.${details}`);
     }
     if (value.ok) entry.resolve(value.result);
     else if (object(value.error) && typeof value.error.code === "string" && typeof value.error.message === "string") {

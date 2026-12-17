@@ -16,7 +16,11 @@ export function ingestToolEvent(toolRuns: Map<string, ToolRun>, details: unknown
   if (details.parentToolCallId) return toolRuns;
   const type = details.sdkType;
   const observedAt = eventTimestamp(timestamp);
-  const key = toolKey(details, sessionId, operationId);
+  if (typeof details.toolCallId !== "string" || !details.toolCallId) {
+    console.error(`[${new Date().toISOString()}] Missing toolCallId for ${type}`);
+    return toolRuns;
+  }
+  const key = toolKey(details.toolCallId, sessionId);
   const previous = toolRuns.get(key) || emptyToolRun(key, sessionId || "session", safeText(details.toolName) || "tool", operationId || "");
   const inputPreview = toolPreview(details.inputPreview);
   const next: ToolRun = {
@@ -27,10 +31,10 @@ export function ingestToolEvent(toolRuns: Map<string, ToolRun>, details: unknown
   };
   if (type === "tool_execution_start") {
     next.startedAt = next.startedAt || observedAt;
-    next.code = toolCode(details);
+    next.code = toolCode(details.args);
   }
   if (type === "tool_execution_update") {
-    next.code = next.code || toolCode(details);
+    next.code = next.code || toolCode(details.args);
     next.partialResult = details.partialResult;
     next.outputPreview = toolPreview(details.outputPreview) ?? (isRecord(details.partialResult) ? toolPreview(details.partialResult.outputPreview) : undefined);
     if (details.partialResult !== undefined) next.output = exactPrintable(details.partialResult);
@@ -40,7 +44,6 @@ export function ingestToolEvent(toolRuns: Map<string, ToolRun>, details: unknown
       next.output = "";
       delete next.partialResult;
     }
-    next.code = next.code || toolCode(details);
     next.result = exactPrintable(details.result);
     next.resultValue = details.result;
     next.outputPreview = toolPreview(details.outputPreview) ?? (isRecord(details.result) ? toolPreview(details.result.outputPreview) : undefined);

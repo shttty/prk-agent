@@ -27,6 +27,7 @@ mkdir -p "$package/web"
 cp -a "$source/web/dist" "$package/web/dist"
 cp -a "$source/vendor" "$source/browser-extension" "$source/LICENSE" "$source/README.md" "$package/"
 cp -a "$source/scripts/prk.sh" "$source/scripts/token-meter.cjs" "$package/scripts/"
+cp -a "$source/scripts/archive-migration/migrate-tab.js" "$package/scripts/archive-migration/"
 if grep -rlE --include='*.js' --include='*.mjs' "^\s*(import|export|\\}).*from\s*['\"]\.{1,2}/[^'\"]*\.ts['\"]" "$package/src" "$package/shared" "$package/scripts"; then
   echo "build-npm-package: the files above still import TypeScript, which Node refuses under node_modules" >&2; exit 1
 fi
@@ -61,7 +62,14 @@ cp "$source/scripts/patch-pi.mjs" "$package/scripts/"
 node "$package/scripts/patch-pi.mjs"
 rm "$package/scripts/patch-pi.mjs"
 # npm always packs a root README.* whatever `files` says; only the English one may be in the package.
-(cd "$package" && npm pack --dry-run --json) | node -e 'const [pkg] = JSON.parse(require("node:fs").readFileSync(0, "utf8"));
+(cd "$package" && npm pack --dry-run --json) | node -e 'const assert = require("node:assert/strict");
+const packed = JSON.parse(require("node:fs").readFileSync(0, "utf8"));
+const { name, version } = require(process.argv[1]);
+assert(!Array.isArray(packed), "Expected npm 12 package-keyed pack output");
+assert.deepEqual(Object.keys(packed), [name]);
+const pkg = packed[name];
+assert.equal(pkg.name, name);
+assert.equal(pkg.version, version);
 const readmes = pkg.files.map(({ path }) => path).filter((path) => /^readme(\.|$)/iu.test(path));
-require("node:assert/strict").deepEqual(readmes, ["README.md"]); console.error(`Package README: ${readmes[0]}`);'
+assert.deepEqual(readmes, ["README.md"]); console.error(`Package README: ${readmes[0]}`);' "$package/package.json"
 (cd "$package" && npm pack --pack-destination "$OUT" | tail -n 1 | sed "s#^#$OUT/#")

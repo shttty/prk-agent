@@ -146,7 +146,7 @@
 .pi-session-entry-head { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; min-width: 0; }
 .pi-session-entry-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--pi-ink); font-size: .84rem; font-weight: 600; }
 .pi-session-entry-state { color: var(--pi-muted); font-size: .76rem; }
-.pi-session-entry-project { padding: 0 6px; border-radius: 4px; background: var(--pi-surface-2); color: var(--pi-ink-2); font-size: .74rem; }
+.pi-session-entry-main { padding: 0 6px; border-radius: 4px; background: var(--pi-surface-2); color: var(--pi-ink-2); font-size: .74rem; }
 .pi-session-entry-relations { display: flex; flex-wrap: wrap; gap: 2px 12px; color: var(--pi-faint); font-size: .76rem; }
 .pi-session-entry-relations .is-pending { color: var(--pi-accent-strong); }
 

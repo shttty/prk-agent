@@ -1,10 +1,9 @@
 import { WireError } from "../../../gateway/wire/create-error.ts";
 import type { WireReference } from "../../../gateway/wire/wire-types.ts";
 import type { NativeTarget } from "../native-types.ts";
-import { validateHomePath } from "../../../workspace/target-paths/validate-home-path.ts";
 
-export function pathReference(reference: WireReference, target: NativeTarget): string {
+export function pathReference(reference: Extract<WireReference, { type: "target-file" }>, target: NativeTarget): string {
   if (!target.target) throw new WireError("INVALID_REQUEST", "Target-file references are available only for a session with an explicit target.");
-  if (reference.source !== "session-target" || reference.target !== target.target || reference.sessionId !== target.sessionId || typeof reference.path !== "string") throw new WireError("INVALID_REQUEST", "Target-file reference must match the session's exact target identity and session.");
-  return validateHomePath(reference.path);
+  if (reference.target !== target.target || reference.sessionId !== target.sessionId) throw new WireError("INVALID_REQUEST", "Target-file reference must match the session's exact target identity and session.");
+  return reference.path;
 }

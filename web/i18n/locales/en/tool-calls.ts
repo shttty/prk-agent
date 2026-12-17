@@ -16,7 +16,6 @@ export default {
   },
   sessions: {
     pending: "Awaiting receipt by {{name}}",
-    creator: "Creator: {{name}}",
     none: "Parent session: none",
     parent: "Parent session: {{name}}",
     empty: "No reachable sessions",

@@ -13,7 +13,7 @@ import { pythonBootstrapRemote } from "../../target-environment/python/run-pytho
 import { transferPythonArtifact } from "./transfer-python-artifact.ts";
 import { ensureVenv } from "../../target-environment/python/ensure-venv.ts";
 import { installUvLauncher } from "../../target-environment/python/install-uv-launcher.ts";
-import type { TargetLease } from "../../target-channel/lease/lease-types.ts";
+import type { AssetProgress, TargetLease } from "../../target-channel/lease/lease-types.ts";
 
 export async function runDeployment(ctx: HostContext, record: EnvironmentRecord): Promise<void> {
   const target = ctx.instances.targets.find(({ id }) => id === record.snapshot.target)!;
@@ -26,12 +26,20 @@ export async function runDeployment(ctx: HostContext, record: EnvironmentRecord)
     const signal = AbortSignal.any([environment.signal, record.abort.signal]);
     const transferEnvironment = { ...environment, signal };
     let previousAt = performance.now();
-    const acknowledged = (bytes: number) => {
-      const now = performance.now();
-      const transferredBytes = record.snapshot.transferredBytes + bytes;
-      const percent = record.snapshot.totalBytes ? Math.min(99, transferredBytes / record.snapshot.totalBytes * 100) : 0;
-      publishEnvironment(ctx, record, { transferredBytes, percent, bytesPerSecond: bytes * 1000 / Math.max(1, now - previousAt) });
-      previousAt = now;
+    const onProgress = (progress: AssetProgress) => {
+      record.progressListeners?.forEach(listener => listener(progress));
+    };
+    const acknowledged = (sha256: string, size: number) => {
+      const start = record.snapshot.transferredBytes;
+      return (bytes: number) => {
+        const now = performance.now();
+        const transferredBytes = record.snapshot.transferredBytes + bytes;
+        const percent = record.snapshot.totalBytes ? Math.min(99, transferredBytes / record.snapshot.totalBytes * 100) : 0;
+        publishEnvironment(ctx, record, { transferredBytes, percent, bytesPerSecond: bytes * 1000 / Math.max(1, now - previousAt) });
+        const completed = transferredBytes - start;
+        onProgress({ sha256, stage: completed === size ? "uploaded" : "upload", completed });
+        previousAt = now;
+      };
     };
     const cacheRoot = resolveCacheRoot(environment.info.home, ctx.host.config.targetCacheRoot);
     const paths = managedPythonPaths(cacheRoot, target.id);
@@ -40,14 +48,18 @@ export async function runDeployment(ctx: HostContext, record: EnvironmentRecord)
       const bootstrap = await planPython(ctx.host.artifactStore.directory, environment, signal, paths);
       publishEnvironment(ctx, record, { status: "transferring", totalBytes: bootstrap.reduce((sum, item) => sum + item.transfer.size, 0) });
       previousAt = performance.now();
-      for (const item of bootstrap) await transferPythonArtifact(remote, signal, environment.signal, ctx.host.config.codemode.binChunkBytes, item, acknowledged);
+      for (const item of bootstrap) {
+        const { sha256 } = item.asset;
+        await transferPythonArtifact(remote, signal, environment.signal, ctx.host.config.codemode.binChunkBytes, item, acknowledged(sha256, item.transfer.size));
+        onProgress({ sha256, stage: "installed", completed: item.transfer.size });
+      }
       await installPython(remote, signal, paths);
       await ensureVenv(transferEnvironment, paths);
       await installUvLauncher(remote, signal, paths);
     }
     lease = ctx.host.channels.acquire(target.id);
     unsubscribe = lease.onState((state) => { if (state.state === "error") record.abort.abort(new Error(state.error ?? "Target connection lost.")); });
-    const plan = await planEnvironment(ctx, target.id, lease, true);
+    const plan = await planEnvironment(ctx, target.id, lease, true, onProgress);
     record.abort.signal.throwIfAborted();
     const missing = [];
     for (const asset of plan.artifacts) if (!asset.cached) missing.push({ asset, transfer: await prepareTransfer(plan.context.storeDir, asset) });
@@ -57,7 +69,7 @@ export async function runDeployment(ctx: HostContext, record: EnvironmentRecord)
     previousAt = performance.now();
     for (const { asset, transfer } of missing) {
       signal.throwIfAborted();
-      const sent = await transferArtifact(plan.context, asset, transfer, transferEnvironment, acknowledged);
+      const sent = await transferArtifact(plan.context, asset, transfer, transferEnvironment, acknowledged(asset.sha256, transfer.size));
       if (!sent) publishEnvironment(ctx, record, { totalBytes: record.snapshot.totalBytes - transfer.size });
     }
     signal.throwIfAborted();

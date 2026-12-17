@@ -24,16 +24,11 @@ export function validReference(value: unknown, limits: LimitsOptions): value is 
     return keys(value, ["type", "source", "sessionId", "name", "offset"]) && value.source === "user"
       && routingIdentifier(value.sessionId, limits) && (value.name === undefined || fieldText(value.name, limits.referenceFieldChars));
   }
-  if (!keys(value, ["type", "source", "path", "text", "name", "target", "sessionId", "label", "offset"])) return false;
-  if (value.type !== "target-file" && value.type !== "text") return false;
-  if (value.source !== "session-target" && value.source !== "browser" && value.source !== "user") return false;
-  for (const key of ["path", "text", "name", "target", "sessionId", "label"]) {
-    const candidate = value[key];
-    if (candidate !== undefined && !fieldText(candidate, key === "text" ? limits.referenceTextChars : limits.referenceFieldChars)) return false;
-  }
-  if (value.type === "target-file" && (value.source !== "session-target" || typeof value.path !== "string" || !isTargetPath(value.path))) return false;
-  if (value.type === "text" && typeof value.text !== "string") return false;
-  return true;
+  return value.type === "target-file" && value.source === "session-target"
+    && keys(value, ["type", "source", "path", "name", "target", "sessionId", "offset"])
+    && fieldText(value.target, limits.referenceFieldChars) && routingIdentifier(value.sessionId, limits)
+    && fieldText(value.path, limits.referenceFieldChars) && isTargetPath(value.path)
+    && (value.name === undefined || fieldText(value.name, limits.referenceFieldChars));
 }
 
 function isTargetPath(path: string): boolean {
