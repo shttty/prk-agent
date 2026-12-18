@@ -25,7 +25,7 @@
 - `WEB-19` 所选当前会话的恢复终态集合事件到达后，客户端必须重开会话订阅以取得权威快照，不得只刷新会话列表。
 - `WEB-20` 文件请求遇标记 `transient` 的 `BUSY` 时，客户端必须等会话状态事件后重发，不得定时轮询。
 - `WEB-21` 网关重启必须由 HTTP 层直接调用 systemd，不得经 Gateway 套接字；未配置 unit 名必须拒绝，超时或应答随进程重启中断必须报告结果未知且不得重放。
-- `WEB-23` Vite 代理仅在 Origin 为 HTTP(S) 且 host（含端口）等于请求 Host 时才可改写 Origin；其他来源必须原样转发，后端跨站校验不得放宽。
+- `WEB-23` 静态UI必须发Referrer-Policy: same-origin；Vite仅改写host含端口匹配请求Host的HTTP(S) Origin，其余透传，后端跨站校验不变。
 - `WEB-24` 后端界面语义必须只发code、details.reason及参数；Web按reason或类型化ID渲染全部界面文字，客户端不得解析message；模型侧文本用英文。
 - `WEB-25` delegation原生操作必须按已配置delegationPolicies校验{level}并存原生状态，快照必须返回同名字段；已删档位唤醒回退默认。
 - `WEB-26` 懒加载设置必须使用独立 lazy 命名空间，并按会话、实例、全局顺序解析；同层单工具值必须优先于插件分组值。

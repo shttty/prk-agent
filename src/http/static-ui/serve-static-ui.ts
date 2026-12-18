@@ -82,7 +82,7 @@ async function sendFile(request: IncomingMessage, response: ServerResponse, file
     "Content-Length": size,
     "Cache-Control": cacheControl,
     "X-Content-Type-Options": "nosniff",
-    "Referrer-Policy": "no-referrer",
+    "Referrer-Policy": "same-origin",
   };
   if (contentType.startsWith("text/html")) headers["X-Frame-Options"] = "DENY";
   if (loginStatus) {
