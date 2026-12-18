@@ -109,6 +109,7 @@ export default {
     empty: "暂无会话。",
   },
   statusFilterBar: {
+    unread: "未读",
     label: "按状态筛选会话",
     showAll_other: "{{label}} {{count}} 个（点击显示全部）",
     filter_other: "{{label}} {{count}} 个（点击筛选）",

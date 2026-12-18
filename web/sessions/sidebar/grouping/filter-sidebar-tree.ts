@@ -1,7 +1,7 @@
 import type { SessionRow } from "../../../workbench/store/store-types.ts";
 import { MAX_TREE_DEPTH } from "../sidebar-constants.ts";
 import type { SessionGroup, SidebarItem } from "../sidebar-types.ts";
-import { statusBucket, type StatusBucket } from "./status-bucket.ts";
+import { matchesStatusFilter, type StatusFilter } from "./matches-status-filter.ts";
 
 export type FilteredSidebarTree = {
   groups: SessionGroup[];
@@ -12,7 +12,7 @@ export type FilteredSidebarTree = {
 export function filterSidebarTree(
   groups: readonly SessionGroup[],
   childrenOf: ReadonlyMap<string, SessionRow[]>,
-  filter: StatusBucket,
+  filter: StatusFilter,
 ): FilteredSidebarTree {
   const memo = new Map<string, boolean>();
   const visiting = new Set<string>();
@@ -23,7 +23,7 @@ export function filterSidebarTree(
     if (cached !== undefined) return cached;
     if (visiting.has(item.sessionId)) return false;
     visiting.add(item.sessionId);
-    let keep = statusBucket(item) === filter;
+    let keep = matchesStatusFilter(item, filter);
     if (depth < MAX_TREE_DEPTH) {
       for (const child of childrenOf.get(item.sessionId) ?? []) {
         if (keepItem(child, depth + 1)) keep = true;

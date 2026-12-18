@@ -5,10 +5,11 @@ import type { ProjectSnapshot, PublicExecutionTarget } from "../../../src/gatewa
 import type { SessionRows, WorkbenchState } from "../../workbench/store/store-types.ts";
 import type { UnreadableSession } from "../../workbench/payloads/payload-types.ts";
 import type { WorkbenchActions } from "../workbench-actions-types.ts";
+import { countUnread } from "./count-unread.ts";
 import { ConnectionStrip } from "./connection/ConnectionStrip.tsx";
 import { filterSidebarTree } from "./grouping/filter-sidebar-tree.ts";
 import type { FoldCount } from "./grouping/fold-counts.ts";
-import type { StatusBucket } from "./grouping/status-bucket.ts";
+import type { StatusFilter } from "./grouping/matches-status-filter.ts";
 import { SearchResults } from "./SearchResults.tsx";
 import { SidebarSearch } from "./search/SidebarSearch.tsx";
 import { SessionGroupList } from "./SessionGroupList.tsx";
@@ -27,17 +28,19 @@ export function SidebarPanel({ mobile, projectView, sessions, targetList, projec
   const { t } = useTranslation();
   const [query, setQuery] = useState("");
   const [searchFocused, setSearchFocused] = useState(false);
-  const [statusFilter, setStatusFilter] = useState<StatusBucket | null>(null);
+  const [statusFilter, setStatusFilter] = useState<StatusFilter | null>(null);
   const [filterCollapsedNodes, setFilterCollapsedNodes] = useState<ReadonlySet<string>>(() => new Set());
   const [filterOpenGroups, setFilterOpenGroups] = useState<Record<string, boolean>>({});
   const searching = query.trim() !== "";
   const searchExpanded = searchFocused || query !== "";
   const { tree, targets, groups, roots, sessionCount, ungroupedPresent } = useSidebarGroups(sessions, targetList, projects, unreadableSessions, projectView);
-  const changeStatusFilter = (next: StatusBucket | null) => {
+  const changeStatusFilter = (next: StatusFilter | null) => {
     setStatusFilter(next);
     setFilterCollapsedNodes(new Set());
     setFilterOpenGroups({});
   };
+  const unread = useMemo(() => countUnread(sessions.values()), [sessions]);
+  if (statusFilter === "unread" && !unread) setStatusFilter(null);
   const filtered = useMemo(
     () => (statusFilter ? filterSidebarTree(groups, tree.childrenOf, statusFilter) : null),
     [groups, tree.childrenOf, statusFilter],
@@ -59,7 +62,7 @@ export function SidebarPanel({ mobile, projectView, sessions, targetList, projec
     <Flex align="center" px={8} pt={8} pb={2} flex="none" className="management-top-bar" data-search-expanded={searchExpanded ? "true" : undefined}>
       <SidebarSearch value={query} onChange={setQuery} shortcut={!mobile} expanded={searchExpanded} onFocusChange={setSearchFocused} />
       <div className="management-triage-collapse" aria-hidden={searchExpanded || undefined}>
-        <StatusFilterBar counts={statusCounts} active={statusFilter} onChange={changeStatusFilter} hidden={searchExpanded} />
+        <StatusFilterBar unread={unread} counts={statusCounts} active={statusFilter} onChange={changeStatusFilter} hidden={searchExpanded} />
       </div>
     </Flex>
     <Box flex={1} mih={0} px={6} pt={6} pb={10} className="management-sidebar-list" data-session-list="" aria-label={searching ? t("sidebar.sidebarPanel.results") : projectView ? t("sidebar.sidebarPanel.projects") : t("sidebar.sidebarPanel.instances")}>
