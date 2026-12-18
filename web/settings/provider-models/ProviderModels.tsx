@@ -59,6 +59,7 @@ export default function ProviderModels({ api, providerId, onBack }: ProviderMode
   if (editing && catalog) return <Stack>
     {error && <InlineAlert>{error}</InlineAlert>}
     <ModelEditor {...editing} providerId={providerId} busy={busy} catalog={catalog} duplicate={duplicate} onBack={() => setEditing(undefined)}
+      onRemove={({ id, api, fields, hasOverride }) => void save([{ id, api, before: fields, remove: true, hasOverride }])}
       onApply={(model, template) => {
         const saved = configured.find(row => row.id === model.id);
         if (saved) { void save([{ ...model, before: saved.fields }]); return; }

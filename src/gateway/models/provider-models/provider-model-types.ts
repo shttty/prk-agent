@@ -13,12 +13,13 @@ export type ModelTemplate = ProviderModel & { provider: string; builtin: boolean
 export type ProviderModelsList = {
   api: string;
   levels: readonly ModelThinkingLevel[];
-  configured: ProviderModel[];
+  configured: (ProviderModel & { hasOverride: boolean })[];
   templates: ModelTemplate[];
   discoverable: boolean;
 };
 export type ProviderModelsChange = {
   providerId: string;
-  changes: (ProviderModel & { before?: ProviderModelFields })[];
+  changes: ((ProviderModel & { before?: ProviderModelFields })
+    | { id: string; api: string; before: ProviderModelFields; remove: true; hasOverride: boolean })[];
 };
 export type ProviderModelsDiscovery = { ids: string[] } | { code: "unavailable" };

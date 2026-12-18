@@ -13,8 +13,12 @@ export function validateProviderModelsParams({ method }: { method: string }, p: 
   if (!keys(p, ["providerId", "changes"]) || !Array.isArray(p.changes) || !p.changes.length) return invalid();
   const ids = new Set<string>();
   for (const change of p.changes) {
-    if (!object(change) || !keys(change, ["id", "api", "fields", "before"]) || !fieldText(change.id, limits.modelChars)
-      || ids.has(change.id) || !fieldText(change.api, limits.identityChars) || !fields(change.fields)
+    if (!object(change) || !fieldText(change.id, limits.modelChars) || ids.has(change.id) || !fieldText(change.api, limits.identityChars)) return invalid();
+    if (change.remove === true) {
+      return (p.changes.length === 1 && keys(change, ["id", "api", "before", "remove", "hasOverride"])
+        && typeof change.hasOverride === "boolean" && fields(change.before)) || invalid();
+    }
+    if (!keys(change, ["id", "api", "fields", "before"]) || !fields(change.fields)
       || (change.before !== undefined && !fields(change.before))) return invalid();
     ids.add(change.id);
   }

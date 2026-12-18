@@ -10,7 +10,7 @@ export async function providerModelsList(ctx: HostContext, providerId: string): 
   const configured = (source.models ?? []).map(({ id }) => {
     const model = typeof id === "string" && runtime.getModel(providerId, id);
     if (!model) throw new Error("MODEL_CATALOG_STALE");
-    return { id: model.id, api: model.api, fields: modelFields(model) };
+    return { id: model.id, api: model.api, fields: modelFields(model), hasOverride: Object.hasOwn(source.modelOverrides ?? {}, model.id) };
   });
 
   const templates: ModelTemplate[] = [];

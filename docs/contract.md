@@ -43,7 +43,7 @@
 - `WEB-42` 派生GET必须分返配置、delegation与内置defaults；工作台快照含delegationPolicies，space_status公开角色与深度默认。
 - `WEB-43` 设置类原生操作必须以completed data、推送与会话快照为唯一来源；非completed回滚，乐观写与回滚不改目录current或工作台行，不重取快照。
 - `WEB-44` model 必须返回调整后 thinkingLevel；醒态与休眠共用 modelCatalog，未知默认值省略；原生目录不发 `/model` 候选；用户变更先存默认值再返回。
-- `WEB-67` 模型管理必须限已存自定义源，仅显式拉取该源；模板跨协议仅复制可编辑参数，应用只写所选增量，不得传回凭据。
+- `WEB-67` 模型管理必须限已存自定义源，仅显式拉取该源；模板跨协议仅复制可编辑参数，应用只写所选增量；移除须确认且仅删本源单条定义及同ID覆盖；不得传回凭据。
 - `WEB-46` 未命名会话省略label，由Web显示占位；原生name与renameSession必须允许忙时改名并先发session_renamed再返回；SDK改名事件必须携带重读行。
 - `WEB-47` 结构化改名参数必须各在 HTTP、socket 入站校验；send 文本必须仅在解析为内建 name 后校验名称。
 - `WEB-48` `/new` 必须在源 target/cwd 独立新建；醒着的源须空闲，关闭或休眠的源不得唤醒。Web auto 不得执行 `/new`，plain 必须保留。

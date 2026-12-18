@@ -1,5 +1,9 @@
 export default {
   models: {
+    removeFromSource: "Remove from this provider",
+    confirmRemoval: "Remove “{{model}}” from “{{provider}}”?",
+    removeOverride: "This will also delete this provider’s overrides for the model.",
+    cancel: "Cancel",
     title: "Manage models",
     back: "Back",
     pull: "Fetch models",

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Button, Checkbox, Divider, Group, Select, SimpleGrid, Stack, Text, TextInput } from "@mantine/core";
+import { Button, Checkbox, Divider, Group, Modal, Select, SimpleGrid, Stack, Text, TextInput } from "@mantine/core";
 import { useTranslation } from "react-i18next";
 import type { ProviderModel, ProviderModelFields, ProviderModelsList, ModelTemplate } from "../../../src/gateway/wire/web-types.ts";
 import InlineAlert from "../../design-system/inline-alert/InlineAlert.tsx";
@@ -9,15 +9,18 @@ import ModelPrices from "./ModelPrices.tsx";
 const empty: ProviderModelFields = { contextWindow: 0, maxTokens: 0, input: ["text"], reasoning: false, thinkingLevelMap: {} };
 type ModelEditorProps = {
   catalog: ProviderModelsList; providerId: string; id: string; model?: ProviderModel; template?: ModelTemplate;
+  onRemove: (saved: ProviderModelsList["configured"][number]) => void;
   busy: boolean; duplicate: (id: string) => boolean; onBack: () => void; onApply: (model: ProviderModel, template?: ModelTemplate) => void;
 };
 
-export default function ModelEditor({ catalog, providerId, id, model, template, busy, duplicate, onBack, onApply }: ModelEditorProps) {
+export default function ModelEditor({ catalog, providerId, id, model, template, busy, duplicate, onBack, onApply, onRemove }: ModelEditorProps) {
   const { t } = useTranslation();
   const [name, setName] = useState(id);
   const [fields, setFields] = useState(model?.fields ?? empty);
   const [selected, select] = useState(template);
   const [invalid, setInvalid] = useState(false);
+  const [confirming, setConfirming] = useState(false);
+  const saved = catalog.configured.find(row => row.id === id);
   const api = model?.api ?? catalog.api;
   const choices = catalog.templates.toSorted((a, b) => Number(b.id === name) - Number(a.id === name));
   const selectedIndex = selected ? choices.findIndex(item => item.id === selected.id && item.provider === selected.provider && item.builtin === selected.builtin) : -1;
@@ -30,7 +33,7 @@ export default function ModelEditor({ catalog, providerId, id, model, template, 
     const cost = fields.cost;
     const tiers = cost?.tiers ?? [];
     const prices = cost ? [cost, ...tiers].flatMap(r => [r.input, r.output, r.cacheRead, r.cacheWrite]) : [];
-    const noPrice = !catalog.configured.some(row => row.id === id) && !tiers.length && prices.every(Number.isNaN);
+    const noPrice = !saved && !tiers.length && prices.every(Number.isNaN);
     const thinkingLevelMap = { ...fields.thinkingLevelMap };
     for (const level of catalog.levels) {
       if (!fields.reasoning && thinkingLevelMap[level]?.trim() === "") thinkingLevelMap[level] = null;
@@ -75,7 +78,21 @@ export default function ModelEditor({ catalog, providerId, id, model, template, 
       <Divider />
       <ModelPrices cost={fields.cost} template={selected?.fields.cost} onChange={cost => update({ cost })} />
       {invalid && <InlineAlert>{t("providerModels.models.invalid")}</InlineAlert>}
-      <Button type="submit" data-action="apply-model" loading={busy}>{t("providerModels.models.apply")}</Button>
+      <Group gap="xs">
+        {saved && <Button type="button" variant="subtle" color="red" data-action="remove-model" disabled={busy}
+          onClick={() => setConfirming(true)}>{t("providerModels.models.removeFromSource")}</Button>}
+        <Button flex={1} type="submit" data-action="apply-model" loading={busy}>{t("providerModels.models.apply")}</Button>
+      </Group>
+      {saved && <Modal opened={confirming} onClose={() => setConfirming(false)} centered size="sm" title={t("providerModels.models.removeFromSource")}>
+        <Stack>
+          <Text size="sm" style={{ overflowWrap: "anywhere" }}>{t("providerModels.models.confirmRemoval", { provider: providerId, model: id })}</Text>
+          {saved.hasOverride && <Text size="sm" c="red" data-override-warning>{t("providerModels.models.removeOverride")}</Text>}
+          <Group justify="flex-end">
+            <Button type="button" variant="default" data-action="cancel-remove-model" onClick={() => setConfirming(false)}>{t("providerModels.models.cancel")}</Button>
+            <Button type="button" color="red" data-action="confirm-remove-model" onClick={() => { setConfirming(false); onRemove(saved); }}>{t("providerModels.models.remove")}</Button>
+          </Group>
+        </Stack>
+      </Modal>}
     </Stack>
   </form>;
 }

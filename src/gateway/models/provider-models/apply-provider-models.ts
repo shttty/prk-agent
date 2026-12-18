@@ -12,11 +12,13 @@ export async function providerModelsApply(ctx: HostContext, { providerId, change
   const { runtime, document, source, api } = await openModelSource(ctx, providerId);
   const models = source.models ??= [];
   for (const change of changes) {
-    const { id, fields, before } = change;
+    const { id, before } = change;
     const matches = models.filter(model => model.id === id);
-    const override = object(source.modelOverrides) && Object.hasOwn(source.modelOverrides, id) ? source.modelOverrides[id] : undefined;
+    const overrides = object(source.modelOverrides) ? source.modelOverrides : undefined;
+    const override = overrides && Object.hasOwn(overrides, id) ? overrides[id] : undefined;
     if (override !== undefined && !object(override)) throw conflict();
-    if (!before) {
+    if (!("remove" in change) && !before) {
+      const { fields } = change;
       if (!source.baseUrl || matches.length || change.api !== api || runtime.getModel(providerId, id)) throw conflict();
       models.push({ id, ...fields });
       if (override) patch(override, fields);
@@ -25,7 +27,11 @@ export async function providerModelsApply(ctx: HostContext, { providerId, change
     const model = runtime.getModel(providerId, id);
     const [definition] = matches;
     if (!definition || matches.length !== 1 || !model || model.api !== change.api || !isDeepStrictEqual(before, modelFields(model))) throw conflict();
-    patch(override ?? definition, fields, before, definition);
+    if ("remove" in change) {
+      if (change.hasOverride !== (override !== undefined)) throw conflict();
+      models.splice(models.indexOf(definition), 1);
+      if (overrides && change.hasOverride) delete overrides[id];
+    } else patch(override ?? definition, change.fields, before, definition);
   }
   return saveModelsDocument(ctx, providerId, document);
 }

@@ -40,9 +40,9 @@
 
 `POST /api/settings/provider-models/` 下列操作不接受查询参数，仅面向已保存的自定义源：
 
-- `list` → `providerModelsList({providerId})` 返回 `{api,levels,configured,templates,discoverable}`。本地读取 Pi 内置和已配置聊天模型，模板来源 provider、API、ID 仅供识别；跨协议精确 ID 唯一命中内置时自动填入，否则用户选模板或手填。
+- `list` → `providerModelsList({providerId})` 返回 `{api,levels,configured,templates,discoverable}`。configured 每项含 hasOverride，标明本源是否有同 ID 覆盖。本地读取 Pi 内置和已配置聊天模型，模板来源 provider、API、ID 仅供识别；跨协议精确 ID 唯一命中内置时自动填入，否则用户选模板或手填。
 - `discover` → `providerModelsDiscover({providerId})` 仅显式对该源的 OpenAI Completions / Responses 基址 GET `models`，使用源认证和代理，不跟随重定向。返回 `{ids}` 或 `{code:"unavailable"}`，失败仍可手动添加。
-- `apply` → `providerModelsApply({providerId,changes})` 返回 `{refreshed}`。每项 `{id,api,fields,before?}`：新模型省略 before，已配置模型显式编辑携带原参数；冲突整批拒绝。仅增量写目标，不改协议、认证、代理、其它模型或模板关联。沿用源保存的刷新及事件规则。
+- `apply` → `providerModelsApply({providerId,changes})` 返回 `{refreshed}`。每项 `{id,api,fields,before?}`：新模型省略 before，已配置模型显式编辑携带原参数；移除单独提交一项 `{id,api,before,remove:true,hasOverride}`，同时删除本源同 ID 覆盖，覆盖存在性变化或参数冲突整批拒绝。仅增量写目标，不改协议、认证、代理、其它模型或模板关联。沿用源保存的刷新及事件规则。
 - `fields` 为 `contextWindow,maxTokens,input,reasoning,thinkingLevelMap,cost?`。移除的档位传 `null`，省略沿用 SDK 默认。四项费率 `input,output,cacheRead,cacheWrite` 按 USD/百万 token，`tiers` 按输入超过 `inputTokensAbove` 生效。模型目录、模板与发现结果均不含凭据和请求头。
 
 ## 约定

@@ -1,5 +1,9 @@
 export default {
   models: {
+    removeFromSource: "从本源移除",
+    confirmRemoval: "从模型源「{{provider}}」移除「{{model}}」？",
+    removeOverride: "该源中此模型的覆盖配置也会一并删除。",
+    cancel: "取消",
     title: "模型管理",
     back: "返回",
     pull: "拉取模型",
