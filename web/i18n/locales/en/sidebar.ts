@@ -114,7 +114,7 @@ export default {
     empty: "No sessions yet.",
   },
   statusFilterBar: {
-    unread: "Unread",
+    unread: "Unread", markAllRead: "Mark all as read",
     label: "Filter sessions by status",
     showAll_one: "{{label}}: {{count}} (click to show all)",
     showAll_other: "{{label}}: {{count}} (click to show all)",

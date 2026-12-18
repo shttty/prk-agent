@@ -60,9 +60,9 @@ export function SidebarPanel({ mobile, projectView, sessions, targetList, projec
   return <Flex direction="column" mih={0} className="management-sidebar-panel">
     <ConnectionStrip text={broken} />
     <Flex align="center" px={8} pt={8} pb={2} flex="none" className="management-top-bar" data-search-expanded={searchExpanded ? "true" : undefined}>
-      <SidebarSearch value={query} onChange={setQuery} shortcut={!mobile} expanded={searchExpanded} onFocusChange={setSearchFocused} />
+      <SidebarSearch value={query} onChange={setQuery} shortcut={!mobile && (!unread || searchExpanded)} expanded={searchExpanded} onFocusChange={setSearchFocused} />
       <div className="management-triage-collapse" aria-hidden={searchExpanded || undefined}>
-        <StatusFilterBar unread={unread} counts={statusCounts} active={statusFilter} onChange={changeStatusFilter} hidden={searchExpanded} />
+        <StatusFilterBar unread={unread} onMarkAllRead={actions.markAllRead} counts={statusCounts} active={statusFilter} onChange={changeStatusFilter} hidden={searchExpanded} />
       </div>
     </Flex>
     <Box flex={1} mih={0} px={6} pt={6} pb={10} className="management-sidebar-list" data-session-list="" aria-label={searching ? t("sidebar.sidebarPanel.results") : projectView ? t("sidebar.sidebarPanel.projects") : t("sidebar.sidebarPanel.instances")}>

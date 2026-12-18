@@ -9,6 +9,7 @@ import { start } from "./lifecycle/start.ts";
 import { reloadTargets } from "./targets/reload-targets.ts";
 import { refreshModelCatalog } from "./workbench-snapshot/refresh-model-catalog.ts";
 import { selectSession } from "./selection/select-session.ts";
+import { markSessionsRead } from "./selection/mark-sessions-read.ts";
 import { extensionUiAction } from "./extension-ui/extension-ui-action.ts";
 import { requestExtensionUiRender } from "./extension-ui/request-extension-ui-render.ts";
 import { loadToolContent } from "./tool-content/load-tool-content.ts";
@@ -69,6 +70,7 @@ export function createWorkbenchActions(ctx: StoreContext) {
     reloadTargets: bind(reloadTargets),
     refreshModelCatalog: bind(refreshModelCatalog),
     selectSession: bind(selectSession),
+    markAllRead: () => markSessionsRead(ctx),
     extensionUiAction: bind(extensionUiAction),
     requestExtensionUiRender: bind(requestExtensionUiRender),
     loadToolContent: bind(loadToolContent),

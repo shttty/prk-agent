@@ -1,6 +1,6 @@
 import { t } from "../../../i18n/assemble-i18n.ts";
 import type { StoreContext } from "../store-context-types.ts";
-import { updateSessionRow } from "../workbench-snapshot/update-session-row.ts";
+import { markSessionsRead } from "./mark-sessions-read.ts";
 import { hostState } from "./host-state.ts";
 import { reconnect } from "../session-stream/reconnect.ts";
 import { persistCurrentSession } from "../drafts/persist-current-session.ts";
@@ -22,7 +22,7 @@ import { findSessionRow } from "../../payloads/find-session-row.ts";
 export async function selectSession(ctx: StoreContext, name: string, { snapshot = null }: { snapshot?: unknown } = {}): Promise<boolean> {
   if (!findSessionRow(ctx.state, name) || ctx.disposed) return false;
   const listed = ctx.state.sessions.get(name);
-  if (listed?.done) updateSessionRow(ctx, name, { done: false });
+  if (listed?.done) markSessionsRead(ctx, [listed]);
   const reconnectingSameSession = name === ctx.state.selectedSessionId;
   const archived = !listed;
   if (reconnectingSameSession && !archived && !snapshot && hostState(ctx) !== "closed") return reconnect(ctx);
