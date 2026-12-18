@@ -1,3 +1,4 @@
+import { UnreadDot } from "./UnreadDot.tsx";
 import { sessionTitle } from "../session-title.ts";
 import { useTranslation } from "react-i18next";
 import { Box, Flex, Text, UnstyledButton } from "@mantine/core";
@@ -91,6 +92,7 @@ export function SessionRow({ sessionRow, targets, rows, onSelected, onSessionAct
               <StatusDot className="management-status-dot" data-session-dot="" tone={shownState.tone} size={temporary ? 5 : 7} />
             </Flex>
             <Text component="span" truncate="end" miw={0} className="management-session-title">{sessionLabel}</Text>
+            {sessionRow.done && <UnreadDot />}
             <SessionRowMarks sessionRow={sessionRow} targets={targets} projectView={projectView} entryLabels={entryLabels} stateBelow={stateBelow} />
           </Flex>
         </UnstyledButton>

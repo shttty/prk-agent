@@ -1,7 +1,8 @@
+import { countUnread } from "../../../sessions/sidebar/count-unread.ts";
 import { sessionTitle } from "../../../sessions/session-title.ts";
 import { useTranslation } from "react-i18next";
 import type { ReactNode } from "react";
-import { ActionIcon, Flex, Group, Stack, Text, Title, Tooltip, VisuallyHidden } from "@mantine/core";
+import { ActionIcon, Flex, Group, Indicator, Stack, Text, Title, Tooltip, VisuallyHidden } from "@mantine/core";
 import { IconLayoutSidebarRight, IconMenu2, IconMoon, IconSun } from "@tabler/icons-react";
 import type { WorkbenchState } from "../page-types.ts";
 import { AnsiText } from "../../../chat/ansi/AnsiText.jsx";
@@ -37,10 +38,13 @@ export function Topbar({ mobile, sessionRow, status, place, sidebarOpen, onOpenS
   const { t } = useTranslation();
   const pluginTitle = useWorkbench((state: WorkbenchState) => state.session.extensionUi?.title);
   const entryLabels = useWorkbench((state: WorkbenchState) => sessionEntryLabels(state.entries, sessionRow?.sessionId));
+  const unread = useWorkbench((state) => mobile && !sidebarOpen ? countUnread(state.sessions.values()) : 0);
   const onToggleTheme = useThemeToggle();
   const bar = <Flex component="header" className="topbar" mih={mobile ? 58 : 70} px={mobile ? 10 : 24} py={mobile ? 8 : 12} gap={mobile ? 6 : 12} align="center" justify="space-between" wrap="nowrap">
     <Group gap={mobile ? 6 : "sm"} wrap="nowrap" miw={0} className="topbar-leading">
-      {mobile && <ActionIcon id="open-sidebar" variant="subtle" color="gray" size="lg" aria-label={t("shell.topbar.openSidebar")} aria-expanded={sidebarOpen} onClick={onOpenSidebar}><IconMenu2 size={20} /></ActionIcon>}
+      {mobile && <Indicator color="blue" size={17} offset={5} disabled={!unread} label={unread} zIndex={1} data-unread-count={unread || undefined}>
+        <ActionIcon id="open-sidebar" variant="subtle" color="gray" size="lg" aria-label={t("shell.topbar.openSidebar")} aria-description={unread ? t("sidebar.unread.count", { count: unread }) : undefined} aria-expanded={sidebarOpen} onClick={onOpenSidebar}><IconMenu2 size={20} /></ActionIcon>
+      </Indicator>}
       <Stack gap={2} miw={0}>
         {sessionRow && <Text className="topbar-eyebrow" size="xs" truncate>{entryLabels && <><span data-session-entry-labels="" title={entryLabels}>{entryLabels}</span>{t("shell.topbar.entrySeparator")}</>}{[sessionRow.main ? "main" : sessionRow.derivation ? t("shell.topbar.child") : "", place, sessionRow.projectName].filter(Boolean).join(t("shell.topbar.factSeparator"))}</Text>}
         <Title order={1} size={mobile ? 18 : 23} fw={500} lh={1.3} ff="var(--pi-font-display)" lineClamp={1} id="topbar-title"><AnsiText text={pluginTitle || (sessionRow ? sessionTitle(sessionRow) : t("shell.topbar.title"))} /></Title>

@@ -1,4 +1,5 @@
 export default {
+  unread: { count_one: "{{count}} unread session", count_other: "{{count}} unread sessions" },
   sessionEntryLabels: { separator: " · " },
   closedSessions: {
     count_one: "{{count}} closed",

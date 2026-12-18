@@ -1,3 +1,4 @@
+import { UnreadDot } from "./UnreadDot.tsx";
 import { sessionTitle } from "../session-title.ts";
 import { Flex, Highlight, Text, UnstyledButton } from "@mantine/core";
 import StatusDot from "../../design-system/status-dot/StatusDot.tsx";
@@ -23,6 +24,7 @@ export function FlatSessionRow({ sessionRow, sessions, targets, projectView, sel
       <Flex w={TREE_MARKER} justify="center" flex="none" mr="var(--tree-label-gap)" data-state={state.key} role="img" aria-label={state.label}><StatusDot tone={state.tone} size={7} /></Flex>
       {query ? <Highlight component="span" highlight={query.trim()} truncate="end" miw={0} className="management-session-title">{label}</Highlight>
         : <Text component="span" truncate="end" miw={0} className="management-session-title">{label}</Text>}
+      {sessionRow.done && <UnreadDot />}
       <Flex component="span" ml="auto" pl={8} flex="none"><PlaceTag kind={place.kind} name={place.name} /></Flex>
     </Flex>
   </SessionRowPreview>;

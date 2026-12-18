@@ -25,6 +25,7 @@
 .management-session-row:is(:hover, :focus-within, .is-selected):has(> .management-session-menu),
 .management-session-row:has(> .management-session-menu[aria-expanded="true"]) { padding-inline-end: 30px; }
 .management-session-title { color: var(--pi-ink); font-size: 13px; font-weight: 450; line-height: 18px; }
+.management-session-title:has(+ [data-unread]) { font-weight: 700; }
 .management-session-row.is-child .management-session-title { color: var(--pi-ink-2); font-size: 12.5px; }
 .management-session-row.is-temporary .management-session-title { color: var(--pi-ink-2); font-size: 12px; }
 .management-session-row.is-selected .management-session-title { color: var(--pi-ink); font-weight: 600; }

@@ -1,4 +1,5 @@
 export default {
+  unread: { count_other: "{{count}} 个未读会话" },
   sessionEntryLabels: { separator: " · " },
   closedSessions: { count_other: "{{count}} 个已关闭" },
   foldSummary: {
