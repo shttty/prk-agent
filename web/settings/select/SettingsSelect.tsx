@@ -1,3 +1,4 @@
+import { useBackToClose } from "../../design-system/overlay/use-back-to-close.ts";
 import { useMemo, useState, type FocusEvent, type MouseEvent } from "react";
 import { Select, type OptionsFilter } from "@mantine/core";
 import { IconCheck } from "@tabler/icons-react";
@@ -23,6 +24,7 @@ export function SettingsSelect({
 }: SettingsSelectProps) {
   const [opened, setOpened] = useState(false);
   useSettingsEscapeHold(opened);
+  useBackToClose(opened, () => { setOpened(false); onDropdownClose?.(); }, true);
 
   const { data, byValue, selectedLabel, hasDescriptions } = useMemo(() => {
     const byValue = new Map<string, SettingsSelectOption>();
@@ -71,6 +73,7 @@ export function SettingsSelect({
 
   return <Select
     {...rest}
+    dropdownOpened={rest.dropdownOpened ?? opened}
     data={data}
     value={byValue.has(value) ? value : null}
     data-value={value}

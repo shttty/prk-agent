@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
-import { ActionIcon, Menu, Tooltip } from "@mantine/core";
+import { ActionIcon, Tooltip } from "@mantine/core";
+import { Menu } from "../../design-system/overlay/Menu.tsx";
 import { IconBug } from "@tabler/icons-react";
 import { useState } from "react";
 import type { Engine } from "../editor-dock/engine/engine-types.ts";

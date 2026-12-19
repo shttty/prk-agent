@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { useEffect } from "react";
 import { useState } from "react";
-import { Modal } from "@mantine/core";
+import { Modal } from "../../../design-system/overlay/Modal.tsx";
 import { Stack } from "@mantine/core";
 import { Text } from "@mantine/core";
 import { Group } from "@mantine/core";

@@ -1,8 +1,8 @@
 import { useTranslation } from "react-i18next";
 import { useState } from "react";
 import { ActionIcon } from "@mantine/core";
-import { Menu } from "@mantine/core";
-import { Modal } from "@mantine/core";
+import { Menu } from "../../design-system/overlay/Menu.tsx";
+import { Modal } from "../../design-system/overlay/Modal.tsx";
 import { Stack } from "@mantine/core";
 import { Group } from "@mantine/core";
 import { Button } from "@mantine/core";

@@ -8,7 +8,7 @@ import { useCallback, useEffect } from "react";
 import { Stack } from "@mantine/core";
 import { Group } from "@mantine/core";
 import { Button } from "@mantine/core";
-import { Modal } from "@mantine/core";
+import { Modal } from "../../design-system/overlay/Modal.tsx";
 import { Text } from "@mantine/core";
 import { SplitPage } from "../list-page/SplitPage.tsx";
 import { PluginList } from "./PluginList.tsx";

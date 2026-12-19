@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { Modal } from "@mantine/core";
+import { Modal } from "../../design-system/overlay/Modal.tsx";
 import { Text } from "@mantine/core";
 import { Group } from "@mantine/core";
 import { Button } from "@mantine/core";

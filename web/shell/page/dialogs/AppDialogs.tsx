@@ -4,7 +4,7 @@ import type { PublicExecutionTarget } from "../../../../src/gateway/wire/web-typ
 import type { LayoutCodeContext } from "../../layout/layout-types.ts";
 import type { DialogState, PageActions } from "../page-types.ts";
 import { memo } from "react";
-import { Modal } from "@mantine/core";
+import { Modal } from "../../../design-system/overlay/Modal.tsx";
 import { useWorkbench } from "../../../workbench/subscription/use-workbench.js";
 import Management from "../../../sessions/dialogs/SessionDialogs.jsx";
 import { dialogRequest } from "../../../sessions/dialogs/dialog-request.ts";

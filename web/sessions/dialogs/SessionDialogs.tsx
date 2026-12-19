@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { memo, Fragment, type ReactNode } from "react";
-import { Modal } from "@mantine/core";
+import { Modal } from "../../design-system/overlay/Modal.tsx";
 import { useWorkbench } from "../../workbench/subscription/use-workbench.js";
 import type { SessionRow } from "../../workbench/store/store-types.ts";
 import type { WorkbenchActions } from "../workbench-actions-types.ts";

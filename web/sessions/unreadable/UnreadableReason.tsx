@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { Modal } from "@mantine/core";
+import { Modal } from "../../design-system/overlay/Modal.tsx";
 import { Stack } from "@mantine/core";
 import { Text } from "@mantine/core";
 import type { UnreadableSession } from "../../workbench/payloads/payload-types.ts";

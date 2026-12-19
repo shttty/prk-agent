@@ -3,7 +3,7 @@ import { useRef } from "react";
 import { useState } from "react";
 import { useLayoutEffect } from "react";
 import { useElementWidth } from "../../shell/layout/use-element-width.ts";
-import { Menu } from "@mantine/core";
+import { Menu } from "../../design-system/overlay/Menu.tsx";
 import type { KeyboardEvent, MouseEvent } from "react";
 type Crumb = { label: string; path: string };
 type PathBarProps = { visible: boolean; items: Crumb[]; onGo: (path: string) => void; onJump: (typed: string) => Promise<boolean> };

@@ -26,7 +26,7 @@ import { ProviderDetail } from "./panel/ProviderDetail.tsx";
 import { CapabilityLayers } from "./panel/CapabilityLayers.tsx";
 import { Peek } from "./Peek.tsx";
 import { PeekEntry } from "./panel/PeekEntry.tsx";
-import { Modal } from "@mantine/core";
+import { Modal } from "../../design-system/overlay/Modal.tsx";
 import { Stack } from "@mantine/core";
 import { Text } from "@mantine/core";
 import { Group } from "@mantine/core";
@@ -179,7 +179,7 @@ export default function CapabilitiesPanel({ kind, actions, session = false, inst
     <Peek peek={peek} open={peekOpen} frame={frame} onPointerEnter={() => clearTimeout(timers.current.hide)} onPointerLeave={(event) => { if (event.pointerType === "mouse") scheduleHide(); }}>
       <PeekEntry ctx={ctx} />
     </Peek>
-    <Modal id={`${kind}-delete-confirm`} opened={Boolean(deletion)} onClose={() => setDeletion(null)} title={t("capabilities.panel.confirm")} centered size={380}>
+    <Modal backDisabled={saving} id={`${kind}-delete-confirm`} opened={Boolean(deletion)} onClose={() => setDeletion(null)} title={t("capabilities.panel.confirm")} centered size={380}>
       <Stack gap="md"><Text>{deletion?.name}</Text><Group justify="flex-end"><Button id={`${kind}-cancel-delete`} variant="default" onClick={() => setDeletion(null)}>{t("capabilities.panel.cancel")}</Button><Button id={`${kind}-confirm-delete`} color="red" loading={saving} onClick={() => { if (deletion) void mutateLibrary("delete", deletion); }}>{t("capabilities.panel.remove")}</Button></Group></Stack>
     </Modal>
   </div>;

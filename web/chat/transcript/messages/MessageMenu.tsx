@@ -2,7 +2,7 @@ import { useTranslation } from "react-i18next";
 import { useEffect } from "react";
 import { useRef } from "react";
 import { useState } from "react";
-import { Menu } from "@mantine/core";
+import { Menu } from "../../../design-system/overlay/Menu.tsx";
 import { MessageMenuButton } from "./MessageMenuButton.tsx";
 /**
  * Mounted by the first click on the bare button, which this one replaces: take focus, then open. Mantine records the

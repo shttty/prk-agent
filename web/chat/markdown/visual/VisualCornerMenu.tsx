@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { useState, type SyntheticEvent } from "react";
-import { Menu } from "@mantine/core";
+import { Menu } from "../../../design-system/overlay/Menu.tsx";
 import { IconCode, IconCopy } from "@tabler/icons-react";
 import { copyLiteral } from "../../clipboard/copy-literal.ts";
 

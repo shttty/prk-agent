@@ -7,7 +7,7 @@ import { Group } from "@mantine/core";
 import { ActionIcon } from "@mantine/core";
 import { TaskEditor } from "./editor/TaskEditor.tsx";
 import { VisuallyHidden } from "@mantine/core";
-import { Menu } from "@mantine/core";
+import { Menu } from "../../design-system/overlay/Menu.tsx";
 import { Tooltip } from "@mantine/core";
 import { Kbd } from "@mantine/core";
 import InlineAlert from "../../design-system/inline-alert/InlineAlert.tsx";

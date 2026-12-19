@@ -1,7 +1,8 @@
 import { sessionTitle } from "../session-title.ts";
 import { useTranslation } from "react-i18next";
 import { useState } from "react";
-import { ActionIcon, Menu } from "@mantine/core";
+import { ActionIcon } from "@mantine/core";
+import { Menu } from "../../design-system/overlay/Menu.tsx";
 import { IconDots } from "@tabler/icons-react";
 import type { SessionRow } from "../../workbench/store/store-types.ts";
 import { CLONEABLE_STATES } from "./sidebar-constants.ts";

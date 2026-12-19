@@ -1,5 +1,6 @@
+import { useBackToClose } from "../../../design-system/overlay/use-back-to-close.ts";
 import { useTranslation } from "react-i18next";
-import { Menu } from "@mantine/core";
+import { Menu } from "../../../design-system/overlay/Menu.tsx";
 import { UnstyledButton } from "@mantine/core";
 import { IconChevronDown } from "@tabler/icons-react";
 import { IconChevronLeft } from "@tabler/icons-react";
@@ -30,6 +31,7 @@ export function ModelMenu({ actions, tier, folded }: ModelMenuProps) {
   const panel = selectedPanel === "speed" && !selectedModel?.supportsSpeed ? null : selectedPanel;
   const entries: SettingKind[] = selectedModel?.supportsSpeed ? ["speed", ...folded] : folded;
   const phone = tier === "phone";
+  useBackToClose(phone && Boolean(panel), () => setPanel(null), true);
   const current: Record<SettingKind, string | undefined> = { thinking: settings.thinkingLevel, toolMode: settings.toolMode, speed: t(SPEED_LABELS[settings.speed]) };
   const disabled = settings.modelDisabled && entries.every((kind) => settings[`${kind}Disabled`]);
   const label = selectedModel ? selectedModel.label : modelValue || (modelCatalog.error ? t("composer.model.unavailable") : modelCatalog.value ? t("composer.model.empty") : t("composer.model.loading"));

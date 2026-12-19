@@ -39,9 +39,7 @@ import { resetLayout as resetPageLayout } from "./chrome/reset-layout.ts";
 import { layoutContext as pageLayoutContext } from "./chrome/layout-context.ts";
 import { SessionBanners } from "./banners/SessionBanners.tsx";
 import { CARD_GAP } from "../layout/layout-table.ts";
-import { Drawer, Overlay } from "@mantine/core";
-import { Group } from "@mantine/core";
-import { Title } from "@mantine/core";
+import { Drawer, Group, Overlay, Title } from "@mantine/core";
 import { Notification } from "@mantine/core";
 import { Loader } from "@mantine/core";
 import { Text } from "@mantine/core";
@@ -111,6 +109,7 @@ export default function App({ store }: { store: PageStore }) {
     else layout.set({ sessionOpen: !layout.get().sessionOpen });
   }, [compact]);
   const closeDrawer = useCallback(() => setSidebarOpen(false), []);
+  useBackToClose(mobile && sidebarOpen, closeDrawer);
   const activeSessionId = useWorkbench((state: WorkbenchState) => state.selectedSessionId && state.sessions.has(state.selectedSessionId) ? state.selectedSessionId : null);
   const closed = status === "closed" || sessionRow?.state === "closed";
   // No runtime and its last start failed; the next message tries again.
@@ -162,6 +161,7 @@ export default function App({ store }: { store: PageStore }) {
     if (workspaceShown && monitorPeek) setMonitorPeek(false);
   }
   // Phone: the workspace overlay's own close button.
+  useBackToClose(mobile && workspaceShown, () => setWorkspaceOpen(false));
   const closeWorkspace = mobile ? <ActionIcon id="toggle-workspace" variant="subtle" color="gray" aria-label={t("shell.page.closeWorkspace")} onClick={() => setWorkspaceOpen(false)}><IconX size={17} /></ActionIcon> : null;
   const chatWidth = stageShape?.chatWidth ?? fit?.chat ?? 0;
   const filesOpen = Boolean(workspaceSessionId) && editorOpen.sessionId === workspaceSessionId && editorOpen.open;

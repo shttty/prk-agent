@@ -17,7 +17,7 @@ import { SettingsSelect } from "../select/SettingsSelect.tsx";
 import { FileInput } from "@mantine/core";
 import { Text } from "@mantine/core";
 import { Badge } from "@mantine/core";
-import { Modal } from "@mantine/core";
+import { Modal } from "../../design-system/overlay/Modal.tsx";
 import { isConnectionFailure } from "../../workbench/store/requests/is-connection-failure.js";
 import { pageErrorMessage } from "../../workbench/store/requests/page-error-message.js";
 import { useRelink } from "../list-page/use-relink.ts";

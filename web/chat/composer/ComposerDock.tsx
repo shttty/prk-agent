@@ -1,3 +1,4 @@
+import { useBackToClose } from "../../design-system/overlay/use-back-to-close.ts";
 import { memo } from "react";
 import { useState } from "react";
 import { useRef } from "react";
@@ -85,6 +86,7 @@ export const ComposerDock = memo(function ComposerDock({ actions, onFindInPage, 
   const { helpCommand, setHelpCommand, shortcutsOpen, setShortcutsOpen } = useComposerDialogs();
   const [historyCursor, setHistoryCursor] = useState<number | null>(null);
   const [expanded, setExpanded] = useState(false);
+  useBackToClose(expanded, () => setExpanded(false), true);
   const sendFolds = useCallback(() => { setExpanded(false); onSend(); }, [onSend]);
   const { attach } = useComposerAttachments({ actions, sessionId: selectedSessionId, target: rowTarget });
   const [extensionCompletion, setExtensionCompletion] = useState<ExtensionCompletion | null>(null);
@@ -158,6 +160,7 @@ export const ComposerDock = memo(function ComposerDock({ actions, onFindInPage, 
     setHistoryCursor(null);
     setPopupDismissed(false);
   };
+  useBackToClose(referenceMenuOpen || commandMenuOpen || (!popupDismissed && Boolean(extensionCompletion?.items?.length)), () => setPopupDismissed(true), true);
   const model: ComposerModel = { busy, cancelling, compacting, autoCompacting, referenceMenuOpen, sessionSearch: sessionQuery !== null, referenceListRef, references, referenceCandidates, referenceIndex, setReferenceIndex, selectReference, submitDraft, popupDismissed, extensionCompletion, extensionListRef, extensionIndex, setExtensionIndex, applyExtensionCompletion, commandMenuOpen, candidateOptions, candidateIndex, selectCandidate, setCandidateIndex, setHelpCommand, plainSuggested, commandElsewhere, unknownControl, normalizedComposerText, plainMode, setPlainMode, nextCursor, completeReference, setTrigger, attach, attachments, attachedReferences, status, connected, queueMode, composerText, inputChanged, setExtensionCursor, composingRef, compositionEndAtRef, setComposition, uploadFiles: attach.add, resumable, sleeping, selectedSessionId, uiLoading, waitingForSession, handleInputKeyDown, setComposerValue, findCurrentPage: onFindInPage, setShortcutsOpen, hasDraft, submitting, otherQueue, expanded, setExpanded };
   return <>
     <Composer actions={actions} model={model} />

@@ -2,7 +2,7 @@ import { useTranslation } from "react-i18next";
 import type { useGatewayRestart } from "./use-gateway-restart.ts";
 import { Button } from "@mantine/core";
 import { Text } from "@mantine/core";
-import { Modal } from "@mantine/core";
+import { Modal } from "../../design-system/overlay/Modal.tsx";
 import { Stack } from "@mantine/core";
 import { Group } from "@mantine/core";
 /** Confirmation for `useGatewayRestart`; content renders only while open, so every entry can mount its own copy. */

@@ -1,7 +1,8 @@
 import { useTranslation } from "react-i18next";
 import { useRef, useState } from "react";
 import { useReferenceLabel } from "../../references/use-reference-label.ts";
-import { ActionIcon, Button, Group, Modal, Stack, Textarea, UnstyledButton } from "@mantine/core";
+import { ActionIcon, Button, Group, Stack, Textarea, UnstyledButton } from "@mantine/core";
+import { Modal } from "../../../design-system/overlay/Modal.tsx";
 import { IconFile, IconMessages, IconQuote, IconX } from "@tabler/icons-react";
 import { $createTextNode, $getNodeByKey, HISTORY_PUSH_TAG, type NodeKey } from "lexical";
 import { useLexicalComposerContext } from "@lexical/react/LexicalComposerContext";

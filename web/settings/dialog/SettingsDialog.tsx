@@ -2,7 +2,8 @@ import { useTranslation } from "react-i18next";
 import type { LayoutCodeContext } from "../../shell/layout/layout-types.ts";
 import type { PageActions, WorkbenchState } from "../../shell/page/page-types.ts";
 import { Fragment, memo, useCallback, useEffect, useRef, useState } from "react";
-import { ActionIcon, Modal } from "@mantine/core";
+import { ActionIcon } from "@mantine/core";
+import { Modal } from "../../design-system/overlay/Modal.tsx";
 import { IconChevronLeft, IconChevronRight } from "@tabler/icons-react";
 import Crossfade from "../../design-system/crossfade/Crossfade.tsx";
 import { TargetManagement } from "../../instances/list/TargetManagement.jsx";
@@ -63,7 +64,7 @@ function SettingsDialog({ opened, onClose, fullScreen, initialSection, actions, 
   // Phone: entering a page from the list only slides it in; switching pages from the rail cross-fades.
   const wasContent = useRef(false);
   useEffect(() => { wasContent.current = mode === "content"; });
-  return <Modal id="settings-dialog" className="pi-settings" opened={opened} onClose={onClose} closeOnEscape={escapeHoldCount === 0} centered fullScreen={fullScreen} size="min(1100px, 94vw)" closeButtonProps={{ id: "close-settings", "aria-label": t("settings.dialog.close") }}
+  return <Modal id="settings-dialog" className="pi-settings" opened={opened} onClose={onClose} onBack={section ? () => setSection(null) : onClose} closeOnEscape={escapeHoldCount === 0} centered fullScreen={fullScreen} size="min(1100px, 94vw)" closeButtonProps={{ id: "close-settings", "aria-label": t("settings.dialog.close") }}
     title={<span className="pi-settings-titlebar" data-mode={mode}>
       <ActionIcon id="settings-back" className="pi-settings-back" variant="subtle" color="gray" aria-label={t("settings.dialog.back")} tabIndex={mode === "content" ? 0 : -1} onClick={() => setSection(null)}><IconChevronLeft size={18} /></ActionIcon>
       <span className="pi-settings-title-root">{t("settings.dialog.title")}</span><span className="pi-settings-title-page">{title && t(title)}</span>

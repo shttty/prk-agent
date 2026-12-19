@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { ActionIcon } from "@mantine/core";
-import { Menu } from "@mantine/core";
+import { Menu } from "../../design-system/overlay/Menu.tsx";
 import { IconPlus } from "@tabler/icons-react";
 import { IconDots } from "@tabler/icons-react";
 import { IconArchive } from "@tabler/icons-react";

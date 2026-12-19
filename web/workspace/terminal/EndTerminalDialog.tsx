@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { Modal } from "@mantine/core";
+import { Modal } from "../../design-system/overlay/Modal.tsx";
 import { Text } from "@mantine/core";
 import { Group } from "@mantine/core";
 import { Button } from "@mantine/core";
@@ -11,7 +11,7 @@ type EndTerminalDialogProps = { ending: string | null; error: string; busy: bool
  * `noCleanupAfterDisconnect`: the target reported `cleanup:"normal-close-only"` (no Linux parent-death signal there). */
 export function EndTerminalDialog({ ending, error, busy, noCleanupAfterDisconnect = false, onCancel, onConfirm }: EndTerminalDialogProps) {
   const { t } = useTranslation();
-  return <Modal id="end-terminal-dialog" opened={Boolean(ending)} onClose={onCancel} title={ending ? t("terminal.end.title") : ""} size="sm" centered>
+  return <Modal backDisabled={busy} id="end-terminal-dialog" opened={Boolean(ending)} onClose={onCancel} title={ending ? t("terminal.end.title") : ""} size="sm" centered>
     <Text size="sm">{t("terminal.end.warning")}</Text>
     {noCleanupAfterDisconnect ? <Text size="sm" c="dimmed" data-cleanup="normal-close-only">{t("terminal.end.cleanup")}</Text> : null}
     {error ? <InlineAlert mt="xs">{error}</InlineAlert> : null}

@@ -1,3 +1,4 @@
+import { useBackToClose } from "../../design-system/overlay/use-back-to-close.ts";
 import { useTranslation } from "react-i18next";
 import "./ask.css";
 import { useState } from "react";
@@ -56,6 +57,7 @@ export function AskDialog({ prompt, sessionKey, autoFocus = false, canStop = tru
   useEffect(() => { saved.set(key, state); }, [key, state]);
   const [openField, setOpenField] = useState<OpenField | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  useBackToClose(true, () => { if (!submitting) onCollapse(); }, true);
   const listRef = useRef<HTMLDivElement>(null);
   const submitRef = useRef<HTMLButtonElement>(null);
   const tabsRef = useRef<HTMLDivElement>(null);

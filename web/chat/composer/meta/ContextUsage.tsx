@@ -1,3 +1,4 @@
+import { useBackToClose } from "../../../design-system/overlay/use-back-to-close.ts";
 import { useTranslation } from "react-i18next";
 import { useState } from "react";
 import { useEffect } from "react";
@@ -14,6 +15,7 @@ type ContextUsageProps = { usage: ContextUsageFacts | null | undefined; actions:
 export function ContextUsage({ usage, actions, sessionKey, short, ringOnly }: ContextUsageProps) {
   const { t } = useTranslation();
   const [opened, setOpened] = useState(false);
+  useBackToClose(opened, () => setOpened(false), true);
   const [stats, setStats] = useState<SessionStats | null>(null);
   const [loading, setLoading] = useState(false);
   const [failed, setFailed] = useState(false);

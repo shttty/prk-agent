@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
-import { Button, Group, Modal, Text } from "@mantine/core";
+import { Button, Group, Text } from "@mantine/core";
+import { Modal } from "../../design-system/overlay/Modal.tsx";
 import { baseName } from "../file-paths/base-name.ts";
 import { isDir } from "../file-paths/is-dir.ts";
 import type { Clashes, Removing } from "./tree-types.ts";

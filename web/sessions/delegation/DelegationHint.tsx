@@ -1,3 +1,4 @@
+import { useBackToClose } from "../../design-system/overlay/use-back-to-close.ts";
 import { useTranslation } from "react-i18next";
 import type { DelegationLevel, DelegationPolicy } from "../../../src/gateway/wire/web-types.ts";
 import type { KeyboardEvent } from "react";
@@ -15,6 +16,7 @@ type DelegationHintProps = {
 export function DelegationHint({ level, id, policies }: DelegationHintProps) {
   const { t } = useTranslation();
   const [opened, setOpened] = useState(false);
+  useBackToClose(opened, () => setOpened(false), true);
   const policy = Object.hasOwn(policies, level) ? policies[level] : undefined;
   const text = policy ? delegationDescription(policy, level) : level ? t("delegation.delegationHint.unknown") : DELEGATION_UNSET.text;
   const closeOnEscape = (event: KeyboardEvent<HTMLElement>) => {

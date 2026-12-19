@@ -1,3 +1,4 @@
+import { useBackToClose } from "../../design-system/overlay/use-back-to-close.ts";
 import { useTranslation } from "react-i18next";
 import type { ReactNode } from "react";
 import type { PageApi } from "../../shell/page/page-types.ts";
@@ -49,6 +50,7 @@ export default function WorkspacePane({ api, sessionId, target, cwd, hidden, con
   const { treeOpen, resets } = useLayout();
   // The overlay opens on the directory sheet, unless a terminal can open (then its tab is what shows).
   const [sheet, setSheet] = useState(!terminalEnabled);
+  useBackToClose(!hidden && sheet && hasTabs, () => setSheet(false), true);
   const resetsSeen = useRef(resets);
   const work = useSessionWorkspace({ api, sessionId, target, engine, place, terminalEnabled, hidden, refreshKey, terminalRequest, onTerminalServed, onQuote, onShown: () => setSheet(false) });
   const { store, metadata } = work;

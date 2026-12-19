@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next";
 import "./commands/commands.css";
 import { Fragment } from "react";
-import { Modal } from "@mantine/core";
+import { Modal } from "../../design-system/overlay/Modal.tsx";
 import { Kbd } from "@mantine/core";
 import { SHORTCUTS } from "./commands/command-text.ts";
 /** Small text-entry dialog; replaces window.prompt for labels and filters. */

@@ -2,7 +2,7 @@ import { useTranslation } from "react-i18next";
 import "./details.css";
 import { memo } from "react";
 import { useState } from "react";
-import { Modal } from "@mantine/core";
+import { Modal } from "../../design-system/overlay/Modal.tsx";
 import { Tabs } from "@mantine/core";
 import { SessionDetails } from "./SessionDetails.tsx";
 import { SessionSettings } from "./SessionSettings.tsx";

@@ -1,3 +1,4 @@
+import { useBackToClose } from "../../design-system/overlay/use-back-to-close.ts";
 import { useTranslation } from "react-i18next";
 import { useState } from "react";
 import { Button, Center, Flex, Group, Stack, Switch, Text, TextInput } from "@mantine/core";
@@ -20,6 +21,7 @@ type DirectoryPickerProps = {
 export function DirectoryPicker({ directory, onBrowse, onBack, onSelect, selectDisabled = false, mode = "directory" }: DirectoryPickerProps) {
   const { t } = useTranslation();
   const fileMode = mode === "file";
+  useBackToClose(true, onBack, true);
   const [query, setQuery] = useState("");
   const [showHidden, setShowHidden] = useState(false);
   const path = directory.path.trim();

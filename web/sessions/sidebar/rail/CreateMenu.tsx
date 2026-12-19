@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { useState } from "react";
-import { ActionIcon, Menu } from "@mantine/core";
+import { ActionIcon } from "@mantine/core";
+import { Menu } from "../../../design-system/overlay/Menu.tsx";
 import { IconFolderPlus, IconMessagePlus, IconPlugConnected, IconPlus } from "@tabler/icons-react";
 
 type CreateMenuProps = {

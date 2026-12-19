@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { useState, type FormEvent } from "react";
-import { Button, Group, Modal, Stack, TextInput } from "@mantine/core";
+import { Button, Group, Stack, TextInput } from "@mantine/core";
+import { Modal } from "../../design-system/overlay/Modal.tsx";
 import type { ProjectPayload } from "../sidebar/sidebar-types.ts";
 import { FormError } from "../../design-system/form-error/FormError.tsx";
 

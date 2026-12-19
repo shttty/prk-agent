@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { Menu } from "@mantine/core";
+import { Menu } from "../../../design-system/overlay/Menu.tsx";
 import { Text } from "@mantine/core";
 import { IconClipboard } from "@tabler/icons-react";
 import { IconCopy } from "@tabler/icons-react";

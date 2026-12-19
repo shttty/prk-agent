@@ -4,14 +4,14 @@ import { Stack } from "@mantine/core";
 import { Text } from "@mantine/core";
 import { Group } from "@mantine/core";
 import { Button } from "@mantine/core";
-import { Modal } from "@mantine/core";
+import { Modal } from "../../design-system/overlay/Modal.tsx";
 import InlineAlert from "../../design-system/inline-alert/InlineAlert.tsx";
 
 /** Confirms removing one entry, or a deleted instance's whole file, from `useMemoryListing`. */
 export default function MemoryDeleteDialog({ memory }: { memory: ReturnType<typeof useMemoryListing> }) {
   const { t } = useTranslation();
   const { deletion, setDeletion, busy, error, remove } = memory;
-  return <Modal id="memory-delete-dialog" opened={Boolean(deletion)} onClose={() => setDeletion(null)} title={t("memorySettings.deleteDialog.title")} centered size={380}>
+  return <Modal backDisabled={busy} id="memory-delete-dialog" opened={Boolean(deletion)} onClose={() => setDeletion(null)} title={t("memorySettings.deleteDialog.title")} centered size={380}>
     <Stack gap="md">
       <Text className="memory-entry-content">{deletion?.old_text ?? deletion?.instance}</Text>
       {error ? <InlineAlert size="sm">{error}</InlineAlert> : null}
