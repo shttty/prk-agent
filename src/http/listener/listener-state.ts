@@ -7,6 +7,7 @@ import { createServer } from "node:http";
 import type { assembleBrowserBridge } from "../../browser-bridge/assemble-browser-bridge.ts";
 import { createTerminalSockets } from "../terminal-sockets/assemble-terminal-sockets.ts";
 import type { WebAuthState } from "../auth/auth-types.ts";
+import type { UiReport } from "../workbench-routes/ui-telemetry-schema.ts";
 
 export interface RequestContext {
   readonly gateway: WebGatewayClient;
@@ -16,6 +17,7 @@ export interface RequestContext {
   readonly gatewayRestart: { readonly unit: string; readonly timeoutMs: number };
   readonly home: string;
   readonly auth: WebAuthState;
+  readonly telemetry: { enabled: boolean; reports: UiReport[] };
   readonly responses: Set<ServerResponse>;
 }
 

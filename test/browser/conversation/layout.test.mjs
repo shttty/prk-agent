@@ -106,7 +106,7 @@ test("composer and viewport stay put through send, wait, thinking, output, tool 
     assert.equal(await f.page.locator(".pi-thinking").count(), 0);
     await f.page.locator(stage("output")).waitFor();
     await unchanged("output");
-    await dots.waitFor({ state: "hidden" });
+    assert(await dots.isVisible());
     await f.page.locator(`${stage("output")} + [data-elapsed-ms]`).waitFor();
     assert.equal(await buffered.locator(".pi-markdown").count(), 0);
     await f.page.locator(stage("tool")).waitFor();

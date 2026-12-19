@@ -15,6 +15,7 @@ export function initialState(): WorkbenchState {
     selectedSessionId: null,
     session: initialSession(),
     extensionUiRenderIntervalMs: null,
+    telemetry: null,
     gatewayRestartUnit: null,
     authEnabled: false,
     workbenchLinkLosses: 0,

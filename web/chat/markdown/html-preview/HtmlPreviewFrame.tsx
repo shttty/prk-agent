@@ -1,3 +1,4 @@
+import { useWorkbench } from "../../../workbench/subscription/use-workbench.ts";
 import { useTranslation } from "react-i18next";
 import "../visual/visual-block.css";
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
@@ -41,6 +42,8 @@ export function HtmlPreviewFrame({
   const { t } = useTranslation();
   const channelId = useId();
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
+  const telemetry = useWorkbench(state => state.telemetry);
+  useEffect(() => iframeRef.current ? telemetry?.board(iframeRef.current) : undefined, [telemetry]);
   const [docSeed, setDocSeed] = useState(() => ({ code, theme }));
   if (docSeed.code !== code) setDocSeed({ code, theme });
   const srcDoc = useMemo(() => buildHtmlPreviewDoc(docSeed.code, docSeed.theme, channelId), [docSeed, channelId]);

@@ -176,7 +176,8 @@
 }
 
 /* A running tool or process fold already carries a live indicator. */
-.pi-message-body:has(:is(.pi-turn-process, [data-tool-key])[data-state="running"]) > .pi-waiting-dots { display: none; }
+.pi-message-body:has(> .pi-markdown[data-status="running"]:not(:empty)) > .pi-waiting-dots,
+.pi-message-body:has(:is(.pi-turn-process, .pi-thinking, [data-tool-key])[data-state="running"]) > .pi-waiting-dots { display: none; }
 
 @media (prefers-reduced-motion: no-preference) {
   .pi-waiting-dots > span { animation: pi-waiting-rise 1.2s ease-in-out infinite; }

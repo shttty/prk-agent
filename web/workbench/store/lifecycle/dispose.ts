@@ -7,6 +7,7 @@ import { flushScroll } from "../drafts/flush-scroll.ts";
 
 export function dispose(ctx: StoreContext) {
   if (ctx.disposed) return;
+  ctx.state.telemetry?.dispose();
   flushScroll(ctx);
   persistCurrentSession(ctx);
   ++ctx.selectionToken;

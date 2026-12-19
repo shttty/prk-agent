@@ -1,6 +1,7 @@
 import { useContext, useCallback, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ThreadPrimitive, unstable_useThreadMessageIds, useAui, useAuiState } from "@assistant-ui/react";
 import { defaultRangeExtractor, useVirtualizer } from "@tanstack/react-virtual";
+import { useScrollTelemetry } from "./use-scroll-telemetry.ts";
 import { useWorkbench } from "../../workbench/subscription/use-workbench.ts";
 import { PresentationContext } from "./presentation-context.ts";
 import { MessageView } from "./MessageView.tsx";
@@ -46,6 +47,7 @@ export function TranscriptList({ ref, viewportRef, history, following, mayFollow
   const tail = count - 1;
   const tailId = ids.at(-1);
   const running = useAuiState(({ thread }) => thread.messages.at(-1)?.status?.type === "running");
+  const { scrollToFn, command } = useScrollTelemetry(viewportRef, following, running);
   const container = useRef<HTMLDivElement | null>(null);
   const pendingReveal = useRef<{ id: string; options?: RevealOptions } | null>(null);
   const aligningPrepend = useRef<PresentationAnchor | null>(null);
@@ -55,6 +57,7 @@ export function TranscriptList({ ref, viewportRef, history, following, mayFollow
   const getItemKey = useCallback((index: number) => pageRows && index === 0 ? PAGE_KEY : ids[index - pageRows] ?? index, [ids, pageRows]);
   const virtualizer = useVirtualizer({
     count, getItemKey, getScrollElement: () => viewportRef.current,
+    scrollToFn,
     estimateSize: (index) => {
       if (pageRows && index === 0) return 22;
       const measured = heights.current.get(getItemKey(index));
@@ -84,8 +87,9 @@ export function TranscriptList({ ref, viewportRef, history, following, mayFollow
     },
     onChange: (instance) => {
       const viewport = viewportRef.current;
-      if (aligningPrepend.current) alignPrepend(instance, viewport, aligningPrepend.current);
-      else if (mayFollow()) pinToEnd(instance, tail, viewport);
+      const anchor = aligningPrepend.current;
+      if (anchor) command("restore", () => alignPrepend(instance, viewport, anchor));
+      else if (mayFollow()) command("follow", () => pinToEnd(instance, tail, viewport));
     },
   });
   const items = virtualizer.getVirtualItems();
@@ -135,23 +139,23 @@ export function TranscriptList({ ref, viewportRef, history, following, mayFollow
     const offset = messageScrollOffset(viewportRef.current, id, options);
     if (offset === undefined) return false;
     if (offset === null) return true;
-    virtualizer.scrollToOffset(offset, { behavior: options?.behavior ?? "instant" });
+    command("reveal", () => virtualizer.scrollToOffset(offset, { behavior: options?.behavior ?? "instant" }));
     options?.onReveal?.();
     return true;
-  }, [virtualizer, viewportRef]);
+  }, [command, virtualizer, viewportRef]);
   useImperativeHandle(ref, () => ({
-    pin: () => pinToEnd(virtualizer, tail, viewportRef.current),
+    pin: () => command("follow", () => pinToEnd(virtualizer, tail, viewportRef.current)),
     scrollTo(offset, anchor) {
       const row = anchor?.closest(".pi-transcript-item");
       if (row) {
         // Use the React adapter's commit-safe measureElement. It skips user scrolls
         // and can skip rows far from a smooth target. Take over with the disclosure.
-        if (virtualizer.isScrolling) virtualizer.scrollToOffset(offset, { behavior: "instant" });
+        if (virtualizer.isScrolling) command("resize", () => virtualizer.scrollToOffset(offset, { behavior: "instant" }));
         else virtualizer.cancelScroll();
         virtualizer.measureElement(row);
       }
       // The old extent can clamp the target, and measuring a pinned row can adjust it again.
-      virtualizer.scrollToOffset(offset, { behavior: "instant" });
+      command(row ? "resize" : "restore", () => virtualizer.scrollToOffset(offset, { behavior: "instant" }));
     },
     revealMessage(id, options) {
       pendingReveal.current = null;
@@ -160,7 +164,7 @@ export function TranscriptList({ ref, viewportRef, history, following, mayFollow
       if (index < 0) return false;
       if (!revealMounted(id, options)) {
         pendingReveal.current = { id, options };
-        virtualizer.scrollToIndex(index + pageRows, { align: options?.offset === undefined ? "center" : "start", behavior: "instant" });
+        command("reveal", () => virtualizer.scrollToIndex(index + pageRows, { align: options?.offset === undefined ? "center" : "start", behavior: "instant" }));
       }
       return true;
     },
@@ -179,23 +183,23 @@ export function TranscriptList({ ref, viewportRef, history, following, mayFollow
     if (!anchor) { setPrepend(null); return; }
     const viewport = viewportRef.current;
     aligningPrepend.current = anchor;
-    alignPrepend(virtualizer, viewport, anchor);
+    command("restore", () => alignPrepend(virtualizer, viewport, anchor));
     // Keep the anchor through the ResizeObserver delivery for the newly mounted rows.
     let frame = requestAnimationFrame(() => {
       frame = requestAnimationFrame(() => {
-        alignPrepend(virtualizer, viewport, anchor);
+        command("restore", () => alignPrepend(virtualizer, viewport, anchor));
         aligningPrepend.current = null;
         setPrepend(null);
       });
     });
     return () => { cancelAnimationFrame(frame); aligningPrepend.current = null; };
-  }, [prepended, prepend, viewportRef, virtualizer]);
+  }, [command, prepended, prepend, viewportRef, virtualizer]);
   useLayoutEffect(() => {
     const reveal = pendingReveal.current;
     if (reveal && (!ids.includes(reveal.id) || revealMounted(reveal.id, reveal.options))) pendingReveal.current = null;
     // A live row can replace the optimistic row without changing the item count.
-    if (mayFollow()) pinToEnd(virtualizer, tail, viewportRef.current);
-  }, [items, ids, revealMounted, mayFollow, virtualizer, tail, viewportRef]);
+    if (mayFollow()) command("follow", () => pinToEnd(virtualizer, tail, viewportRef.current));
+  }, [command, items, ids, revealMounted, mayFollow, virtualizer, tail, viewportRef]);
 
   return <div className="pi-transcript-list" ref={setContainer} hidden={count === 0}>
     {items.map(({ index, key }) => <div key={key === PAGE_KEY ? "history-pagination" : `message:${key}`} className="pi-transcript-item" data-index={index} ref={virtualizer.measureElement}>

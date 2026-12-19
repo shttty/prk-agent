@@ -17,7 +17,9 @@
 | `GET /api/entries` | none; no query | `entry_list` → `{entries}` |
 | `POST /api/entries/:entryId/bind` | exactly `{sessionId:string|null}`; no query | `entry_bind` → `EntryRecord` |
 | `POST /api/entries/:entryId/rename` | exactly `{label}`; no query | `entry_rename` → `EntryRecord` |
-| `GET /api/ui` | none | `{extensionUiRenderIntervalMs,sessionDisplayCacheSize,gatewayRestartUnit,authEnabled}`（Web-local config；不回传任何 token） |
+| `GET /api/ui` | none | `{extensionUiRenderIntervalMs,sessionDisplayCacheSize,gatewayRestartUnit,authEnabled,telemetryEnabled}`（Web-local config；不回传任何 token） |
+| `GET /api/ui/telemetry` | none | `{enabled,reports}`（[页面遥测](#ui-telemetry)） |
+| `POST /api/ui/telemetry` | `{enabled:boolean}` 或 `{reason,events}` | 分别返回 `{enabled:boolean}` 或 `{accepted:boolean}` |
 | `GET /api/settings/main` | none | `mainSpaceGet` → `MainSpaceSettings` |
 | `POST /api/settings/main` | `MainSpaceConfig`（`delegation?`,`model?`,`thinkingLevel?`,`defaultCwd?`,`capabilities?`,`defaultSubscribe?`,`instructions?`）；no query | `mainSpaceSet` → `MainSpaceSettings` |
 | `GET /api/settings/model-defaults` | none; no query | `modelDefaultsGet` → `ModelDefaultsSettings` |
@@ -105,6 +107,14 @@ POST `/api/themes/list` (`{}`) and `/api/themes/delete` (`{id,confirm:true}`) re
 
 `INVALID_REQUEST` carries `details.reason`: `theme-not-object`, `theme-unknown-field` (`field`), `theme-name-required`, `theme-mode-invalid`, `theme-tokens-invalid`, `theme-unknown-token` or `theme-color-invalid` (`key`), `theme-builtin`, `theme-id-invalid`.
 
+## UI telemetry
+
+`WEB-69`：同源、认证、JSON 限额同其他 API。每个 HTTP listener 默认关闭，刷新页面读取 `telemetryEnabled`，不轮询。开启后按接收顺序在内存保留最近 20 份报告，关闭后仍可读取，合法上报返回 `accepted:false` 且不留存；重启清空。
+
+- `reason`: `manual|error|rejection|jump|long-frame`；`events` 为 1–100 个事件。各层拒绝额外属性（400）。
+- 每个事件必填相对毫秒 `t` 与 `kind`（`intent|scroll|write|anchor|board|long-frame|error|rejection|manual`）。
+- 可选 `source`：`wheel|touch|pointer|key|follow|restore|resize|virtual|reveal|mount|unmount|measure|other`。
+- 数值必须有限；可选 `top,target,height,view,delta,duration,anchor,y,board,width`，标识只用页内代号；可选 `follow,generation` 取 0 或 1。仅传上述结构化指标，不含页面内容、URL、真实 ID、凭据或错误原文。
 ## Gateway restart
 
 规则：[WEB-21](../contract.md)、[WEB-49](../contract.md)。

@@ -105,7 +105,10 @@ export function MessageView({ message }: { message: TranscriptMessage }) {
 }
 
 function WaitingDots() {
-  const waiting = useWorkbench((state) => currentRunStage(state)?.stage === "waiting");
+  const waiting = useWorkbench((state) => {
+    const stage = currentRunStage(state)?.stage;
+    return stage === "waiting" || stage === "thinking" || stage === "output";
+  });
   const latest = useAuiState(({ thread, message }) => message.metadata.isOptimistic || thread.messages.findLast((row) =>
     row.role === "assistant" && !row.metadata.isOptimistic && row.status?.type === "running")?.id === message.id);
   return waiting && latest ? <Loader className="pi-waiting-dots" type="dots" size={20} color="var(--pi-muted)" aria-hidden="true" /> : null;

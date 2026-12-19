@@ -158,6 +158,7 @@ export type WorkbenchState = {
   selectedSessionId: string | null;
   session: SelectedSessionState;
   extensionUiRenderIntervalMs: number | null;
+  telemetry: ReturnType<typeof import("./telemetry/start-ui-telemetry.ts").startUiTelemetry> | null;
   gatewayRestartUnit: string | null;
   authEnabled: boolean;
   /** Count of workbench-stream losses (a waiting page compares it with the value it started under) and whether the

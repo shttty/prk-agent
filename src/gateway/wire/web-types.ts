@@ -23,6 +23,7 @@ export type { EntryRecord, EntryChangedEvent } from "../../../shared/entry-bindi
 export type { CreatedSession, RecoverSessionRequest, SessionSnapshot, WorkbenchSnapshot } from "../session-views/session-view-types.ts";
 export type { ToolContent, ToolContentPreview } from "../tool-content/content-types.ts";
 export type { NativeActionResult } from "./wire-types.ts";
+export type { UiTelemetryEvent, UiTelemetryReason } from "../../http/workbench-routes/ui-telemetry-schema.ts";
 export type { KernelSnapshot } from "../../kernel/kernel-types.ts";
 export type { MetricView } from "../../monitor/custom-metrics/custom-metrics-types.ts";
 export type { MonitorHistory } from "../../monitor/sample-history/sample-history-types.ts";

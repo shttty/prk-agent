@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import { useWorkbenchStore } from "../../../workbench/subscription/use-workbench-store.ts";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useAui, type ThreadMessage } from "@assistant-ui/react";
 import { prefersReducedMotion } from "../../../design-system/motion/prefers-reduced-motion.ts";
@@ -30,6 +31,7 @@ export function useTurnNavigation({
 }: TurnNavigatorProps) {
   const { t } = useTranslation();
   const aui = useAui();
+  const store = useWorkbenchStore();
   const snapshotMessages = useWorkbench((state) => transcriptSnapshot(state)?.messages);
   const messageEntryIds = useWorkbench((state) => transcriptSnapshot(state)?.messageEntryIds);
   const historyBefore = useWorkbench((state) => transcriptSnapshot(state)?.historyBefore);
@@ -52,9 +54,11 @@ export function useTurnNavigation({
     setBusyTurn(null);
     listRef.current?.cancelReveal();
     if (arrestSmooth && viewportRef.current) {
-      viewportRef.current.scrollTo({ top: viewportRef.current.scrollTop, behavior: "instant" });
+      const top = viewportRef.current.scrollTop;
+      viewportRef.current.scrollTo({ top, behavior: "instant" });
+      store.getSnapshot().telemetry?.record({ kind: "write", source: "reveal", target: top });
     }
-  }, [listRef, turnJumpRef, viewportRef]);
+  }, [listRef, turnJumpRef, viewportRef, store]);
 
   useEffect(() => {
     const guard = turnJumpRef.current;

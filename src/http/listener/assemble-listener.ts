@@ -36,6 +36,7 @@ export function assembleListener(gateway: WebGatewayClient, options: WebServerOp
   const done = Promise.withResolvers<void>();
   const ctx: ListenerContext = {
     gateway, http, limits, artifacts, gatewayRestart, home, auth, host, port, strictPort, uiDir, responses, server, done,
+    telemetry: { enabled: false, reports: [] },
     boundPort: port, origin: "", authority: "", stopping: false, closing: undefined, terminalSockets: undefined,
     browserBridge: assembleBrowserBridge(attachLoopbackCdp),
   };

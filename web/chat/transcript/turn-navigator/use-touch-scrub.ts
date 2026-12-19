@@ -1,3 +1,4 @@
+import { useWorkbenchStore } from "../../../workbench/subscription/use-workbench-store.ts";
 import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type RefObject } from "react";
 import type { ViewportRef } from "../scroll-types.ts";
 import { stepTouchScrub } from "./step-touch-scrub.ts";
@@ -40,6 +41,7 @@ const EMPTY_VIEW: ScrubView = { scrubbing: false, index: null, ratio: 0, offsetY
 export function useTouchScrub({
   items, navRef, viewportRef, insetPx, sessionId, streamId, setFollowing, onCommit,
 }: UseTouchScrubInput) {
+  const store = useWorkbenchStore();
   const [view, setView] = useState<ScrubView>(EMPTY_VIEW);
   const stateRef = useRef<TouchScrubState>(INITIAL_STATE);
   const holdTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -170,14 +172,16 @@ export function useTouchScrub({
     if (result.release) releaseCapture(event.pointerId);
     if (result.scrollDeltaY !== undefined && viewportRef.current) {
       if (result.scrollDeltaY > 0) setFollowing(false);
-      viewportRef.current.scrollTop -= result.scrollDeltaY;
+      const target = viewportRef.current.scrollTop - result.scrollDeltaY;
+      viewportRef.current.scrollTop = target;
+      store.getSnapshot().telemetry?.record({ kind: "write", source: "touch", target });
     }
     if (result.state.phase === "scrubbing" && result.state.targetIndex !== null && result.state.targetIndex !== prevTarget) {
       const turn = itemsRef.current[result.state.targetIndex]?.turn ?? result.state.targetIndex + 1;
       triggerTurnHaptic(turn, lastPulseRef);
     }
     syncView(result.state, bounds);
-  }, [clearHoldTimer, insetPx, readBounds, releaseCapture, setFollowing, syncView, viewportRef]);
+  }, [clearHoldTimer, insetPx, readBounds, releaseCapture, setFollowing, syncView, viewportRef, store]);
 
   const finishTouch = useCallback((event: ReactPointerEvent<HTMLElement>, type: "up" | "cancel") => {
     if (event.pointerType === "mouse" || stateRef.current.pointerId !== event.pointerId) return;

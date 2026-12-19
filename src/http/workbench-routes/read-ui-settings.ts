@@ -13,6 +13,7 @@ export async function readUiSettings(ctx: RequestContext, request: IncomingMessa
         sessionDisplayCacheSize: http.sessionDisplayCacheSize,
         gatewayRestartUnit: gatewayRestart.unit || null,
         authEnabled: ctx.auth.enabled,
+        telemetryEnabled: ctx.telemetry.enabled,
       });
       return;
     
