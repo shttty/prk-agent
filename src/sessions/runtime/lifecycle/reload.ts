@@ -15,7 +15,6 @@ export async function reload(ctx: RuntimeContext): Promise<void> {
       const file = ctx.sessionManager.getSessionFile();
       if (file && existsSync(file)) ctx.sessionManager.setSessionFile(file);
       ctx.callbackSession = undefined;
-      ctx.memoryReview = undefined;
       ctx.learningReview = undefined;
       try {
         ctx.active = await createConversation(ctx);

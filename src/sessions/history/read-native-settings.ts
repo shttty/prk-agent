@@ -20,7 +20,7 @@ export function readNativeSettings(manager: SessionManager, limits: LimitsOption
 }
 
 function nativeState(manager: SessionManager, limits: LimitsOptions): NativeSessionState {
-  let memoryMode: NativeSessionState["memoryMode"];
+  let memoryReadOnly: NativeSessionState["memoryReadOnly"];
   let speed: NativeSessionState["speed"];
   let autoCompaction: boolean | undefined;
   let autoRetry: boolean | undefined;
@@ -38,7 +38,7 @@ function nativeState(manager: SessionManager, limits: LimitsOptions): NativeSess
     if (entry.data.version !== 1) invalid("native session state at /version");
     if (entry.data.memoryReadOnly !== undefined) {
       if (typeof entry.data.memoryReadOnly !== "boolean") invalid("native session state at /memoryReadOnly");
-      memoryMode = Object.freeze({ readOnly: entry.data.memoryReadOnly, entryId: entry.id });
+      memoryReadOnly = entry.data.memoryReadOnly;
     }
     const choice = entry.data.speed;
     if (choice !== undefined) {
@@ -75,7 +75,7 @@ function nativeState(manager: SessionManager, limits: LimitsOptions): NativeSess
   }
   // Shared by every reader until the history changes.
   return Object.freeze({
-    ...(memoryMode ? { memoryMode } : {}),
+    ...(memoryReadOnly === undefined ? {} : { memoryReadOnly }),
     ...(speed === undefined ? {} : { speed }),
     ...(autoCompaction === undefined ? {} : { autoCompaction }),
     ...(autoRetry === undefined ? {} : { autoRetry }),

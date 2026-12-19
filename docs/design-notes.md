@@ -87,9 +87,9 @@ Pi 1.4.0 对显式 tools 名单的 registry refresh 会重新激活所有可声�
 
 详见 [网页会话流身份](design-notes/extensions.md#网页会话流身份).
 
-## 记忆审查的消息来源边界
+## 记忆提醒的消息来源边界
 
-详见 [记忆审查的消息来源边界](design-notes/memory.md#记忆审查的消息来源边界).
+详见 [记忆提醒的消息来源边界](design-notes/memory.md#记忆提醒的消息来源边界).
 
 ## 终端生命周期与重连限制
 
@@ -209,9 +209,9 @@ PRK-PYRETURN 的动机是 luna 中同一套调用习惯遇到的类型分歧：`
 
 详见 [可复用工具、技能与证据边界](design-notes/memory.md#可复用工具技能与证据边界).
 
-### 记忆审查与输入计数边界
+### 记忆写入与作用域
 
-详见 [记忆审查与输入计数边界](design-notes/memory.md#记忆审查与输入计数边界).
+详见 [记忆写入与作用域](design-notes/memory.md#记忆写入与作用域).
 
 ### 模型终端的展示与运行说明
 

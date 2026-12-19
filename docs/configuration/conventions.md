@@ -72,7 +72,7 @@
 - 显式能力及终端设置保存接口不得解释为全量配置热重载。
 - `learning.autoTools` 和 `learning.autoSkills` 必须分别控制对应主动学习提示与后台技能／工具复盘能力；`learning.review`、`learning.reviewToolCalls` 与 `learning.reviewOnResult` 控制后台技能／工具复盘的开关、阈值与派生子会话交付触发。
 - 关闭学习提示或后台复盘不得禁用显式工具保存、技能管理、加载、执行或读取能力；后台技能／工具复盘必须按会话能力门控，不得暴露未启用能力或 `memory` 工具，且派生子会话交付复盘不得阻塞 `session_result` 投递或临时会话归档。
-- `memory.enabled=false` 必须关闭模型记忆注入、记忆工具和后台复查，并拒绝模型记忆写入。
+- `memory.enabled=false` 必须关闭模型记忆注入、记忆工具和记忆提醒，并拒绝模型记忆写入。
 - 禁用模型记忆不得删除已有文件或阻止操作者通过管理接口编辑文件。
 - 命令行 `--host`、`--port`、`--socket` 必须覆盖对应进程的监听地址或连接端点，不得改写共享 `config.toml`。
 - 生成身份和协议平台上限不得由通用容量配置放宽。

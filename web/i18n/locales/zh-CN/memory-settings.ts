@@ -2,7 +2,7 @@ export default {
   layer: {
     soft: "超出只提醒",
     explicitOnly: "仅明确要求时写",
-    review: "允许复盘写",
+    review: "纳入记忆提醒",
     name: "名称",
     up: "上移",
     down: "下移",
@@ -14,9 +14,9 @@ export default {
   config: {
     shared: "公共",
     projectsDirectory: "项目目录",
-    review: "后台复盘",
-    userTurns: "复盘：用户输入次数",
-    toolCalls: "复盘：工具调用次数",
+    review: "记忆提醒",
+    userTurns: "提醒：用户输入次数",
+    toolCalls: "提醒：工具调用次数",
     add: "新增层",
     collapse: "收起原文",
     expand: "查看原文",
@@ -59,11 +59,11 @@ export default {
     follow: "跟随公共",
     allow: "允许",
     deny: "不允许",
-    userTurns: "复盘：用户输入次数",
-    toolCalls: "复盘：工具调用次数",
+    userTurns: "提醒：用户输入次数",
+    toolCalls: "提醒：工具调用次数",
     enabled: "{{name}} 启用",
     capacity: "容量（字符）",
-    review: "复盘",
+    review: "记忆提醒",
     add: "新增 PRK 专用层",
   }
 } as const;

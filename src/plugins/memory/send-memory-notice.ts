@@ -1,8 +1,8 @@
 import type { AgentSession } from "@earendil-works/pi-coding-agent";
-import type { MemoryChange } from "../memory/memory-types.ts";
+import type { MemoryChange } from "../../sessions/memory/memory-types.ts";
 
 export async function sendMemoryNotice(session: AgentSession, details: {
-  readonly source: "review" | "control";
+  readonly source: "control";
   readonly changes: readonly MemoryChange[];
 }): Promise<void> {
   const counts = new Map<string, number>();

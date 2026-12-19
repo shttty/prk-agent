@@ -30,7 +30,8 @@ export async function gatewayFixture(t, { answer, remote = false, web = false, r
     }
     if (errors.length) throw new AggregateError(errors, "Gateway fixture cleanup failed");
   });
-  await Promise.all([mkdir(agent), mkdir(cwd)]);
+  await Promise.all([mkdir(agent), mkdir(cwd), mkdir(join(root, "memories"))]);
+  await writeFile(join(root, "memories", "prk-localmemory-override.toml"), "[review]\nenabled = false\n");
   const instances = [{ id: target, label: "Owned fixture", cwd, python, ...(remote ? { sshCommand: "exec /bin/sh" } : { local: true }) }];
   await Promise.all([
     writeFile(join(root, "instances.toml"), stringify({ instances }), { mode: 0o600 }),
@@ -53,7 +54,7 @@ export async function gatewayFixture(t, { answer, remote = false, web = false, r
     }
     return answer?.(context, options) ?? fauxAssistantMessage("Controlled reply.");
   }));
-  const parsed = parsePrkConfig({ monitor: { enabled: false }, memory: { review: false }, learning: { review: false }, targetCacheRoot: join(root, "target"), targetUploadsRoot: join(root, "uploads"), session: { workerTools: "direct" }, ...config, http: { auth: { enabled: false }, ...config.http } }, { instances });
+  const parsed = parsePrkConfig({ monitor: { enabled: false }, learning: { review: false }, targetCacheRoot: join(root, "target"), targetUploadsRoot: join(root, "uploads"), session: { workerTools: "direct" }, ...config, http: { auth: { enabled: false }, ...config.http } }, { instances });
   const host = await createGatewayHost({ cwd, home: root, serveMetrics,
     config: parsed,
   }, { runtimeDependencies: { cwd, agentDir: agent, modelRuntime, modelProviders } });

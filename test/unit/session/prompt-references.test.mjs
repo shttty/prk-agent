@@ -17,7 +17,7 @@ const everyTool = ["kernel_code", "kernel_read", "kernel_interrupt", "terminal_t
   "session_spawn", "session_list", "session_send", "session_result"];
 const known = new Set([...everyTool, ...helpers.map(({ name }) => name), "read", "write", "edit", "grep", "find", "bash"]);
 const skills = [{ name: "visible", description: "A skill.", filePath: "/skills/visible/SKILL.md" }];
-const layers = [{ name: "control", explicitOnly: true }, { name: "user" }, { name: "project" }];
+const layers = [{ name: "control", explicitOnly: true, path: "/control" }, { name: "user", path: "/user" }, { name: "project", path: "/{project}" }];
 
 function kernelInput(callable) {
   return {

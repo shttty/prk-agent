@@ -9,8 +9,8 @@ import { usage as measureUsage } from "../capacity/measure-usage.ts";
 
 export function apply(ctx: MemoryStoreContext, request: unknown, context: MemoryContext): MemoryResult {
   if (!ctx.enabled && context.source !== "human") throw new WireError("INVALID_REQUEST", "Memory is disabled.");
-  const operations = validateOperations(request);
   const settings = readStoreSettings(ctx);
+  const operations = validateOperations(request, context.source === "human" ? undefined : { settings, context });
   const planned = plan(settings, operations, context);
   const edits = new Map<string, FileEdit>();
   for (const document of planned.documents) {

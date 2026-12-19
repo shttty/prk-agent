@@ -22,9 +22,7 @@ import { createPromptCapture } from "../../prompt-capture/create-prompt-capture.
 export async function initializeRuntime(ctx: RuntimeContext): Promise<void> {
   ctx.sessionOptions = ctx.dependencies.sessionOptions ?? DEFAULT_SESSION_OPTIONS;
   ctx.learningOptions = ctx.dependencies.learningOptions ?? DEFAULT_LEARNING_OPTIONS;
-  ctx.memoryOptions = ctx.dependencies.memoryOptions ?? DEFAULT_MEMORY_OPTIONS;
-  ctx.memoryStore = ctx.memoryOptions.enabled ? ctx.dependencies.memoryStore : undefined;
-  ctx.memoryReview = undefined;
+  ctx.memoryStore = (ctx.dependencies.memoryOptions ?? DEFAULT_MEMORY_OPTIONS).enabled ? ctx.dependencies.memoryStore : undefined;
   ctx.learningReview = undefined;
   ctx.promptCapture = createPromptCapture();
   ctx.terminalEvents = undefined;

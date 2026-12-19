@@ -47,6 +47,7 @@ export type WireReason =
   | "model-connection-other"
   | "model-connection-other-transport"
   | "unknown-error"
+  | "memories-rejected"
   | "memories-disabled" | "memories-usage" | "memories-busy" | "memories-readonly" | "memories-writable"
   | "shake-disabled"
   | "shake-busy"

@@ -5,8 +5,8 @@ import { browserFixture } from "../../fixtures/browser/open-workbench.mjs";
 import { text } from "../../fixtures/gateway/assemble-gateway.mjs";
 
 const rule = Array.from({ length: 40 }, (_, index) => `Long rule line ${index + 1} with enough words to wrap`).join("\n");
-const add = 'gateway.memory(operations=[{"action": "add", "target": "control", "content": "Short rule"}])';
-const replace = `gateway.memory(operations=[{"action": "replace", "target": "control", "old_text": "Short rule", "content": ${JSON.stringify(rule)}}])`;
+const add = 'gateway.memory(operations=[{"action": "add", "target": "control", "scope":"global", "existing":"none", "value":"durable", "home":"control", "content": "Short rule"}])';
+const replace = `gateway.memory(operations=[{"action": "replace", "target": "control", "scope":"global", "existing":"same_fact_update", "value":"durable", "home":"control", "old_text": "Short rule", "content": ${JSON.stringify(rule)}}])`;
 
 // A finger on an open memory notice must move the conversation: the change preview is part of the page, not a
 // second scroll container that keeps the gesture.

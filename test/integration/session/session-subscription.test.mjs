@@ -162,7 +162,7 @@ test("restart prunes missing endpoints, retains valid subscriptions and emits no
   await writeFile(join(f.root, "session-subscriptions.json"), JSON.stringify([...valid, { ...valid[0], target: "gone" }]));
   const config = await loadPrkConfig(f.root);
   const restarted = await createGatewayHost({ cwd: f.cwd, home: f.root, config: {
-    ...config, monitor: { ...config.monitor, enabled: false }, memory: { ...config.memory, review: false },
+    ...config, monitor: { ...config.monitor, enabled: false },
     targetCacheRoot: join(f.root, "target"), targetUploadsRoot: join(f.root, "uploads"),
     session: { ...config.session, workerTools: "direct" },
   } }, { runtimeDependencies: { cwd: f.cwd, agentDir: join(f.root, "agent"), modelRuntime: f.modelRuntime } });

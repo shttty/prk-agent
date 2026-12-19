@@ -1,11 +1,29 @@
 import { Value } from "typebox/value";
 import { WireError } from "../../../gateway/wire/create-error.ts";
 import { MEMORY_ENTRY_DELIMITER } from "../memory-constants.ts";
-import { MEMORY_REQUEST_SCHEMA } from "../memory-schema.ts";
-import type { MemoryOperation } from "../memory-types.ts";
+import { HUMAN_REQUEST_SCHEMA, MEMORY_REQUEST_SCHEMA } from "../memory-schema.ts";
+import type { MemoryOperation, MemoryContext } from "../memory-types.ts";
+import type { LayerSettings } from "../layers/layer-types.ts";
+import { scopeOf } from "../layers/scope-of.ts";
+import { document } from "../documents/resolve-document-path.ts";
 
-export function validateOperations(request: unknown): MemoryOperation[] {
-  if (!Value.Check(MEMORY_REQUEST_SCHEMA, request)) {
+export function validateOperations(request: unknown, model?: { settings: LayerSettings; context: MemoryContext }): MemoryOperation[] {
+  if (model) {
+    if (!Value.Check(MEMORY_REQUEST_SCHEMA, request)) {
+      throw new WireError("INVALID_REQUEST", "Each memory operation requires target, action, scope, existing, value and home. Batch unchanged; clarify before resubmitting.");
+    }
+    for (const [index, op] of request.operations.entries()) {
+      const { layer } = document(model.settings, op.target, model.context);
+      const scope = scopeOf(layer);
+      const expected = scope === "none" ? "global" : scope;
+      const allowed = op.action === "remove"
+        ? op.home === ":discard" && op.value === "discardable" && ["obsolete", "duplicate", "explicit_forget"].includes(op.existing)
+        : op.home === op.target && op.value === "durable" && op.existing === (op.action === "add" ? "none" : "same_fact_update");
+      if (!allowed || op.scope !== expected || (model.context.selected && scope !== model.context.selected)) {
+        throw new WireError("INVALID_REQUEST", `Memory operations[${index}] ${op.action} to ${op.target} (${expected}) rejected: scope=${op.scope}, existing=${op.existing}, value=${op.value}, home=${op.home}. Batch unchanged; clarify before resubmitting.`);
+      }
+    }
+  } else if (!Value.Check(HUMAN_REQUEST_SCHEMA, request)) {
     throw new WireError("INVALID_REQUEST", "Invalid memory request: supply a non-empty operations array of {target, action, content?, old_text?}. No operations were applied.");
   }
   return request.operations.map(({ target, action, content, old_text }, index) => {

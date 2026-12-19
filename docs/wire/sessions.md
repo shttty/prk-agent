@@ -268,7 +268,7 @@ SDK custom records 承载 target、cwd、model、thinking、project、toolMode�
 - `gateway/session-lifecycle` 负责配置／运行时／输入准入、休眠与 kernel 恢复；`session-hosts` 保持稳定路由和每路由的原宿主订阅；`session-views` 只读投影 SDK 历史和当前流。跨 await 的请求局部值仍留在该次调用，不读取后继代次替代旧捕获。
 - `gateway/instances`、`models`、`capabilities`、`remote-packages` 与各资源接线对象共享原来的唯一存储／通道／库。方法视图只是原闭包协作接线，不登记第二套 SDK 队列、历史或恢复状态。
 - `src/sessions/` 按对象划分：`host` 关联单个 SDK 会话的请求与终态，`native-interaction` 分派原生命令和输入，`extension-ui` 投影同一宿主流的界面，`extension-invocation` 管理一次扩展调用的取消作用域。
-- `history` 管理 SDK 历史文件及 PRK 元数据；`peer-messaging`、`ask`、`background-review`、`memory`／`memory-review`、`learning-review`、`plugin-config`、`skill-library` 分别拥有其业务适配。`global-catalog`／`resource-catalog`、`session-settings`、`native-coding`、`target-files`／`target-resources`／`target-skills` 提供资源、设置与目标机能力接入。
+- `history` 管理 SDK 历史文件及 PRK 元数据；`peer-messaging`、`ask`、`background-review`、`memory`、`learning-review`、`plugin-config`、`skill-library` 分别拥有其业务适配。`global-catalog`／`resource-catalog`、`session-settings`、`native-coding`、`target-files`／`target-resources`／`target-skills` 提供资源、设置与目标机能力接入。
 - 跨对象只引用对象目录直接公开的文件；对象内部按稳定职责引用具名实现，显式上下文只持有原来的存储与注入能力。装配保留原有急切初始化、订阅顺序与清理归属，不另建 SDK 历史或执行队列。
 - 会话上下文只持有 SDK `AgentSession` 和运行时销毁操作，不暴露可替换会话身份的 `AgentSessionRuntime`。
 - 保留现有空文件创建接线：公开 `SessionManager.open` 在 Pi 1.4.0 的实现中初始化空文件并生成原生 sessionId；文件名只用于存储，不作为路由身份。隔离运行已验证 header.id、`getSessionId()` 与重新打开的 ID 一致，且自定义元数据持久化；声明只描述打开文件，不保证此空文件细节跨版本不变。

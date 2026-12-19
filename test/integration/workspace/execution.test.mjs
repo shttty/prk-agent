@@ -41,7 +41,7 @@ test("awake /reload preserves the Python namespace, cells still interrupt by ide
   assert.match(text(f.state(id).messages.findLast((message) => message.role === "toolResult")), /42/);
   await verifyFileHelpers(f, id, "later-cell.txt");
 
-  const save = await call(f, id, "kernel_code", { code: 'print(gateway.memory(operations=[{"action":"add", "target":"user", "content":"Fixture entry"}])["message"])' });
+  const save = await call(f, id, "kernel_code", { code: 'print(gateway.memory(operations=[{"action":"add", "target":"user", "content":"Fixture entry", "scope":"global", "existing":"none", "value":"durable", "home":"user"}])["message"])' });
   assert.equal((await f.complete(id, save)).status, "completed");
   assert.match(text(f.state(id).messages.findLast((message) => message.role === "toolResult")), /Saved; this update is complete/);
   const edited = await f.request("memoryChange", { operations: [
