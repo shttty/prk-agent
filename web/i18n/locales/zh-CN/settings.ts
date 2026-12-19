@@ -11,7 +11,7 @@ export default {
   telemetry: {
     label: "前端遥测",
     retained: "已留存 {{total}} 条",
-    mark: "刚才跳了",
+    mark: "发送诊断报告",
     sent: "已收到跳动标记。",
     rejected: "遥测已关闭，标记未被接收。",
     unconfirmed: "没收到标记回执。",

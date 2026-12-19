@@ -11,7 +11,7 @@ export default {
   telemetry: {
     label: "UI telemetry",
     retained: "Stored: {{total}}",
-    mark: "Jump!",
+    mark: "Send diagnostics",
     sent: "Jump marker received.",
     rejected: "Telemetry is off. Marker rejected.",
     unconfirmed: "No receipt for the jump marker.",
