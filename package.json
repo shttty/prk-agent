@@ -1,6 +1,6 @@
 {
   "name": "prk-agent",
-  "version": "0.1.3",
+  "version": "0.1.4",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/shttty/prk-agent.git"
