@@ -52,7 +52,7 @@ export function plan(settings: LayerSettings, operations: MemoryOperation[], con
   for (const document of documents.values()) {
     const usage = measureUsage(document.layer, document.entries, context);
     if (usage.overLimit && !usage.soft) {
-      throw new WireError("INVALID_REQUEST", `${document.target} would use ${number(usage.chars)}/${number(usage.limit)} chars, exceeding its hard limit. No operations were applied. Keep existing entries intact and ask the user how to proceed. Current entries: ${JSON.stringify(document.original)}`, { ...usage, current_entries: document.original });
+      throw new WireError("INVALID_REQUEST", `${document.target} would use ${number(usage.chars)}/${number(usage.limit)} chars, exceeding its hard limit. No operations were applied. Current entries: ${JSON.stringify(document.original)}`, { ...usage, current_entries: document.original });
     }
   }
   return { documents: [...documents.values()], changes };

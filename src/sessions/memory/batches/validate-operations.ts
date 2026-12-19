@@ -16,9 +16,17 @@ export function validateOperations(request: unknown, model?: { settings: LayerSe
       const { layer } = document(model.settings, op.target, model.context);
       const scope = scopeOf(layer);
       const expected = scope === "none" ? "global" : scope;
-      const allowed = op.action === "remove"
-        ? op.home === ":discard" && op.value === "discardable" && ["obsolete", "duplicate", "explicit_forget"].includes(op.existing)
-        : op.home === op.target && op.value === "durable" && op.existing === (op.action === "add" ? "none" : "same_fact_update");
+      let allowed: boolean;
+      if (op.existing === "space_only") {
+        const home = op.home.trim();
+        const external = home !== "" && !home.startsWith(":") && !model.settings.layers.some(({ name }) => name === home);
+        allowed = op.value === "durable" && (op.action === "replace" || op.action === "remove")
+          && (op.home === op.target || (op.action === "remove" && external));
+      } else if (op.action === "remove") {
+        allowed = op.home === ":discard" && op.value === "discardable" && ["obsolete", "duplicate", "explicit_forget"].includes(op.existing);
+      } else {
+        allowed = op.home === op.target && op.value === "durable" && op.existing === (op.action === "add" ? "none" : "same_fact_update");
+      }
       if (!allowed || op.scope !== expected || (model.context.selected && scope !== model.context.selected)) {
         throw new WireError("INVALID_REQUEST", `Memory operations[${index}] ${op.action} to ${op.target} (${expected}) rejected: scope=${op.scope}, existing=${op.existing}, value=${op.value}, home=${op.home}. Batch unchanged; clarify before resubmitting.`);
       }

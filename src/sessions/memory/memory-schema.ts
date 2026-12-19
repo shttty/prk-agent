@@ -15,7 +15,7 @@ export const HUMAN_REQUEST_SCHEMA = Type.Object({ operations: Type.Array(Type.Ob
 const modelOperation = Type.Object({
   ...fields,
   scope: Type.Enum(["global", "project", "instance", "unresolved"], { description: "Where the fact applies" }),
-  existing: Type.Enum(["none", "same_fact_update", "obsolete", "duplicate", "explicit_forget", "keep", "space_only", "unresolved"], { description: "Status of the existing entry independent of capacity" }),
+  existing: Type.Enum(["none", "same_fact_update", "obsolete", "duplicate", "explicit_forget", "keep", "space_only", "unresolved"], { description: "Status of the existing entry or space_only for capacity management" }),
   value: Type.Enum(["durable", "current_turn", "discardable", "unresolved"]),
   home: Type.String({ minLength: 1, maxLength: 100, description: "Best layer name, specific alternative destination, :discard for retirement, or :unresolved" }),
 }, strict);

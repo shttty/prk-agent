@@ -14,7 +14,11 @@ Direct tool：`memory`；code mode：`gateway.memory(...)`。
 - `value`：`durable`、`current_turn`、`discardable`、`unresolved`。
 - `home`：建议层名、具体替代去向、`:discard`（淘汰）或 `:unresolved`。
 
-增改只接受归处与目标一致且有长期价值的新事实、同一事实更新，分别对应 `none`、`same_fact_update`。删除只接受 `discardable` + `:discard`，旧条须为过时、重复或用户明确要求遗忘。任一项不全、未决、仅腾空间或冲突则整批不写。网关验证结论之间及其与实际范围、操作、条目的结构一致性；事实语义和用户意图由模型判断。拒绝向模型报错并发 `extensionUi` 轻通知 `memories-rejected`（`count`、`proposals`，仅操作、目标、范围和建议去向，缺项为 `?`），处理后再提交。真人仍使用不带四项结论的原请求。
+增改要求归处与目标一致且有长期价值。新增用 `none`，同一事实更新用 `same_fact_update`。常规删除只接受 `discardable` + `:discard`，旧条须为过时、重复或用户明确要求遗忘。任一项不全、未决或冲突则整批不写。网关验证结论之间及其与实际范围、操作、条目的结构一致性；事实语义和用户意图由模型判断。拒绝向模型报错并发 `extensionUi` 轻通知 `memories-rejected`（`count`、`proposals`，仅操作、目标、范围和建议去向，缺项为 `?`），处理后再提交。真人仍使用不带四项结论的原请求。
+
+腾容量由模型自行处理：保留事实原地压缩，或下沉到可用的记忆库。下沉时模型收到入队成功或写入成功回执后再删改原条；无可用库或未成功时原地压缩。`memory` 不代调或验证外库回执。
+
+腾容量用 `existing=space_only`、`value=durable`；`replace` 的 `home` 为本层，`remove` 的 `home` 为本层或具体外库去向（存储层排除空白、冒号保留值和其他已配置层）。可单独操作或与正常写入同批。仅最终硬超限时整批不写，工具向模型返回用量、当前条目和容量指引，不发 `memories-rejected`。
 
 仅 Gateway 认定的 Main 另有以下入口；普通及派生会话均不能指定作用域。无选择器的模型写入仍绑定本会话。
 

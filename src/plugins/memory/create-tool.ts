@@ -6,7 +6,7 @@ import { MAIN_MEMORY_SCHEMA, MEMORY_REQUEST_SCHEMA, mainResultSchema, savedSchem
 import { selectMemory } from "../../sessions/memory/select-memory.ts";
 import type { SessionsGateway } from "../sessions/gateway-types.ts";
 import { response } from "../sessions/tools/format-response.ts";
-import { describeMemoryTool, MEMORY_TOOL_NAME } from "./tool-metadata.ts";
+import { CAPACITY_GUIDANCE, describeMemoryTool, MEMORY_TOOL_NAME } from "./tool-metadata.ts";
 
 export function createMemoryTool(store: MemoryStore, scope: MemoryContext, writable: () => boolean,
   saved: (result: MemoryResult) => void | Promise<void>, sessions?: SessionsGateway) {
@@ -34,7 +34,9 @@ export function createMemoryTool(store: MemoryStore, scope: MemoryContext, writa
         result = store.apply({ operations: request.operations }, context);
       } catch (error) {
         if (!(error instanceof WireError)) throw error;
-        return { isError: true, content: [{ type: "text" as const, text: error.message }], details: { rejected: true } };
+        const capacity = error.details?.overLimit === true;
+        const text = capacity ? `${error.message} ${CAPACITY_GUIDANCE}` : error.message;
+        return { isError: true, content: [{ type: "text" as const, text }], details: { rejected: !capacity } };
       }
       await saved(result);
       return response({ usage: result.usage, message: result.message });
