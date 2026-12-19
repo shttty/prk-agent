@@ -24,6 +24,12 @@ export default {
     closeError: "Dismiss error",
     label: "Terminal {{name}}",
   },
+  touch: {
+    select: "Select",
+    done: "Done",
+    copy: "Copy",
+    paste: "Paste",
+  },
   menu: {
     label: "Terminal actions",
     copy: "Copy",
@@ -35,7 +41,7 @@ export default {
   },
   action: {
     copyFailed: "Copy failed.",
-    readFailed: "Can’t read clipboard. Use Ctrl+Shift+V.",
+    readFailed: "Can’t read clipboard. Check your browser permissions.",
   },
   search: {
     label: "Find in terminal",

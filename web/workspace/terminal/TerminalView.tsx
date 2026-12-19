@@ -1,3 +1,5 @@
+import { useMediaQuery } from "@mantine/hooks";
+import { TerminalTouchActions } from "./context-menu/TerminalTouchActions.tsx";
 import { useTranslation } from "react-i18next";
 import type { PageApi } from "../../shell/page/page-types.ts";
 import { Button, Group, Text } from "@mantine/core";
@@ -20,6 +22,7 @@ const statusKeys: Record<string, (typeof STATUS_TEXT)[keyof typeof STATUS_TEXT]>
 
 export function TerminalView({ api, sessionId, name, active, generation, onGeneration, onClosed, onQuote }: TerminalViewProps) {
   const { t } = useTranslation();
+  const touch = useMediaQuery("(hover: none)");
   const { host, term, status, error, control, changeControl, clipboard, act, reopen, search } = useTerminalSession({ api, sessionId, name, active, generation, onGeneration, onClosed, onQuote });
   const key = statusKeys[status];
   const writable = control === "human" || control === "mine";
@@ -33,6 +36,7 @@ export function TerminalView({ api, sessionId, name, active, generation, onGener
       {status === "failed" ? <Button data-action="reopen-terminal" size="compact-xs" variant="default" ml="xs" onClick={reopen}>{t("terminal.view.reopen")}</Button> : null}</InlineAlert> : null}
     {clipboard.error ? <InlineAlert m="xs" flex="none" data-kind="clipboard-error" withCloseButton closeButtonLabel={t("terminal.view.closeError")} onClose={clipboard.clearError}>{clipboard.error}</InlineAlert> : null}
     <div className="pi-term-host" ref={host} aria-label={t("terminal.view.label", { name })} />
+    {touch && status === "connected" && <TerminalTouchActions host={host} term={term} writable={writable} act={clipboard.act} />}
     {search ? <TerminalSearch search={search.addon} term={term} host={host} onClose={search.close} /> : null}
     <TerminalMenu shell={name} menu={clipboard.menu} onClose={clipboard.closeMenu} onAction={act} quotable={Boolean(onQuote)} writable={writable} />
   </div>;

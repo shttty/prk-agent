@@ -24,6 +24,12 @@ export default {
     closeError: "关闭错误提示",
     label: "终端 {{name}}",
   },
+  touch: {
+    select: "选取",
+    done: "退出选取",
+    copy: "复制",
+    paste: "粘贴",
+  },
   menu: {
     label: "终端操作",
     copy: "复制",
@@ -35,7 +41,7 @@ export default {
   },
   action: {
     copyFailed: "复制失败。",
-    readFailed: "无法读取剪贴板，请用 Ctrl+Shift+V。",
+    readFailed: "无法读取剪贴板，请检查浏览器权限。",
   },
   search: {
     label: "在终端中查找",
