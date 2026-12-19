@@ -17,6 +17,7 @@ import { useEnvironmentGate } from "../environment/use-environment-gate.ts";
 import { targetError, type TargetErrorText } from "../target-errors/target-error.ts";
 import { BrowsePathButton } from "./BrowsePathButton.tsx";
 import { ConnectionFields } from "./ConnectionFields.tsx";
+import { useSshDraft } from "./ssh/use-ssh-draft.ts";
 import type { ConfigLoadFailure, DraftForm, EditorConfig } from "./editor-types.ts";
 import { PythonField } from "./PythonField.tsx";
 import { pickerStartDirectory } from "./picker-start-directory.ts";
@@ -53,7 +54,7 @@ function TargetForm({ actions, existingId, initialConfig, onClose }: TargetFormP
   const sessionError: string | null = useWorkbench((state: WorkbenchState) => state.session.error);
   const mutating = useWorkbench((state: WorkbenchState) => state.pending.has("targetMutating"));
   const issue = useWorkbench((state: WorkbenchState) => existingId ? state.targets.find((item) => item.id === existingId)?.configurationIssue : undefined);
-  const [form, setForm] = useState<DraftForm>(() => {
+  const [fields, setForm] = useState<Omit<DraftForm, "sshCommand">>(() => {
     const label = initialConfig?.label.trim() ?? "";
     return {
       id: initialConfig?.id.trim() || makeId("target"),
@@ -61,7 +62,6 @@ function TargetForm({ actions, existingId, initialConfig, onClose }: TargetFormP
       labelTouched: Boolean(label),
       tags: initialConfig?.tags.join(", ") ?? "",
       local: initialConfig?.local === true,
-      sshCommand: initialConfig?.sshCommand ?? "",
       python: initialConfig?.python ?? "",
       pythonIndexUrl: initialConfig?.pythonIndexUrl ?? "",
       cwd: initialConfig?.cwd ?? "",
@@ -78,6 +78,9 @@ function TargetForm({ actions, existingId, initialConfig, onClose }: TargetFormP
   const gate = useEnvironmentGate(actions, existingId || savedId || "");
   const retryEnvironment = () => void gate.start(() => {});
   const update = (patch: Partial<DraftForm>) => setForm((current) => ({ ...current, ...patch }));
+  const ssh = useSshDraft(initialConfig?.sshCommand, Boolean(initialConfig?.local || initialConfig?.sshCommand));
+  const form = { ...fields, sshCommand: ssh.command };
+  const blocked = !form.local && ssh.blocked;
   const inspection = useDraftInspection(actions, form, (hostname) => setForm((current) => current.labelTouched || !hostname ? current : { ...current, label: hostname }));
   const connected = inspection.probed?.status === "success";
 
@@ -112,6 +115,7 @@ function TargetForm({ actions, existingId, initialConfig, onClose }: TargetFormP
 
   function save(event: FormEvent) {
     event.preventDefault();
+    if (blocked) return;
     const blocker = saveBlocker(form);
     if (blocker) return setError({ text: t(BLOCKERS[blocker]) });
     const target = targetPayload(form, existingId ? initialConfig : null);
@@ -147,7 +151,7 @@ function TargetForm({ actions, existingId, initialConfig, onClose }: TargetFormP
         <ConfigurationIssueNotice issue={issue} />
         <TextInput id="target-label" label={t("instances.editor.label")} value={form.label} onChange={(event) => update({ label: event.currentTarget.value, labelTouched: true })} maxLength={200} required />
         <TextInput label={t("instances.editor.tags")} description={t("instances.editor.tagsHint")} value={form.tags} onChange={(event) => update({ tags: event.currentTarget.value })} maxLength={2048} />
-        <ConnectionFields form={form} update={update} inspection={inspection} />
+        <ConnectionFields form={form} update={update} inspection={inspection} ssh={ssh} />
         <PythonField form={form} update={update} inspection={inspection} connected={connected} onBrowse={openPicker} />
         <TextInput id="target-python-index-url" label={t("instances.editor.mirror")} type="url" placeholder={t("instances.editor.inherit")} value={form.pythonIndexUrl} onChange={(event) => update({ pythonIndexUrl: event.currentTarget.value })} />
         <Group align="flex-end" wrap="nowrap">
@@ -164,7 +168,7 @@ function TargetForm({ actions, existingId, initialConfig, onClose }: TargetFormP
         </section> : null}
         {existingId && (gate.failure || (gate.environment && DEPLOYING.has(gate.environment.status))) ? <EnvironmentProgress environment={gate.environment} failure={gate.failure} onDeploy={retryEnvironment} deploying={gate.waiting} linked={gate.linked} /> : null}
         {error.text || sessionError ? <InlineAlert id="target-editor-error" size="sm" data-code={error.code || undefined} data-reason={error.reason || undefined}>{error.text || sessionError}</InlineAlert> : null}
-        <Group justify="flex-end"><Button data-action="cancel" variant="default" onClick={onClose}>{t("instances.editor.cancel")}</Button><Button id="save-target" type="submit" loading={mutating}>{t("instances.editor.save")}</Button></Group>
+        <Group justify="flex-end"><Button data-action="cancel" variant="default" onClick={onClose}>{t("instances.editor.cancel")}</Button><Button id="save-target" type="submit" disabled={blocked} loading={mutating}>{t("instances.editor.save")}</Button></Group>
       </Stack>
     </form>
   );
