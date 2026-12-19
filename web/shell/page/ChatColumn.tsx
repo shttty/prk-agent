@@ -6,6 +6,7 @@ import type { CssVars, PageActions } from "./page-types.ts";
 import { MonitorPill } from "../../monitor/button/MonitorPill.jsx";
 import Chat from "../../chat/thread/Chat.jsx";
 import Crossfade from "../../design-system/crossfade/Crossfade.tsx";
+import { TelemetryMark } from "./chrome/TelemetryMark.tsx";
 import { SessionHeading } from "./chrome/SessionHeading.tsx";
 import { HEADING_ROOM } from "./page-constants.ts";
 import { StageCorner } from "../stage/stage-corner.ts";
@@ -40,6 +41,7 @@ export function ChatColumn({ mobile, actions, sessionRow, selectedSessionId, ban
     {banners}
     {!mobile && <Flex className="pi-chat-strip" h={36} pl={10} pr={8} gap={6} align="center" wrap="nowrap" flex="none">
       {chatWidth >= HEADING_ROOM ? <SessionHeading sessionRow={sessionRow} /> : null}
+      <TelemetryMark />
       <Popover opened={monitorUnfolded} position="bottom-end" offset={7} width="var(--pi-monitor-w)" zIndex="var(--pi-z-monitor-panel)" middlewares={PANEL_PLACEMENT} transitionProps={{ duration: 0 }} unstyled>
         <Popover.Target><MonitorPill sessionRow={sessionRow} opened={monitorUnfolded} onToggle={onToggleMonitor} /></Popover.Target>
         <Popover.Dropdown className="pi-monitor-dropdown">{monitorPanel}</Popover.Dropdown>

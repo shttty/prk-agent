@@ -35,6 +35,7 @@ import { noteScroll } from "./drafts/note-scroll.ts";
 import { flushScroll } from "./drafts/flush-scroll.ts";
 import { clearError } from "./notices/clear-error.ts";
 import { clearNotice } from "./notices/clear-notice.ts";
+import { syncTelemetry } from "./telemetry/sync-telemetry.ts";
 import { setNotice } from "./notices/set-notice.ts";
 import { sendMessage } from "./messages/send-message.ts";
 import { cancelOperation } from "./messages/cancel-operation.ts";
@@ -98,6 +99,7 @@ export function createWorkbenchActions(ctx: StoreContext) {
     clearError: bind(clearError),
     clearNotice: bind(clearNotice),
     setNotice: bind(setNotice),
+    syncTelemetry: bind(syncTelemetry),
     sendMessage: bind(sendMessage),
     resendLocalMessage: bind(resendLocalMessage),
     editLocalMessage: bind(editLocalMessage),

@@ -1,7 +1,9 @@
 import { useTranslation } from "react-i18next";
 import type { PageApi } from "../../shell/page/page-types.ts";
 import { useEffect, useState } from "react";
-import { IconActivity, IconNetwork } from "@tabler/icons-react";
+import { useWorkbench } from "../../workbench/subscription/use-workbench.ts";
+import { useWorkbenchStore } from "../../workbench/subscription/use-workbench-store.ts";
+import { IconDeviceDesktopAnalytics, IconActivity, IconNetwork } from "@tabler/icons-react";
 import { NumberInput, Text, TextInput } from "@mantine/core";
 import InlineAlert from "../../design-system/inline-alert/InlineAlert.tsx";
 import { PrkSwitch } from "../../design-system/switch/PrkSwitch.tsx";
@@ -15,6 +17,9 @@ const PORT_RANGE = { min: 1024, max: 65_535 };
 /** Settings → 通用 → 调试: the browser-only debug mode, and the Gateway's metrics endpoint (global config, applied at once). */
 export function DebugSettings({ api }: { api: PageApi }) {
   const { t } = useTranslation();
+  const { actions } = useWorkbenchStore();
+  const enabled = useWorkbench(state => Boolean(state.telemetry));
+  const reports = useWorkbench(state => state.telemetryReports);
   const { view, failure, setFailure, saving, save } = useMetricsSettings(api);
   const [draft, setDraft] = useState<number | string>(() => view?.port ?? "");
   const [host, setHost] = useState(() => view?.host ?? "");
@@ -42,6 +47,13 @@ export function DebugSettings({ api }: { api: PageApi }) {
     <div className="pi-settings-group">
       <DebugModeSetting />
       <div className="pi-settings-row is-static">
+        <span className="pi-settings-icon" aria-hidden="true"><IconDeviceDesktopAnalytics size={16} stroke={1.7} /></span>
+        <label className="pi-settings-title" htmlFor="setting-telemetry-enabled">{t("settings.telemetry.label")}</label>
+        {typeof reports === "number" && <Text id="telemetry-retained" size="xs" c="dimmed">{t("settings.telemetry.retained", { total: reports })}</Text>}
+        <PrkSwitch id="setting-telemetry-enabled" checked={enabled} disabled={typeof reports !== "number"}
+          onChange={event => void actions.syncTelemetry(event.currentTarget.checked)} />
+      </div>
+      <div className="pi-settings-row is-static">
         <span className="pi-settings-icon" aria-hidden="true"><IconActivity size={16} stroke={1.7} /></span>
         <label className="pi-settings-title" htmlFor="setting-metrics-enabled">{t(label)}</label>
         <NumberInput id="setting-metrics-port" aria-label={t("settings.debug.port")} size="xs" w={72} hideControls allowDecimal={false} allowNegative={false}
@@ -56,6 +68,7 @@ export function DebugSettings({ api }: { api: PageApi }) {
           onChange={(event) => setHost(event.currentTarget.value)} onBlur={commitHost} onKeyDown={(event) => { if (event.key === "Enter") commitHost(); }} />
       </div>
     </div>
+    {reports === "failed" && <InlineAlert id="telemetry-error" role="alert" size="xs">{t("settings.telemetry.failed")}</InlineAlert>}
     {view?.url ? <Text id="metrics-url" size="xs" c="dimmed" className="pi-settings-copyable">{view.url}</Text> : null}
     {error ? <InlineAlert id="metrics-error" role="alert" size="xs">{error}</InlineAlert> : null}
   </section>;

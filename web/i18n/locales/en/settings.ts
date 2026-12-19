@@ -8,6 +8,17 @@ export default {
   debugMode: {
     label: "Debug mode",
   },
+  telemetry: {
+    label: "UI telemetry",
+    retained: "Stored: {{total}}",
+    mark: "Jump!",
+    sent: "Jump marker received.",
+    rejected: "Telemetry is off. Marker rejected.",
+    unconfirmed: "No receipt for the jump marker.",
+    cooldown: "Wait a second before marking again.",
+    cancelled: "Telemetry is off. Marker not sent.",
+    failed: "Could not confirm telemetry status. Reopen settings to retry.",
+  },
   debug: {
     metrics: "Gateway metrics",
     portRange: "Port must be an integer in the range {{min}}–{{max}}.",

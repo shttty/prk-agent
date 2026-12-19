@@ -158,6 +158,7 @@ export type WorkbenchState = {
   selectedSessionId: string | null;
   session: SelectedSessionState;
   extensionUiRenderIntervalMs: number | null;
+  telemetryReports: number | "loading" | "failed" | null;
   telemetry: ReturnType<typeof import("./telemetry/start-ui-telemetry.ts").startUiTelemetry> | null;
   gatewayRestartUnit: string | null;
   authEnabled: boolean;

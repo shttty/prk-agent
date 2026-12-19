@@ -8,6 +8,17 @@ export default {
   debugMode: {
     label: "调试模式",
   },
+  telemetry: {
+    label: "前端遥测",
+    retained: "已留存 {{total}} 条",
+    mark: "刚才跳了",
+    sent: "已收到跳动标记。",
+    rejected: "遥测已关闭，标记未被接收。",
+    unconfirmed: "没收到标记回执。",
+    cooldown: "标记太快了，稍等一秒再试。",
+    cancelled: "遥测已关闭，标记未发送。",
+    failed: "无法确认遥测状态，请重新打开设置。",
+  },
   debug: {
     metrics: "Gateway 指标",
     portRange: "端口需为 {{min}}–{{max}} 的整数。",

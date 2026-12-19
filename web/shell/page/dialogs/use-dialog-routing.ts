@@ -14,7 +14,7 @@ type DialogRoutingOptions = {
 export function useDialogRouting({ sessionRequest, setDialog, actions, setSidebarOpen, setSettingsSection, setSettingsOpen, setDialogSerial, store, setReloadWarning }: DialogRoutingOptions) {
   return useMemo(() => {
     const selectSession = (name: string) => { sessionRequest.current += 1; setDialog(null); void actions.selectSession(name); setSidebarOpen(false); };
-    const showSettings = (section: string | null) => { setSidebarOpen(false); setSettingsSection(section); setSettingsOpen(true); };
+    const showSettings = (section: string | null) => { setSidebarOpen(false); setSettingsSection(section); setSettingsOpen(true); void actions.syncTelemetry(); };
     // `project` ({id,name} | null) rides along for project-scoped dialogs; omitted for the rest.
     const open = (type: string, targetName?: string | null, project?: { id: string; name: string } | null) => {
       sessionRequest.current += 1;

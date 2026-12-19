@@ -1,3 +1,4 @@
+import { TelemetryMark } from "./TelemetryMark.tsx";
 import { sessionTitle } from "../../../sessions/session-title.ts";
 import { useTranslation } from "react-i18next";
 import type { ReactNode } from "react";
@@ -48,6 +49,7 @@ export function Topbar({ mobile, sessionRow, status, place, sidebarOpen, onOpenS
     </Group>
     <Group gap={mobile ? "clamp(2px, 10vw - 30px, var(--mantine-spacing-xs))" : "xs"} wrap="nowrap">
       {sessionRow && <Group className="topbar-status" data-status={status} title={t("shell.topbar.status", { status: label(status) })} gap={7} wrap="nowrap" h={mobile ? 26 : 28} px={mobile ? 8 : 11}><StatusDot tone={statusTone(status)} size={7} />{mobile ? null : <span>{label(status)}</span>}</Group>}
+      {mobile && sessionRow && <TelemetryMark mobile />}
       {mobile && recoverButton}
       {mobile && sessionRow && <MonitorButton sessionRow={sessionRow} opened={monitorSheet} onToggle={onToggleMonitor} />}
       {mobile && workspaceAvailable && !workspaceOpen && <Tooltip label={t("shell.topbar.workspace")}><ActionIcon id="toggle-workspace" variant="subtle" color="gray" size="lg" aria-label={t("shell.topbar.expandWorkspace")} aria-expanded={false} onClick={onToggleWorkspace}><IconLayoutSidebarRight size={19} /></ActionIcon></Tooltip>}
