@@ -6,7 +6,6 @@ import { useWorkbench } from "../../../workbench/subscription/use-workbench.ts";
 import { Button } from "@mantine/core";
 import { currentRunStage } from "../../composer/run-stage/current-run-stage.ts";
 import { useTicker } from "../tool-calls/use-ticker.ts";
-import { saveDisclosure } from "../presentation/save-disclosure.ts";
 import { kernelCellSelectors } from "../tool-calls/kernel-cell/kernel-cell-selectors.ts";
 import { kernelCellPresentation } from "../tool-calls/kernel-cell/kernel-cell-presentation.ts";
 import { toolState } from "../tool-calls/tool-state.ts";
@@ -107,15 +106,13 @@ export function TurnProcess({ groupKey, indices, children }: { groupKey: string;
           const group = event.currentTarget.closest("details");
           const toolKey = presentationKey(sessionId, failed.toolCallId);
           const tool = group?.querySelector<HTMLElement>(`[data-tool-key="${CSS.escape(toolKey)}"]`);
-          if (!tool) return;
-          context?.preserveDisclosure(event.currentTarget);
-          saveDisclosure(context?.actions, key, true);
-          if (tool instanceof HTMLDetailsElement) saveDisclosure(context?.actions, toolKey, true);
-          requestAnimationFrame(() => {
-            const target = tool.querySelector<HTMLElement>(":scope > summary") ?? tool;
-            target.focus({ preventScroll: true });
-            target.scrollIntoView({ block: "center", behavior: "instant" });
-          });
+          if (!tool || !group) return;
+          // Native reveal shares the search path: onToggle saves the opening and skips the fold transition.
+          group.open = true;
+          if (tool instanceof HTMLDetailsElement) tool.open = true;
+          const target = tool.querySelector<HTMLElement>(":scope > summary") ?? tool;
+          target.focus({ preventScroll: true });
+          target.scrollIntoView({ block: "center", behavior: "instant" });
         }}>{t("transcript.process.locate")}</Button>}
       </summary>
       {body}

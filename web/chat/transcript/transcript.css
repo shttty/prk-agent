@@ -45,9 +45,9 @@
 .pi-transcript-search {
   position: absolute;
   top: .6rem;
-  right: 1rem;
+  right: calc(1rem + var(--pi-monitor-side, 0px));
   z-index: var(--pi-z-chat-search);
-  width: min(32rem, calc(100% - 2rem));
+  width: min(32rem, calc(100% - 2rem - var(--pi-monitor-side, 0px)));
   flex-wrap: wrap;
   border: 1px solid var(--pi-line);
   border-radius: var(--pi-radius);
