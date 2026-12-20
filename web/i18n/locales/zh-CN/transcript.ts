@@ -15,6 +15,7 @@ export default {
     quiet_other: "安静了 {{count}}s",
   },
   process: {
+    failedStep: "第 {{number}} 步出错", locate: "查看失败步骤",
     region: "执行过程",
     calls_other: "{{count}} 次工具调用",
     running: "正在处理",

@@ -15,6 +15,7 @@ export default {
     quiet_one: "Quiet for {{count}}s", quiet_other: "Quiet for {{count}}s",
   },
   process: {
+    failedStep: "Step {{number}} failed", locate: "Show failed step",
     region: "Execution details",
     calls_one: "{{count}} tool call", calls_other: "{{count}} tool calls",
     running: "Processing",

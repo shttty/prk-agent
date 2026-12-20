@@ -34,11 +34,17 @@ function Subject({ message, messages, id }: { message: TranscriptMessage; messag
   const snippet = message.content.find(part => part.type === "text")?.text;
   const stamp = (messages?.at(-1) ?? message).metadata.custom.sdkTimestamp;
   return <summary data-action={messages ? "toggle-arrivals" : "toggle-letter"} data-message-id={id}
+    data-entry-id={messages ? message.metadata.custom.entryId : undefined}
     className={messages ? "pi-message" : undefined} onClick={event => {
       event.preventDefault();
       const parent = event.currentTarget.parentElement;
       view?.preserveDisclosure(event.currentTarget);
-      if (parent instanceof HTMLDetailsElement) parent.open = !parent.open;
+      if (!(parent instanceof HTMLDetailsElement)) return;
+      parent.open = !parent.open;
+      if (messages && parent.open && !parent.querySelector(":scope > details[open]")) {
+        const first = parent.querySelector(":scope > details");
+        if (first instanceof HTMLDetailsElement) first.open = true;
+      }
     }}>
     {messages && <IconMail size={16} />}
     <strong>{many ? t("transcript.selection.others", { name }) : name}</strong>

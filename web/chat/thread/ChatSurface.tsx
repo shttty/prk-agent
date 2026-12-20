@@ -30,7 +30,6 @@ import { noteScrollIntent as noteScrollIntentBody } from "../transcript/note-scr
 import { revealKernelCell as moveToKernelCell } from "../transcript/tool-calls/kernel-cell/reveal-kernel-cell.ts";
 import { SearchMatchContext } from "../transcript/search-match-context.ts";
 import { useTranscriptSearch } from "../transcript/use-transcript-search.ts";
-import { TranscriptSearch } from "../transcript/TranscriptSearch.tsx";
 import { ComposerFeedback } from "../composer/ComposerFeedback.tsx";
 import { ComposerDock } from "../composer/ComposerDock.tsx";
 import { QuoteSelection } from "../transcript/messages/quotes/QuoteSelection.tsx";
@@ -156,7 +155,6 @@ export function ChatSurface({ actions, messageCount, onViewTerminal, onOpenSetti
           {!archived && <QuoteSelection key={snapshotSessionId} actions={actions} />}
           <ExtensionRegion actions={actions} placement="header" />
           <ExtensionToasts />
-          <TranscriptSearch model={searchModel} />
           <div className="pi-transcript-stage">
             <div id="transcript" ref={viewportRef} className="pi-transcript transcript" onScroll={(event) => { saveScroll(event); loadAtTop(event.currentTarget); }}
             onWheel={noteScrollIntent} onTouchStart={noteScrollIntent} onTouchMove={noteScrollIntent} onPointerDown={noteScrollIntent}>
@@ -181,7 +179,7 @@ export function ChatSurface({ actions, messageCount, onViewTerminal, onOpenSetti
               </ThreadPrimitive.Empty>
             </Stack>
             </div>
-            <TurnNavigator source={source} clearSource={setSource} actions={actions} viewportRef={viewportRef} listRef={listRef} revealMessage={revealMessage} setFollowing={setFollowing} scrollReady={scrollReady} sessionId={snapshotSessionId} streamId={streamId} messageCount={renderedMessageCount} historyRevision={history.revision} turnJumpRef={turnJumpRef} />
+            <TurnNavigator search={searchOpen ? searchModel : undefined} source={source} clearSource={setSource} actions={actions} viewportRef={viewportRef} listRef={listRef} revealMessage={revealMessage} setFollowing={setFollowing} scrollReady={scrollReady} sessionId={snapshotSessionId} streamId={streamId} messageCount={renderedMessageCount} historyRevision={history.revision} turnJumpRef={turnJumpRef} />
           </div>
           <Box className="pi-composer-wrap">
             <ComposerFeedback ref={composerOverlaysRef} actions={actions} sessionId={snapshotSessionId} archived={archived}

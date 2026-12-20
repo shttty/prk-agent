@@ -21,6 +21,10 @@
 @media (pointer: coarse) { .pi-turn-summary { min-height: 2.75rem; } }
 
 .pi-turn-summary:hover { color: var(--pi-ink-2); }
+.pi-turn-summary [data-action="locate-failed-step"] { flex: none; }
+@media (pointer: coarse) {
+  .pi-turn-summary [data-action="locate-failed-step"] { min-height: 2.5rem; }
+}
 
 .pi-turn-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-variant-numeric: tabular-nums; }
 

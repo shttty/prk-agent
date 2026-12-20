@@ -43,7 +43,9 @@ export function findActiveTurn(
     const entryId = node.getAttribute("data-entry-id");
     const turn = (id ? messageToTurn.get(id) : undefined) ?? (entryId ? turnByEntryId.get(entryId) : undefined);
     if (turn === undefined) continue;
+    if (node.matches(".pi-message-peer") && node.closest("details[data-arrival]:not([open])")) continue;
     const rect = node.getBoundingClientRect();
+    if (rect.height === 0) continue;
     if (rect.top <= focalY && rect.bottom >= focalY) return turn;
     if (rect.top <= focalY) aboveCandidate = turn;
     else if (firstVisible === null && rect.bottom > viewportRect.top) firstVisible = turn;

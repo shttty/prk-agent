@@ -47,8 +47,8 @@
   top: .6rem;
   right: 1rem;
   z-index: var(--pi-z-chat-search);
-  max-width: calc(100% - 2rem);
-  flex-wrap: nowrap;
+  width: min(32rem, calc(100% - 2rem));
+  flex-wrap: wrap;
   border: 1px solid var(--pi-line);
   border-radius: var(--pi-radius);
   padding: .3rem .35rem .3rem .7rem;
@@ -56,14 +56,17 @@
   box-shadow: var(--pi-shadow);
 }
 
-.pi-transcript-search .mantine-TextInput-root { min-width: 0; width: 13rem; }
+.pi-transcript-search .mantine-TextInput-root { min-width: 0; flex: 1; }
 
 @media (max-width: 700px) {
-  .pi-transcript-search { right: .5rem; left: .5rem; }
+  .pi-transcript-search { right: .5rem; left: .5rem; width: calc(100% - 1rem); }
   .pi-transcript-search .mantine-TextInput-root { width: auto; flex: 1; }
 }
 
 .pi-search-scope { white-space: nowrap; }
+.pi-search-turns { border-top: 1px solid var(--pi-line); order: 2; }
+.pi-search-turns button:hover, .pi-search-turns button:focus-visible { background: var(--pi-hover); }
+.pi-search-turns button { border-radius: var(--pi-radius-sm); }
 
 @media (max-width: 700px) {
   .pi-transcript-search { flex-wrap: wrap; }

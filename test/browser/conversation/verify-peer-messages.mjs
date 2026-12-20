@@ -18,7 +18,8 @@ export async function verifyPeerMessages(f, parent, child) {
     const batch = f.page.locator('[data-arrival="batch"]').filter({ has: message }).first();
     await batch.waitFor();
     if (!await batch.evaluate(node => node.open)) await batch.locator('[data-action="toggle-arrivals"]').click();
-    await batch.locator('[data-arrival="letter"]').filter({ has: message }).first().locator('[data-action="toggle-letter"]').click();
+    const letter = batch.locator('[data-arrival="letter"]').filter({ has: message }).first();
+    if (!await letter.evaluate(node => node.open)) await letter.locator('[data-action="toggle-letter"]').click();
   }
   await result.getByText("Result line 1").waitFor();
   await rows.locator('[data-peer-report="failure"]').first().waitFor();
