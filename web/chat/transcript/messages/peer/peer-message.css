@@ -106,6 +106,8 @@ button.pi-peer-artifact:hover { text-decoration: underline; text-underline-offse
 
 .pi-peer-meta { color: var(--pi-faint); }
 
+.pi-arrival[data-revealing]::details-content,
+.pi-arrival[data-revealing] > details::details-content { transition: none; }
 .pi-arrival > summary, .pi-arrival details[data-arrival] > summary {
   display: flex;
   align-items: center;

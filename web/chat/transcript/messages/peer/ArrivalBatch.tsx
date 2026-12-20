@@ -1,4 +1,4 @@
-import { useContext, type ReactNode } from "react";
+import { useContext, type ReactNode, type SyntheticEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { IconChevronRight, IconMail } from "@tabler/icons-react";
 import { activeLanguage } from "../../../../i18n/language-preference.ts";
@@ -7,16 +7,30 @@ import { useWorkbench } from "../../../../workbench/subscription/use-workbench.t
 import type { TranscriptMessage } from "../../../conversation/conversation-types.ts";
 import { shortSessionId } from "../../tool-calls/short-session-id.ts";
 import { PresentationContext } from "../../presentation-context.ts";
+import { presentationKey } from "../../presentation/presentation-key.ts";
+import { readDisclosure } from "../../presentation/read-disclosure.ts";
+import { saveDisclosure } from "../../presentation/save-disclosure.ts";
 import "./peer-message.css";
 
 const clock = new Intl.DateTimeFormat(activeLanguage, { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
 type ArrivalBatchProps = { id: string; messages: TranscriptMessage[]; render: (id: string) => ReactNode };
 export function ArrivalBatch({ id, messages, render }: ArrivalBatchProps) {
+  const view = useContext(PresentationContext);
   const first = messages[0];
   if (!first) return null;
-  return <details className="pi-arrival" data-arrival="batch">
+  const disclosure = (key: string) => {
+    const open = readDisclosure(view?.openedTools, key);
+    return { open, onToggle(event: SyntheticEvent<HTMLDetailsElement>) {
+      const node = event.currentTarget;
+      if (node === event.target && node.open !== open) saveDisclosure(view?.actions, key, node.open);
+    } };
+  };
+  // The letter that identified the open batch can move into its middle when history grows.
+  const batchKey = (message: TranscriptMessage) => presentationKey(view?.sessionId, `batch:${message.id}`);
+  const member = messages.find(message => readDisclosure(view?.openedTools, batchKey(message))) ?? first;
+  return <details className="pi-arrival" data-arrival="batch" {...disclosure(batchKey(member))}>
     <Subject messages={messages} message={first} id={id} />
-    {messages.map(message => <details key={message.id} data-arrival="letter">
+    {messages.map(message => <details key={message.id} data-arrival="letter" {...disclosure(presentationKey(view?.sessionId, `letter:${message.id}`))}>
       <Subject message={message} />
       {render(message.id)}
     </details>)}

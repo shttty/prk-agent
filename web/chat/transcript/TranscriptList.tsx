@@ -135,7 +135,7 @@ export function TranscriptList({ ref, viewportRef, history, following, mayFollow
   }, [geometry.width, display, virtualizer, measureMounted]);
 
   const revealMounted = useCallback((id: string, options?: RevealOptions) => {
-    const offset = messageScrollOffset(viewportRef.current, id, options);
+    const offset = messageScrollOffset(viewportRef.current, id, options, virtualizer.measureElement);
     if (offset === undefined) return false;
     if (offset === null) return true;
     command("reveal", () => virtualizer.scrollToOffset(offset, { behavior: options?.behavior ?? "instant" }));
@@ -172,8 +172,9 @@ export function TranscriptList({ ref, viewportRef, history, following, mayFollow
       const viewport = viewportRef.current;
       // At the pager (including its gap), TanStack sees the pager key rather
       // than the old first message. Retain the first visible message instead.
-      const onPager = viewport && pageRows && virtualizer.getVirtualItemForOffset(viewport.scrollTop)?.key === PAGE_KEY;
-      setPrepend({ firstId, anchor: viewport && onPager ? visiblePresentationAnchor(viewport) : null });
+      const top = viewport && pageRows ? virtualizer.getVirtualItemForOffset(viewport.scrollTop)?.key : null;
+      const rekeys = top === firstId && firstId && batches.has(firstId);
+      setPrepend({ firstId, anchor: viewport && (top === PAGE_KEY || rekeys) ? visiblePresentationAnchor(viewport) : null });
     },
   }));
   useLayoutEffect(() => {
