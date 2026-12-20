@@ -94,7 +94,6 @@ export default {
     usage: "Memory usage",
   },
   panel: {
-    noTools: "No tool calls in this turn.",
     activity: "Session activity",
     letters: "Inbox",
     more: "Show details",

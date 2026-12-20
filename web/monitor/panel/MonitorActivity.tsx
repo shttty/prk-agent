@@ -5,7 +5,6 @@ import { IconChevronRight, IconListDetails, IconMail } from "@tabler/icons-react
 import { useWorkbench } from "../../workbench/subscription/use-workbench.ts";
 import { statusTone } from "../../sessions/details/status-tone.ts";
 import { PackedButton } from "./PackedButton.tsx";
-import { Text } from "@mantine/core";
 import { useTranslation } from "react-i18next";
 import { LetterList } from "../../chat/composer/LetterList.tsx";
 import { ToolActivity } from "../../chat/composer/run-stage/ToolActivity.tsx";
@@ -28,13 +27,13 @@ function ActivitySections({ packed, afterClose }: { packed: boolean; afterClose:
     <PackedButton part="letters" icon={IconMail} name={t("monitor.panel.letters")} count={letters.length} />
   </>;
   return <>
-    <details open className="pi-monitor-section pi-monitor-activity" data-activity="tools">
+    {tools.length > 0 && <details open className="pi-monitor-section pi-monitor-activity" data-activity="tools">
       <summary>{t("monitor.panel.activity")} <span>{tools.length}</span><IconChevronRight size={15} stroke={1.6} /></summary>
-      {tools.length ? <ToolActivity tools={tools} /> : <Text c="dimmed" size="sm">{t("monitor.panel.noTools")}</Text>}
-    </details>
-    <details open className="pi-monitor-section pi-monitor-activity" data-activity="letters">
+      <ToolActivity tools={tools} />
+    </details>}
+    {letters.length > 0 && <details open className="pi-monitor-section pi-monitor-activity" data-activity="letters">
       <summary>{t("monitor.panel.letters")} <span>{letters.length}</span><IconChevronRight size={15} stroke={1.6} /></summary>
       <LetterList letters={letters} close={afterClose} />
-    </details>
+    </details>}
   </>;
 }

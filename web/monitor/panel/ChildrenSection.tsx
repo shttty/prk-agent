@@ -104,9 +104,7 @@ export function ChildrenSection({ actions, childrenRows: children, now, onSelect
     if (armedId !== null && !armedStillStoppable) disarm(armedId);
   }, [armedId, armedStillStoppable, disarm]);
 
-  if (!children.length) return <section id="monitor-children" className="pi-monitor-section pi-monitor-empty" data-count="0">
-    {t("monitor.children.title")} <span>0</span>
-  </section>;
+  if (!children.length) return null;
   const { counts, text, details } = childrenSummary(children);
   return <FoldSection name="children" title={t("monitor.children.title")} summary={text} details={details} id="monitor-children" data-count={children.length} data-running={counts.running ?? 0} data-delivered={counts.delivered ?? 0} aria-label={t("monitor.children.label")}>
     <ul className="pi-monitor-children">

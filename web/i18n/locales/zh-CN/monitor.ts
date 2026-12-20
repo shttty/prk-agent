@@ -86,7 +86,6 @@ export default {
     usage: "内存占用",
   },
   panel: {
-    noTools: "本轮暂无工具调用。",
     activity: "会话动态",
     letters: "信箱",
     more: "详细监控",
