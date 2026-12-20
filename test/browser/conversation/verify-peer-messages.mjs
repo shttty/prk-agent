@@ -12,9 +12,16 @@ export async function verifyPeerMessages(f, parent, child) {
   await f.open(parent);
   const rows = f.page.locator(".pi-message-peer");
   const result = rows.filter({ has: f.page.locator('[data-peer-report="result"]') });
+  const plain = rows.filter({ hasText: "Progress line 1" });
+  const failure = rows.filter({ has: f.page.locator('[data-peer-report="failure"]') }).first();
+  for (const message of [result, plain, failure]) {
+    const batch = f.page.locator('[data-arrival="batch"]').filter({ has: message }).first();
+    await batch.waitFor();
+    if (!await batch.evaluate(node => node.open)) await batch.locator('[data-action="toggle-arrivals"]').click();
+    await batch.locator('[data-arrival="letter"]').filter({ has: message }).first().locator('[data-action="toggle-letter"]').click();
+  }
   await result.getByText("Result line 1").waitFor();
   await rows.locator('[data-peer-report="failure"]').first().waitFor();
-  const plain = rows.filter({ hasText: "Progress line 1" });
   await plain.locator(".pi-message-fold[data-folded]").waitFor();
   assert(await plain.locator(".pi-message-fold").evaluate((node) => node.clientHeight < 100), "peer preview stays a few lines high");
 
