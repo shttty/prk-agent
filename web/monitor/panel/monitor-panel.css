@@ -1,16 +1,16 @@
 /* The desktop popover and phone sheet share the card; page.css owns clearance. */
 .pi-monitor-panel {
-  --pi-monitor-cpu: light-dark(#397791, #a2d4e5);
-  --pi-monitor-ram: light-dark(#83799f, #b5b3d2);
-  --pi-monitor-sub: light-dark(#445c71, #b7c1d1);
+  --pi-monitor-cpu: color-mix(in srgb, var(--pi-accent) 85%, var(--pi-muted));
+  --pi-monitor-ram: color-mix(in srgb, var(--pi-muted) 70%, var(--pi-syn-keyword));
+  --pi-monitor-sub: color-mix(in srgb, var(--pi-muted) 65%, var(--pi-ink-2));
   --pi-monitor-pad: 20px;
   min-height: 0;
   overflow: hidden;
-  border: 1px solid light-dark(var(--pi-line-strong), #bfd6ed20);
+  border: 1px solid var(--pi-line-strong);
   border-radius: 24px;
-  --pi-monitor-wash: radial-gradient(ellipse 105% 42% at 85% -7%, #8ec7df0f, transparent), linear-gradient(160deg, light-dark(#fcfefffb, #2d3848fa), light-dark(#f1f6fbf9, #293342fa) 78%);
+  --pi-monitor-wash: radial-gradient(ellipse 105% 42% at 85% -7%, color-mix(in srgb, var(--pi-accent) 6%, transparent), transparent), linear-gradient(160deg, color-mix(in srgb, var(--pi-overlay-solid) 55%, var(--pi-surface)), color-mix(in srgb, var(--pi-overlay-solid) 75%, var(--pi-tree)) 78%);
   background: var(--pi-monitor-wash);
-  box-shadow: inset 0 1px 0 #ffffff05, var(--pi-shadow-overlay);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--pi-ink) 2%, transparent), var(--pi-shadow-overlay);
   color: var(--pi-ink);
   font-family: var(--pi-font-ui);
   font-variant-numeric: tabular-nums;
@@ -23,7 +23,7 @@
 .pi-monitor-card-body { padding-inline: var(--pi-monitor-pad); }
 .pi-monitor-scroll { flex: 1 1 auto; min-height: 86px; padding-bottom: 5px; }
 .pi-monitor-overview { flex: none; padding-block: 13px 3px; }
-.pi-monitor-unfold { flex: none; height: 33px; margin-bottom: 5px; padding-bottom: 2px; border-radius: var(--pi-radius-sm); font: 400 12.5px/1.6 var(--pi-font-ui); color: light-dark(#385f78, #b8d4e4); }
+.pi-monitor-unfold { flex: none; height: 33px; margin-bottom: 5px; padding-bottom: 2px; border-radius: var(--pi-radius-sm); font: 400 12.5px/1.6 var(--pi-font-ui); color: color-mix(in srgb, var(--pi-accent-strong) 55%, var(--pi-ink-2)); }
 @media (hover: hover) { .pi-monitor-unfold:hover, .pi-monitor-packed button:hover { background: var(--pi-hover); } }
 .pi-monitor-unfold[aria-expanded="true"] { margin-top: 7px; }
 .pi-monitor-packed { display: flex; flex: none; align-items: center; justify-content: space-around; height: 58px; padding: 9px 12px 11px; border-top: 1px solid var(--pi-line); }
