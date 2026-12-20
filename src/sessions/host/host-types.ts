@@ -90,6 +90,7 @@ export interface SubmitMessageRequest {
   readonly expandPromptTemplates?: boolean;
   readonly queue?: "steer" | "followUp";
   readonly userInput?: boolean;
+  readonly onQueued?: (code: "compacting" | "starting") => void;
   /** Server-owned notification metadata; never inferred from ordinary message text. */
   readonly internalNotification?: Readonly<Record<string, unknown>>;
 }

@@ -119,6 +119,7 @@ export default {
     edit: "Edit again",
     resendTitle: "Resend",
     resend: "Resend",
+    compacting: "Compacting, queued", starting: "Starting, queued",
     sending: "Sending…",
     failed: "Copy failed. Copy manually",
     copied: "Copied",

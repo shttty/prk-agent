@@ -35,7 +35,7 @@ export default {
     compactingSteer: "Compacting. Send to steer the current task", compactingFollowUp: "Compacting. Send to queue a follow-up",
     runningSteer: "Running. Send to steer the current task", runningFollowUp: "Running. Send to queue a follow-up",
     expanded: "Enter for a new line, click Send to send", resume: "Send a message to restore the execution environment",
-    sleeping: "Session sleeping. Type to wake it", compact: "Compacting. Send when finished",
+    sleeping: "Session sleeping. Type to wake it", compact: "Compacting. Send to queue a message",
     default: "Send a message…",
   },
   help: { fill: "Insert {{label}}", closeLabel: "Close help", usage: "Usage", notes: "Notes", close: "Close" },

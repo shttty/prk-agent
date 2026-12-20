@@ -36,6 +36,7 @@ export type { ManagedSessionSnapshot, SessionRecovery, SessionState } from "../.
 export type { HostedExtensionUiSnapshot, HostedNode } from "../../sessions/extension-ui/ui-types.ts";
 export type { SessionReadIssue } from "../../sessions/history/history-types.ts";
 export type { KernelCellDelivery } from "../../sessions/history/kernel-cells/delivery-types.ts";
+export type { QueueCode } from "../native-interactions/send-records/send-record-types.ts";
 export type { HostState, SessionHostEvent, SessionHostSnapshot } from "../../sessions/host/host-types.ts";
 export type { HostOperationSnapshot, OperationCompletion } from "../../sessions/host/operations/operation-types.ts";
 export type { MemoryChange } from "../../sessions/memory/memory-types.ts";

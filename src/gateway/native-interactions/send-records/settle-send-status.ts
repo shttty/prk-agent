@@ -15,6 +15,7 @@ export async function settleSendStatus(records: SendRecords, sessionId: string, 
     await record.settled;
     record = log.entries.get(requestId);
   }
+  if (record?.state === "queued") return { requestId, status: "queued", code: record.code };
   if (record?.state === "accepted") return { requestId, status: "accepted", operationId: record.operationId };
   if (record?.state === "handled") return { requestId, status: "handled" };
   if (record) return { requestId, status: "refused" };

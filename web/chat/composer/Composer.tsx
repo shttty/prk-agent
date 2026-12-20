@@ -53,7 +53,7 @@ export function Composer({ actions, model }: { actions: ChatActions; model: Comp
   const stopping = useWorkbench((state) => state.session.pending.has("stopping"));
   const promptKey = useWorkbench((state) => (state.session.extensionUi?.prompts ?? []).map((prompt) => prompt.id).join("|"));
   const canStop = Boolean(stopTarget && connected && !cancelling && !stopping);
-  const sendDisabled = model.waitingForSession || compacting || !hasDraft || !selectedSessionId || submitting || uiLoading || (referenceMenuOpen && model.referenceCandidates.loading);
+  const sendDisabled = model.waitingForSession || !hasDraft || !selectedSessionId || submitting || uiLoading || (referenceMenuOpen && model.referenceCandidates.loading);
   const waitingTitle = model.waitingForSession ? t("composer.input.waitingTitle") : undefined;
   const footer = useElementSize();
   const phone = useMediaQuery("(max-width: 700px)", false, { getInitialValueInEffect: false });

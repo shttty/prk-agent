@@ -13,7 +13,7 @@ export function persistCurrentSession(ctx: StoreContext) {
   // still in flight is saved the same way: its text already left the composer, and only that record can say where it went.
   const sendReceipts: SavedSendEntry[] = [];
   for (const [requestId, { status, text, streamId, optimistic, error, unconfirmable }] of ctx.state.session.localMessages) {
-    if (status !== "accepted") sendReceipts.push([requestId, { status: status === "sending" ? "unknown" : status, text, streamId, optimistic, error, unconfirmable }]);
+    if (status !== "accepted") sendReceipts.push([requestId, { status: status === "failed" ? "failed" : "unknown", text, streamId, optimistic, error, unconfirmable }]);
   }
   ctx.storage.persistSession(sessionId, {
     draft: ctx.state.draft,

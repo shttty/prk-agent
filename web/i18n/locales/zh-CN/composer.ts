@@ -35,7 +35,7 @@ export default {
     compactingSteer: "压缩中，发送会补充当前任务", compactingFollowUp: "压缩中，发送会排到下一轮",
     runningSteer: "运行中，发送会补充当前任务", runningFollowUp: "运行中，发送会排到下一轮",
     expanded: "回车换行，点发送按钮发送", resume: "发消息即恢复执行环境",
-    sleeping: "会话休眠中，输入时自动唤醒", compact: "压缩中，结束后可发送",
+    sleeping: "会话休眠中，输入时自动唤醒", compact: "压缩中，发送后会排队",
     default: "发消息…",
   },
   help: { fill: "填入 {{label}}", closeLabel: "关闭说明", usage: "用法", notes: "注意", close: "关闭" },

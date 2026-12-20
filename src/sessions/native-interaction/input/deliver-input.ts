@@ -1,3 +1,4 @@
+import type { SubmitMessageRequest } from "../../host/host-types.ts";
 import { object } from "../../../gateway/wire/is-record.ts";
 import { WireError } from "../../../gateway/wire/create-error.ts";
 import type { ExtendedSendRequest, SendMode } from "../../../gateway/wire/wire-types.ts";
@@ -12,7 +13,7 @@ import { actionArguments } from "./parse-command-arguments.ts";
 import { prepareInput } from "./prepare-input.ts";
 import { findCommand } from "../catalog/find-command.ts";
 
-export async function send(ctx: NativeContext, target: NativeTarget, request: ExtendedSendRequest, admit?: NativeInputAdmission): Promise<unknown> {
+export async function send(ctx: NativeContext, target: NativeTarget, request: ExtendedSendRequest, admit?: NativeInputAdmission, onQueued?: SubmitMessageRequest["onQueued"]): Promise<unknown> {
   const { sessionOptions, limits, referencesOptions, activeRequests } = ctx;
   if (request.sessionId !== target.sessionId) throw new WireError("INVALID_REQUEST", "Send routing identity does not match the selected Gateway session.");
   const mode: SendMode = request.mode ?? sessionOptions.defaultSendMode;
@@ -40,7 +41,7 @@ export async function send(ctx: NativeContext, target: NativeTarget, request: Ex
       const input = extensionCommand ? { ...request, message: request.message.trimStart().replace(/^(\/\S+)\s/u, "$1 ") } : request;
       const prepared = await prepareInput(current, input, limits, referencesOptions);
       const expandPromptTemplates = extensionCommand ? true : mode === "plain" ? false : undefined;
-      const submission = await host.submit({ requestId: request.requestId, message: prepared.message, userInput: !extensionCommand,
+      const submission = await host.submit({ requestId: request.requestId, message: prepared.message, userInput: !extensionCommand, ...(onQueued && { onQueued }),
         ...(expandPromptTemplates === undefined ? {} : { expandPromptTemplates }),
         ...(request.queue === undefined ? {} : { queue: request.queue }) });
       if (submission.accepted) {

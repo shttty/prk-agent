@@ -1,6 +1,6 @@
 import type { AgentSession, SessionManager } from "@earendil-works/pi-coding-agent";
 import type { saveModelDefault } from "../session-settings/save-model-default.ts";
-import type { SessionHost } from "../host/host-types.ts";
+import type { SessionHost, SubmitMessageRequest } from "../host/host-types.ts";
 import type { ExtendedSendRequest, NativeActionRequest, NativeActionResult } from "../../gateway/wire/wire-types.ts";
 import type { LimitsOptions } from "../../config/limits/limits-options.ts";
 import type { SessionOptions, ToolMode } from "../../config/session/session-options.ts";
@@ -124,7 +124,7 @@ export type NativeInputAdmission = (deliver: (target: NativeTarget) => Promise<u
 export interface NativeInteractionService {
   catalog(target: NativeTarget): NativeCatalog;
   action(target: NativeTarget, request: NativeActionRequest, persistModelDefaults: boolean): Promise<NativeActionResult>;
-  send(target: NativeTarget, request: ExtendedSendRequest, admit?: NativeInputAdmission): Promise<unknown>;
+  send(target: NativeTarget, request: ExtendedSendRequest, admit?: NativeInputAdmission, onQueued?: SubmitMessageRequest["onQueued"]): Promise<unknown>;
 }
 export interface NativeInteractionOptions {
   readonly lifecycle?: (target: NativeTarget, action: "new" | "clone" | "fork", args?: Record<string, unknown>) => Promise<unknown>;

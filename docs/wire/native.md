@@ -13,7 +13,7 @@ Gateway 不发布 `resume` 动作，已有会话直接通过其路由选择。
 `cancel-native` 使用 `args.requestId` 指原操作；ack data 为 `{acknowledged:true,outcomePending:true}`。
 tree 的原控制调用返回实际结果。手动压缩结构化调用立即返回 `status:"running",data:{operationId}`，斜线输入返回普通 `send` 接纳回执；两者均以匹配 `operation_completed` 为终态，可用普通 `cancel` 或 `cancel-native` 请求取消。`args.instructions` 和 `/compact` 后缀都是给模型的可选摘要指令。
 
-用户输入遇手动压缩或 SDK 在操作外忙时，原 `send` 保持 `pending`，等压缩操作完成或 SDK 空闲才准入并确认；等待中按原 `requestId` 查状态。运行中的自动压缩仍使用 SDK 队列。仅 main 的用户 `steer` 在实际入队后中断正在输出的模型流或提前结束异步 cell 的前台等待；工具批次、显式 `followUp` 和主动停止仍各走原路径。见 [REQ-1](../contract.md)、[REQ-46](../contract.md)。
+用户输入遇手动压缩或 SDK 在操作外忙时，`send` 即回 `accepted:true,queued:true` 和 `code`，原请求等压缩操作完成或 SDK 空闲后准入。按原 `requestId` 查状态，见 [REQ-47](../contract.md)。运行中的自动压缩仍使用 SDK 队列。仅 main 的用户 `steer` 在实际入队后中断正在输出的模型流或提前结束异步 cell 的前台等待；工具批次、显式 `followUp` 和主动停止仍各走原路径。见 [REQ-1](../contract.md)、[REQ-46](../contract.md)。
 
 ## External hook trigger
 

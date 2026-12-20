@@ -46,13 +46,14 @@ export const MessageActions = memo(function MessageActions({ messageId, role, cu
   };
   const copy = async () => setFeedback(await copyLiteral(text) ? t("transcript.actions.copied") : t("transcript.actions.failed"));
   const { sendState, sendError, sendUnconfirmable, requestId } = custom;
+  const pendingLabels = { sending: "transcript.actions.sending", compacting: "transcript.actions.compacting", starting: "transcript.actions.starting" } as const;
   const failed = sendState === "failed" || sendState === "unknown";
   if (!sendState && !text.trim()) return null;
 
   return (
     <Group className={`pi-message-actions${sendState ? " pi-message-send-actions" : ""}`} gap={7} wrap={failed ? "wrap" : "nowrap"}>
       {sendState ? <Text component="span" size="xs" role="status" mr={failed ? 4 : 0} className={`pi-message-status${failed ? " is-error" : ""}`} data-send-state={sendState} title={failed ? sendError : undefined}>
-        {sendState === "sending" ? t("transcript.actions.sending") : sendFailureLabel(sendError)}
+        {failed ? sendFailureLabel(sendError) : t(pendingLabels[sendState])}
       </Text> : null}
       {mounted.feedback ? <Tooltip opened={Boolean(feedback)} label={<span data-copy-feedback="message" role="status" aria-live="polite">{feedback}</span>} position="top-end" withinPortal={false} color={feedback && feedback !== t("transcript.actions.quoted") && feedback !== t("transcript.actions.copied") ? "red" : undefined}><span className="pi-message-feedback-anchor" /></Tooltip> : null}
       {failed && requestId ? <>

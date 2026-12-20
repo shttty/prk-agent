@@ -98,6 +98,17 @@ export async function admitMessage(ctx: StoreContext, message: string, queue: Se
       return COMPLETED_OR_RUNNING.includes(feedback.status);
     }
     const reply: Record<string, unknown> = isRecord(result) ? result : {};
+    if (reply.accepted === true && reply.queued === true && (reply.code === "starting" || reply.code === "compacting")) {
+      settleWatch(true);
+      const current = matches() && ctx.state.session.localMessages.get(id);
+      // The stream can already have admitted or rejected this request before its queue receipt arrived.
+      if (current && current.status === "sending") {
+        const localMessages = mergeEntry(ctx.state.session.localMessages, id, { status: reply.code });
+        patch(ctx, { ...(local.optimistic ? {} : clearedDraft()), session: { ...ctx.state.session, localMessages, transcriptRevision: ctx.state.session.transcriptRevision + 1 } });
+        persistCurrentSession(ctx);
+      }
+      return true;
+    }
     const operationId = reply.accepted === true && typeof reply.operationId === "string" ? reply.operationId : null;
     if (!matches()) { settleWatch(false); return operationId !== null; }
     if (operationId) {

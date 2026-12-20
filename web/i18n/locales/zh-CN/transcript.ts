@@ -119,6 +119,7 @@ export default {
     edit: "重新编辑",
     resendTitle: "重新发送",
     resend: "重新发送",
+    compacting: "压缩中，已排队", starting: "启动中，已排队",
     sending: "发送中…",
     failed: "复制失败，请手动复制",
     copied: "已复制",

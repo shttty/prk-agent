@@ -1,6 +1,6 @@
 import type {
   ArchiveGroup, ArchivedSession, DelegationPolicy, EntryRecord, HostedExtensionUiSnapshot, ModelCatalog, NativeActionResult, NativeCatalog, NativeReferenceCandidate, OperationCompletion,
-  ProjectSnapshot, SessionHostSnapshot, SessionSnapshot, SessionState, ToolContent, TurnOutline,
+  ProjectSnapshot, QueueCode, SessionHostSnapshot, SessionSnapshot, SessionState, ToolContent, TurnOutline,
 } from "../../../src/gateway/wire/web-types.ts";
 import type { Presentation, SavedSend, StoredAttachment, StoredReference } from "../session-storage/session-storage-types.ts";
 import type { ToolRun } from "../payloads/tool-runs/tool-run-types.ts";
@@ -59,7 +59,7 @@ export type Notice = { text: string; tone: Tone };
 
 /** One local send until the Gateway and SDK take over its display, or the user retries/edits it. */
 export type LocalMessage = Omit<SavedSend, "status"> & {
-  status: "sending" | "accepted" | "unknown" | "failed";
+  status: "sending" | "accepted" | "unknown" | "failed" | QueueCode;
   operationId?: string;
 };
 

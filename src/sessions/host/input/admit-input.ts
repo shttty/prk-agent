@@ -13,16 +13,28 @@ import { clearFailure } from "../attention/clear-failure.ts";
 import { settle } from "../operations/settle-operation.ts";
 
 export async function admit(ctx: HostContext, request: SubmitMessageRequest): Promise<RejectedSubmission | AcceptedSubmission> {
-  // Keep the original send pending until Pi can take it. Manual compact has no agent loop to drain steer.
+  // Manual compact has no agent loop to drain steer. Acknowledge the wait once, without reserving an operation.
+  let waiting = false;
+  const refuse = (error: string) => {
+    if (!waiting) return reject(ctx, request.requestId, error);
+    console.error(`[${new Date().toISOString()}] Gateway queued request ${request.requestId} failed; session ${ctx.sessionId}. ${error}`);
+    emit(ctx, "request_rejected", { requestId: request.requestId, details: { code: "queued_input_failed" } });
+    return { accepted: false as const, requestId: request.requestId, error };
+  };
   while (true) {
-    if (ctx.closing || ctx.reloading) return reject(ctx, request.requestId, "Host is closing or reloading.");
+    if (ctx.closing || ctx.reloading) return refuse("Host is closing or reloading.");
     const compact = ctx.pendingCompaction ?? (ctx.active?.kind === "compact" ? ctx.active : undefined);
     if (!compact && (ctx.active || ctx.session.isIdle)) break;
     if (!request.userInput) return reject(ctx, request.requestId, "Session is busy; retry when the SDK reports idle.");
-    request = { ...request, queue: request.queue ?? "steer" };
-    await (compact?.completion.promise ?? ctx.session.waitForIdle());
+    if (!waiting) {
+      waiting = true;
+      request.onQueued?.(compact || ctx.session.isCompacting ? "compacting" : "starting");
+      request = { ...request, queue: request.queue ?? "steer" };
+    }
+    try { await (compact?.completion.promise ?? ctx.session.waitForIdle()); }
+    catch (error) { return refuse(describeError(error, ctx.sessionOptions)); }
   }
-  if (ctx.active?.cancelled) return reject(ctx, request.requestId, "Cancellation is still settling.");
+  if (ctx.active?.cancelled) return refuse("Cancellation is still settling.");
   if (ctx.active && !request.queue && request.userInput && (ctx.options.onUserSteer || ctx.session.isCompacting)) request = { ...request, queue: "steer" };
   if (ctx.active && !request.queue) return reject(ctx, request.requestId, "queue must be 'steer' or 'followUp' while an operation is active.");
   const operation = ctx.active ?? createOperation(ctx);
