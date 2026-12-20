@@ -8,7 +8,7 @@ import { MessageMenuButton } from "./MessageMenuButton.tsx";
  * Mounted by the first click on the bare button, which this one replaces: take focus, then open. Mantine records the
  * element to return focus to when `opened` changes, so opening on mount would leave focus on the body after close.
  */
-export function MessageMenu({ text, onQuote }: { text: string; onQuote: () => void }) {
+export function MessageMenu({ text, onQuote, onComment }: { text: string; onQuote: () => void; onComment: () => void }) {
   const { t } = useTranslation();
   const [opened, setOpened] = useState(false);
   const target = useRef<HTMLButtonElement>(null);
@@ -20,6 +20,7 @@ export function MessageMenu({ text, onQuote }: { text: string; onQuote: () => vo
     <Menu opened={opened} onChange={setOpened} withinPortal position="bottom-end" shadow="sm">
       <Menu.Target><MessageMenuButton ref={target} /></Menu.Target>
       <Menu.Dropdown>
+        <Menu.Item data-action="comment-message" onClick={onComment} disabled={!text}>{t("transcript.selection.comment")}</Menu.Item>
         <Menu.Item data-action="quote-message" onClick={onQuote} disabled={!text}>{t("transcript.menu.quote")}</Menu.Item>
       </Menu.Dropdown>
     </Menu>

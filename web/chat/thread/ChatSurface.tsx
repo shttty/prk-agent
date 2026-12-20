@@ -1,18 +1,10 @@
 import { useTranslation } from "react-i18next";
 import "../composer/composer.css";
 import "../transcript/transcript.css";
-import { useState } from "react";
-import { useRef } from "react";
-import { useCallback } from "react";
-import { useLayoutEffect } from "react";
-import { useEffect } from "react";
-import { useEffectEvent } from "react";
-import { Box } from "@mantine/core";
-import { Group } from "@mantine/core";
-import { Text } from "@mantine/core";
-import { Button } from "@mantine/core";
-import { Stack } from "@mantine/core";
-import { Loader } from "@mantine/core";
+import { useState, useRef, useCallback, useLayoutEffect, useEffect, useEffectEvent } from "react";
+import { Box, Group, Text, Button, Stack, Loader } from "@mantine/core";
+import { MonitorActivity } from "../../monitor/panel/MonitorActivity.tsx";
+import { selectedText } from "../transcript/messages/quotes/selected-text.ts";
 import InlineAlert from "../../design-system/inline-alert/InlineAlert.tsx";
 import { useAui, useAuiState } from "@assistant-ui/react";
 import { ThreadPrimitive } from "@assistant-ui/react";
@@ -164,16 +156,24 @@ export function ChatSurface({ actions, messageCount, onViewTerminal, onOpenSetti
   }, [pin, setFollowing]);
   return (
     <PresentationContext.Provider value={presentationValue}>
+      <MonitorActivity />
       <Box className="pi-chat">
         <ThreadPrimitive.Root className="pi-thread">
-          {!archived && <QuoteSelection actions={actions} />}
+          {!archived && <QuoteSelection key={snapshotSessionId} actions={actions} />}
           <ExtensionRegion actions={actions} placement="header" />
           <ExtensionToasts />
           <TranscriptSearch model={searchModel} />
           <div className="pi-transcript-stage">
             <div id="transcript" ref={viewportRef} className="pi-transcript transcript" onScroll={(event) => { saveScroll(event); loadAtTop(event.currentTarget); }}
             onWheel={noteScrollIntent} onTouchStart={noteScrollIntent} onTouchMove={noteScrollIntent} onPointerDown={noteScrollIntent}>
-            <Stack id="messages" ref={messagesRef} className="pi-messages messages" gap={8}>
+            <Stack id="messages" ref={messagesRef} className="pi-messages messages" gap={8} onCopy={event => {
+              const selection = window.getSelection();
+              if (!selection || selection.isCollapsed) return;
+              const text = selectedText(selection);
+              if (text === selection.toString()) return;
+              event.preventDefault();
+              event.clipboardData.setData("text/plain", text);
+            }}>
               <SearchMatchContext.Provider value={searchMatches[searchIndex] ?? null}>
                 <ImageViewerProvider identity={`${snapshotSessionId}:${streamId}:${presentationRevision}`}>
                   <TranscriptList key={snapshotSessionId} ref={listRef} viewportRef={viewportRef} history={history} following={scrollReady && followOutput && !searchOpen} mayFollow={mayFollow} />

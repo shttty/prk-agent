@@ -20,6 +20,7 @@ import { transcriptVisibility } from "./transcript-visibility.ts";
 import { turnGrouping } from "./turns/turn-grouping.ts";
 import { TurnGroup } from "./turns/TurnGroup.tsx";
 import { MessageActions } from "./messages/MessageActions.tsx";
+import { SourceNumbers } from "./messages/quotes/SourceNumbers.tsx";
 import { PeerMessageHeader } from "./messages/peer/PeerMessageHeader.tsx";
 import { PeerTextPart } from "./messages/peer/PeerTextPart.tsx";
 import { PeerResultReport } from "./messages/peer/PeerResultReport.tsx";
@@ -88,7 +89,7 @@ export function MessageView({ message }: { message: TranscriptMessage }) {
       data-pending={custom.pending ? true : undefined}
       aria-label={custom.nativeFeedback ? t("transcript.message.native") : peer ? t("transcript.message.peer") : message.role === "user" ? t("transcript.message.user") : message.role === "assistant" ? t("transcript.message.assistant") : t("transcript.message.system")}
     >
-      <Box className="message-body pi-message-body">
+      <Box className="message-body pi-message-body" tabIndex={message.role === "user" && !peer && !custom.pending && custom.copyText ? 0 : undefined}>
         {peer ? <PeerMessageHeader peer={peer} raw={custom.copyText} /> : null}
         {report?.kind === "result" ? <PeerResultReport report={report} messageId={message.id} /> : null}
         {report?.kind === "failure" ? <PeerFailureReport report={report} /> : null}
@@ -96,10 +97,11 @@ export function MessageView({ message }: { message: TranscriptMessage }) {
           {!custom.extensionNode && report?.kind !== "result" && report?.kind !== "failure" ? <MessagePrimitive.Unstable_PartsGrouped groupingFunction={groupParts} components={{ Text: textComponent, Reasoning: showThinking ? ThinkingPart : HiddenPart, tools: { Fallback: ToolPart }, Group: TurnGroup }} /> : null}
         </TurnContext.Provider>
         {custom.extensionNode ? <ExtensionNode node={custom.extensionNode} onAction={(args) => { if (presentationContext?.actions?.extensionUiAction) void presentationContext.actions.extensionUiAction("component", args); }} /> : null}
+        {custom.entrySessionId && <SourceNumbers message={message} />}
         {incomplete ? <Text className="message-status pi-message-status is-error" size="xs">{t("transcript.message.incomplete")}</Text> : null}
         {streaming && !custom.extensionNode && !custom.nativeFeedback ? <WaitingDots /> : null}
       </Box>
-      {actions && !custom.peerMessage && (custom.sendState || (!custom.pending && (message.role === "user" || (message.role === "assistant" && showText && !custom.nativeFeedback)))) ? <MessageActions role={message.role} custom={custom} content={message.content} actions={actions} /> : null}
+      {actions && peer?.report.kind !== "status" && (custom.sendState || (!custom.pending && (message.role === "user" || (message.role === "assistant" && showText && !custom.nativeFeedback)))) ? <MessageActions role={message.role} custom={custom} content={message.content} actions={actions} /> : null}
     </MessagePrimitive.Root>
   );
 }

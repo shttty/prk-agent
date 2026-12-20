@@ -25,7 +25,7 @@ export function MarkdownPart({ status, allowImages = true, preprocess }: Markdow
   const assistantText = message?.role === "assistant" && part?.type === "text";
   const source = assistantText ? part.entryId : message?.metadata.custom.entryId;
   const previewFiles = assistantText && !part.interrupted && status.type !== "incomplete";
-  const containerProps = { role: "group", "data-aui-quote-selectable": "true", "data-quote-role": message?.role,
+  const containerProps = { role: "group", "data-aui-quote-selectable": "true", "data-quote-role": message?.metadata.custom.peerMessage ? "peer" : message?.role,
     "data-quote-entry": source, "data-quote-session": message?.metadata.custom.entrySessionId };
   return (
     <MarkdownRunning value={status.type === "running"}>

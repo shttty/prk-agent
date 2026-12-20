@@ -5,6 +5,12 @@ import { findPresentationAnchor } from "./presentation/find-presentation-anchor.
 export function messageScrollOffset(viewport: HTMLElement | null, messageId: string, { offset, openDetails, prepare }: RevealOptions = {}): number | null | undefined {
   const row = viewport && findPresentationAnchor(viewport, { key: messageId });
   if (!viewport || !row) return undefined;
+  const letter = row.closest("details[data-arrival=letter]");
+  if (letter instanceof HTMLDetailsElement) {
+    const batch = letter.closest("details[data-arrival=batch]");
+    if (batch instanceof HTMLDetailsElement) batch.open = true;
+    letter.open = true;
+  }
   const target = prepare ? prepare(row) : row;
   if (!target) return null;
   if (openDetails) for (const details of row.querySelectorAll("details")) details.open = true;

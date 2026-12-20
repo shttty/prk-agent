@@ -106,7 +106,36 @@ button.pi-peer-artifact:hover { text-decoration: underline; text-underline-offse
 
 .pi-peer-meta { color: var(--pi-faint); }
 
+.pi-arrival > summary, .pi-arrival details[data-arrival] > summary {
+  display: flex;
+  align-items: center;
+  gap: .55rem;
+  min-height: 2.1rem;
+  list-style: none;
+  cursor: pointer;
+  font-size: .81rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--pi-muted);
+  border-radius: var(--pi-radius-sm);
+}
+.pi-arrival > summary:hover, .pi-arrival > details > summary:hover { background: var(--pi-hover); }
+.pi-arrival summary::-webkit-details-marker { display: none; }
+.pi-arrival summary > svg { flex: none; }
+.pi-arrival summary > svg:first-child { color: var(--pi-accent-strong); }
+.pi-arrival > details[open] > summary > svg:last-child, .pi-arrival[open] > summary > svg:last-child { transform: rotate(90deg); }
+.pi-arrival summary > strong, .pi-arrival-preview {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.pi-arrival summary > strong { max-width: 36%; font-weight: 550; color: var(--pi-ink-2); }
+.pi-arrival-preview { flex: 1; min-width: 0; }
+.pi-arrival time { font-size: .73rem; }
+.pi-arrival > details { padding-inline-start: .9rem; }
+.pi-arrival > details[open] > summary .pi-arrival-preview { visibility: hidden; }
+.pi-arrival > details[open] { margin-bottom: .65rem; }
 @media (pointer: coarse) {
+  .pi-arrival > summary, .pi-arrival details[data-arrival] > summary { min-height: 44px; gap: .42rem; }
   button.pi-peer-source,
   button.pi-peer-sender { min-height: 44px; padding-inline: .25rem; }
 }

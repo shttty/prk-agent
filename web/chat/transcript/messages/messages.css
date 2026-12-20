@@ -39,9 +39,7 @@
   position: relative;
 }
 
-/* ChatGPT-style: the user's turns are right-aligned rounded bubbles (neutral tint, the corner by the edge tucked in);
-   assistant turns are plain, full-width text on the left. Peer-agent rows, system records and native-feedback cards
-   keep their own styles. */
+/* Agent deliveries are user-role records but never user bubbles. */
 
 .pi-message-user:not(.pi-message-peer) {
   flex-direction: column;
@@ -50,10 +48,11 @@
 
 .pi-message-user:not(.pi-message-peer) .pi-message-body {
   width: auto;
-  max-width: min(72%, 40rem);
-  padding: .6rem 1.05rem;
-  border-radius: 1.4rem 1.4rem .45rem 1.4rem;
-  background: var(--pi-bubble-user);
+  max-width: 77%;
+  padding: .8125rem 1.3125rem .875rem;
+  border-radius: 1.5rem 1.5rem .4375rem 1.5rem;
+  background: linear-gradient(115deg, color-mix(in srgb, var(--pi-accent) 5%, transparent), transparent), var(--pi-bubble-user);
+  box-shadow: inset 0 1px color-mix(in srgb, var(--pi-ink) 4%, transparent);
 }
 
 /* Sent but not yet in the SDK history: same bubble, quieter text. */
@@ -61,7 +60,7 @@
 
 .pi-message-user .pi-markdown {
   font-size: 1rem;
-  line-height: 1.7;
+  line-height: 1.76;
 }
 
 .pi-message-assistant:not(.pi-native-interaction-card) { flex-direction: column; }
@@ -120,7 +119,7 @@
 .pi-message-user.pi-message-peer .pi-markdown {
   font-family: var(--pi-font-ui);
   font-size: .95rem;
-  line-height: 1.7;
+  line-height: 1.76;
   letter-spacing: 0;
   color: var(--pi-ink-2);
 }
@@ -152,6 +151,14 @@
   pointer-events: none;
 }
 
+.pi-message-assistant .pi-message-actions,
+.pi-message-peer .pi-message-actions { opacity: 1; margin: .75rem 0 0 -.5rem; }
+.pi-message-peer { flex-direction: column; }
+.pi-message-peer .pi-message-actions { margin: .2rem 0 0 .25rem; }
+.pi-message-user:not(.pi-message-peer) .pi-message-actions { margin-top: .3rem; }
+.pi-message-user:not(.pi-message-peer) .pi-message-body[tabindex] { cursor: pointer; }
+.pi-message-user:not(.pi-message-peer) .pi-message-body:focus { box-shadow: inset 0 0 0 1px var(--pi-line-strong); }
+.pi-message-body:has(.pi-source-number) + .pi-message-actions [data-action="reference-message"] { color: var(--pi-accent-strong); }
 .pi-message:hover .pi-message-actions,
 .pi-message:focus-within .pi-message-actions { opacity: 1; }
 
@@ -204,13 +211,14 @@
 
 @media (max-width: 700px) {
   .pi-messages { padding-top: 1.2rem; gap: 1.1rem; }
-  .pi-message-user:not(.pi-message-peer) .pi-message-body { max-width: 88%; }
+  .pi-message-user:not(.pi-message-peer) .pi-message-body { max-width: 96%; padding: .6875rem 1rem .75rem; border-radius: 1.375rem 1.375rem .4375rem 1.375rem; }
   .pi-message-actions { opacity: 1; }
 }
 
 @media (hover: none), (pointer: coarse) {
   .pi-message-actions { opacity: 1; }
   .pi-message-actions button { min-width: 2.75rem; min-height: 2.75rem; }
+  .pi-message-user:not(.pi-message-peer):not(:focus-within) .pi-message-body[tabindex] + .pi-message-actions:not(.pi-message-send-actions) { opacity: 0; pointer-events: none; }
 }
 
 

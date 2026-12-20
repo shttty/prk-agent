@@ -44,7 +44,10 @@ export default {
     detail: "Send failed · {{detail}}",
   },
   quote: { assistant: "Assistant", user: "User", fallback: "Reference" },
-  selection: { quote: "Reference" },
+  selection: {
+    quote: "Quote", copy: "Copy", comment: "Comment", confirm: "Add", cancel: "Cancel", prompt: "Add a comment or prompt…",
+    number: "Reference {{number}}", arrival_one: "{{count}} message", arrival_other: "{{count}} messages", others: "{{name}} and others",
+  },
   operation: {
     stopped: "Stopped.",
     unknownReason: "Outcome unknown: {{reason}}",

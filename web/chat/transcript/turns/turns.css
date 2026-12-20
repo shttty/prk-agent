@@ -8,25 +8,23 @@
   cursor: pointer;
   list-style: none;
   color: var(--pi-muted);
-  font-size: .8rem;
+  font-size: .85rem;
   font-weight: 500;
   user-select: none;
 }
 
 .pi-turn-summary::-webkit-details-marker { display: none; }
 
-.pi-turn-summary::after {
-  flex: 1;
-  height: 1px;
-  content: "";
-  background: var(--pi-line);
-}
+.pi-turn-process[open] > .pi-turn-summary { margin-bottom: .18rem; }
+.pi-turn-process:not([open]) { margin-bottom: .8rem; }
+.pi-turn-summary:focus-visible { outline: 2px solid var(--pi-accent-ring); border-radius: var(--pi-radius-sm); }
+@media (pointer: coarse) { .pi-turn-summary { min-height: 2.75rem; } }
 
 .pi-turn-summary:hover { color: var(--pi-ink-2); }
 
 .pi-turn-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-variant-numeric: tabular-nums; }
 
-.pi-turn-caret { flex: 0 0 auto; transition: transform var(--pi-motion-slow) var(--pi-motion-ease-spring); }
+.pi-turn-caret { flex: 0 0 auto; order: 1; transition: transform var(--pi-motion-slow) var(--pi-motion-ease-spring); }
 
 .pi-turn-process[open] > .pi-turn-summary .pi-turn-caret { transform: rotate(90deg); }
 
@@ -41,6 +39,9 @@
   flex-direction: column;
   gap: 1px;
   padding: .15rem 0 .35rem;
+  margin-inline-start: .35rem;
+  border-inline-start: 1px solid var(--pi-line);
+  padding-inline-start: .85rem;
 }
 
 /* Interim narration between steps reads quieter than the final answer. */

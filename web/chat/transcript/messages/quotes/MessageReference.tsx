@@ -11,13 +11,13 @@ export function MessageReference({ reference }: { reference: Reference }) {
   const label = useReferenceLabel(reference);
   if (type === "target-file") return <Badge variant="outline" tt="none" title={path}>@{name || path}</Badge>;
   const linked = Boolean(sessionId && (entryId || type === "session"));
-  return <UnstyledButton className="pi-task-object" type="button" data-kind={type} data-action={linked ? "jump-reference" : undefined}
+  return <UnstyledButton className={text ? "pi-sent-reference" : "pi-task-object"} type="button" data-kind={type} data-action={linked ? "jump-reference" : undefined}
     disabled={!linked} title={text || label} onClick={() => {
       if (view && sessionId) void view.revealSource(sessionId, entryId);
     }}>
-    <span className="pi-task-value">
-      <Group component="span" wrap="nowrap" gap={4}>{linked ? <IconArrowBackUp size={15} /> : <IconQuote size={15} />}<Text component="span" inherit>{label}</Text></Group>
-      {text && <span className="pi-quote-preview">{text}</span>}
-    </span>
+    <Group component="span" align="flex-start" wrap="nowrap" gap={6}>
+      {linked ? <IconArrowBackUp size={16} /> : <IconQuote size={16} />}
+      <Text component="span" inherit>{text || label}</Text>
+    </Group>
   </UnstyledButton>;
 }

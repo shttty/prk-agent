@@ -43,10 +43,13 @@ export function useTranscriptSearch({ actions, revealMessage, setFollowing, view
       event.preventDefault();
       open();
     };
+    const findFromHeader = () => { if (sessionId && viewportRef.current) open(); };
+    document.addEventListener("prk:find-current-page", findFromHeader);
     document.addEventListener("keydown", find);
     return () => {
       viewport?.removeEventListener("beforematch", reveal, true);
       viewport?.removeEventListener("toggle", reveal, true);
+      document.removeEventListener("prk:find-current-page", findFromHeader);
       document.removeEventListener("keydown", find);
     };
   }, [open, sessionId, setFollowing, viewportRef]);

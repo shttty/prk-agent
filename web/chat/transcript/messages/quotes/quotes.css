@@ -1,0 +1,40 @@
+.pi-selection-actions {
+  color: var(--pi-ink);
+  background: var(--pi-surface);
+  border: 1px solid var(--pi-line);
+  border-radius: var(--pi-radius);
+  box-shadow: var(--pi-shadow);
+}
+.pi-selection-actions button { color: var(--pi-ink); }
+.pi-source-number {
+  min-width: 1.1rem;
+  margin-inline: .125rem;
+  padding: .15rem .22rem;
+  vertical-align: super;
+  user-select: none;
+  border-radius: .36rem;
+  background: var(--pi-selected);
+  color: var(--pi-accent-strong);
+  font: 600 .7rem/1 var(--pi-font-ui);
+}
+.pi-source-number::before { content: attr(data-quote-number); }
+.pi-source-number:hover { background: var(--pi-hover); }
+.pi-sent-reference {
+  width: 100%;
+  text-align: start;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: .82rem;
+  line-height: 1.55;
+  color: var(--pi-ink-2);
+}
+.pi-sent-reference svg { flex: none; margin-block-start: .12rem; color: var(--pi-accent-strong); }
+.pi-sent-reference:not(:disabled):hover { color: var(--pi-accent-strong); }
+.pi-message-attachments:has(.pi-sent-reference):not(:last-child) {
+  margin-block-start: 0;
+  padding-block-end: .45rem;
+  border-bottom: 1px solid var(--pi-line);
+}
+@media (pointer: coarse) {
+  .pi-source-number { min-width: 1.5rem; min-height: 1.5rem; }
+}

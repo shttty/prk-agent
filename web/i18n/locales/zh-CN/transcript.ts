@@ -44,7 +44,10 @@ export default {
     detail: "发送失败 · {{detail}}",
   },
   quote: { assistant: "助手", user: "用户", fallback: "引用" },
-  selection: { quote: "引用" },
+  selection: {
+    quote: "引用", copy: "复制", comment: "评论", confirm: "添加", cancel: "取消", prompt: "写下评论或提示词…",
+    number: "引用 {{number}}", arrival_other: "{{count}} 封", others: "{{name}}等",
+  },
   operation: {
     stopped: "已停止。",
     unknownReason: "结果未知：{{reason}}",

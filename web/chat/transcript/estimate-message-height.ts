@@ -14,7 +14,7 @@ export function estimateMessageHeight(message: TranscriptMessage | undefined, wi
   if (role === "system") return 36;
   const user = role === "user";
   const custom = metadata?.custom;
-  const bodyWidth = user && !custom?.peerMessage ? Math.min(width * (width < 600 ? 0.88 : 0.72), 640) - 34 : width;
+  const bodyWidth = user && !custom?.peerMessage ? width * (width < 700 ? 0.96 : 0.77) - (width < 700 ? 32 : 42) : width;
   const columns = Math.max(16, Math.floor(bodyWidth / 8));
   const visibility = transcriptVisibility(message, display);
   const groups = user ? null : turnGrouping(content, display?.turnFoldMode, visibility);
@@ -26,7 +26,7 @@ export function estimateMessageHeight(message: TranscriptMessage | undefined, wi
   const textHeight = text ? lines(text) * LINE_HEIGHT : 0;
   if (user) {
     const attachments = custom?.attachments?.some(({ image }) => image) ? 160 : custom?.attachments?.length ? 30 : 0;
-    return 54 + Math.min(textHeight, custom?.peerMessage ? 76 : 240) + attachments + (custom?.references?.length ? 26 : 0);
+    return 66 + Math.min(textHeight, custom?.peerMessage ? 76 : 240) + attachments + (custom?.references?.length ? 26 : 0);
   }
   const thinkingHeight = visibility.showThinking ? visible.reduce((height, part) => part.type === "reasoning"
     ? height + 32 + (display?.expandThinking ? lines(part.text) * 21 : 0) : height, 0) : 0;
@@ -45,5 +45,5 @@ export function estimateMessageHeight(message: TranscriptMessage | undefined, wi
     const count = part.type === "tool-call" && part.toolName === "kernel_code" && (imageCounts?.get(part.toolCallId) || part.metadata?.outputPreview?.imageCount);
     return count ? height + Math.ceil(count / perRow) * 120 + 4 : height;
   }, 0);
-  return Math.max(24, thinkingHeight + foldHeight + imageHeight + textHeight + (text ? 36 : 0) + (visibility.showText ? 0 : 24));
+  return Math.max(24, thinkingHeight + foldHeight + imageHeight + textHeight + (text ? 46 : 0) + (visibility.showText ? 0 : 24));
 }
