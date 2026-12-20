@@ -10,7 +10,7 @@
 .pi-composer-progress:has(#operation-state) [data-action="composer-children"] { display: none; }
 .pi-composer-activity .pi-operation-bar { padding: 0; }
 .pi-composer-progress .extension-ui-status { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.pi-composer-progress .pi-operation-bar:has(.extension-ui-status) { overflow-x: auto; scrollbar-width: thin; }
+.pi-composer-progress .pi-operation-bar:has(.extension-ui-status) { overflow-x: auto; }
 .pi-composer-progress .pi-operation-bar .extension-ui-status { flex: none; }
 .pi-composer-activity .pi-operation-waiting { min-width: 0; white-space: normal; line-height: 1.1; }
 .pi-activity-trigger, .pi-child-chip {
@@ -61,7 +61,7 @@
 }
 
 #composer-quotes:empty { display: none; }
-#composer-quotes { overflow-x: auto; scrollbar-width: thin; margin-inline: 1rem; }
+#composer-quotes { overflow-x: auto; margin-inline: 1rem; }
 #composer-quotes .pi-activity-trigger {
   justify-content: center;
   width: 2rem;
