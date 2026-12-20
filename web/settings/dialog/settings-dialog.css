@@ -6,11 +6,11 @@
 .pi-settings-titlebar > span { position: absolute; left: 0; white-space: nowrap; pointer-events: none; transition: opacity var(--pi-motion-base) var(--pi-motion-ease-out), transform var(--pi-motion-base) var(--pi-motion-ease-out); }
 .pi-settings-title-page, .pi-settings-back { display: none; }
 .pi-settings-shell { position: relative; display: grid; grid-template-columns: 200px minmax(0, 1fr); height: min(720px, 80dvh); }
-.pi-settings-nav { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: 10px 8px; overflow-y: auto; background: var(--pi-sidebar); border-right: 1px solid var(--pi-line); }
+.pi-settings-nav { display: flex; flex-direction: column; gap: 4px; min-width: 0; padding: 14px 10px; overflow-y: auto; background: var(--pi-sidebar); border-right: 1px solid var(--pi-line); }
 .pi-settings-nav-divider { flex: none; height: 1px; margin: 6px 10px; background: var(--pi-line); }
-.pi-settings-nav > button { flex: none; display: flex; align-items: center; gap: 10px; height: 34px; padding: 0 10px; border: 0; border-radius: 9px; background: transparent; color: var(--pi-ink-2); font: inherit; text-align: left; cursor: pointer; }
+.pi-settings-nav > button { flex: none; display: flex; align-items: center; gap: 10px; height: 39px; padding: 0 12px; border: 0; border-radius: 12px; background: transparent; color: var(--pi-ink-2); font: inherit; text-align: left; cursor: pointer; }
 .pi-settings-nav > button:hover { background: var(--pi-hover); }
-.pi-settings-nav > button[aria-current] { background: var(--pi-sidebar-selected); color: var(--pi-ink); box-shadow: var(--pi-shadow); }
+.pi-settings-nav > button[aria-current] { background: linear-gradient(105deg, var(--pi-accent-soft), var(--pi-sidebar-selected)); color: var(--pi-ink); font-weight: 550; }
 .pi-settings-nav-icon { display: grid; place-items: center; color: var(--pi-muted); }
 .pi-settings-nav-icon > span { display: grid; place-items: center; }
 .pi-settings-nav > button[aria-current] .pi-settings-nav-icon { color: var(--pi-accent); }
@@ -34,7 +34,7 @@
   .pi-settings-nav-divider { margin: 5px 10px; }
   .pi-settings-nav > button, .pi-settings-nav > button:hover, .pi-settings-nav > button[aria-current] { height: 52px; padding: 0; gap: 0; border-radius: 0; background: none; box-shadow: none; }
   .pi-settings-nav-icon { width: 56px; height: 100%; flex: none; }
-  .pi-settings-nav-icon > span { position: relative; width: 36px; height: 36px; border-radius: 11px; background: var(--pi-surface-2); color: var(--pi-muted); }
+  .pi-settings-nav-icon > span { position: relative; width: 36px; height: 36px; border-radius: 11px; color: var(--pi-muted); }
   .pi-settings-nav-icon > span::before { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--pi-accent-soft); opacity: 0; transition: opacity var(--pi-motion-base) var(--pi-motion-ease-out); }
   .pi-settings-nav-icon svg { position: relative; }
   .pi-settings-nav-text { height: 100%; gap: 8px; padding: 0 14px 0 6px; border-bottom: 1px solid var(--pi-line); font-size: 15px; color: var(--pi-ink); transition: opacity var(--pi-motion-base) var(--pi-motion-ease-out), transform var(--pi-motion-base) var(--pi-motion-ease-out); will-change: transform, opacity; }
@@ -52,17 +52,17 @@
   .pi-settings-row.is-select { flex-wrap: wrap; gap: 8px 12px; }
   .pi-settings-row.is-select .pi-settings-select-root { flex: 1 1 100%; width: 100%; }
 }
-.pi-settings-body { display: flex; flex-direction: column; gap: 18px; }
+.pi-settings-body { display: flex; flex-direction: column; gap: 23px; }
 .settings-section { display: flex; flex-direction: column; gap: 8px; }
 .pi-settings-heading { margin: 0 0 0 4px; color: var(--pi-faint); font-size: 12px; font-weight: 600; letter-spacing: .08em; }
 .pi-settings-group { display: flex; flex-direction: column; overflow: hidden; border-radius: 16px; background: color-mix(in srgb, var(--pi-ink) 4%, transparent); }
-.pi-settings-row { min-height: 46px; display: flex; align-items: center; gap: 12px; padding: 8px 12px; border: 0; background: transparent; color: var(--pi-ink); font: inherit; font-size: 14px; text-align: left; cursor: pointer; transition: background-color var(--pi-motion-fast) ease; }
+.pi-settings-row { min-height: 50px; display: flex; align-items: center; gap: 12px; padding: 8px 12px; border: 0; background: transparent; color: var(--pi-ink); font: inherit; font-size: 14px; text-align: left; cursor: pointer; transition: background-color var(--pi-motion-fast) ease; }
 .pi-settings-row + .pi-settings-row { border-top: 1px solid color-mix(in srgb, var(--pi-ink) 7%, transparent); }
 .pi-settings-row:hover { background: var(--pi-hover); }
 .pi-settings-row:focus-visible { outline-offset: -2px; }
 .pi-settings-row.is-static { cursor: default; }
 .pi-settings-row.is-static:hover { background: transparent; }
-.pi-settings-icon { flex: 0 0 auto; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 9px; background: var(--pi-accent-soft); color: var(--pi-accent-strong); }
+.pi-settings-icon { flex: 0 0 auto; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 9px; color: var(--pi-accent-strong); }
 .pi-settings-title { flex: 1 1 auto; min-width: 0; }
 .pi-settings-fact { flex: 0 0 auto; }
 .pi-settings-copyable { user-select: all; }

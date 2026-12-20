@@ -59,13 +59,13 @@ export function SidebarPanel({ mobile, projectView, sessions, targetList, projec
   const toggleFilterGroup = (groupId: string) => setFilterOpenGroups((current) => ({ ...current, [groupId]: current[groupId] === false }));
   return <Flex direction="column" mih={0} className="management-sidebar-panel">
     <ConnectionStrip text={broken} />
-    <Flex align="center" px={8} pt={8} pb={2} flex="none" className="management-top-bar" data-search-expanded={searchExpanded ? "true" : undefined}>
+    <Flex align="center" px={10} pt={2} pb={2} flex="none" className="management-top-bar" data-search-expanded={searchExpanded ? "true" : undefined}>
       <SidebarSearch value={query} onChange={setQuery} shortcut={!mobile && (!unread || searchExpanded)} expanded={searchExpanded} onFocusChange={setSearchFocused} />
       <div className="management-triage-collapse" aria-hidden={searchExpanded || undefined}>
         <StatusFilterBar unread={unread} onMarkAllRead={actions.markAllRead} counts={statusCounts} active={statusFilter} onChange={changeStatusFilter} hidden={searchExpanded} />
       </div>
     </Flex>
-    <Box flex={1} mih={0} px={6} pt={6} pb={10} className="management-sidebar-list" data-session-list="" aria-label={searching ? t("sidebar.sidebarPanel.results") : projectView ? t("sidebar.sidebarPanel.projects") : t("sidebar.sidebarPanel.instances")}>
+    <Box flex={1} mih={0} px={10} pt={10} pb={20} className="management-sidebar-list" data-session-list="" aria-label={searching ? t("sidebar.sidebarPanel.results") : projectView ? t("sidebar.sidebarPanel.projects") : t("sidebar.sidebarPanel.instances")}>
       {searching
         ? <SearchResults query={query} statusFilter={statusFilter} sessions={sessions} targets={targets} projectView={projectView} selectedSessionId={rows.selectedSessionId} onSelected={onSelected} />
         : filtered && filtered.groups.length === 0

@@ -239,7 +239,7 @@ PRK 文件模式不按整文件、写入请求或完整差异的总字节数拒�
 - JSON 格式 `{name, mode:"light"|"dark", tokens:{"--pi-…":"CSS color"}}`；真实颜色源已在 `shared/palette.js`，`tokens.css` 只保留布局等非颜色变量。内置浅／深完整沿用原值，阴影、字体、尺寸不属于可导入颜色。
 - Gateway `<PRK home>/themes/<uuid>.json` 一主题一文件；每次导入创建新条目，同名不覆盖。`POST /api/themes/{list,preview,import,delete}` 经现有 Gateway wire；preview/import body 为 `{theme}`，delete 为 `{id,confirm:true}`。内置主题只读，导出不含 id/builtin；缺键回落到同 mode 内置值。
 - Color.js 解析独立 CSS 颜色，拒绝未知键、非法值、依赖页面上下文的 currentColor/var()；错误给具体键。预览返回 WCAG 2.1 AA <4.5 的正文、次要文字、行号、注释及 diff 增删行文字／行号／高亮对比度；透明色按 sRGB 合成，提示不阻止保存。
-- 设置「通用→主题」提供外观模式（跟随系统／浅色／深色）、浅色主题与深色主题各一个选择、JSON 粘贴／选文件、局部预览、AA 提示、下载、确认删除。内置浅色 Nord Light（默认）与 One Light、内置深色 Nord；浏览器 `pi-session-light-theme`、`pi-session-dark-theme` 分别存两种模式选用的主题 id，`pi-session-theme` 存外观模式；快捷明暗按钮只切外观模式，不清选用。导出、删除针对当前显示的主题；导入后设为同 mode 选用并切到该模式；删除后回该 mode 默认内置主题，不覆盖其他设备选择。警告色拆为文字 `warn`（AA 4.5）与图形 `warn-mark`（状态点、进度等，≥3:1）（2026-12-10 定）。
+- 设置「通用→主题」提供外观模式（跟随系统／浅色／深色）、浅色主题与深色主题各一个选择、JSON 粘贴／选文件、局部预览、AA 提示、下载、确认删除。内置浅色 Nord Light（默认）、One Light、潮线浅色，内置深色 Nord（默认）、潮线深色。潮线两色由用户手动选择（2026-12-21 定）；浏览器 `pi-session-light-theme`、`pi-session-dark-theme` 分别存两种模式选用的主题 id，`pi-session-theme` 存外观模式；快捷明暗按钮只切外观模式，不清选用。导出、删除针对当前显示的主题；导入后设为同 mode 选用并切到该模式；删除后回该 mode 默认内置主题，不覆盖其他设备选择。警告色拆为文字 `warn`（AA 4.5）与图形 `warn-mark`（状态点、进度等，≥3:1）（2026-12-10 定）。
 - 主题由 Mantine resolver 写入 CSS，代码高亮和终端沿用同一 token；不复制主题文件到浏览器持久存储。`FoldMore` 改有边框按钮，手机触摸高度至少 40px；bash 配置文案为次要样式 `timeout Ns`，嵌套 ×N 单独保持中性色，失败工具名仍红。
 - 验收使用真实 SDK/Gateway/Jupyter/Vite/Chromium 与 faux；保留既有配色和内置对比度断言。
 

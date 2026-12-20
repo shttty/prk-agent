@@ -2,7 +2,7 @@ import { useTranslation } from "react-i18next";
 import { useState } from "react";
 import { ActionIcon } from "@mantine/core";
 import { Menu } from "../../../design-system/overlay/Menu.tsx";
-import { IconFolderPlus, IconMessagePlus, IconPlugConnected, IconPlus } from "@tabler/icons-react";
+import { IconFolderPlus, IconMessagePlus, IconPlugConnected, IconEdit } from "@tabler/icons-react";
 
 type CreateMenuProps = {
   mobile?: boolean;
@@ -40,7 +40,7 @@ export function CreateMenu({ mobile = false, creating, onCreate, onCreateProject
           disabled={creating}
           onClick={mobile ? undefined : () => { setOpened(false); onCreate(); }}
         >
-          <IconPlus size={mobile ? 19 : 18} stroke={1.75} />
+          <IconEdit size={20} stroke={1.6} />
         </ActionIcon>
       </Menu.Target>
       <Menu.Dropdown className="management-create-menu" data-menu="create">

@@ -1,3 +1,4 @@
+import { IconActivity } from "@tabler/icons-react";
 import { useTranslation } from "react-i18next";
 import type { Ref } from "react";
 import { Flex, UnstyledButton, type FlexProps } from "@mantine/core";
@@ -15,9 +16,11 @@ export function MonitorPill({ sessionRow, opened, onToggle, ref, ...anchor }: Mo
   const alerts = alertsOf(sessionRow);
   const delta = deltaLabel(sessionRow);
   const facts = machineFacts(sessionRow.monitor?.machine);
-  return <Flex component={UnstyledButton} {...anchor} ref={ref} id="toggle-monitor" className="pi-monitor-pill" align="center" gap={10} h={26} px={11} aria-label={t("monitor.pill.label")} title={t("monitor.pill.title")} aria-pressed={opened} data-alert={alerts.any ? "true" : undefined} data-delta={delta ?? undefined} onClick={onToggle}>
+  const readings = facts.map(([label, value]) => `${label} ${value === null ? "—" : `${value}%`}`).join(" · ");
+  return <Flex component={UnstyledButton} {...anchor} ref={ref} id="toggle-monitor" className="pi-monitor-pill" align="center" gap={6} h={33} px={10} aria-label={t("monitor.pill.label")} title={readings || t("monitor.pill.title")} aria-description={readings} aria-pressed={opened} data-alert={alerts.any ? "true" : undefined} data-delta={delta ?? undefined} onClick={onToggle}>
+    <IconActivity size={20} stroke={1.6} aria-hidden="true" />
     {alerts.any ? <span className="pi-monitor-dot" aria-hidden="true" /> : null}
-    {facts.length ? facts.map(([label, value]) => <Flex component="span" key={label} align="baseline" gap={4} className="pi-monitor-pill-fact"><span>{label}</span><b>{value ?? "—"}</b>{value !== null ? "%" : ""}</Flex>) : <span className="pi-monitor-pill-fact"><span>{t("monitor.pill.fallback")}</span></span>}
+    {facts.length ? facts.slice(0, 2).map(([label, value]) => <Flex component="span" key={label} align="baseline" gap={4} className="pi-monitor-pill-fact"><span>{label}</span><b>{value ?? "—"}</b>{value !== null ? "%" : ""}</Flex>) : <span className="pi-monitor-pill-fact"><span>{t("monitor.pill.fallback")}</span></span>}
     {delta ? <span className="pi-monitor-delta">{delta}</span> : null}
   </Flex>;
 }

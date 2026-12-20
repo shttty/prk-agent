@@ -1,6 +1,6 @@
 import { sessionTitle } from "../session-title.ts";
 import { useTranslation } from "react-i18next";
-import { useState } from "react";
+import { useState, type ReactElement } from "react";
 import { ActionIcon } from "@mantine/core";
 import { Menu } from "../../design-system/overlay/Menu.tsx";
 import { IconDots } from "@tabler/icons-react";
@@ -8,10 +8,10 @@ import type { SessionRow } from "../../workbench/store/store-types.ts";
 import { CLONEABLE_STATES } from "./sidebar-constants.ts";
 import type { RowContext, SessionAction } from "./sidebar-types.ts";
 
-type SessionMenuProps = { sessionRow: SessionRow; rows: RowContext; onSessionAction: SessionAction };
+type SessionMenuProps = { target?: ReactElement; sessionRow: SessionRow; rows: RowContext; onSessionAction: SessionAction };
 
 /** A session row's "…" menu: settings, tools, recovery, export, project, entry and archive. */
-export function SessionMenu({ sessionRow, rows, onSessionAction }: SessionMenuProps) {
+export function SessionMenu({ target, sessionRow, rows, onSessionAction }: SessionMenuProps) {
   const { t } = useTranslation();
   const { sessionId, state } = sessionRow;
   const [binding, setBinding] = useState(false);
@@ -31,7 +31,7 @@ export function SessionMenu({ sessionRow, rows, onSessionAction }: SessionMenuPr
   return (
     // Long menu: flip to the roomier side and cap to the viewport, scrolling inside (phones).
     <Menu position="bottom-end" withinPortal middlewares={{ flip: { fallbackStrategy: "bestFit" }, shift: true, size: { padding: 8 } }}>
-      <Menu.Target><ActionIcon className="management-session-menu" data-action="session-menu" variant="subtle" color="gray" size={24} radius="md" aria-label={t("sidebar.sessionMenu.label", { name: sessionTitle(sessionRow) })}><IconDots size={16} /></ActionIcon></Menu.Target>
+      <Menu.Target>{target ?? <ActionIcon className="management-session-menu" data-action="session-menu" variant="subtle" color="gray" size={24} radius="md" aria-label={t("sidebar.sessionMenu.label", { name: sessionTitle(sessionRow) })}><IconDots size={16} /></ActionIcon>}</Menu.Target>
       <Menu.Dropdown className="management-session-dropdown">
         <Menu.Label>{sessionTitle(sessionRow)}</Menu.Label>
         {/* An archived session has nothing to set: the same dialog opens on its details. */}

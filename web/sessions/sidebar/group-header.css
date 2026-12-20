@@ -1,11 +1,10 @@
 /* Group headings: main, the ungrouped inbox and projects (projects view) or instances (instances view), each with the
    icon of what it is; drop targets for moving a session between projects. The archive dialog reuses the header, caret
    and name. Laid out by Mantine (GroupHeader.tsx); this keeps colour, type and the neutral fills. */
-.management-group { margin-bottom: 6px; }
+.management-group { margin-bottom: 13px; }
 .management-group[data-group-kind="main"] {
   padding-bottom: 8px;
   margin-bottom: 8px;
-  border-bottom: 1px solid var(--pi-line);
 }
 .management-group[data-droppable="true"] {
   border-radius: var(--pi-radius-sm);
@@ -55,7 +54,7 @@
 :is(.management-group-header, .management-closed-toggle)[aria-expanded="true"] .management-group-caret { transform: rotate(90deg); }
 .management-group-children { min-width: 0; }
 /* In the sidebar a heading is one row like a session's: caret and icon columns line up with the rows' caret and dot. */
-.management-sidebar .management-group-header { align-self: stretch; min-height: 0; color: var(--pi-ink-2); font-size: 12.5px; letter-spacing: 0; }
+.management-sidebar .management-group-header { align-self: stretch; min-height: 0; color: var(--pi-muted); font-size: 12.7px; font-weight: 500; letter-spacing: .025em; }
 .management-sidebar .management-group-header:not(.is-static):hover { color: var(--pi-ink); }
 .management-group[data-group-kind="main"] .management-group-name { font-family: var(--pi-font-mono); font-size: 12px; letter-spacing: .01em; }
 .management-group-count { color: var(--pi-sidebar-dim); font-size: 11px; font-weight: 500; font-variant-numeric: tabular-nums; }

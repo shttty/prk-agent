@@ -18,6 +18,7 @@ export function useDialogRouting({ sessionRequest, setDialog, actions, setSideba
     // `project` ({id,name} | null) rides along for project-scoped dialogs; omitted for the rest.
     const open = (type: string, targetName?: string | null, project?: { id: string; name: string } | null) => {
       sessionRequest.current += 1;
+      if (type === "archive-list") { showSettings("archive"); return; }
       if (type === "targets") { showSettings("targets"); return; }
       if (type === "add-target") { showSettings("targets:add"); return; }
       setSidebarOpen(false);

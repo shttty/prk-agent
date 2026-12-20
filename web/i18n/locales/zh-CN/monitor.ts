@@ -85,6 +85,11 @@ export default {
     usage: "内存占用",
   },
   panel: {
+    noTools: "本轮暂无工具调用。",
+    activity: "会话动态",
+    letters: "信箱",
+    more: "详细监控",
+    less: "收起详细监控",
     sleeping: "会话休眠，显示最后一次采集。",
     label: "监控",
     title: "监控",

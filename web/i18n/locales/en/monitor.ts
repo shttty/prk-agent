@@ -93,6 +93,11 @@ export default {
     usage: "Memory usage",
   },
   panel: {
+    noTools: "No tool calls in this turn.",
+    activity: "Session activity",
+    letters: "Inbox",
+    more: "Show details",
+    less: "Hide details",
     sleeping: "Session sleeping. Showing the last sample.",
     label: "Monitor",
     title: "Monitor",

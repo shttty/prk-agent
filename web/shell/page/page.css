@@ -1,5 +1,4 @@
-/* Desktop frame: the session sidebar sits flat on the canvas (--pi-sidebar); chat, workspace and terminal are rounded
-   cards on it, --pi-card-gap apart and from the window edge (styled where each region lives). */
+/* Full-bleed stage; the session drawer retains its own background while folding. */
 .workbench {
   position: relative;
   display: flex;
@@ -9,7 +8,7 @@
   color: var(--pi-ink);
   transition: background-color var(--pi-motion-slow) ease, color var(--pi-motion-slow) ease;
 }
-/* The rail stays in the row even when the list beside it is hidden. */
+/* Folding navigation leaves a narrow rail in the row. */
 .desktop-sidebar {
   flex: 0 0 auto;
   width: calc(var(--pi-rail-width) + var(--pi-panel-open) * (var(--pi-sidebar-width) - var(--pi-rail-width)));
@@ -42,15 +41,12 @@
 
 .chat-container { position: relative; flex: 1; display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; }
 .chat-container > * { min-height: 0; }
-/* Stage: desktop, the dockview grid of cards (shell/stage); phone, the chat column with the workspace overlay. */
-.pi-stage { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: var(--pi-card-gap); padding: var(--pi-card-gap) var(--pi-card-gap) var(--pi-card-gap) 0; transition: padding-left var(--pi-motion-base) var(--pi-motion-ease-sheet); }
-.workbench[data-compact] > .workspace .pi-stage,
-.workbench > .desktop-sidebar[data-collapsed] ~ .workspace .pi-stage { padding-left: var(--pi-card-gap); }
-.workbench:has(> #session-splitter[data-dragging="true"]) > .desktop-sidebar,
-.workbench:has(> #session-splitter[data-dragging="true"]) > .workspace .pi-stage { transition: none; }
+/* The desktop stage owns internal dividers. The phone stage hosts the workspace overlay. */
+.pi-stage { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+.workbench:has(> #session-splitter[data-dragging="true"]) > .desktop-sidebar { transition: none; }
 /* Regions keep to their own box: content with a z-index (Mantine Select chevrons, dockview overlays) must not paint over a neighbour. The columns clip as a whole; each region also clips and isolates itself. */
 .pi-columns { position: relative; flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: row; gap: var(--pi-card-gap); overflow: hidden; }
-.pi-chatcol { position: relative; flex: 1 1 0; min-width: 0; min-height: 0; display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--pi-card-line); border-radius: var(--pi-radius-lg); background: var(--pi-bg); }
+.pi-chatcol { position: relative; flex: 1 1 0; min-width: 0; min-height: 0; display: flex; flex-direction: column; overflow: hidden; background: var(--pi-bg); }
 /* (no isolation on the chat column: the extension overlay inside it is position:fixed and keeps its global layer) */
 .pi-chatcol > .pi-chat-fade { flex: 1; min-height: 0; --pi-fade-bg: var(--pi-bg); }
 /* The fade host isolates only while two layers blend; otherwise the plugin overlay inside (position:fixed) keeps its
@@ -58,14 +54,20 @@
 .pi-chatcol > .pi-chat-fade:not([data-fading]) { isolation: auto; }
 .pi-chatcol { --pi-chat-top: 0px; } /* where the thread starts inside the column (toasts offset against it) */
 /* A control strip runs along the chat column's top: leave room for it. */
-.pi-chatcol.has-float { --pi-chat-top: 36px; }
+.pi-chatcol.has-float { --pi-chat-top: var(--pi-header-height); }
 /* Control strip (desktop): a Flex row at the top of the card, nothing in it measured: the session heading taking what
    is left (cut with an ellipsis), the monitor pill, and the stage's buttons
    (.pi-chat-corner) while the chat holds the stage's top-right corner. Alone, the pill keeps --pi-monitor-inset from the
    card's edge; beside the buttons, 6px from them. */
-.pi-session-heading { flex: 1 1 0; min-width: 0; height: 26px; margin-left: 6px; display: flex; align-items: baseline; gap: 8px; overflow: hidden; line-height: 26px; white-space: nowrap; }
-.pi-session-heading strong { flex: 0 1 auto; min-width: 0; overflow: hidden; color: var(--pi-ink); font-size: 13.5px; font-weight: 600; text-overflow: ellipsis; }
-.pi-session-fact { flex: 0 1 auto; min-width: 0; overflow: hidden; color: var(--pi-muted); font-size: 12px; text-overflow: ellipsis; }
+.pi-chat-strip { background: linear-gradient(200deg, color-mix(in srgb, var(--pi-accent) 4%, transparent), transparent 60%); container: pi-strip / inline-size; }
+.pi-session-heading { flex: 1 1 0; min-width: 0; display: flex; align-items: center; gap: 10px; overflow: hidden; white-space: nowrap; }
+.pi-title-menu { color: var(--pi-ink); border-radius: var(--pi-radius-sm); max-width: 100%; }
+.pi-title-menu:hover { color: var(--pi-accent-strong); }
+.pi-title-menu svg { flex: none; color: var(--pi-muted); }
+.pi-session-heading .pi-title-menu { flex: 0 1 auto; min-height: 36px; }
+.pi-session-heading strong, #topbar-title strong { display: block; min-width: 0; overflow: hidden; font-size: 17.5px; font-weight: 560; letter-spacing: .018em; text-overflow: ellipsis; white-space: nowrap; }
+#topbar-title strong { font-size: inherit; }
+.pi-session-fact { flex: 0 2 auto; min-width: 0; overflow: hidden; color: var(--pi-muted); font-size: 13px; letter-spacing: .03em; text-overflow: ellipsis; }
 .pi-session-fact + .pi-session-fact::before { content: "·"; margin-right: 8px; }
 .pi-chat-strip > .pi-monitor-pill { flex: none; margin-left: auto; margin-right: calc(var(--pi-monitor-inset) - 8px); }
 .pi-chat-corner:empty { display: none; }
@@ -128,12 +130,13 @@
 /* Phone: full-bleed, no canvas or cards; the top bar is a translucent strip over the page. */
 @media (width < 48em) {
   .workbench { background: var(--pi-bg); }
-  .pi-stage { padding: 0; gap: 0; }
-  .pi-chatcol { border: 0; border-radius: 0; }
   .desktop-sidebar { display: none; }
   .topbar { border-bottom-color: transparent; background: color-mix(in srgb, var(--pi-bg) 82%, transparent); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
-  .topbar-eyebrow { letter-spacing: .1em; }
-  .topbar-status { border-color: transparent; background: transparent; }
+  .topbar-eyebrow { order: 1; letter-spacing: .04em; }
+  .topbar-leading .mantine-Stack-root { overflow: hidden; }
+  .topbar .mantine-ActionIcon-root:not([aria-pressed="true"]) { color: var(--pi-muted); }
+  .topbar .mantine-ActionIcon-root:not(.pi-monitor-toggle) { width: 34px; min-width: 34px; height: 40px; }
+  .topbar-status { border: 0; background: transparent; }
   .workbench-notice { top: 66px; right: 10px; width: min(420px, calc(100vw - 20px)); max-width: calc(100vw - 20px); }
   .empty-view { padding: 24px; }
   .empty-wordmark { font-size: 42px; }

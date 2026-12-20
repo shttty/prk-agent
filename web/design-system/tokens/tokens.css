@@ -18,13 +18,13 @@
   --pi-radius-lg: 18px;
   --pi-radius-xl: 22px;
   --pi-radius-pill: 999px; /* counts, badges, toggles: fully round ends */
-  /* The reading column (messages, composer) grows with the chat area on wide screens instead of leaving wide empty
-     margins: this share of the area, within min..max, centered. */
+  /* Messages and composer share the reading column. Its maximum includes both side insets. */
   --pi-thread-min: 760px;
   --pi-thread-share: .8;
-  --pi-thread-max: 1200px;
+  --pi-thread-max: calc(738px + 2 * var(--pi-thread-pad));
   --pi-thread-width: clamp(var(--pi-thread-min), 100% * var(--pi-thread-share), var(--pi-thread-max));
   --pi-thread-pad: 1.75rem; /* side padding inside the reading column: messages and session banners start at its content box */
+  --pi-header-height: clamp(57px, 8.5vh, 78px);
   --pi-sidebar-width: 280px;
   --pi-monitor-w: 304px; /* the floating monitor panel */
   --pi-monitor-inset: 12px; /* its distance from the chat card's right edge */

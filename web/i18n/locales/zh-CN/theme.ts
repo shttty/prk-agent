@@ -17,6 +17,8 @@ export default {
     secondary: "次要文字 / {{surface}}",
   },
   library: {
+    tideLight: "潮线浅色",
+    tideDark: "潮线深色",
     lightTheme: "浅色主题",
     darkTheme: "深色主题",
     auto: "跟随系统",
