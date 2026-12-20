@@ -40,7 +40,7 @@ export async function send(ctx: NativeContext, target: NativeTarget, request: Ex
       const input = extensionCommand ? { ...request, message: request.message.trimStart().replace(/^(\/\S+)\s/u, "$1 ") } : request;
       const prepared = await prepareInput(current, input, limits, referencesOptions);
       const expandPromptTemplates = extensionCommand ? true : mode === "plain" ? false : undefined;
-      const submission = await host.submit({ requestId: request.requestId, message: prepared.message,
+      const submission = await host.submit({ requestId: request.requestId, message: prepared.message, userInput: !extensionCommand,
         ...(expandPromptTemplates === undefined ? {} : { expandPromptTemplates }),
         ...(request.queue === undefined ? {} : { queue: request.queue }) });
       if (submission.accepted) {

@@ -17,6 +17,8 @@ export function wrapped(ctx: InvocationContext, extension: Extension, handler: H
   const abort = AbortSignal.any(signals);
   // Shutdown still starts cooperative cleanup, even when its owner is already closing.
   if (invocation?.cellSignal?.aborted && !shutdown) return Promise.resolve(undefined);
+  // A stopped SDK run cannot start a hook. Report owner cancellation, not a plugin failure.
+  if (!shutdown && !invocation?.cellSignal && context?.signal?.aborted) throw ctx.reason;
   if (event?.type !== "session_shutdown") abort.throwIfAborted();
   if (context) {
     const descriptors = Object.getOwnPropertyDescriptors(context);

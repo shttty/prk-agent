@@ -89,6 +89,7 @@ export interface SubmitMessageRequest {
   readonly message: string;
   readonly expandPromptTemplates?: boolean;
   readonly queue?: "steer" | "followUp";
+  readonly userInput?: boolean;
   /** Server-owned notification metadata; never inferred from ordinary message text. */
   readonly internalNotification?: Readonly<Record<string, unknown>>;
 }
@@ -169,6 +170,7 @@ export interface SessionHostOptions {
   readonly session: AgentSession;
   readonly sessionOptions?: SessionOptions;
   readonly kernel?: KernelObservationSource & Partial<Pick<PythonToolClient, "interruptCell">>;
+  readonly onUserSteer?: () => void;
   readonly terminals?: Pick<ModelTerminals, "getSnapshot" | "subscribeState">;
   readonly activeChildren?: ActiveChildrenSource;
   readonly promptCapture?: Pick<PromptCapture, "requests" | "subscribe">;

@@ -7,7 +7,7 @@ import type { PythonToolClient } from "../../kernel/kernel-types.ts";
 import type { RuntimeSessionHost } from "../host/host-types.ts";
 import type { HostedExtensionUI } from "../extension-ui/ui-types.ts";
 import { readNativeSessionState } from "../history/read-native-session-state.ts";
-import type { ExecutionTarget } from "../../config/execution-target/target-types.ts";
+import type { ConnectedExecutionTarget, ExecutionTarget } from "../../config/execution-target/target-types.ts";
 import type { SessionOptions } from "../../config/session/session-options.ts";
 import type { ToolMode } from "../../config/session/session-options.ts";
 import type { DelegationLevel } from "../../config/session/delegation-levels.ts";
@@ -85,6 +85,8 @@ export interface ConversationContext {
   remote: RemotePackageConfiguration;
   host: RuntimeSessionHost | undefined;
   projectSection?: string;
+  target: ConnectedExecutionTarget;
+  discardPartial?: boolean;
   loadedProject?: RuntimeConversation["loadedProject"];
   persisted: ReturnType<typeof readNativeSessionState>;
   selectedModel: AgentSession["model"];

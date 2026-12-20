@@ -142,6 +142,7 @@ export interface PythonToolClient {
   readonly tool: ToolDefinition<typeof pythonParameters, PythonToolDetails | PythonRunningDetails>;
   readonly executeForeground: PythonToolClient["tool"]["execute"];
   executeOwned(owner: KernelExecutionOwner, ...args: Parameters<PythonToolClient["tool"]["execute"]>): Promise<KernelToolResult>;
+  yieldForeground(): void;
   asyncExecution(): boolean;
   previewCell(cellId: string): KernelCellPreview | undefined;
   readCell(cellId: string, imageIndex?: number, signal?: AbortSignal): Promise<KernelToolResult | undefined>;

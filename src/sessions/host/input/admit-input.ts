@@ -12,13 +12,19 @@ import { setState } from "../operations/set-host-state.ts";
 import { clearFailure } from "../attention/clear-failure.ts";
 import { settle } from "../operations/settle-operation.ts";
 
-export function admit(ctx: HostContext, request: SubmitMessageRequest): RejectedSubmission | AcceptedSubmission {
-  if (ctx.closing || ctx.reloading) return reject(ctx, request.requestId, "Host is closing or reloading.");
+export async function admit(ctx: HostContext, request: SubmitMessageRequest): Promise<RejectedSubmission | AcceptedSubmission> {
+  // Keep the original send pending until Pi can take it. Manual compact has no agent loop to drain steer.
+  while (true) {
+    if (ctx.closing || ctx.reloading) return reject(ctx, request.requestId, "Host is closing or reloading.");
+    const compact = ctx.pendingCompaction ?? (ctx.active?.kind === "compact" ? ctx.active : undefined);
+    if (!compact && (ctx.active || ctx.session.isIdle)) break;
+    if (!request.userInput) return reject(ctx, request.requestId, "Session is busy; retry when the SDK reports idle.");
+    request = { ...request, queue: request.queue ?? "steer" };
+    await (compact?.completion.promise ?? ctx.session.waitForIdle());
+  }
   if (ctx.active?.cancelled) return reject(ctx, request.requestId, "Cancellation is still settling.");
-  // Manual /compact and idle branch summarization cannot drain queued input; active auto-compaction can (REQ-1).
-  if (ctx.pendingCompaction || ctx.active?.kind === "compact" || (!ctx.active && ctx.session.isCompacting)) return reject(ctx, request.requestId, "Session is busy with compaction or branch summarization; wait for idle.");
+  if (ctx.active && !request.queue && request.userInput && (ctx.options.onUserSteer || ctx.session.isCompacting)) request = { ...request, queue: "steer" };
   if (ctx.active && !request.queue) return reject(ctx, request.requestId, "queue must be 'steer' or 'followUp' while an operation is active.");
-  if (!ctx.active && !ctx.session.isIdle) return reject(ctx, request.requestId, "Session is busy; retry when the SDK reports idle.");
   const operation = ctx.active ?? createOperation(ctx);
   const queued = ctx.active !== undefined;
   ctx.active = operation;

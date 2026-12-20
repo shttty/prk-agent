@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { hostname } from "node:os";
 import { test } from "node:test";
 import { gatewayFixture } from "../../fixtures/gateway/assemble-gateway.mjs";
 import { startCompletionsEndpoint } from "../../fixtures/models/start-completions-endpoint.mjs";
@@ -34,6 +35,8 @@ test("GET /prompt tracks provider requests, their parts and changes, announcing 
   assert.equal(first.latest.system.text, firstWire.messages[0].content);
   assert.match(first.latest.system.text, /<kernel>\n/);
   assert.deepEqual(first.latest.system.sections.entries.map(({ key }) => key).filter((key) => key === "kernel" || key === "gateway_calls"), ["kernel", "gateway_calls"]);
+  const target = first.latest.system.sections.entries.find(({ key }) => key === "execution_target");
+  assert(firstWire.messages[0].content.slice(target.start, target.start + target.chars).includes(hostname()));
   const kernel = first.latest.system.sections.entries.find(({ key }) => key === "kernel");
   assert.match(first.latest.system.text.slice(kernel.start, kernel.start + kernel.chars), /^<kernel>\n[\s\S]*<\/kernel>$/);
   assert.deepEqual(first.latest.tools.map(({ name }) => name), firstWire.tools.map((tool) => tool.function.name));

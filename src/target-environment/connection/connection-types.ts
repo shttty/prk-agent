@@ -1,3 +1,4 @@
+import type { ExecutionTargetFacts } from "../../config/execution-target/target-types.ts";
 import type { Connection, RemoteInfo } from "@earendil-works/pi-env";
 
 export type TargetConnectionInput = { readonly local: true } | {
@@ -9,6 +10,7 @@ export interface TargetEnvironmentLease {
   readonly info: RemoteInfo;
   readonly generation: string;
   readonly signal: AbortSignal;
+  inspectPython(python: string, timeoutMs?: number): Promise<ExecutionTargetFacts>;
   retire(reason: Error): Promise<void>;
   release(): Promise<void>;
 }

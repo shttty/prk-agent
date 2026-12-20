@@ -1,5 +1,5 @@
-import type { TargetEnvironmentLease } from "../../../target-environment/connection/connection-types.ts";
-import { WireError } from "../../wire/create-error.ts";
+import type { TargetEnvironmentLease } from "./connection-types.ts";
+import { WireError } from "../../gateway/wire/create-error.ts";
 
 export async function executeProbe(lease: TargetEnvironmentLease, argv: readonly string[], timeoutMs: number): Promise<string> {
   const chunks: Buffer[] = [];

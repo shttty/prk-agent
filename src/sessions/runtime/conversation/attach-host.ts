@@ -48,6 +48,13 @@ export async function attachHost(ctx: RuntimeContext, conversation: Conversation
     extensionHandlers: conversation.extensionHandlers,
     sessionOptions: ctx.dependencies.sessionOptions,
     kernel: ctx.python,
+    onUserSteer: ctx.dependencies.sessions?.isMain() ? () => {
+      if (session.state.streamingMessage?.role === "assistant") {
+        conversation.discardPartial = true;
+        // Stop only the low-level stream. AgentSession owns the queued continuation and settlement.
+        session.agent.abort();
+      } else ctx.python.yieldForeground();
+    } : undefined,
     terminals: ctx.modelTerminals,
     activeChildren: ctx.dependencies.activeChildren,
     promptCapture: ctx.promptCapture,

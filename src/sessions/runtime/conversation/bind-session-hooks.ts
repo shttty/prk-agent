@@ -2,6 +2,7 @@ import { getCurrentTools } from "@earendil-works/pi-ai";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { toolEnabled } from "../capabilities/is-tool-enabled.ts";
 import { renderNativeTools } from "../prompt/native-tools/render.ts";
+import { renderExecutionTarget } from "../prompt/execution-target/render.ts";
 import { renderReplyImages } from "../prompt/reply-images/render.ts";
 import { renderVisualBlocks } from "../prompt/visual-blocks/render.ts";
 import { renderSkills } from "../prompt/skills/render.ts";
@@ -15,6 +16,12 @@ import { SERVICE_TIERS } from "../../session-settings/speed-level.ts";
 import { supportsSpeed } from "../../session-settings/supports-speed.ts";
 
 export function bindSessionHooks(ctx: RuntimeContext, conversation: ConversationContext, pi: ExtensionAPI): void {
+  const executionTarget = renderExecutionTarget(conversation.target);
+  pi.on("message_end", ({ message }) => {
+    if (!conversation.discardPartial || message.role !== "assistant") return;
+    conversation.discardPartial = false;
+    if (message.stopReason === "aborted") return { message: { ...message, content: [] } };
+  });
   pi.on("turn_end", (event) => conversation.host?.preparePeerSteering(event));
   pi.on("context", () => { conversation.host?.confirmPeerStart(); });
   pi.on("before_provider_request", ({ payload }, { model }) => {
@@ -51,6 +58,7 @@ export function bindSessionHooks(ctx: RuntimeContext, conversation: Conversation
       sections: {
         ...message.sections,
         ...(project === undefined ? {} : { project }),
+        execution_target: executionTarget,
         reply_images: renderReplyImages(),
         visual_blocks: renderVisualBlocks(),
         native_tools: nativeTools ? `<native_tools>\n${nativeTools}\n</native_tools>` : null,

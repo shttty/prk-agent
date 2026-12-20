@@ -76,6 +76,7 @@ export interface KernelCell {
   readonly reminderLadderMs: readonly number[];
   reminderStep: number;
   startForegroundWait?(admittedAt: number): void;
+  yieldForeground?(): void;
   foregroundDue?: number;
   reminderDue?: number;
   activeMs: number;
