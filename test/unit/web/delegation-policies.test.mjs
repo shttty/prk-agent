@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { delegationDescription, delegationOptions } from "../../../web/sessions/delegation/delegation-constants.ts";
+import { delegationDescription, delegationOptions, policiesForScope } from "../../../web/sessions/delegation/delegation-constants.ts";
 import { delegationLevel } from "../../../web/sessions/details/delegation-level.ts";
 import { initialState } from "../../../web/workbench/store/initial-state.ts";
 import { applyWorkbenchSnapshot } from "../../../web/workbench/store/workbench-snapshot/apply-workbench-snapshot.ts";
@@ -15,8 +15,8 @@ import { treeParent } from "../../../web/sessions/sidebar/grouping/tree-parent.t
 import { viewGroupKey } from "../../../web/sessions/sidebar/grouping/view-group-key.ts";
 import { MAIN_GROUP } from "../../../web/sessions/sidebar/sidebar-constants.ts";
 
-const custom = { description: "限定角色", prompt: "Use the approved roles.", spawns: [] };
-const eager = { prompt: "Delegate substantial work." };
+const custom = { scope: "session", description: "限定角色", prompt: "Use the approved roles.", spawns: [] };
+const eager = { scope: "session", prompt: "Delegate substantial work." };
 const snapshot = { targets: [], sessions: [], delegationPolicies: { eager, custom } };
 const collectionFrame = (delegationPolicies) => new MessageEvent("collection", {
   data: JSON.stringify({ type: "derivation_settings_changed", details: { delegationPolicies } }),
@@ -32,7 +32,7 @@ test("the active workbench stream is authoritative for the full policy table", (
   assert.deepEqual(ctx.state.delegationPolicies, { eager, custom });
 
   const { workbenchSource } = ctx;
-  const updated = { eager, newPolicy: { prompt: "Delegate only when requested." } };
+  const updated = { eager, newPolicy: { scope: "main", prompt: "Delegate only when requested." } };
   handleCollectionEvent(ctx, workbenchSource, collectionFrame(updated));
   assert.deepEqual(ctx.state.delegationPolicies, updated, "the event replaces the table, dropping deleted policies");
 
@@ -50,7 +50,7 @@ test("a malformed policy table cannot partially replace a good table", () => {
   applyWorkbenchSnapshot(ctx, snapshot, true);
   const prior = ctx.state.delegationPolicies;
   const { workbenchSource } = ctx;
-  for (const invalid of [undefined, [], { " ": eager }, { eager, bad: { prompt: " " } }, { eager, bad: { ...eager, description: false } }, { eager, bad: { ...eager, spawns: [123] } }, { eager, bad: { ...eager, other: true } }]) {
+  for (const invalid of [undefined, [], { " ": eager }, { eager, bad: { prompt: "missing scope" } }, { eager, bad: { ...eager, prompt: " " } }, { eager, bad: { ...eager, description: false } }, { eager, bad: { ...eager, spawns: [123] } }, { eager, bad: { ...eager, other: true } }]) {
     handleCollectionEvent(ctx, workbenchSource, collectionFrame(invalid));
     assert.equal(ctx.state.delegationPolicies, prior);
     assert.throws(() => applyWorkbenchSnapshot(ctx, { ...snapshot, delegationPolicies: invalid }, true));
@@ -114,9 +114,9 @@ test("settings section resolver keeps the flat navigation order", () => {
 
 test("settings select builders keep layered descriptions, empty inheritance, custom values and search filtering", () => {
   const longDesc = "Main 分诊：杂活与调研派给轻量临时子会话，项目开发转给顶层项目会话。";
-  const policies = { triage: { description: longDesc, prompt: "p" }, custom };
-  const layered = delegationSelectOptions({ policies, current: "retired-custom", allowUnset: true });
-  assert.equal(layered[0].value, "");
+  const policies = { triage: { scope: "main", description: longDesc, prompt: "p" }, custom };
+  const layered = delegationSelectOptions({ policies: policiesForScope(policies, "main"), current: "retired-custom", allowUnset: true });
+  assert.deepEqual(layered.map(({ value }) => value), ["", "triage", "retired-custom"]);
   assert.equal(layered[0].label, "不注入");
   assert.deepEqual(layered[1], { value: "triage", label: "triage", description: longDesc, mono: true });
   assert.equal(layered.at(-1).value, "retired-custom");

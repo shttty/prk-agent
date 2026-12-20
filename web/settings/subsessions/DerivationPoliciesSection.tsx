@@ -46,6 +46,7 @@ export function DerivationPoliciesSection({ policies, builtinPolicies, busy, cha
           <div className="subsession-role-main">
             <Group gap={8} align="baseline">
               <code className="subsession-role-name" style={{ overflowWrap: "anywhere" }}>{id}</code>
+              <span className="subsession-role-tag">{policy.scope === "main" ? t("subsessions.policy.main") : t("subsessions.policy.session")}</span>
               {builtin ? <span className="subsession-role-tag">{overridden ? t("subsessions.policies.modified") : t("subsessions.policies.builtin")}</span> : null}
             </Group>
             <div className="subsession-role-desc" title={description}>{description}</div>

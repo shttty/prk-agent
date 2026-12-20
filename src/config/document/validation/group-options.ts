@@ -22,7 +22,7 @@ export function groupOptions<T extends object>(name: string, value: unknown, def
       continue;
     }
     if (field === "session.delegation" && delegationPolicies) {
-      if (typeof option !== "string" || !Object.hasOwn(delegationPolicies, option)) throw new Error("Invalid PRK configuration: session.delegation must reference a configured delegation policy.");
+      if (typeof option !== "string" || delegationPolicies[option]?.scope !== "session") throw new Error("Invalid PRK configuration: session.delegation must reference a configured delegation policy with scope session.");
     } else if (field === "remoteHost.nodeArgs" || field === "remoteHost.bunArgs") {
       if (!Array.isArray(option) || option.some((arg) => typeof arg !== "string" || arg.includes("\0"))) {
         throw new Error(`Invalid PRK configuration: ${field} must be an array of strings without NUL.`);

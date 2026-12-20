@@ -27,7 +27,7 @@
 - `WEB-21` 网关重启必须由 HTTP 层直接调用 systemd，不得经 Gateway 套接字；未配置 unit 名必须拒绝，超时或应答随进程重启中断必须报告结果未知且不得重放。
 - `WEB-23` 静态UI必须发Referrer-Policy: same-origin；Vite仅改写host含端口匹配请求Host的HTTP(S) Origin，其余透传，后端跨站校验不变。
 - `WEB-24` 后端界面语义必须只发code、details.reason及参数；Web按reason或类型化ID渲染全部界面文字，客户端不得解析message；模型侧文本用英文。
-- `WEB-25` delegation原生操作必须按已配置delegationPolicies校验{level}并存原生状态，快照必须返回同名字段；已删档位唤醒回退默认。
+- `WEB-25` delegation原生操作必须按目标scope校验{level}并存原生状态；快照返回delegation，已删或跨范围档位回退对应配置，不改历史。
 - `WEB-26` 懒加载设置必须使用独立 lazy 命名空间，并按会话、实例、全局顺序解析；同层单工具值必须优先于插件分组值。
 - `WEB-27` 能力目录必须返回懒加载状态、继承默认与可用性；懒加载只隐藏声明，不得要求重载、改exposure或调用权限。
 - `WEB-28` Gateway必须持久化main原生ID；只收本机顶层user，创建时定归属，不得移进移出或接收转交子会话；派生须按委派档位spawns校验。
@@ -40,7 +40,7 @@
 - `WEB-38` 批量 lazy 可用性必须按整批最终启用状态校验；插件与沉淀工具组必须共享组默认及层级解析，不得按成员名特判。
 - `WEB-39` /api/{derivation,settings/{main,metrics,model-defaults}}与制品必须经网关读写；同源POST；非法400、冲突409不写。
 - `WEB-41` 派生设置必须含delegationPolicies与全局delegation整份替换，校验引用完整，立即生效并推derivation_settings_changed。
-- `WEB-42` 派生GET必须分返配置、delegation与内置defaults；工作台快照含delegationPolicies，space_status公开角色与深度默认。
+- `WEB-42` 派生GET必须分返配置、delegation与defaults；快照含带scope的delegationPolicies，space_status公开角色与深度默认。
 - `WEB-43` 设置类原生操作必须以completed data、推送与会话快照为唯一来源；非completed回滚，乐观写与回滚不改目录current或工作台行，不重取快照。
 - `WEB-44` model 必须返回调整后 thinkingLevel；醒态与休眠共用 modelCatalog，未知默认值省略；原生目录不发 `/model` 候选；用户变更先存默认值再返回。
 - `WEB-67` 模型管理必须限已存自定义源，仅显式拉取该源；模板跨协议仅复制可编辑参数，应用只写所选增量；移除须确认且仅删本源单条定义及同ID覆盖；不得传回凭据。

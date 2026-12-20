@@ -1,7 +1,7 @@
 import type { ReadToolRequest, ToolObservation } from "./tool-observation-types.ts";
 import type { JsonValue } from "@earendil-works/pi-ai";
 import type { Static } from "typebox";
-import type { DelegationLevel, DelegationPolicy } from "../../config/session/delegation-levels.ts";
+import type { DelegationSettings } from "../../config/session/delegation-levels.ts";
 import type { SubscriptionEvent, SubscriptionRequest } from "./subscription-schema.ts";
 import type { SessionState } from "../../sessions/collection/collection-types.ts";
 import type { SessionAttention } from "../../sessions/host/attention/read-attention.ts";
@@ -35,7 +35,7 @@ export interface SessionsGateway {
   isUserSession(): boolean;
   entrySend(entry: string, text: string): { accepted: true };
   identity(): SessionIdentity | undefined;
-  delegationSettings(): { readonly delegation: DelegationLevel; readonly delegationPolicies: Readonly<Record<string, DelegationPolicy>> };
+  delegationSettings(): DelegationSettings;
   spawnableRoles(): readonly SpawnableRole[];
   mainInstructions?(): string | undefined;
 }

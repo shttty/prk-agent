@@ -29,7 +29,11 @@ export async function reloadTargets(ctx: HostContext): Promise<WorkbenchSnapshot
             throw error;
           }
           ctx.derivation.derivationConfig = nextDerivationConfig;
-          ctx.host.config = { ...ctx.host.config, derivation: nextDerivationConfig, session: { ...ctx.host.config.session, delegation } };
+          ctx.host.config = {
+            ...ctx.host.config, derivation: nextDerivationConfig,
+            main: { ...ctx.host.config.main, delegation: nextConfig.main.delegation },
+            session: { ...ctx.host.config.session, delegation },
+          };
           ctx.methods.publishTargets(nextTargets, nextPublicTargets);
           ctx.packages.extensionConfig = nextConfig.extensions;
           ctx.capabilities.instanceExtensionCatalogs.clear();

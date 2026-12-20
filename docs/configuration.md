@@ -176,7 +176,7 @@ See [`remoteHost` configuration](configuration/extensions.md#remotehost).
 
 `session.shakeKeepTokens` 默认 `4000`；`/shake` 不改估算最近用量覆盖到的整条消息。`session.shakeBlockTokens` 默认 `400`，是默认模式下独立代码围栏或 XML 块的最小估算 token 数。`/shake keep=0 block=800` 只覆盖本次执行的阈值。默认模式收起较长的工具文本和大块；`/shake images` 和 `/shake thinking` 分别收起旧图片和思考块，三个模式都保护最近内容、跳过已有覆盖的条目和 `skill` 开头的工具结果。
 
-`session.delegation` defaults to `"eager"`; accepted levels are `"gated"`, `"restrained"`, and `"eager"`. See [`session` configuration](configuration/session.md#session) for policy and session-local actions.
+`session.delegation` defaults to `"eager"` and shares `scope = "session"` policies with roles. `main.delegation` defaults to `"triage"` and accepts only `scope = "main"` policies. See [`session` configuration](configuration/session.md#session) for policy and session-local actions.
 `session.defaultDerivedLifecycle` defaults to `"temporary"` and accepts only `"temporary"` or `"persistent"`; [lifecycle semantics](wire/sessions.md#session-tools-and-inbox-delivery) also apply to saved derivation metadata. `"user"` is reserved for an explicit user upgrade, not a spawn or configuration default.
 启用开关采用注册／声明／权限三层：所有工具与技能候选在会话创建时保留注册，关闭项在下一请求隐藏声明并立即拒绝调用。`tool:*`、`kernel:*`、`skill:*` 与分组沿用原三层存储；会话优先实例、实例优先全局，同层单项优先分组。`kernel_code` 在 code 档仍锁定。开关和 lazy 都不置 `requiresReload`（插件[加载开关](#plugin-load-switches)除外）；该字段仅报告插件／技能资源注册变化。切原生工具不重载 SDK 或 kernel，变量保留；远程无插件宿主按首次原生调用启动。
 

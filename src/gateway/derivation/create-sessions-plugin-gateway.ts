@@ -1,3 +1,4 @@
+import { readDelegationSettings } from "./read-delegation-settings.ts";
 import type { SessionsGateway } from "../../plugins/sessions/gateway-types.ts";
 import type { HostContext } from "../host/host-state.ts";
 import { readSessionIdentity } from "./read-session-identity.ts";
@@ -37,10 +38,7 @@ export function createSessionsPluginGateway(ctx: HostContext, sessionId?: string
     isUserSession: () => sessionId === undefined || isUserSession(ctx, ctx.methods.storedSession(sessionId)),
     entrySend: (entry, text) => ctx.methods.entrySend(requireSession(), entry, text),
     identity: () => sessionId === undefined ? undefined : readSessionIdentity(ctx, sessionId),
-    delegationSettings: () => ({
-      delegation: sessionId !== undefined && ctx.methods.isMainSession(sessionId) ? ctx.host.config.main.delegation : ctx.host.config.session.delegation,
-      delegationPolicies: ctx.derivation.derivationConfig.delegationPolicies,
-    }),
+    delegationSettings: () => readDelegationSettings(ctx, sessionId),
     spawnableRoles: () => sessionId === undefined ? [] : readSpawnableRoles(ctx, sessionId),
     mainInstructions: () => ctx.host.config.main.instructions,
   };

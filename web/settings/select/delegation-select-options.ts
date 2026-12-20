@@ -23,7 +23,7 @@ export function delegationSelectOptions({ policies, current, allowUnset = false 
     list.push({ value, label: value, description: delegationDescription(policy, value), mono: true });
   }
   if (current && !seen.has(current)) {
-    list.push({ value: current, label: current, description: t("selectOptions.delegation.unavailable"), mono: true });
+    list.push({ value: current, label: current, description: t("selectOptions.delegation.unavailable"), disabled: true, mono: true });
   }
   return list;
 }

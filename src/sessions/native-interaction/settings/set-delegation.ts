@@ -6,8 +6,8 @@ import { actionFailure } from "../dispatch/action-failure.ts";
 
 export function setDelegation(_ctx: NativeContext, target: NativeTarget, request: NativeActionRequest): NativeActionResult {
   const level = request.args?.level;
-  if (Object.keys(request.args ?? {}).some((key) => key !== "level") || typeof level !== "string" || !target.delegationPolicies || !Object.hasOwn(target.delegationPolicies, level)) {
-    throw new WireError("INVALID_REQUEST", "Delegation level must reference a configured delegation policy.");
+  if (Object.keys(request.args ?? {}).some((key) => key !== "level") || typeof level !== "string" || !target.delegationScope || target.delegationPolicies?.[level]?.scope !== target.delegationScope) {
+    throw new WireError("INVALID_REQUEST", "Delegation level must reference a configured delegation policy for this session.");
   }
   try {
     if (target.readOnly) throw new WireError("UNAVAILABLE", "Delegation requires a writable session.");

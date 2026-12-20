@@ -18,7 +18,7 @@ export function parseRole(value: unknown, role: string, policies: Readonly<Recor
   if (value.description !== undefined && typeof value.description !== "string") invalid(`${field} description must be a string`);
   if (value.toolMode !== undefined && !(TOOL_MODES as readonly unknown[]).includes(value.toolMode)) invalid(`${field} toolMode must be code or direct`);
   if (value.isolated !== undefined && typeof value.isolated !== "boolean") invalid(`${field} isolated must be a boolean`);
-  if (value.delegation !== undefined && (typeof value.delegation !== "string" || !Object.hasOwn(policies, value.delegation))) invalid(`${field} delegation must reference a configured delegation policy`);
+  if (value.delegation !== undefined && (typeof value.delegation !== "string" || policies[value.delegation]?.scope !== "session")) invalid(`${field} delegation must reference a configured delegation policy with scope session`);
   if (value.instructions !== undefined && typeof value.instructions !== "string") invalid(`${field} instructions must be a string`);
   if (value.capabilities !== undefined && !isCapabilitySwitches(value.capabilities)) invalid(`${field} capabilities must map capability IDs to booleans; local tools use session.localTools`);
   if (value.spawns !== undefined && !(Array.isArray(value.spawns) && value.spawns.every((name) => typeof name === "string"))) invalid(`${field} spawns must be a list of role names`);

@@ -61,6 +61,7 @@ export interface NativeTarget {
   readonly toolMode?: ToolMode;
   readonly setToolMode?: (mode: ToolMode) => void;
   readonly delegation?: DelegationLevel;
+  readonly delegationScope?: DelegationPolicy["scope"];
   readonly delegationPolicies?: Readonly<Record<string, DelegationPolicy>>;
   readonly setDelegation?: (level: DelegationLevel) => void;
   readonly localTools?: boolean;

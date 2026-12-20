@@ -60,6 +60,9 @@ export default {
     edit: "Edit",
   },
   policy: {
+    scope: "Applies to",
+    main: "Main sessions",
+    session: "Regular sessions and roles",
     missingId: "Enter a level ID.",
     duplicate: "Level {{name}} already exists.",
     missingPrompt: "Enter a delegation prompt.",

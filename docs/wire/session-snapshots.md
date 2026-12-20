@@ -98,7 +98,7 @@ type WorkbenchSnapshot = {
   archive: ArchiveGroup[]; // 见 sessions.md#archive
   unreadableSessions: SessionReadIssue[]; // 总是存在；健康时为空
   entries: EntryRecord[]; // 见 entries.md
-  delegationPolicies: Record<string, { description?: string; prompt: string; spawns?: string[] }>;
+  delegationPolicies: Record<string, { scope: "main" | "session"; description?: string; prompt: string; spawns?: string[] }>;
 };
 
 type SessionReadIssue = {
@@ -161,7 +161,7 @@ type SessionPresentation = {
   requiresReload?: boolean;
   extensionUi?: unknown; // extension-ui.md
   toolMode?: "code" | "direct";                 // 有效工具档位（活动会话取运行时，否则取原生会话状态或宿主默认）
-  delegation?: "gated" | "restrained" | "eager"; // 有效子会话档位，取值来源同上
+  delegation?: string; // 目标会话当前有效档位
 };
 ```
 

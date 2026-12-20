@@ -1,3 +1,4 @@
+import { readDelegationSettings } from "../../derivation/read-delegation-settings.ts";
 import type { HostContext } from "../../host/host-state.ts";
 import type { NativeTarget } from "../../../sessions/native-interaction/native-types.ts";
 import { readNativeSessionState } from "../../../sessions/history/read-native-session-state.ts";
@@ -21,7 +22,7 @@ export function nativeTarget(ctx: HostContext, sessionId: string): NativeTarget 
       ? (path: string) => ctx.workspace.files.readReference(ctx.methods.workspaceContext(sessionId), path)
       : undefined;
     const nativeState = readNativeSessionState(entry.manager, ctx.host.config.limits);
-    const { delegationPolicies } = ctx.derivation.derivationConfig;
+    const settings = readDelegationSettings(ctx, sessionId);
     return {
       sessionId: entry.sessionId,
       streamId,
@@ -30,8 +31,9 @@ export function nativeTarget(ctx: HostContext, sessionId: string): NativeTarget 
       local: configured?.local === true,
       rename: (label) => ctx.methods.renameSession(sessionId, label),
       toolMode: runtime?.toolMode ?? nativeState.toolMode ?? ctx.host.config.session.workerTools,
-      delegation: runtime?.delegation ?? resolveDelegationLevel(nativeState.delegation, ctx.methods.isMainSession(sessionId) ? ctx.host.config.main.delegation : ctx.host.config.session.delegation, delegationPolicies),
-      delegationPolicies,
+      delegation: runtime?.delegation ?? resolveDelegationLevel(nativeState.delegation, settings),
+      delegationPolicies: settings.delegationPolicies,
+      delegationScope: settings.scope,
       localTools: runtime?.localTools ?? nativeState.localTools ?? (configured?.local === true && ctx.capabilities.capabilityDefaults.localTools),
       get requiresReload() { return runtime?.requiresReload ?? false; },
       modelRuntime: runtime?.session.modelRuntime ?? ctx.models?.resolvedModelRuntime,

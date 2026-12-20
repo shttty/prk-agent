@@ -15,13 +15,33 @@ These defaults apply to every newly derived lifecycle. Model and thinking select
 | `roles.<name>.thinkingLevel` | omitted (inherit current parent) | `off`, `minimal`, `low`, `medium`, `high`, `xhigh`, or `max`. |
 | `roles.<name>.toolMode` | omitted (global/host default) | `code` or `direct`; not selectable by the model's spawn task parameters. |
 | `roles.<name>.isolated` | omitted (global default) | Boolean; an explicit spawn `isolated` value wins. |
-| `roles.<name>.delegation` | omitted (none injected) | Optional configured delegation policy ID from `derivation.delegationPolicies`; rendered in `<sessions>` only when the role can spawn. Derived sessions do not inherit the parent's delegation level. |
+| `roles.<name>.delegation` | omitted (none injected) | Optional `session`-scoped policy ID from `derivation.delegationPolicies`; rendered in `<sessions>` only when the role can spawn. Derived sessions do not inherit the parent's delegation level. |
+| `delegationPolicies.<id>.scope` | required for custom IDs | `"main"` for Main space or `"session"` for regular sessions and roles. Built-in scopes are fixed: `triage` is `main`; `gated`, `restrained`, `eager` and `always` are `session`. |
 | `delegationPolicies.<id>.description` | built-in baseline for `gated`/`restrained`/`eager`/`always`/`triage` | Optional short UI description for dropdown and comparison hint. |
 | `delegationPolicies.<id>.prompt` | built-in baseline for 5 built-in policies | Non-empty static policy text rendered into `<sessions>` (never via dynamic reminder hooks). |
 | `delegationPolicies.<id>.spawns` | omitted (unrestricted) | Optional list of configured role names; intersected with role `spawns` when both are present. |
 | `roles.<name>.instructions` | `task`: built-in text below; others: omitted (global/built-in default) | String; explicit `""` suppresses instruction injection rather than inheriting. |
 | `roles.<name>.capabilities` | omitted (derivation defaults only) | Sparse capability-ID-to-boolean map. Each role value overrides the same key in `defaultCapabilities`; other default keys still apply. The merged map is saved with tool mode in the child's initial `gateway-native-session-state` to override instance/global defaults. |
 | `roles.<name>.spawns` | `task`: `["small", "task"]`; `small`/`research`: `[]`; custom roles: omitted (may spawn any role) | List of configured role names this role's sessions may spawn; `[]` means none. Unknown names and requests for roles outside the list are rejected. Top-level sessions follow their delegation policy's `spawns` list when set. The Web editor offers it as 「可派生的 Role」. |
+
+Example `config.toml` with custom policies for each scope:
+
+```toml
+[derivation.delegationPolicies.dispatch]
+scope = "main"
+prompt = "Route research to a research child."
+spawns = ["research"]
+
+[derivation.delegationPolicies.review]
+scope = "session"
+prompt = "Delegate independent reviews."
+
+[main]
+delegation = "dispatch"
+
+[session]
+delegation = "review"
+```
 
 The native-tools master remains `session.localTools`; derivation defaults and roles can override individual native tool IDs, but cannot store `group:tools:local`. Both Web forms omit that group's master control while keeping its individual tool switches. The merged switches cannot unload a package that owns a Gateway provider.
 
@@ -44,7 +64,7 @@ Defaults for Main space sessions (`GET` / `POST /api/settings/main`, RPC `mainSp
 
 | Key | Default | Valid value |
 | --- | --- | --- |
-| `delegation` | `"triage"` | Policy ID from `derivation.delegationPolicies`. Controls main's default delegation level and spawnable role whitelist (`triage` allows `["small", "research"]`; empty `spawns` disables `session_spawn`). |
+| `delegation` | `"triage"` | `main`-scoped policy ID from `derivation.delegationPolicies`. Controls main's default delegation level and spawnable role whitelist (`triage` allows `["small", "research"]`; empty `spawns` disables `session_spawn`). |
 | `model` | omitted (inherit global default) | Non-empty `PROVIDER/MODEL`, no whitespace/control characters. Applied when creating a new main session. |
 | `thinkingLevel` | omitted (inherit global default) | `off`, `minimal`, `low`, `medium`, `high`, `xhigh`, or `max`. Applied when creating a new main session. |
 | `defaultCwd` | omitted (local instance cwd) | Absolute path without control characters within `limits.cwdChars`. Applied when `createSession({main:true})` omits `cwd`. |
@@ -60,7 +80,7 @@ Pi session settings (`steeringMode`, `followUpMode`, `compaction.*`, `cacheWarmi
 | `historyDir` | `"sessions"` | Gateway Pi JSONL history directory; relative paths resolve against the PRK home (`<home>/sessions`). Must be non-empty and contain no control characters. |
 | `soulFile` | `""` | The soul layer: an operator-authored identity/persona prompt, normally `"prompts/soul.md"`. Empty disables it; relative paths resolve against the PRK home. Read for new, rebuilt, woken and natively reloaded sessions. Models never edit it through the memory tool; operators can edit it on the Web settings page 人格 (`soulGet`/`soulSave`). |
 | `workerTools` | `"code"` | New-worker default: `code` or `direct` only. Both modes use the same owned `kernel_code {code,title?,reset?}`, target helpers, Gateway callbacks, shared tool library, and `tool_bin`. Before adding independently enabled local tools, `code` declares only `kernel_code`; `direct` declares resident tools plus `tool_search` / `tool_call` when enabled tools have hidden declarations. [Tool declaration lazy loading](../configuration.md#tool-declaration-lazy-loading) controls that declaration-only selection. Other values, including `local`, `python`, and `all`, are invalid; there are no aliases. |
-| `delegation` | `"eager"` | New-session saved policy ID from `derivation.delegationPolicies` (built-ins: `gated`, `restrained`, `eager`, `always`, `triage`, plus custom policies). Rendered only for ownerless top-level sessions (and derived roles with explicit `role.delegation`). Deleted custom IDs on existing sessions fall back to global `session.delegation` (or `main.delegation` for main sessions) on wake/render. |
+| `delegation` | `"eager"` | New `session`-scoped policy ID from `derivation.delegationPolicies` (built-ins: `gated`, `restrained`, `eager`, `always`, plus custom policies). Rendered only for ownerless top-level sessions (and derived roles with explicit `role.delegation`). Missing or out-of-scope saved IDs fall back to global `session.delegation` (or `main.delegation` for main sessions) without rewriting history. |
 | `localTools` | `false` | Native-tools master; permissions apply immediately and declarations on the next request. New explicit `local:true` sessions inherit this default; remote sessions start off and can enable it explicitly. Seven Pi tools are always registered: Gateway execution for local, target-host execution for remote. PRK kernel files stays loaded but cannot execute while native tools are on. Switching never restarts a kernel or clears variables; a native-only remote host starts on its first real call. |
 | `toolTitle` | `true` | Boolean; every declared tool requires a short call title (kernel_code's own `title` becomes required). Changes apply on the next model request without reloading or waking sessions. Recorded titles remain visible. |
 | `automaticDefaults` | `{}` | Optional `model` (`PROVIDER/MODEL`) and `thinkingLevel` (same values as `main.thinkingLevel`) for independent sessions created by `session_open`. |
@@ -100,7 +120,7 @@ Manual selections in the Web UI or with `/model` and `/thinking` update the corr
 Per-session `gateway-native-session-state` and sparse defaults/overrides: [模块约定](../configuration.md#约定). Mode, native-tool, individual/group and skill switches affect the next request without reload; execution permission changes immediately: [模块约定](../wire/native.md#约定).
 
 `nativeCapabilities.target.current.toolMode`, `nativeCapabilities.target.current.delegation` and boolean `nativeCapabilities.target.current.localTools` report saved selections; `nativeCapabilities.target.local` is the explicit instance-locality marker ([模块约定](../configuration.md#约定)).
-The session-local native action `delegation` accepts exactly `{level:"gated"|"restrained"|"eager"}`. It changes only the selected active session, including during model work, and persists in its `gateway-native-session-state` history. For an ownerless top-level session with callable `session_spawn`, the supported per-request `context_with_system` hook applies the current policy on the next model request, even within the same run; no reload is needed. Dormant session catalogs report the saved policy without waking the session. New sessions save their initial default so later global changes do not replace it. Settings → 子会话 edits this global default through `/api/derivation` (`delegation` beside `derivation`); a save applies to sessions created afterwards without a restart.
+The session-local native action `delegation` accepts exactly `{level:string}` for a policy matching the target scope. It changes only the selected session, including during model work, and persists in its `gateway-native-session-state` history. For an ownerless top-level session with callable `session_spawn`, the supported per-request `context_with_system` hook applies the current policy on the next model request, even within the same run; no reload is needed. Dormant session catalogs report the effective policy without waking the session. New sessions save their initial default so later global changes do not replace it. Settings → 子会话 edits this global default through `/api/derivation` (`delegation` beside `derivation`); a save applies to sessions created afterwards without a restart.
 
 The derived-session identity prompt contains mechanism facts and no inherited delegation policy; when the role explicitly sets `delegation` and may spawn, `<sessions>` renders that policy. A separate `Role instructions:` line uses the role/global/built-in instructions selection [above](#derivation), and is omitted for an explicit empty string. Any session with callable `session_spawn` also gets a `Roles for session_spawn:` list of `name: description` lines, sorted by name and limited by its own role's `spawns` (an empty `spawns` renders a single line saying the role cannot spawn); the prompt suggests omitting `role` only when `task` is allowed.
 

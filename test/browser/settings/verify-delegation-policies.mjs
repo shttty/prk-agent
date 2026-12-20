@@ -69,8 +69,8 @@ export async function verifyDelegationPolicies({ page, request, sessionId, polic
 
   await save();
   const saved = (await request("derivationGet")).derivation.delegationPolicies;
-  assert.deepEqual(saved["smart-cascade"], { description, prompt, spawns: ["scout", "task"] });
-  assert.deepEqual(saved.always, { description: "Benchmark mode", prompt: "Follow the benchmark.", spawns: [] });
+  assert.deepEqual(saved["smart-cascade"], { scope: "session", description, prompt, spawns: ["scout", "task"] });
+  assert.deepEqual(saved.always, { scope: "session", description: "Benchmark mode", prompt: "Follow the benchmark.", spawns: [] });
   await customOption.waitFor();
   await customOption.click();
   await detail.locator('#chat-delegation-hint[data-delegation-hint="smart-cascade"]').waitFor();

@@ -112,7 +112,7 @@ export default function SubsessionSettings({ actions }: { actions: PageActions; 
   const { delegationPolicies } = draft;
 
   if (policyEditor) return <div className="subsession-settings">
-    <DerivationPolicyEditor editor={policyEditor} policies={delegationPolicies} roles={Object.keys(roles).sort()}
+    <DerivationPolicyEditor editor={policyEditor} builtin={policyEditor.id !== undefined && Object.hasOwn(defaults.delegationPolicies, policyEditor.id)} policies={delegationPolicies} roles={Object.keys(roles).sort()}
       onCancel={() => setPolicyEditor(null)} onApply={(id, policy) => {
         change({ delegationPolicies: { ...delegationPolicies, [id]: policy } });
         setPolicyEditor(null);
