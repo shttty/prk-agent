@@ -47,6 +47,9 @@ test("main is a local, persistent space with its own prompt and cross-space hand
   const open = (sessionId, args) => call(sessionId, "session_open", args);
   const forNode = (result) => JSON.parse(text(result));
   assert.equal((await call(member, "session_list", { sessionId: otherMain.sessionId })).isError, true);
+  assert.equal((await call(member, "session_send", { to: main.sessionId, message: "Update", expectReply: false })).isError, true);
+  const question = forNode(await call(main.sessionId, "session_send", { to: member, message: "Which project?" }));
+  assert.equal(forNode(await call(member, "session_send", { to: main.sessionId, message: project.name, replyTo: question.id })).expectReply, false);
   assert.equal(forNode(await call(main.sessionId, "session_list", { sessionId: member })).sessionId, member);
   assert.equal((await open(main.sessionId, { project: "missing", label: "Must not exist", message: "Ignored." })).isError, true);
   assert.equal((await open(main.sessionId, { project: "main", label: "Must not exist", message: "Ignored." })).isError, true);

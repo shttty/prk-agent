@@ -74,7 +74,7 @@ Pi session settings (`steeringMode`, `followUpMode`, `compaction.*`, `cacheWarmi
 | `inboxMaxChars` | 131072 | **positive**; peer inbox payload character cap (sum of entry bodies, excluding envelope framing). |
 | `maxMessageChars` | 16384 | **positive**; individual peer message character cap. |
 | `rememberedNoReplyMax` | 4096 | **positive**; remembered no-reply peer IDs. |
-| `rememberedRepliesMax` | 4096 | **positive**; remembered answered peer IDs. |
+| `rememberedRepliesMax` | 4096 | **positive**; recent questions tracked for one reply each, including answered IDs. |
 | `noExtensions` | `true` | Boolean; disable filesystem/package extensions in worker session resource loaders (inline application factories still load). |
 | `noSkills` | `false` | Boolean; disable default SDK skill discovery and PRK shared-skill discovery for worker sessions. Explicit paths supplied by other SDK extensions retain native loader semantics. Management/read tools remain available. |
 | `noPromptTemplates` | `true` | Boolean; disable session prompt templates. |
