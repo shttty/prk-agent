@@ -1,6 +1,5 @@
-import { tide } from "./tide-palette.ts";
 import { oneLight } from "./one-light-palette.ts";
-import { palette, type Scheme } from "./palette.ts";
+import { palette, tide, type Scheme } from "./palette.ts";
 
 export type ThemeMode = "light" | "dark";
 export type ThemeDocument = {
