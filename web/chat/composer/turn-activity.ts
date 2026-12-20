@@ -15,7 +15,8 @@ export function turnActivity(messages: readonly ThreadMessage[]) {
     const row = messages[i];
     if (!row) continue;
     const message = projectedMessage(row);
-    if (message.metadata.custom.peerMessage) letters.push(message);
+    const peer = message.metadata.custom.peerMessage;
+    if (peer && peer.report.kind !== "status") letters.push(message);
     for (const part of message.content) if (part.type === "tool-call") tools.push(part);
   }
   return { letters, tools };

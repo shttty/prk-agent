@@ -82,7 +82,7 @@ function RunningTools() {
 function StageElapsed({ startedAt, total }: { startedAt: number; total: boolean }) {
   const { t } = useTranslation();
   const elapsed = Math.max(0, useTicker(true) - startedAt);
-  return <Text component="span" size="xs" c="dimmed" className="pi-stage-elapsed" data-elapsed-ms={elapsed}>
+  return <Text component="span" size="xs" c="dimmed" className="pi-stage-elapsed" data-clock={total ? "operation" : "stage"} data-elapsed-ms={elapsed}>
     {total ? t("composer.stage.total", { time: formatElapsed(elapsed) }) : formatElapsed(elapsed)}
   </Text>;
 }

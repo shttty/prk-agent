@@ -13,7 +13,7 @@ export default {
     sending: "发送中…", compacting: "压缩中",
     preparing: "准备中", waiting: "等待模型首个输出",
     thinking: "思考中", output: "正在生成",
-    retry: "正在重试", processing: "处理中",
+    retry: "正在重试", processing: "运行中 · 阶段未知",
   },
   operation: {
     running: "正在执行 {{action}}…",

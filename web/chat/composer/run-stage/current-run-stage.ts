@@ -32,15 +32,13 @@ export function currentRunStage(state: WorkbenchState): { stage: string; text: s
     return { stage: record.stage, text: t("composer.stage.tool", { title: tool?.title || toolTitle(tool?.name ?? "") }) };
   }
   if (record?.stage === "retry") return { stage: record.stage, text: record.attempt ? t("composer.stage.attempt", { count: record.attempt }) : t("composer.stage.retry") };
-  // A fresh snapshot can have no event clock. Report the observable wait, not a provider request.
+  // Snapshot replacement clears stream segments. Their absence cannot establish a wait for first output.
   const operation = session.snapshot?.operation;
   if (row?.retryPending || session.snapshot?.retryPending) return { stage: "retry", text: t("composer.stage.retry") };
   if (operation) {
     for (const run of session.toolRuns.values()) {
       if (run.operationId === operation.operationId && !run.ended && !run.unknown) return { stage: "tool", text: t("composer.stage.tool", { title: toolTitle(run.toolName) }) };
     }
-    const segment = session.streams.get(operation.operationId)?.at(-1);
-    if (!segment?.text) return { stage: "waiting", text: t("composer.stage.waiting") };
   }
   return { stage: "processing", text: t("composer.stage.processing") };
 }

@@ -26,7 +26,7 @@ export function LetterList({ letters, close }: LetterListProps) {
       if (!peer) return null;
       const row = sessions.get(peer.sender);
       const name = row ? sessionTitle(row) : peer.label || peer.sender;
-      const text = peer.report.kind === "text" ? custom.copyText : peer.report.summary || (peer.report.kind === "status" ? peer.report.outcome : custom.copyText);
+      const text = peer.report.kind === "text" ? custom.copyText : peer.report.summary || custom.copyText;
       return <details className="pi-activity-item" key={id} data-letter-id={id}>
         <summary><b>{name}</b> {text}</summary>
         <Text size="sm" style={{ whiteSpace: "pre-wrap" }}>{text}</Text>

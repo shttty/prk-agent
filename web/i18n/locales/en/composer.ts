@@ -13,7 +13,7 @@ export default {
     sending: "Sending…", compacting: "Compacting",
     preparing: "Preparing", waiting: "Waiting for the model’s first output",
     thinking: "Thinking", output: "Generating",
-    retry: "Retrying", processing: "Processing",
+    retry: "Retrying", processing: "Running · Stage unknown",
   },
   operation: {
     running: "Running {{action}}…",
