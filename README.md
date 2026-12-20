@@ -68,4 +68,4 @@ The code is organized by directory: a directory is an object, a file is a method
 
 ## License
 
-[MIT](LICENSE), copyright 2026 Iris Rinne. [docs/pi-sdk](docs/pi-sdk/README.md) is taken from Pi's documentation and keeps its upstream MIT notice. Bundled third-party assets such as fonts keep their own licenses. The vendored [Ghostty zsh shell integration](vendor/ghostty-shell-integration/zsh/UPSTREAM.md) is separately licensed under [GPL-3.0-or-later](vendor/ghostty-shell-integration/zsh/LICENSE).
+PRK's own work is licensed under [MIT + NO CLAUDE (MITNC-1.0)](LICENSE), copyright 2026 Iris Rinne. Pi documentation and examples in [docs/pi-sdk](docs/pi-sdk/README.md) retain their upstream MIT notice. Bundled third-party assets such as fonts keep their own licenses. The vendored [Ghostty zsh shell integration](vendor/ghostty-shell-integration/zsh/UPSTREAM.md) is separately licensed under [GPL-3.0-or-later](vendor/ghostty-shell-integration/zsh/LICENSE).

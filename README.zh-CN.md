@@ -68,4 +68,4 @@ scripts/prk.sh             # 前台运行 Gateway 和 Web，Ctrl-C 一起停
 
 ## 许可证
 
-[MIT](LICENSE)，版权所有 2026 Iris Rinne。[docs/pi-sdk](docs/pi-sdk/README.md) 摘自 Pi 的官方文档，保留上游的 MIT 版权声明。随仓库分发的字体等第三方资源，各自沿用原来的许可证。
+PRK 自有部分按 [MIT + NO CLAUDE (MITNC-1.0)](LICENSE) 授权，版权所有 2026 Iris Rinne。[docs/pi-sdk](docs/pi-sdk/README.md) 转载的 Pi 文档和示例保留上游的 MIT 版权声明。仓库中的 [Ghostty zsh 集成](vendor/ghostty-shell-integration/zsh/UPSTREAM.md) 单独按 [GPL-3.0-or-later](vendor/ghostty-shell-integration/zsh/LICENSE) 授权。随仓库分发的字体等第三方资源，各自沿用原来的许可证。

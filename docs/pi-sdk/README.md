@@ -9,7 +9,7 @@
 - [TUI Components](https://github.com/badlogic/pi-mono/blob/main/packages/coding-agent/docs/tui.md)
 - [Built-in tool renderer example](https://github.com/badlogic/pi-mono/blob/main/packages/coding-agent/examples/extensions/built-in-tool-renderer.ts)
 
-本目录转载的文档及示例来自 [Pi（pi-mono）](https://github.com/earendil-works/pi)，Copyright (c) 2025 Mario Zechner，按 [MIT License](LICENSE) 授权；本目录的 PRK 核对与补丁说明同样按 MIT 授权。
+本目录转载的文档及示例来自 [Pi（pi-mono）](https://github.com/earendil-works/pi)，Copyright (c) 2025 Mario Zechner，按 [MIT License](LICENSE) 授权；本目录的 PRK 核对与补丁说明按 [MITNC-1.0](../../LICENSE) 授权。
 
 ## 使用边界
 

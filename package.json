@@ -9,7 +9,7 @@
   "bugs": {
     "url": "https://github.com/shttty/prk-agent/issues"
   },
-  "license": "MIT",
+  "license": "SEE LICENSE IN LICENSE",
   "type": "module",
   "description": "Pi SDK host for remote Python kernel tools",
   "bin": {

@@ -2,7 +2,7 @@
   "name": "pi-remote-kernel-web",
   "version": "0.1.0",
   "private": true,
-  "license": "MIT",
+  "license": "SEE LICENSE IN ../LICENSE",
   "type": "module",
   "description": "Browser workbench for pi-remote-kernel; talks to the backend only through /api",
   "scripts": {
