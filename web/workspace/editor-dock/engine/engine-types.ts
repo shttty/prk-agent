@@ -1,12 +1,21 @@
-import type { DockviewApi } from "dockview-react";
+import type { DockviewApi, AddPanelOptions, IDockviewPanel } from "dockview-react";
 import type { PathPanel } from "../../editor-layout/editor-layout-types.ts";
 
-/** What the engine needs of a dock: the phone's own dockview api, or the stage's view of its grid (workspaceView). */
-export type EngineHost = Pick<DockviewApi, "panels" | "groups" | "activeGroup" | "activePanel" | "getPanel" | "addPanel" | "toJSON" | "fromJSON" | "clear" | "onDidLayoutChange" | "onDidActivePanelChange" | "onDidRemovePanel">;
+/** The desktop exposes only the workspace commands; the phone owns its full Dockview and its own layout file. */
+export type WorkPanel = Pick<IDockviewPanel, "id" | "params"> & {
+  api: Pick<IDockviewPanel["api"], "component" | "setActive" | "close" | "updateParameters" | "setTitle">;
+};
+export type WorkGroup = { id: string; panels: WorkPanel[] };
+export type StageHost = {
+  panels: WorkPanel[]; groups: WorkGroup[]; activeGroup?: WorkGroup; activePanel?: WorkPanel;
+  getPanel: (id: string) => WorkPanel | undefined;
+  addPanel: (options: AddPanelOptions) => void;
+};
+export type EngineHost = DockviewApi | StageHost;
 
 type Unsubscribe = () => void;
 
-/** The workspace's tab operations on a dock; the dock's own state stays in dockview. */
+/** The workspace's tab operations on a dock; the dock keeps its own state. */
 export type Engine = {
   restore: (raw: string) => string[];
   listen: () => void;

@@ -43,6 +43,7 @@
     "decode-named-character-reference": "^1.3.0",
     "dequal": "^2.0.3",
     "dockview-react": "8.11.1",
+    "flexlayout-react": "0.11.2",
     "i18next": "^27.2.13",
     "katex": "^0.18.10",
     "lexical": "^0.54.0",

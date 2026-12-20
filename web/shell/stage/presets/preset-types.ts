@@ -14,7 +14,7 @@ export type Preset = { orientation: Orientation; workspaceOpen: boolean; root: P
 export type SavedPreset = { name: string; layout: Preset };
 
 /** Where a new tab goes (dockview addPanel position options). */
-export type PanelPlacement = { position: { referenceGroup: string; direction?: "left" | "right" | "above" | "below" }; initialWidth?: number; initialHeight?: number };
+export type PanelPlacement = { position: { referenceGroup: string; direction?: "left" | "right" | "above" | "below" }; initialWidth?: number; initialHeight?: number; main?: boolean };
 
 /** What a planned leaf (planSlots) carries: the kinds, whether it is the main area and its index in tree order. */
 export type Slot = { kinds: PresetKind[]; main: boolean; slot: number };

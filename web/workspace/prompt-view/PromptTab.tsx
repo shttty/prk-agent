@@ -13,6 +13,6 @@ export function PromptTab({ id }: { id: string }) {
   useEffect(() => { if (!debug) closeTab(id); }, [debug, closeTab, id]);
   return <div className="pi-tab" data-kind="prompt" title={t("prompt.tab.title")} onPointerUp={(event) => { if (event.button === 1) closeTab(id); }}>
     <span className="pi-tab-name">{t("prompt.tab.name")}</span>
-    <CloseButton size="xs" className="pi-tab-close" data-action="close-tab" aria-label={t("prompt.tab.close")} onPointerDown={(event) => event.preventDefault()} onClick={(event) => { event.preventDefault(); closeTab(id); }} />
+    <CloseButton size="xs" className="pi-tab-close" data-action="close-tab" aria-label={t("prompt.tab.close")} onPointerDown={(event) => event.preventDefault()} onKeyDown={(event) => event.stopPropagation()} onClick={(event) => { event.stopPropagation(); event.preventDefault(); closeTab(id); }} />
   </div>;
 }

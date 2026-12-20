@@ -1,6 +1,7 @@
 import type { EngineContext } from "./engine-types.ts";
 
 export function mergeGroups(ctx: EngineContext) {
+  if (!("fromJSON" in ctx.api)) return;
   const [first, ...rest] = ctx.api.groups;
   if (!first || !rest.length) return;
   const active = ctx.api.activePanel;

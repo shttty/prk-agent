@@ -1,3 +1,4 @@
+import { useVisible } from "./use-visible.ts";
 import type { IDockviewPanelProps } from "dockview-react";
 import { FILE_COMPONENT } from "../editor-layout/editor-layout-constants.ts";
 import { DIFF_COMPONENT } from "../editor-layout/editor-layout-constants.ts";
@@ -14,6 +15,6 @@ type PanelParams = { path: string; name: string };
 export const dockComponents = ({ FilePanel, DiffPanel, TerminalPanel }: { FilePanel: FilePanelComponent; DiffPanel: FilePanelComponent; TerminalPanel: TerminalPanelComponent }) => ({
   [FILE_COMPONENT]: ({ api, params }: IDockviewPanelProps<PanelParams>) => <FilePanelPart Panel={FilePanel} api={api} params={params} />,
   [DIFF_COMPONENT]: ({ api, params }: IDockviewPanelProps<PanelParams>) => <FilePanelPart Panel={DiffPanel} api={api} params={params} />,
-  [PROMPT_COMPONENT]: ({ api }: IDockviewPanelProps) => <PromptPanel api={api} />,
+  [PROMPT_COMPONENT]: function Prompt({ api }: IDockviewPanelProps) { return <PromptPanel visible={useVisible(api)} />; },
   [TERMINAL_COMPONENT]: ({ api, containerApi, params }: IDockviewPanelProps<PanelParams>) => <TerminalPanelPart Panel={TerminalPanel} api={api} containerApi={containerApi} params={params} />,
 });

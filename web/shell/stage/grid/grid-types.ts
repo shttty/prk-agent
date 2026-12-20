@@ -1,4 +1,4 @@
-import type { DockviewApi, SerializedDockview } from "dockview-react";
+import type { SerializedDockview } from "dockview-react";
 import type { SavedGroup } from "../../../workspace/editor-layout/editor-layout-types.ts";
 
 /** A serialized dockview grid as a tree with a discriminated node type: a leaf holds one group (`L`), a branch its children. */
@@ -17,14 +17,3 @@ export type GridTests<L = SavedGroup> = { isMain: (group: L) => boolean; isChat:
 
 /** What the stage's grid element measures (its own box, not dockview's possibly stale size). */
 export type GridSize = () => Extent;
-
-/** The record of preferred group sizes (see preferredSizes). */
-export type SizingRecord = {
-  get: () => Extents;
-  set: (next: Extents, current: Extents) => void;
-  squeezing: () => void;
-  settle: (current: Extents) => void;
-  observe: (current: Extents, main: string | null | undefined) => void;
-};
-
-export type StageApi = DockviewApi;

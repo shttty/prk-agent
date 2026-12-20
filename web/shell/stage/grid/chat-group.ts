@@ -1,5 +1,8 @@
-import type { StageApi } from "./grid-types.ts";
+import { TabSetNode, type Model } from "flexlayout-react";
 import { CHAT_ID } from "./stage-constants.ts";
 
-/** The chat's group in the stage grid (null before the grid holds the chat). */
-export const chatGroup = (api: StageApi) => api.getPanel(CHAT_ID)?.group ?? null;
+export function chatGroup(model: Model) {
+  const group = model.getNodeById(CHAT_ID)?.getParent();
+  if (!(group instanceof TabSetNode)) throw new Error("Missing stage chat group");
+  return group;
+}

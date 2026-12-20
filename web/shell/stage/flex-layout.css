@@ -1,0 +1,63 @@
+/* A splitter draws one hairline inside its wider hit area without consuming any saved pane width. */
+.pi-stage-grid {
+  --flexlayout-splitter-size: 0px;
+  --flexlayout-splitter-active-size: 8px;
+  --flexlayout-font-family: var(--pi-font-ui);
+  --flexlayout-font-size: 13px;
+  --flexlayout-color-text: var(--pi-ink);
+  --flexlayout-color-background: var(--pi-bg);
+  --flexlayout-color-tabset-background: var(--pi-tree);
+  --flexlayout-color-tabset-divider-line: var(--pi-line);
+  --flexlayout-color-tab-selected-background: transparent;
+  --flexlayout-color-tab-unselected: var(--pi-muted);
+  --flexlayout-color-icon: var(--pi-muted);
+  --flexlayout-color-focus: var(--pi-accent);
+  --flexlayout-color-overflow: var(--pi-muted);
+  --flexlayout-color-popup-border: var(--pi-line);
+  --flexlayout-color-popup-unselected-background: var(--pi-surface);
+  --flexlayout-color-popup-selected-background: var(--pi-selected);
+  --flexlayout-color-drag1: var(--pi-accent);
+  --flexlayout-color-drag2: var(--pi-accent-strong);
+  --flexlayout-color-drag1-background: var(--pi-accent-soft);
+  --flexlayout-color-drag2-background: var(--pi-selected);
+  --flexlayout-color-drag-rect-background: var(--pi-surface);
+  --flexlayout-color-drag-rect-border: var(--pi-line-strong);
+  --flexlayout-color-edge-marker: var(--pi-accent-soft);
+  --flexlayout-color-edge-icon: var(--pi-accent);
+  --flexlayout-color-splitter-drag: var(--pi-accent);
+  --flexlayout-color-toolbar-button-hover: var(--pi-hover);
+  --flexlayout-color-mini-scroll-indicator: var(--pi-line-strong);
+}
+.pi-stage-grid .flexlayout__splitter::before {
+  background: linear-gradient(to right, transparent calc(50% - 1px), var(--pi-line) calc(50% - 1px) 50%, transparent 50%);
+}
+.pi-stage-grid .flexlayout__splitter_vert::before {
+  background: linear-gradient(to bottom, transparent calc(50% - 1px), var(--pi-line) calc(50% - 1px) 50%, transparent 50%);
+}
+.pi-stage-grid .flexlayout__splitter:is(:hover, :focus-visible, :active)::before { background: var(--pi-accent-soft); }
+.pi-stage-grid .flexlayout__tabset_tabbar_outer {
+  min-height: 46px;
+  padding-inline: 8px;
+  background: linear-gradient(170deg, color-mix(in srgb, var(--pi-accent) 4%, transparent), transparent 55%), var(--pi-tree);
+}
+.pi-stage-grid .flexlayout__tab_button { padding: 0; border-radius: 12px; }
+.pi-stage-grid .flexlayout__tab_button:hover { background: var(--pi-hover); }
+.pi-stage-grid .pi-tab { height: 30px; border-radius: 12px; font-size: 13px; }
+.pi-stage-grid [role="tab"][aria-selected="true"] .pi-tab { background: var(--pi-selected); color: var(--pi-ink); }
+.pi-stage-grid [role="tab"][aria-selected="true"] .pi-tab > svg { color: var(--pi-accent); }
+.pi-stage-grid [role="tab"]:is([aria-selected="true"], :focus-within) .pi-tab-close { visibility: visible; }
+.pi-stage-grid .pi-tab-close { width: 22px; height: 22px; border-radius: 50%; }
+.pi-stage-grid .flexlayout__tab_toolbar { padding-inline: 2px; }
+.pi-stage-grid .pi-stage-actions { flex: none; }
+.pi-stage-grid .pi-stage-actions .mantine-ActionIcon-root { color: var(--pi-muted); }
+.pi-stage-grid .pi-stage-actions .mantine-ActionIcon-root:hover { color: var(--pi-ink); }
+.pi-stage-grid .flexlayout__tabset_container { container: panes / inline-size; }
+@container panes (width < 270px) {
+  .pi-stage-grid .flexlayout__tabset_tabbar_outer { flex-wrap: wrap; padding: 3px; }
+  .pi-stage-grid .flexlayout__tabset_tabbar_inner { flex-basis: 100%; }
+  .pi-stage-grid .flexlayout__tab_toolbar { margin-inline-start: auto; }
+}
+@media (pointer: coarse) {
+  .pi-stage-grid { --flexlayout-splitter-active-size: 14px; }
+  .pi-stage-grid .pi-tab { height: 40px; }
+}

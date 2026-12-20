@@ -1,43 +1,65 @@
-import type { DockviewGroupPanel, IDockviewPanel } from "dockview-react";
-import type { EngineHost } from "../../../workspace/editor-dock/engine/engine-types.ts";
-import type { Extent, StageApi } from "./grid-types.ts";
+import { Actions, DockLocation, TabNode, TabSetNode, type Model } from "flexlayout-react";
+import type { StageHost, WorkPanel, WorkGroup } from "../../../workspace/editor-dock/engine/engine-types.ts";
 import { FILE_COMPONENT } from "../../../workspace/editor-layout/editor-layout-constants.ts";
-import { DIFF_COMPONENT } from "../../../workspace/editor-layout/editor-layout-constants.ts";
-import { TERMINAL_COMPONENT } from "../../../workspace/editor-layout/editor-layout-constants.ts";
-import { PROMPT_COMPONENT } from "../../../workspace/editor-layout/editor-layout-constants.ts";
-import { placePanel } from "./place-panel.ts";
+import { layout } from "../../layout/layout-store.ts";
+import { KINDS } from "../presets/preset-kinds.ts";
+import { placeByPreset } from "../presets/place-by-preset.ts";
+import { resolvePreset } from "../presets/resolve-preset.ts";
+import type { GridSize } from "./grid-types.ts";
+import { CHAT_ID } from "./stage-constants.ts";
+import { chatGroup } from "./chat-group.ts";
+import { tabParams } from "./tab-params.ts";
 
-const WORK = new Set([FILE_COMPONENT, DIFF_COMPONENT, TERMINAL_COMPONENT, PROMPT_COMPONENT]);
+const sides = { left: DockLocation.LEFT, right: DockLocation.RIGHT, above: DockLocation.TOP, below: DockLocation.BOTTOM };
 
-const isWorkPanel = (panel: IDockviewPanel) => WORK.has(panel.api.component);
-
-const isWorkGroup = (group: DockviewGroupPanel) => group.panels.some(isWorkPanel);
-
-/** The stage grid as the workspace engine (editor-dock/engine) expects its dock: only the file, diff, prompt and shell tabs and
- * the groups holding them, so its counts, placement and active-tab tracking work unchanged; the chat is invisible to
- * it. While the chat is focused, the active group is the workspace group used last. New tabs land by `placePanel`.
- * `size()`: the grid element's size. Returns the view plus `dispose`. */
-export function workspaceView(api: StageApi, size: () => Extent): EngineHost & { dispose: () => void } {
-  let last: DockviewGroupPanel | null = null;
-  const tracking = api.onDidActiveGroupChange((group) => { if (group && isWorkGroup(group)) last = group; });
-  const view: EngineHost & { dispose: () => void } = {
-    get panels() { return api.panels.filter(isWorkPanel); },
-    get groups() { return api.groups.filter(isWorkGroup); },
-    get activeGroup() {
-      const group = api.activeGroup;
-      if (group && isWorkGroup(group)) return group;
-      return last && api.groups.includes(last) && isWorkGroup(last) ? last : undefined;
+/** A live projection, never a second list of panels. The same workspace commands serve both engines. */
+export function workspaceView(stage: { model: Model; lastGroup?: string }, size: GridSize, forget: (path: string) => void): StageHost {
+  const panel = (tab: TabNode): WorkPanel => {
+    const id = tab.getId();
+    const params = tabParams(tab);
+    const component = tab.getComponent() ?? "";
+    return { id, params, api: {
+      component,
+      setActive: () => stage.model.doAction(Actions.selectTab(id)),
+      close: () => {
+        stage.model.doAction(Actions.deleteTab(id));
+        if (component === FILE_COMPONENT && params.path) forget(params.path);
+      },
+      updateParameters: (config) => stage.model.doAction(Actions.updateNodeAttributes(id, { config })),
+      setTitle: (title) => stage.model.doAction(Actions.renameTab(id, title)),
+    } };
+  };
+  const view: StageHost = {
+    get groups() {
+      const groups: WorkGroup[] = [];
+      const chat = chatGroup(stage.model);
+      stage.model.visitNodes((node) => {
+        if (node instanceof TabSetNode && node !== chat) groups.push({ id: node.getId(), panels: node.getTabNodes().map(panel) });
+      });
+      return groups;
     },
-    get activePanel() { const panel = api.activePanel; return panel && isWorkPanel(panel) ? panel : undefined; },
-    getPanel: (id) => api.getPanel(id),
-    addPanel: (options) => api.addPanel(placePanel(api, view, options, size())),
-    toJSON: () => api.toJSON(),
-    fromJSON: (data, options) => api.fromJSON(data, options),
-    clear: () => api.clear(),
-    onDidLayoutChange: (listener) => api.onDidLayoutChange(listener),
-    onDidActivePanelChange: (listener) => api.onDidActivePanelChange(listener),
-    onDidRemovePanel: (listener) => api.onDidRemovePanel(listener),
-    dispose: () => tracking.dispose(),
+    get panels() { return view.groups.flatMap((group) => group.panels); },
+    get activeGroup() { return view.groups.find((group) => group.id === stage.lastGroup); },
+    get activePanel() {
+      const active = stage.model.getActiveTabset()?.getSelectedNode();
+      return active && active.getId() !== CHAT_ID ? panel(active) : undefined;
+    },
+    getPanel(id) {
+      const tab = stage.model.getNodeById(id);
+      return tab instanceof TabNode && id !== CHAT_ID ? panel(tab) : undefined;
+    },
+    addPanel({ id, component, params, title, inactive }) {
+      const live = {
+        chat: chatGroup(stage.model).getId(), active: stage.lastGroup ?? null,
+        groups: view.groups.map((group) => ({ id: group.id, kinds: [...new Set(group.panels.flatMap((item) => KINDS[item.api.component] ?? []))] })),
+      };
+      const preset = resolvePreset(layout.get().lastPreset);
+      const { position, initialWidth, initialHeight, main } = placeByPreset(preset, KINDS[component], live, size());
+      const side = position.direction ? sides[position.direction] : DockLocation.CENTER;
+      const add = Actions.addTab({ type: "tab", id, component, config: params, name: title }, position.referenceGroup, side, -1, !inactive);
+      if (position.direction) add.setUserData({ id, initialWidth, initialHeight, main });
+      stage.model.doAction(add);
+    },
   };
   return view;
 }

@@ -48,6 +48,7 @@
 .pi-tab:hover .pi-tab-close, .dv-tab.dv-active-tab .pi-tab-close, .pi-tab[data-dirty] .pi-tab-close { visibility: visible; }
 @media (hover: none) { .pi-tab-close { visibility: visible; } }
 @media (max-width: 48em) {
+  .dockview-theme-pi { --dv-tabs-and-actions-container-height: 44px; }
   .dockview-theme-pi .dv-tabs-container, .dockview-theme-pi .dv-tab { touch-action: pan-x; }
 }
 @supports selector(::-webkit-scrollbar) {

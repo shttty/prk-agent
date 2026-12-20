@@ -39,7 +39,7 @@ import { AppDialogs } from "./dialogs/AppDialogs.tsx";
 import { selectedListedRow } from "../../workbench/payloads/selected-listed-row.ts";
 import { findSessionRow } from "../../workbench/payloads/find-session-row.js";
 import { useBackToClose } from "../../design-system/overlay/use-back-to-close.ts";
-// Desktop: chat and workspace share one dockview grid (dockview, the panels' code) loaded with the first session.
+// Desktop: chat and workspace share one FlexLayout grid loaded with the first session.
 const DesktopStage = lazy(() => import("../stage/DesktopStage.tsx"));
 
 const loadMonitor = () => import("../../monitor/panel/MonitorPanel.tsx");

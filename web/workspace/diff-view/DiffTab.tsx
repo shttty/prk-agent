@@ -12,6 +12,6 @@ export function DiffTab({ id, path }: { id: string; path: string }) {
     onPointerUp={(event) => { if (event.button === 1) closeTab(id); }}>
     <span className="pi-tab-name">{name}</span>
     <span className="pi-tab-kind" aria-hidden="true">±</span>
-    <CloseButton size="xs" className="pi-tab-close" data-action="close-tab" aria-label={t("diff.tab.close", { name })} onPointerDown={(event) => event.preventDefault()} onClick={(event) => { event.preventDefault(); closeTab(id); }} />
+    <CloseButton size="xs" className="pi-tab-close" data-action="close-tab" aria-label={t("diff.tab.close", { name })} onPointerDown={(event) => event.preventDefault()} onKeyDown={(event) => event.stopPropagation()} onClick={(event) => { event.stopPropagation(); event.preventDefault(); closeTab(id); }} />
   </div>;
 }
