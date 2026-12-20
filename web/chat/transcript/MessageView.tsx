@@ -101,7 +101,7 @@ export function MessageView({ message }: { message: TranscriptMessage }) {
         {incomplete ? <Text className="message-status pi-message-status is-error" size="xs">{t("transcript.message.incomplete")}</Text> : null}
         {streaming && !custom.extensionNode && !custom.nativeFeedback ? <WaitingDots /> : null}
       </Box>
-      {actions && peer?.report.kind !== "status" && (custom.sendState || (!custom.pending && (message.role === "user" || (message.role === "assistant" && showText && !custom.nativeFeedback)))) ? <MessageActions role={message.role} custom={custom} content={message.content} actions={actions} /> : null}
+      {actions && peer?.report.kind !== "status" && (custom.sendState || (!custom.pending && (message.role === "user" || (message.role === "assistant" && showText && !custom.nativeFeedback)))) ? <MessageActions messageId={message.id} role={message.role} custom={custom} content={message.content} actions={actions} /> : null}
     </MessagePrimitive.Root>
   );
 }

@@ -17,6 +17,9 @@
   color: var(--pi-accent-strong);
   font: 600 .7rem/1 var(--pi-font-ui);
 }
+/* Range badges use the end of the selected line as their anchor. */
+.pi-source-number[data-pinned] { position: absolute; z-index: 1; }
+::highlight(pi-quoted) { background-color: var(--pi-selected); text-decoration: underline var(--pi-accent); }
 .pi-source-number::before { content: attr(data-quote-number); }
 .pi-source-number:hover { background: var(--pi-hover); }
 .pi-sent-reference {

@@ -9,16 +9,18 @@ import { useWorkbenchStore } from "../../../../workbench/subscription/use-workbe
 import { copyLiteral } from "../../../clipboard/copy-literal.ts";
 import { attachQuote } from "./attach-quote.ts";
 import { selectedText } from "./selected-text.ts";
+import { captureSource } from "./capture-source.ts";
+import type { QuoteSource } from "../../../references/quote-source.ts";
 import { QuoteComment } from "./QuoteComment.tsx";
 
-type Excerpt = { text: string; role: string; session?: string; entry?: string };
+type Excerpt = { text: string; role: string; session?: string; entry?: string; origin?: QuoteSource };
 export function QuoteSelection({ actions }: { actions: ChatActions }) {
   const { t } = useTranslation();
   const store = useWorkbenchStore();
   const [excerpt, setExcerpt] = useState<Excerpt>();
   const touch = useMediaQuery("(pointer: coarse)", false, { getInitialValueInEffect: false });
-  const add = ({ text, role, session, entry }: Excerpt, note?: string) => {
-    attachQuote(actions, store.getSnapshot(), text, role, session, entry, note);
+  const add = ({ text, role, session, entry, origin }: Excerpt, note?: string) => {
+    attachQuote(actions, store.getSnapshot(), text, role, session, entry, note, origin);
     setExcerpt(undefined);
   };
   const choose = async (action: "quote" | "comment" | "copy") => {
@@ -32,8 +34,10 @@ export function QuoteSelection({ actions }: { actions: ChatActions }) {
     }
     const start = selection.getRangeAt(0).startContainer;
     const anchor = start instanceof Element ? start : start.parentElement;
-    const source = anchor?.closest<HTMLElement>("[data-quote-role]")?.dataset;
-    const part = { text, role: source?.quoteRole ?? "", session: source?.quoteSession, entry: source?.quoteEntry };
+    const element = anchor?.closest<HTMLElement>("[data-quote-role]");
+    const origin = captureSource(selection.getRangeAt(0), element);
+    const source = element?.dataset;
+    const part = { text, role: source?.quoteRole ?? "", session: source?.quoteSession, entry: source?.quoteEntry, origin };
     selection.removeAllRanges();
     if (action === "comment") setExcerpt(part);
     else add(part);

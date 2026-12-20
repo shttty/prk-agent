@@ -19,9 +19,9 @@ import { MessageMenuButton } from "./MessageMenuButton.tsx";
 import { attachQuote } from "./quotes/attach-quote.ts";
 import { sendFailureLabel } from "./send-failure-label.ts";
 const clock = new Intl.DateTimeFormat(activeLanguage, { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
-type MessageActionsProps = { role: string; custom: MessageCustom; content: readonly MessagePart[]; actions: ChatActions };
+type MessageActionsProps = { messageId: string; role: string; custom: MessageCustom; content: readonly MessagePart[]; actions: ChatActions };
 
-export const MessageActions = memo(function MessageActions({ role, custom, content, actions }: MessageActionsProps) {
+export const MessageActions = memo(function MessageActions({ messageId, role, custom, content, actions }: MessageActionsProps) {
   const { t } = useTranslation();
   const [feedback, setFeedbackText] = useFeedback();
   // Overlays (feedback tooltip, menu) mount on first use only: most messages are never touched.
@@ -39,7 +39,7 @@ export const MessageActions = memo(function MessageActions({ role, custom, conte
   const [comment, setComment] = useState(false);
   const quote = (note?: string) => {
     if (!text) return;
-    attachQuote(actions, store.getSnapshot(), text, report ? "peer" : role, custom.entrySessionId, custom.live ? undefined : custom.entryId, note);
+    attachQuote(actions, store.getSnapshot(), text, report ? "peer" : role, custom.entrySessionId, custom.live ? undefined : custom.entryId, note, { messageId });
     setComment(false);
     setFeedback(t("transcript.actions.quoted"));
   };

@@ -68,7 +68,7 @@ export default {
     close: "关闭查找",
     failed: "查找失败。",
   },
-  navigation: { notFound: "当前分支找不到原消息。" },
+  navigation: { entry: "已定位到原消息，未定位到具体选段。", notFound: "当前分支找不到原消息。" },
   peer: {
     last: "最后调用：{{tool}}",
     archived: "已归档",

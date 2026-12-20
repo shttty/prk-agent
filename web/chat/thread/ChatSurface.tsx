@@ -5,6 +5,7 @@ import { useState, useRef, useCallback, useLayoutEffect, useEffect, useEffectEve
 import { Box, Group, Text, Button, Stack, Loader } from "@mantine/core";
 import { MonitorActivity } from "../../monitor/panel/MonitorActivity.tsx";
 import { selectedText } from "../transcript/messages/quotes/selected-text.ts";
+import { useRevealSource } from "../transcript/messages/quotes/use-reveal-source.ts";
 import InlineAlert from "../../design-system/inline-alert/InlineAlert.tsx";
 import { useAui, useAuiState } from "@assistant-ui/react";
 import { ThreadPrimitive } from "@assistant-ui/react";
@@ -111,14 +112,7 @@ export function ChatSurface({ actions, messageCount, onViewTerminal, onOpenSetti
   const revealKernelCell = useCallback((event: { preventDefault: () => void }, cell: KernelEvent) => {
     moveToKernelCell(event, cell, aui.thread().getState().messages.map(projectedMessage), revealMessage);
   }, [aui, revealMessage]);
-  const [source, setSource] = useState<{ sessionId: string; entryId: string }>();
-  const revealSource = useCallback(async (sessionId: string, entryId?: string) => {
-    if (sessionId !== snapshotSessionId && !await actions.selectSession(sessionId)) {
-      actions.setNotice(t("chat.surface.unavailable"), "warning");
-      return;
-    }
-    if (entryId) setSource({ sessionId, entryId });
-  }, [actions, snapshotSessionId, t]);
+  const { source, setSource, revealSource } = useRevealSource({ actions, snapshotSessionId, revealMessage, turnJumpRef });
   const presentationValue = usePresentationValue({ actions, preserveDisclosure, revealKernelCell, revealSource });
   useLayoutEffect(() => { return anchorDisclosureBody({ listRef, disclosureRef, viewportRef, lastScrollTopRef, setAwayFromBottom }); }, [disclosureRevision]);
   const history = useHistoryPagination({ actions, beforePrepend, setFollowing, scrollReady });

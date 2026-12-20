@@ -33,6 +33,12 @@ export function FoldedContent({ compact = false, more = null, revision, children
     return () => observer.disconnect();
   }, [expanded, revision]);
 
+  useLayoutEffect(() => {
+    const node = contentRef.current;
+    const reveal = () => setExpanded(true);
+    node?.addEventListener("prk:reveal-quote", reveal);
+    return () => node?.removeEventListener("prk:reveal-quote", reveal);
+  }, []);
   const toggleExpanded = () => {
     context?.preserveDisclosure(contentRef.current);
     setExpanded((current) => !current);

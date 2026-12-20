@@ -68,7 +68,7 @@ export default {
     close: "Close search",
     failed: "Search failed.",
   },
-  navigation: { notFound: "Original message not found in this fork." },
+  navigation: { entry: "Opened the source message, not an exact passage.", notFound: "Original message not found in this fork." },
   peer: {
     last: "Last call: {{tool}}",
     archived: "Archived",
