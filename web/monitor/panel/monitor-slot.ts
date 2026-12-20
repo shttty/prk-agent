@@ -1,4 +1,4 @@
 import { createContext } from "react";
 
-/** Only the overview offers a slot for the active thread’s recent activity. */
+/** The active thread projects its activity rows or compact counts into the current slot. */
 export const MonitorSlot = createContext<{ host: HTMLDivElement; afterClose: (next: () => void) => void } | null>(null);

@@ -23,3 +23,5 @@
 .pi-monitor-delta { color: var(--pi-ok); }
 .pi-monitor-marks .pi-monitor-dot { box-shadow: none; }
 .pi-monitor-marks .pi-monitor-delta { font-size: 10.5px; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+.pi-chatcol[data-monitor], .pi-monitor-dropdown { --pi-monitor-w: 310px; }

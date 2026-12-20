@@ -69,6 +69,7 @@ export default {
     clear: "清空变量",
   },
   machine: {
+    now: "现在",
     label: "机器",
     cores_other: "{{count}} 核",
     memory: "内存",

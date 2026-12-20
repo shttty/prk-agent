@@ -73,6 +73,7 @@ export default {
     clear: "Clear variables",
   },
   machine: {
+    now: "Now",
     label: "Machine",
     cores_one: "{{count}} core",
     cores_other: "{{count}} cores",

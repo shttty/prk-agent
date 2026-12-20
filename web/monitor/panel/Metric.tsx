@@ -12,20 +12,19 @@ type MetricProps = {
   points: ChartPoints | null;
   window: [number, number] | null;
   max?: number;
-  wide?: boolean;
-  /** A custom metric's name: it marks the tile and reports its own status. */
+  /** A custom metric's name: it marks the row and reports its own status. */
   name?: string;
   error?: string | null;
 };
 
-export function Metric({ id, title, value, unit, detail, points, window, max, wide, name, error }: MetricProps) {
-  return <Flex direction="column" className={`pi-monitor-metric${wide ? " is-wide" : ""}`} id={id} data-metric={name} data-status={name ? error ? "error" : value === null ? "pending" : "ok" : undefined} data-points={points?.length ?? 0} data-first-at={points?.[0]?.[0]}>
-    <Group justify="space-between" align="baseline" gap={6} wrap="nowrap">
+export function Metric({ id, title, value, unit, detail, points, window, max, name, error }: MetricProps) {
+  return <Flex direction="column" className="pi-monitor-metric" id={id} data-metric={name} data-status={name ? error ? "error" : value === null ? "pending" : "ok" : undefined} data-points={points?.length ?? 0} data-first-at={points?.[0]?.[0]}>
+    <Group align="baseline" gap={10} wrap="nowrap">
       <span className="pi-monitor-metric-title">{title}</span>
-      <Text component="span" truncate="end" className="pi-monitor-metric-detail">{detail}</Text>
+      <b className="pi-monitor-metric-value">{value ?? "—"}{value !== null && unit}</b>
+      <Text component="span" ms="auto" ta="right" className="pi-monitor-metric-detail">{detail}</Text>
     </Group>
-    <div className="pi-monitor-metric-value">{value ?? "—"}{value !== null && unit ? <small>{unit}</small> : null}</div>
-    {points && window ? <LineChart points={points} from={window[0]} to={window[1]} max={max} /> : <div className="pi-chart" aria-hidden="true" />}
+    {points && window ? <LineChart points={points} from={window[0]} to={window[1]} max={max} /> : null}
     {error ? <InlineAlert className="pi-monitor-error">{error}</InlineAlert> : null}
   </Flex>;
 }

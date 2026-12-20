@@ -1,0 +1,29 @@
+.pi-monitor-overview .is-machine { padding: 0; border: none; }
+.pi-monitor-glance { font-size: 12.7px; color: var(--pi-monitor-sub); }
+.pi-monitor-glance b { font: 580 22px/1.3 var(--pi-font-ui); letter-spacing: -.025em; margin-left: 3px; color: var(--pi-ink); }
+.pi-monitor-glance small { margin-left: 2px; font-size: .69em; font-weight: 525; color: var(--pi-monitor-sub); }
+.pi-monitor-glance i { width: 10px; height: 2.5px; border-radius: 9px; background: currentColor; }
+.pi-monitor-panel [data-series="cpu"] { color: var(--pi-monitor-cpu); }
+.pi-monitor-panel [data-series="memory"] { color: var(--pi-monitor-ram); }
+.pi-monitor-panel .pi-chart { display: block; width: 100%; overflow: visible; }
+.pi-monitor-overview .pi-chart { height: 56px; margin: 10px 0 1px; }
+.pi-monitor-window { color: var(--pi-muted); font-size: 11.5px; line-height: 1.5; letter-spacing: .015em; }
+.pi-monitor-kernel { font-size: 12px; letter-spacing: .01em; color: var(--pi-monitor-sub); margin: 12px 0 7px; }
+.pi-monitor-kernel .mantine-Progress-root { color: var(--pi-monitor-cpu); min-width: 24px; }
+.pi-monitor-kernel[data-alert="true"], .pi-monitor-kernel[data-alert="true"] .mantine-Progress-root { color: var(--pi-danger); }
+.pi-monitor-kernel[data-stale="true"], .pi-monitor-kernel[data-stale="true"] .mantine-Progress-root { color: var(--pi-faint); }
+.pi-monitor-scroll .is-machine { padding-top: 0; }
+.pi-monitor-metric { margin-block: 20px 22px; min-width: 0; overflow-wrap: anywhere; font-size: 13px; color: var(--pi-monitor-sub); }
+.pi-monitor-metric-value { font: 590 19px/1.25 var(--pi-font-ui); }
+.pi-monitor-metric-detail { font-size: 12px; color: var(--pi-muted); }
+.pi-monitor-metric .pi-chart { height: 52px; margin-top: 9px; color: var(--pi-accent); opacity: .88; }
+.pi-monitor-panel[data-mobile] .pi-monitor-overview .pi-chart { height: 52px; margin-top: 8px; }
+.pi-monitor-panel[data-mobile] .pi-monitor-kernel { margin-top: 10px; }
+.pi-monitor-panel[data-mobile] .pi-monitor-metric { margin-block: 13px 16px; }
+.pi-monitor-panel[data-mobile] .pi-monitor-metric .pi-chart { height: 44px; }
+@media (max-height: 700px) {
+  .pi-monitor-panel[data-mobile] .pi-monitor-overview .pi-chart { height: 37px; margin-top: 3px; }
+  .pi-monitor-panel[data-mobile] .pi-monitor-kernel { margin-block: 5px 2px; }
+  .pi-monitor-glance b { font-size: 19px; }
+  .pi-monitor-window { font-size: 10.8px; }
+}

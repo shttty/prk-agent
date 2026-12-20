@@ -16,16 +16,14 @@ import { SectionTitle } from "./SectionTitle.tsx";
 import { KERNEL_LABELS, enc } from "./monitor-panel-constants.ts";
 import type { WorkbenchState } from "../../workbench/store/store-types.ts";
 
-type KernelSectionProps = { actions: WorkbenchActions; sessionRow: SelectedRow };
+type KernelSectionProps = { actions: WorkbenchActions; sessionRow: SelectedRow; kernel: KernelSnapshot | undefined };
 
-export function KernelSection({ actions, sessionRow }: KernelSectionProps) {
+export function KernelSection({ actions, sessionRow, kernel }: KernelSectionProps) {
   const { t } = useTranslation();
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
   const live = useWorkbench((state: WorkbenchState) => state.selectedSessionId === sessionRow.sessionId);
   const liveState = useWorkbench((state: WorkbenchState) => state.session.snapshot?.state);
-  const liveKernel: KernelSnapshot | undefined = useWorkbench((state: WorkbenchState) => state.session.snapshot?.kernel);
-  const kernel = live ? liveKernel ?? sessionRow.kernel : sessionRow.kernel;
   const memory = kernelMemory(kernel?.memory);
   const sessionState = live ? liveState ?? sessionRow.state : sessionRow.state;
   const maintainable = sessionState === "idle" && kernel?.state === "idle" && kernel.connectionStatus === "connected";
