@@ -5,6 +5,7 @@ import { Text } from "@mantine/core";
 import { Button } from "@mantine/core";
 import { Group } from "@mantine/core";
 import { ActionIcon } from "@mantine/core";
+import { QuoteRail } from "./editor/QuoteRail.tsx";
 import { TaskEditor } from "./editor/TaskEditor.tsx";
 import { VisuallyHidden } from "@mantine/core";
 import { Menu } from "../../design-system/overlay/Menu.tsx";
@@ -34,6 +35,7 @@ import { useWorkbench } from "../../workbench/subscription/use-workbench.ts";
 import { useStopTarget } from "../../workbench/subscription/use-stop-target.js";
 import { useElementSize } from "@mantine/hooks";
 import { useMediaQuery } from "@mantine/hooks";
+import { ComposerActivity } from "./ComposerActivity.tsx";
 import { ComposerSettings } from "./meta/ComposerSettings.tsx";
 import { isImeGuarded } from "./ime-guard.ts";
 import { useEscStop } from "./use-esc-stop.ts";
@@ -77,7 +79,10 @@ export function Composer({ actions, model }: { actions: ChatActions; model: Comp
     }
   };
   return (
+    <>
+    <QuoteRail actions={actions} />
     <ComposerPrimitive.Root id="composer-form" className="pi-composer composer" onSubmit={submitDraft} data-busy={busy ? "true" : undefined} data-expanded={expanded ? "true" : undefined} data-esc-stop-armed={escStop.armed ? "true" : undefined}>
+              <ComposerActivity actions={actions} />
               <ExtensionCompletionMenu model={model} />
               {commandMenuOpen ? <CommandMenu candidates={candidateOptions} activeIndex={candidateIndex} onSelect={selectCandidate} onHover={setCandidateIndex} onHelp={setHelpCommand} /> : null}
               <ReferenceMenu model={model} />
@@ -88,7 +93,7 @@ export function Composer({ actions, model }: { actions: ChatActions; model: Comp
                 <Text size="xs" c="dimmed">{commandElsewhere || (unknownControl ? t("composer.input.unknown", { command: normalizedComposerText.split(/\s/)[0] ?? "" }) : t("composer.input.native"))}</Text>
                 <Button id="send-as-plain" type="button" variant={plainMode ? "filled" : "subtle"} size="compact-xs" onClick={() => setPlainMode((value) => !value)} aria-pressed={plainMode}>{t("composer.input.plain")}</Button>
               </Group> : null}
-              <AttachmentChips attachments={attachments.filter((attachment) => !attachment.path)} onRemove={(id) => actions.setAttachments((current) => current.filter((attachment) => attachment.id !== id))} />
+              <AttachmentChips onReplace={attach.open} attachments={attachments.filter((attachment) => !attachment.path)} onRemove={(id) => actions.setAttachments((current) => current.filter((attachment) => attachment.id !== id))} />
               {attach.error ? <InlineAlert className="pi-upload-error">{attach.error}</InlineAlert> : null}
               <Group align="flex-start" gap={4} wrap="nowrap">
               <Box pos="relative" flex={1} miw={0} data-session-drop={sessionDrop.active || undefined}>
@@ -155,5 +160,6 @@ export function Composer({ actions, model }: { actions: ChatActions; model: Comp
                 </Group>
               </Group>
             </ComposerPrimitive.Root>
+    </>
   );
 }

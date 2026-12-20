@@ -1,0 +1,75 @@
+.pi-composer-activity {
+  height: 2.15rem;
+  padding-bottom: .35rem;
+  margin: 0 0 .6rem -.2rem;
+  border-bottom: 1px solid var(--pi-line);
+  color: var(--pi-muted);
+}
+
+.pi-composer-progress:has([data-action="composer-children"], #operation-bar:not([hidden])) [data-action="composer-host"],
+.pi-composer-progress:has(#operation-state) [data-action="composer-children"] { display: none; }
+.pi-composer-activity .pi-operation-bar { padding: 0; }
+.pi-composer-progress .extension-ui-status { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.pi-composer-progress .pi-operation-bar:has(.extension-ui-status) { overflow-x: auto; scrollbar-width: thin; }
+.pi-composer-progress .pi-operation-bar .extension-ui-status { flex: none; }
+.pi-composer-activity .pi-operation-waiting { min-width: 0; white-space: normal; line-height: 1.1; }
+.pi-activity-trigger, .pi-child-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: .38rem;
+  min-width: 0;
+  min-height: 1.75rem;
+  border-radius: var(--pi-radius-pill);
+  padding-inline: .35rem;
+  font-size: .8125rem;
+  color: var(--pi-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.pi-activity-trigger > svg { flex: none; }
+.pi-activity-trigger:is(:hover, [aria-expanded="true"]) { background: var(--pi-hover); color: var(--pi-ink); }
+.pi-activity-trigger[data-action="composer-issue"], .pi-activity-item:is([data-state="error"], [data-state="unknown"]) summary { color: var(--pi-danger); }
+.pi-activity-trigger[data-action="composer-issue"], .pi-activity-trigger[data-action="composer-letters"] { flex: none; }
+.pi-operation-bar [data-action="composer-running"], .pi-operation-bar .pi-stage-elapsed { color: var(--pi-accent-strong); }
+.pi-composer-overlays > .pi-activity-trigger { align-self: flex-start; max-width: 100%; margin-bottom: .45rem; }
+.pi-child-chip { background: var(--pi-surface); padding: .35rem .7rem; color: var(--pi-ink-2); }
+.pi-child-chip time { color: var(--pi-muted); }
+.pi-activity-panel, .pi-usage-popover {
+  max-height: min(45dvh, 26rem);
+  overflow: auto;
+  overscroll-behavior: contain;
+  overflow-wrap: anywhere;
+  white-space: normal;
+  background: var(--pi-overlay);
+  color: var(--pi-ink);
+  border: 1px solid var(--pi-line-strong);
+  border-radius: 1rem;
+  box-shadow: var(--pi-shadow-overlay);
+  backdrop-filter: var(--pi-glass);
+}
+.pi-activity-panel button:hover, .pi-activity-item[open] { background: var(--pi-hover); border-radius: .6rem; }
+.pi-activity-panel[data-panel="running"]:has([data-state="running"]) .pi-stage-detail { display: none; }
+.pi-activity-item { min-width: 0; padding: 0 .5rem .1rem; overflow-wrap: anywhere; }
+.pi-activity-item summary { padding-block: .6rem; font-size: .87rem; cursor: pointer; }
+.pi-activity-item:not([open]) summary { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.pi-activity-item summary svg { vertical-align: middle; }
+.pi-activity-item pre { margin: 0 0 .45rem; overflow-wrap: anywhere; }
+@media (pointer: coarse) {
+  .pi-composer-activity { height: 2.8rem; padding-bottom: 0; margin-top: -.45rem; }
+  .pi-activity-trigger, .pi-composer-activity .pi-context-usage, .pi-activity-panel button, .pi-operation-waiting { min-height: 44px; min-width: 44px; }
+  .pi-activity-item summary { min-height: 44px; }
+}
+
+#composer-quotes:empty { display: none; }
+#composer-quotes { overflow-x: auto; scrollbar-width: thin; margin-inline: 1rem; }
+#composer-quotes .pi-activity-trigger {
+  justify-content: center;
+  width: 2rem;
+  height: 1.8rem;
+  border-radius: .8rem .8rem 0 0;
+  background: color-mix(in srgb, var(--pi-surface) 80%, var(--pi-accent));
+  color: var(--pi-accent-strong);
+  font-weight: 600;
+}
+#composer-quotes .pi-activity-trigger:is(:hover,[aria-expanded=true]) { background: var(--pi-selected); }
+.pi-reference-list button[data-quote-number] { vertical-align: middle; margin-inline: .12rem; padding-inline: .45rem; }

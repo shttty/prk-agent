@@ -1,0 +1,27 @@
+.pi-composer > .pi-attachment-list { max-height: 22dvh; overflow: auto; }
+.pi-draft-file {
+  min-width: 0;
+  border-radius: .8rem;
+  background: var(--pi-selected);
+  padding: .3rem .35rem .3rem .55rem;
+  color: var(--pi-ink-2);
+  overflow-wrap: anywhere;
+}
+.pi-draft-file > svg { color: var(--pi-accent-strong); flex: none; }
+.pi-draft-file[data-attachment-state="failed"] { color: var(--pi-danger); }
+.pi-draft-file:has(.pi-draft-thumb) { position: relative; background: transparent; padding: 0; }
+/* The remove badge sits on the corner of the photo without consuming a cursor position. */
+.pi-draft-file:has(.pi-draft-thumb) [data-action="remove-attachment"] {
+  position: absolute;
+  inset: -.2rem -.2rem auto auto;
+  border-radius: 50%;
+  background: var(--pi-surface);
+  border: 1px solid var(--pi-line-strong);
+  color: var(--pi-ink-2);
+}
+.pi-draft-thumb { display: block; width: 5rem; height: 3.2rem; object-fit: cover; border-radius: .75rem; }
+.pi-draft-full { display: block; margin-inline: auto; max-width: 100%; max-height: 75dvh; object-fit: contain; }
+@media (pointer: coarse) {
+  .pi-draft-file .mantine-ActionIcon-root { min-width: 44px; min-height: 44px; }
+  .pi-draft-thumb { width: 6rem; height: 3.6rem; }
+}

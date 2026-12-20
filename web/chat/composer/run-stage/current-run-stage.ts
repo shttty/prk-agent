@@ -8,7 +8,9 @@ export function currentRunStage(state: WorkbenchState): { stage: string; text: s
   const { session, selectedSessionId } = state;
   const row = selectedSessionId ? state.sessions.get(selectedSessionId) : undefined;
   const busy = isBusy(state);
-  if (session.connection === "connecting" && !session.pending.has("reconnecting") && (busy || row?.asking || row?.blocked || session.nativeFeedback.some((item) => item.status === "running"))) {
+  if (session.connection !== "connected" && (busy || row?.asking || row?.blocked || session.pending.has("reconnecting") || session.nativeFeedback.some((item) => item.status === "running"))) {
+    if (session.pending.has("reconnecting")) return { stage: "reconnecting", text: t("composer.stage.reconnecting") };
+    if (session.connection === "disconnected") return { stage: "disconnected", text: t("composer.stage.disconnected") };
     return { stage: "connecting", text: t("composer.stage.connecting") };
   }
   if (session.snapshot?.state === "cancel_requested") return { stage: "cancelling", text: t("composer.stage.cancelling") };
@@ -30,5 +32,15 @@ export function currentRunStage(state: WorkbenchState): { stage: string; text: s
     return { stage: record.stage, text: t("composer.stage.tool", { title: tool?.title || toolTitle(tool?.name ?? "") }) };
   }
   if (record?.stage === "retry") return { stage: record.stage, text: record.attempt ? t("composer.stage.attempt", { count: record.attempt }) : t("composer.stage.retry") };
+  // A fresh snapshot can have no event clock. Report the observable wait, not a provider request.
+  const operation = session.snapshot?.operation;
+  if (row?.retryPending || session.snapshot?.retryPending) return { stage: "retry", text: t("composer.stage.retry") };
+  if (operation) {
+    for (const run of session.toolRuns.values()) {
+      if (run.operationId === operation.operationId && !run.ended && !run.unknown) return { stage: "tool", text: t("composer.stage.tool", { title: toolTitle(run.toolName) }) };
+    }
+    const segment = session.streams.get(operation.operationId)?.at(-1);
+    if (!segment?.text) return { stage: "waiting", text: t("composer.stage.waiting") };
+  }
   return { stage: "processing", text: t("composer.stage.processing") };
 }

@@ -1,10 +1,10 @@
 .pi-composer-wrap {
-  --pi-composer-inset: 1.75rem;
+  --pi-composer-inset: var(--pi-thread-pad);
   --pi-composer-area: calc(100% - var(--pi-monitor-room, 0px));
   position: relative;
   left: calc(var(--pi-monitor-room, 0px) / -2);
   flex: 0 0 auto;
-  width: min(clamp(var(--pi-thread-min), var(--pi-composer-area) * var(--pi-thread-share), var(--pi-thread-max)), var(--pi-composer-area));
+  width: min(var(--pi-thread-width), var(--pi-composer-area));
   margin: 0 auto;
   padding: 0 var(--pi-composer-inset) max(1rem, env(safe-area-inset-bottom));
 }
@@ -31,15 +31,15 @@
   background: linear-gradient(to bottom, transparent, var(--pi-bg) var(--pi-composer-fade));
 }
 
-.pi-composer-overlays:has(.pi-todo-head, > .pi-operation-bar:not([hidden])) { padding-bottom: .35rem; }
+.pi-composer-overlays:has(.pi-todo-head) { padding-bottom: .35rem; }
 
 .pi-composer-overlays > * { pointer-events: auto; }
 
 .pi-composer {
   position: relative;
   border: 1px solid var(--pi-line);
-  border-radius: var(--pi-radius-xl);
-  padding: .65rem .55rem .5rem .9rem;
+  border-radius: 1.5rem;
+  padding: .55rem .75rem .6rem 1rem;
   background: var(--pi-surface);
   box-shadow: var(--pi-shadow-composer);
   transition: border-color var(--pi-motion-fast) ease, box-shadow var(--pi-motion-fast) ease;
@@ -188,7 +188,7 @@
   line-height: 1.45;
 }
 
-.pi-composer-footer { min-height: 2.15rem; margin-top: .2rem; }
+.pi-composer-footer { min-height: 2.15rem; margin-top: .45rem; }
 
 .pi-composer .pi-composer-add { color: var(--pi-muted); }
 
@@ -209,11 +209,11 @@
 
 .pi-composer .pi-composer-send.is-idle-hidden { display: none !important; }
 
-/* Send (when it can send) and stop read as the primary control: an ink disc, as solid as a primary button. Disabled send
+/* Send (when it can send) and stop read as the primary control: an accent disc, as solid as a primary button. Disabled send
    stays the quiet surface tone, so "can send" and "cannot send" are told apart at a glance. */
 
 .pi-composer .pi-composer-send:not(:disabled):not([data-disabled]),
-.pi-composer .pi-composer-stop { background: var(--pi-ink); color: var(--pi-bg); }
+.pi-composer .pi-composer-stop { background: var(--pi-accent); color: var(--pi-bg); }
 
 .pi-composer .pi-composer-stop:is(:disabled, [data-disabled]) { background: var(--pi-surface-2); color: var(--pi-faint); }
 
@@ -223,10 +223,10 @@
 .pi-composer .pi-composer-send:not(:disabled):not([data-disabled]):active,
 .pi-composer .pi-composer-stop:not(:disabled):not([data-disabled]):active { transform: translateY(1px); }
 
-/* ── "/" command menu: name, one-to-two line summary, corner button for details. ── */
+@media (pointer: coarse) {
+  .pi-composer :is(#composer-expand, .pi-composer-add, .pi-composer-stop, .pi-composer-send) { min-width: 44px; min-height: 44px; }
+}
 
 @media (max-width: 700px) {
-  /* The status line under the composer already spaces it from the edge; only the part of the safe area it does not
-     cover is added. */
-  .pi-composer-wrap { --pi-composer-inset: .6rem; padding-bottom: max(.25rem, calc(env(safe-area-inset-bottom) - .75rem)); }
+  .pi-composer-wrap { --pi-composer-inset: .69rem; padding-bottom: max(.75rem, env(safe-area-inset-bottom)); }
 }

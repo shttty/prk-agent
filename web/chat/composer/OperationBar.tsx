@@ -1,5 +1,10 @@
 import { useTranslation } from "react-i18next";
 import "./send/send.css";
+import { ActivityPopover } from "./ActivityPopover.tsx";
+import { ToolActivity } from "./run-stage/ToolActivity.tsx";
+import { useAuiState } from "@assistant-ui/react";
+import { toolKey } from "../../workbench/payloads/tool-runs/tool-key.ts";
+import { turnActivity } from "./turn-activity.ts";
 import { memo } from "react";
 import { Button, Group, Text, UnstyledButton } from "@mantine/core";
 import { safeText } from "../../workbench/payloads/safe-text.js";
@@ -18,8 +23,10 @@ export const OperationBar = memo(function OperationBar({ actions }: { actions: C
   const stage = useWorkbench((state) => currentRunStage(state)?.stage);
   const stageText = useWorkbench((state) => currentRunStage(state)?.text);
   const record = useWorkbench((state) => state.session.runStage);
-  const startedAt = record && record.stage === stage ? Date.parse(record.startedAt) : NaN;
-  // Plugin setStatus entries share the running strip above the composer.
+  const operationStart = useWorkbench((state) => state.session.snapshot?.operation?.startedAt);
+  const stageClock = record && record.stage === stage ? Date.parse(record.startedAt) : NaN;
+  const startedAt = Number.isFinite(stageClock) ? stageClock : operationStart;
+  // Plugin setStatus entries remain visible independently of the current stage.
   const statusEntries = useWorkbench((state) => state.session.extensionUi?.status || state.session.extensionUiRender?.status);
   const feedback = useWorkbench((state) => state.session.nativeFeedback);
   const working = useWorkbench((state) => state.session.extensionUi?.working);
@@ -32,28 +39,50 @@ export const OperationBar = memo(function OperationBar({ actions }: { actions: C
   const text = stageText || t("composer.operation.running", { action: safeText(runningNative?.action) || t("composer.operation.native") });
   return (
     <Group id="operation-bar" hidden={!visible && !runningNative && !statusEntries?.length} className="pi-operation-bar operation-bar" gap={6} wrap="nowrap">
-      {waiting ? <UnstyledButton id="operation-state" className="pi-operation-waiting" data-stage={stage} onClick={revealUserPrompt}>
+      {waiting ? <UnstyledButton type="button" id="operation-state" className="pi-operation-waiting" data-stage={stage} onClick={revealUserPrompt}>
         <StatusDot tone="warn" size={7} />
         <Text span size="xs">{text}</Text>
-      </UnstyledButton> : visible || runningNative ? <>
+      </UnstyledButton> : visible || runningNative ? <ActivityPopover name="running" label={text} trigger={<>
         {stage === "retry" ? <StatusDot tone="warn" size={7} />
-          : stage === "processing" ? <StatusDot tone="idle" size={7} />
+          : !connected || stage === "processing" ? <StatusDot tone="idle" size={7} />
           : <WorkingIndicator indicator={showWorking ? working?.indicator : undefined} />}
-        <Text id="operation-state" size="xs" role="status" data-stage={stage} title={text}>
+        <Text span id="operation-state" size="xs" role="status" data-stage={stage} title={text}>
           {text}{showWorking && working?.message ? <>{t("composer.operation.separator")}<AnsiText text={working.message} /></> : null}
         </Text>
-        {Number.isFinite(startedAt) ? <StageElapsed key={startedAt} startedAt={startedAt} /> : null}
-      </> : null}
-      {cancelling ? <Text id="operation-detail" size="xs" c="dimmed">{t("composer.operation.waiting")}</Text> : null}
+        {connected && startedAt !== undefined && <StageElapsed key={startedAt} startedAt={startedAt} total={!Number.isFinite(stageClock)} />}
+      </>}>
+        {() => <>
+          <Group className="pi-stage-detail" gap={8} align="baseline">
+            <Text size="sm" fw={500}>{text}</Text>
+            {connected && startedAt !== undefined && <StageElapsed key={startedAt} startedAt={startedAt} total={!Number.isFinite(stageClock)} />}
+          </Group>
+          {cancelling && <Text id="operation-detail" size="xs" c="dimmed">{t("composer.operation.waiting")}</Text>}
+          {connected && !cancelling && <RunningTools />}
+        </>}
+      </ActivityPopover> : null}
       {runningNative ? <Button type="button" size="compact-xs" variant="subtle" color="red" disabled={!connected || runningNative.cancellable !== true} onClick={() => void actions.cancelNativeAction(runningNative.requestId)}>{t("composer.operation.cancel")}</Button> : null}
       <ExtensionStatus entries={statusEntries} />
     </Group>
   );
 });
 
-function StageElapsed({ startedAt }: { startedAt: number }) {
+function RunningTools() {
+  const messages = useAuiState(({ thread }) => thread.messages);
+  const runs = useWorkbench((state) => state.session.toolRuns);
+  const sessionId = useWorkbench((state) => state.selectedSessionId);
+  const operationId = useWorkbench((state) => state.session.snapshot?.operation?.operationId);
+  const cells = useWorkbench((state) => state.session.snapshot?.kernel?.activeCells);
+  const tools = turnActivity(messages).tools.filter(({ toolCallId }) => {
+    const run = runs.get(toolKey(toolCallId, sessionId));
+    return (run && run.operationId === operationId && !run.ended) || cells?.some((cell) => cell.toolCallId === toolCallId);
+  });
+  return <ToolActivity tools={tools} runningOnly />;
+}
+
+function StageElapsed({ startedAt, total }: { startedAt: number; total: boolean }) {
+  const { t } = useTranslation();
   const elapsed = Math.max(0, useTicker(true) - startedAt);
   return <Text component="span" size="xs" c="dimmed" className="pi-stage-elapsed" data-elapsed-ms={elapsed}>
-    {formatElapsed(elapsed)}
+    {total ? t("composer.stage.total", { time: formatElapsed(elapsed) }) : formatElapsed(elapsed)}
   </Text>;
 }

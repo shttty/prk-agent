@@ -38,9 +38,9 @@ export function ContextUsage({ usage, actions, sessionKey, short, ringOnly }: Co
   const radius = 6.5;
   const circumference = 2 * Math.PI * radius;
   return (
-    <Popover id="context-usage" opened={opened} onChange={setOpened} position="top-end" width={320} shadow="md" withinPortal>
+    <Popover id="context-usage" opened={opened} onChange={setOpened} position="top-end" width="min(20rem, calc(100vw - 1.5rem))" shadow="md" withinPortal>
       <Popover.Target>
-        <UnstyledButton className="pi-context-usage" data-tone={tone} onClick={() => setOpened((value) => !value)} onKeyDown={(event) => { if (event.key === "Escape" && opened) { event.stopPropagation(); setOpened(false); } }} aria-label={awaitingUsage ? t("composer.usage.pendingLabel") : t("composer.usage.label", { usage: contextText(usage) })} aria-expanded={opened} aria-haspopup="dialog">
+        <UnstyledButton type="button" className="pi-context-usage" data-tone={tone} onClick={() => setOpened((value) => !value)} onKeyDown={(event) => { if (event.key === "Escape" && opened) { event.stopPropagation(); setOpened(false); } }} aria-label={awaitingUsage ? t("composer.usage.pendingLabel") : t("composer.usage.label", { usage: contextText(usage) })} aria-expanded={opened} aria-haspopup="dialog">
           <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
             <circle cx="8" cy="8" r={radius} className="pi-context-track" />
             {percent !== null ? <circle cx="8" cy="8" r={radius} className="pi-context-fill" strokeDasharray={`${(percent / 100) * circumference} ${circumference}`} transform="rotate(-90 8 8)" /> : null}

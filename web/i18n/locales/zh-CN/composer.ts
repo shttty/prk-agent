@@ -1,6 +1,11 @@
 export default {
   draft: { restored_other: "已停止，{{count}} 条未处理的消息已移回输入框。" },
+  activity: {
+    letters_other: "本轮信箱 · {{count}} 封", noLetters: "本轮没有来信。",
+    source: "原文", visit: "进入会话", failed: "失败", unknown: "结果未知",
+  },
   stage: {
+    reconnecting: "正在重连会话", disconnected: "会话已断开", total: "本轮 {{time}}",
     tool: "执行工具 · {{title}}",
     attempt_other: "正在重试 · 第 {{count}} 次",
     connecting: "正在连接会话", cancelling: "正在停止…",
@@ -31,10 +36,12 @@ export default {
     runningSteer: "运行中，发送会补充当前任务", runningFollowUp: "运行中，发送会排到下一轮",
     expanded: "回车换行，点发送按钮发送", resume: "发消息即恢复执行环境",
     sleeping: "会话休眠中，输入时自动唤醒", compact: "压缩中，结束后可发送",
-    default: "发消息，/ 调出命令，@ 文件，@@ 会话",
+    default: "发消息…",
   },
   help: { fill: "填入 {{label}}", closeLabel: "关闭说明", usage: "用法", notes: "注意", close: "关闭" },
   quote: {
+    message: "回到消息", retrieve: "取回整条编辑", comment: "评论",
+    number: "引用 {{number}}", discard: "移除", modify: "编辑",
     edit: "编辑引用 {{label}}", remove: "移除引用 {{label}}",
     title: "编辑引用 · {{label}}",
     content: "引用内容", cancel: "取消",
@@ -42,6 +49,7 @@ export default {
   },
   commands: { details: "{{label}} 的详细说明", label: "命令", detailsTitle: "详细说明" },
   attachment: {
+    replace: "重新选择文件替换 {{name}}", unavailable: "无法预览",
     upload: "上传 {{name}}", remove: "移除附件 {{name}}",
     removeTitle: "移除附件", noTarget: "会话没有执行目标，不能添加附件。",
     noPath: "上传没有返回文件路径。", failed: "上传失败。",
@@ -73,7 +81,7 @@ export default {
     new: "新建会话用侧栏的 ＋。", copy: "复制回复用回复下方的复制按钮。",
     tree: "网页不显示会话树；用消息下方的准星或编辑按钮。",
     fork: "在新会话中继续，用回复下方的分支按钮。",
-    session: "统计在会话设置 → 详情里；上下文看输入框下方的圆环。",
+    session: "统计在会话设置 → 详情里；上下文看输入框上沿的圆环。",
     export: "导出在侧栏会话卡片的菜单里。", clone: "复制为新会话在侧栏会话卡片的菜单里。",
     hotkeys: "快捷键在输入框的 ＋ 菜单里。",
     changelog: "发送后在对话里显示 Pi 版本和更新内容。",

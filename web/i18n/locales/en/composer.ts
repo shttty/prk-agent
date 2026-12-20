@@ -1,6 +1,11 @@
 export default {
   draft: { restored_one: "Stopped. Moved {{count}} unprocessed message back to the composer.", restored_other: "Stopped. Moved {{count}} unprocessed messages back to the composer." },
+  activity: {
+    letters_one: "Inbox · {{count}} letter this turn", letters_other: "Inbox · {{count}} letters this turn", noLetters: "No letters this turn.",
+    source: "Original", visit: "Open session", failed: "Failed", unknown: "Unknown",
+  },
   stage: {
+    reconnecting: "Reconnecting to session", disconnected: "Session disconnected", total: "Run {{time}}",
     tool: "Running tool · {{title}}",
     attempt_one: "Retrying · Attempt {{count}}", attempt_other: "Retrying · Attempt {{count}}",
     connecting: "Connecting to session", cancelling: "Stopping…",
@@ -31,10 +36,12 @@ export default {
     runningSteer: "Running. Send to steer the current task", runningFollowUp: "Running. Send to queue a follow-up",
     expanded: "Enter for a new line, click Send to send", resume: "Send a message to restore the execution environment",
     sleeping: "Session sleeping. Type to wake it", compact: "Compacting. Send when finished",
-    default: "Send a message, / for commands, @ for files, @@ for sessions",
+    default: "Send a message…",
   },
   help: { fill: "Insert {{label}}", closeLabel: "Close help", usage: "Usage", notes: "Notes", close: "Close" },
   quote: {
+    message: "Go to message", retrieve: "Edit full draft", comment: "Comment",
+    number: "Quote {{number}}", discard: "Remove", modify: "Edit",
     edit: "Edit reference {{label}}", remove: "Remove reference {{label}}",
     title: "Edit reference · {{label}}",
     content: "Reference content", cancel: "Cancel",
@@ -42,6 +49,7 @@ export default {
   },
   commands: { details: "Details for {{label}}", label: "Commands", detailsTitle: "Details" },
   attachment: {
+    replace: "Pick a file to replace {{name}}", unavailable: "Preview unavailable",
     upload: "Upload {{name}}", remove: "Remove attachment {{name}}",
     removeTitle: "Remove attachment", noTarget: "This session has no execution target, so you can’t add attachments.",
     noPath: "The upload returned no file path.", failed: "Upload failed.",
@@ -73,7 +81,7 @@ export default {
     new: "Use + in the sidebar to start a session.", copy: "Use the copy button below the reply.",
     tree: "The web app has no session tree. Use the crosshair or edit button below a message.",
     fork: "Use the fork button below a reply to continue in a new session.",
-    session: "See Session settings → Details for statistics and the ring below the composer for context usage.",
+    session: "See Session settings → Details for statistics and the ring at the top of the composer for context usage.",
     export: "Export from the session card menu in the sidebar.", clone: "Clone as a new session from the session card menu in the sidebar.",
     hotkeys: "Find keyboard shortcuts in the + menu in the composer.",
     changelog: "Send to show the Pi version and changelog in the conversation.",

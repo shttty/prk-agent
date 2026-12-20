@@ -7,8 +7,9 @@ import { useMediaQuery } from "@mantine/hooks";
 import { IconArrowDown } from "@tabler/icons-react";
 import type { ChatActions } from "../thread/chat-actions-types.ts";
 import { ExtensionUI } from "../extension-ui/ExtensionUI.tsx";
+import { ChildActivity } from "./ChildActivity.tsx";
+import { useBusy } from "./use-busy.ts";
 import { PendingQueue } from "./PendingQueue.tsx";
-import { OperationBar } from "./OperationBar.tsx";
 import { PhoneActivityContext, type PhonePanel } from "./phone-activity-context.ts";
 
 type ComposerFeedbackProps = {
@@ -30,6 +31,7 @@ export function ComposerFeedback({ ref, actions, sessionId, archived, showJump, 
   const [panel, select] = useState<PhonePanel>();
   useLayoutEffect(() => select(undefined), [sessionId, phone]);
   const activity = useMemo(() => phone ? { target, panel, select } : null, [phone, target, panel]);
+  const { busy } = useBusy();
   const tasks = !archived && children;
   // ThreadPrimitive.ScrollToBottom misses downward and restored scrolls; use the transcript's jump action.
   const jump = <Button id="new-messages" hidden={!showJump} data-kind={newMessages ? "new" : "away"}
@@ -44,7 +46,7 @@ export function ComposerFeedback({ ref, actions, sessionId, archived, showJump, 
         <div className="pi-phone-todo" ref={setTarget} />
         {jump}
       </Group> : <>{jump}{tasks}</>}
-      {!archived && <OperationBar actions={actions} />}
+      {!archived && busy && <ChildActivity actions={actions} band />}
     </div>
     {!archived && <><PendingQueue actions={actions} /><ExtensionUI actions={actions} /></>}
   </PhoneActivityContext.Provider>;
