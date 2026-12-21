@@ -3,6 +3,10 @@
 /* Phone icon: grows to the right when it carries a `+N`. */
 .mantine-ActionIcon-root.pi-monitor-toggle { border: 0; }
 .pi-monitor-toggle .pi-monitor-delta { margin-left: 5px; font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1; }
+@media (width < 360px) {
+  .pi-monitor-toggle { --pulse-padding: 7px; }
+  .pi-monitor-toggle .pi-monitor-delta { margin-left: 3px; }
+}
 
 /* Monitor readings remain available in the panel when the strip has room only for the pulse. */
 .pi-monitor-pill, .mantine-ActionIcon-root.pi-monitor-toggle {

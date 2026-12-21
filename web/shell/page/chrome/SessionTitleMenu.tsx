@@ -18,8 +18,8 @@ export function SessionTitleMenu({ mobile, actions, sessionRow, onSessionAction 
   const name = <strong><AnsiText text={title} /></strong>;
   if (!sessionRow.state) return name;
   return <SessionMenu sheet={mobile} sessionRow={sessionRow} rows={rows} onSessionAction={onSessionAction} target={
-    <Flex component={UnstyledButton} className="pi-title-menu" align="center" miw={0} gap={6} data-action="heading-menu" title={title}>
-      {name}<IconChevronDown size={15} stroke={1.6} aria-hidden="true" />
+    <Flex component={UnstyledButton} className="pi-title-menu" align="center" miw={0} gap={mobile ? "var(--heading-gap,6px)" : 6} data-action="heading-menu" title={title}>
+      {name}<IconChevronDown size={15} stroke={mobile ? 1.58 : 1.6} aria-hidden="true" />
     </Flex>
   } />;
 }
