@@ -1,7 +1,6 @@
 import { useWorkbenchStore } from "../../workbench/subscription/use-workbench-store.ts";
 import { useCallback, useEffect, useLayoutEffect } from "react";
 import { elementScroll, type VirtualizerOptions } from "@tanstack/react-virtual";
-import type { UiTelemetryEvent } from "../../../src/gateway/wire/web-types.ts";
 import { useWorkbench } from "../../workbench/subscription/use-workbench.ts";
 import { visiblePresentationAnchor } from "./presentation/visible-presentation-anchor.ts";
 import type { ViewportRef } from "./scroll-types.ts";
@@ -10,7 +9,7 @@ export function useScrollTelemetry(viewportRef: ViewportRef, following: boolean,
   const telemetry = useWorkbench(state => state.telemetry);
   const store = useWorkbenchStore();
 
-  const command = useCallback((source: UiTelemetryEvent["source"], run: () => void) => {
+  const command = useCallback<NonNullable<typeof telemetry>["command"]>((source, run) => {
     const active = store.getSnapshot().telemetry;
     if (active) active.command(source, run);
     else run();
@@ -34,7 +33,7 @@ export function useScrollTelemetry(viewportRef: ViewportRef, following: boolean,
       // Residual motion after accounting for native scrolling is a layout displacement.
       const delta = same ? y - same.y + top - same.top : 0;
       const jump = Math.abs(delta) > 48 || (previous && Math.abs(top - previous.top) > Math.max(120, view / 3));
-      record({ kind: "anchor", anchor, y, top, view, height, delta }, jump ? "jump" : undefined);
+      record({ kind: "anchor", anchor, y, top, view, height, delta, jump: Boolean(jump) });
       previous = { key, y, top, anchor };
     };
     const schedule = () => { if (!frame) frame = requestAnimationFrame(sample); };

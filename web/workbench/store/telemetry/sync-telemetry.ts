@@ -1,25 +1,30 @@
 import type { StoreContext } from "../store-context-types.ts";
-import { patch } from "../updates/patch.ts";
-import { isRecord } from "../../payloads/is-record.ts";
-import { postJson } from "../requests/post-json.ts";
-import { requestJson } from "../requests/request-json.ts";
-import { applyTelemetry } from "./apply-telemetry.ts";
+import { subscribe } from "../updates/subscribe.ts";
+import type { openRecording } from "./open-recording.ts";
 
-export async function syncTelemetry(ctx: StoreContext, enabled?: boolean) {
-  if (ctx.state.telemetryReports === "loading") return;
-  const path = `${ctx.apiRoot}/ui/telemetry`;
-  patch(ctx, { telemetryReports: "loading" });
-  try {
-    if (enabled !== undefined) {
-      const reply = await postJson(path, { enabled }, 5000);
-      if (!isRecord(reply) || reply.enabled !== enabled) throw new Error("Telemetry change not confirmed");
-      applyTelemetry(ctx, enabled);
+/** Link the browser timeline to the session and the machine sample that the page actually received. */
+export function syncTelemetry(ctx: StoreContext, recorder: ReturnType<typeof openRecording>, signal: AbortSignal) {
+  let selected: string | null | undefined;
+  let connection: string | undefined;
+  let linked: boolean | undefined;
+  let sampledAt: number | undefined;
+  function update() {
+    if (signal.aborted) return;
+    const { selectedSessionId, session, workbenchLinked, sessions } = ctx.state;
+    const changed = selected !== selectedSessionId;
+    if (changed) {
+      selected = selectedSessionId;
+      recorder.emit("session", { sessionId: selected ?? "" });
     }
-    const view = await requestJson(path, { timeoutMs: 5000 });
-    if (!isRecord(view) || typeof view.enabled !== "boolean" || !Array.isArray(view.reports)) throw new Error("Invalid telemetry response");
-    applyTelemetry(ctx, view.enabled);
-    patch(ctx, { telemetryReports: view.reports.length });
-  } catch {
-    patch(ctx, { telemetryReports: "failed" });
+    if (changed || connection !== session.connection || linked !== workbenchLinked) {
+      connection = session.connection;
+      linked = workbenchLinked;
+      recorder.emit("connection", { session: connection, workbench: linked });
+    }
+    const sample = selectedSessionId ? sessions.get(selectedSessionId)?.monitor?.machine?.sampledAt : undefined;
+    if (sample !== undefined && (changed || sampledAt !== sample)) recorder.emit("monitor", { sampledAt: sample });
+    sampledAt = sample;
   }
+  signal.addEventListener("abort", subscribe(ctx, update), { once: true });
+  update();
 }

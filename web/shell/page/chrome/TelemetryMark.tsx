@@ -7,6 +7,6 @@ export function TelemetryMark({ mobile = false }: { mobile?: boolean }) {
   const { t } = useTranslation();
   const telemetry = useWorkbench(state => state.telemetry);
   const title = t("settings.telemetry.mark");
-  return telemetry && <ActionIcon id="mark-telemetry" color="gray" variant="subtle" size={mobile ? 34 : 32} flex="none"
+  return telemetry && <ActionIcon id="mark-telemetry" data-action="mark-replay" color="gray" variant="subtle" size={mobile ? 34 : 32} flex="none"
     title={title} aria-label={title} onClick={telemetry.mark}><IconBug size={18} stroke={1.6} /></ActionIcon>;
 }

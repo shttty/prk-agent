@@ -35,6 +35,7 @@ import references from "./references.ts";
 import requests from "./requests.ts";
 import selectOptions from "./select-options.ts";
 import send from "./send.ts";
+import replay from "./replay.ts";
 import session from "./session.ts";
 import sessionChildren from "./session-children.ts";
 import sessionDetails from "./session-details.ts";
@@ -96,6 +97,7 @@ export default {
   requests,
   selectOptions,
   send,
+  replay,
   session,
   sessionChildren,
   sessionDetails,

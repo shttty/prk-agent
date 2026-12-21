@@ -6,6 +6,7 @@
 export type { PeerDelivery, PeerMessage } from "../../../shared/session-messages/message-types.ts";
 export type { ThemeDocument, ThemeEntry, ThemeImport, ThemeLibrary, ThemeMode, ThemePreview, ThemeWarning } from "../../../shared/themes.ts";
 export type { TurnOutline, TurnOutlineEntry } from "../../../shared/turn-outline/turn-outline-types.ts";
+export type { UiReplayChain } from "../../http/replays/handle-replay-request.ts";
 export type { CapabilitySwitches } from "../../config/capabilities/capability-types.ts";
 export type { DerivationSettings } from "../../config/derivation/derivation-types.ts";
 export type { ConfigurationIssue } from "../../config/execution-target/configuration-issue.ts";
@@ -23,7 +24,6 @@ export type { EntryRecord, EntryChangedEvent } from "../../../shared/entry-bindi
 export type { CreatedSession, RecoverSessionRequest, SessionSnapshot, WorkbenchSnapshot } from "../session-views/session-view-types.ts";
 export type { ToolContent, ToolContentPreview } from "../tool-content/content-types.ts";
 export type { NativeActionResult } from "./wire-types.ts";
-export type { UiTelemetryEvent, UiTelemetryReason } from "../../http/workbench-routes/ui-telemetry-schema.ts";
 export type { KernelSnapshot } from "../../kernel/kernel-types.ts";
 export type { MetricView } from "../../monitor/custom-metrics/custom-metrics-types.ts";
 export type { MonitorHistory } from "../../monitor/sample-history/sample-history-types.ts";

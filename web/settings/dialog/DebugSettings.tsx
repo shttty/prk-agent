@@ -8,18 +8,20 @@ import { NumberInput, Text, TextInput } from "@mantine/core";
 import InlineAlert from "../../design-system/inline-alert/InlineAlert.tsx";
 import { PrkSwitch } from "../../design-system/switch/PrkSwitch.tsx";
 import { DebugModeSetting } from "./DebugModeSetting.tsx";
+import { ReplayBrowser } from "./ReplayBrowser.tsx";
 import { useMetricsSettings } from "./use-metrics-settings.ts";
 
 const label = "settings.debug.metrics";
 // The Gateway rejects anything else too; this keeps the hint next to the field.
 const PORT_RANGE = { min: 1024, max: 65_535 };
 
-/** Settings → 通用 → 调试: the browser-only debug mode, and the Gateway's metrics endpoint (global config, applied at once). */
+/** Settings → System → Debugging: the browser-only debug mode, and the Gateway's metrics endpoint (global config, applied at once). */
 export function DebugSettings({ api }: { api: PageApi }) {
   const { t } = useTranslation();
   const { actions } = useWorkbenchStore();
-  const enabled = useWorkbench(state => Boolean(state.telemetry));
-  const reports = useWorkbench(state => state.telemetryReports);
+  const recording = useWorkbench(state => state.recording);
+  const enabled = recording instanceof AbortController;
+  const ready = useWorkbench(state => Boolean(state.telemetry));
   const { view, failure, setFailure, saving, save } = useMetricsSettings(api);
   const [draft, setDraft] = useState<number | string>(() => view?.port ?? "");
   const [host, setHost] = useState(() => view?.host ?? "");
@@ -48,10 +50,13 @@ export function DebugSettings({ api }: { api: PageApi }) {
       <DebugModeSetting />
       <div className="pi-settings-row is-static">
         <span className="pi-settings-icon" aria-hidden="true"><IconDeviceDesktopAnalytics size={16} stroke={1.7} /></span>
-        <label className="pi-settings-title" htmlFor="setting-telemetry-enabled">{t("settings.telemetry.label")}</label>
-        {typeof reports === "number" && <Text id="telemetry-retained" size="xs" c="dimmed">{t("settings.telemetry.retained", { total: reports })}</Text>}
-        <PrkSwitch id="setting-telemetry-enabled" checked={enabled} disabled={typeof reports !== "number"}
-          onChange={event => void actions.syncTelemetry(event.currentTarget.checked)} />
+        <div className="pi-settings-title">
+          <label htmlFor="setting-telemetry-enabled">{t("settings.telemetry.label")}</label>
+          <Text id="recording-hint" size="xs" c="dimmed">{t("settings.telemetry.hint")}</Text>
+          {enabled && !ready && <Text size="xs" role="status">{t("settings.telemetry.starting")}</Text>}
+        </div>
+        <PrkSwitch id="setting-telemetry-enabled" data-action="toggle-recording" aria-describedby="recording-hint" checked={enabled}
+          onChange={event => void actions.setRecording(event.currentTarget.checked)} />
       </div>
       <div className="pi-settings-row is-static">
         <span className="pi-settings-icon" aria-hidden="true"><IconActivity size={16} stroke={1.7} /></span>
@@ -68,7 +73,8 @@ export function DebugSettings({ api }: { api: PageApi }) {
           onChange={(event) => setHost(event.currentTarget.value)} onBlur={commitHost} onKeyDown={(event) => { if (event.key === "Enter") commitHost(); }} />
       </div>
     </div>
-    {reports === "failed" && <InlineAlert id="telemetry-error" role="alert" size="xs">{t("settings.telemetry.failed")}</InlineAlert>}
+    {typeof recording === "string" && <InlineAlert id="telemetry-error" role="alert" size="xs">{recording}</InlineAlert>}
+    {!enabled && <ReplayBrowser apiRoot={api.root} />}
     {view?.url ? <Text id="metrics-url" size="xs" c="dimmed" className="pi-settings-copyable">{view.url}</Text> : null}
     {error ? <InlineAlert id="metrics-error" role="alert" size="xs">{error}</InlineAlert> : null}
   </section>;

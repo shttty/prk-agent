@@ -1,0 +1,30 @@
+export default {
+  search: {
+    heading: "页面回放",
+    from: "开始时间",
+    to: "结束时间",
+    page: "页面 ID",
+    marked: "仅看有标记的录制",
+    submit: "查询",
+    failed: "读取录制列表失败，请重新查询。",
+    loading: "正在查询录制…",
+    empty: "没有符合条件的录制。",
+    pick: "选择录制片段（最近 100 条）",
+  },
+  load: {
+    loading: "正在加载回放…",
+    missing: "缺少批次 {{seq}}，录制可能已过期。请重新查询。",
+    failed: "无法读取批次 {{seq}}。",
+    invalid: "批次 {{seq}} 损坏，无法回放。",
+    unavailable: "无法打开回放。",
+  },
+  player: {
+    frame: "录制画面",
+    play: "播放",
+    pause: "暂停",
+    mark: "标记",
+    seekMark: "标记 +{{time}} 秒",
+    position: "回放进度",
+    timeline: "PRK 事件（秒）",
+  },
+} as const;

@@ -17,9 +17,10 @@
 | `GET /api/entries` | none; no query | `entry_list` → `{entries}` |
 | `POST /api/entries/:entryId/bind` | exactly `{sessionId:string|null}`; no query | `entry_bind` → `EntryRecord` |
 | `POST /api/entries/:entryId/rename` | exactly `{label}`; no query | `entry_rename` → `EntryRecord` |
-| `GET /api/ui` | none | `{extensionUiRenderIntervalMs,sessionDisplayCacheSize,gatewayRestartUnit,authEnabled,telemetryEnabled}`（Web-local config；不回传任何 token） |
-| `GET /api/ui/telemetry` | none | `{enabled,reports}`（[页面遥测](#ui-telemetry)） |
-| `POST /api/ui/telemetry` | `{enabled:boolean}` 或 `{reason,events}` | 分别返回 `{enabled:boolean}` 或 `{accepted:boolean}` |
+| `GET /api/ui` | none | `{extensionUiRenderIntervalMs,sessionDisplayCacheSize,gatewayRestartUnit,authEnabled}`（Web-local config） |
+| `POST /api/ui/replays` | [录制批次](#ui-replays) | `{chainId,seq}` |
+| `GET /api/ui/replays` | `from?`、`to?`、`pageId?`、`marked=1?` | `{chains}` |
+| `GET /api/ui/replays/:chainId` | `seq` | `{chainId,seq,payload}` |
 | `GET /api/settings/main` | none | `mainSpaceGet` → `MainSpaceSettings` |
 | `POST /api/settings/main` | `MainSpaceConfig`（`delegation?`,`model?`,`thinkingLevel?`,`defaultCwd?`,`capabilities?`,`defaultSubscribe?`,`instructions?`）；no query | `mainSpaceSet` → `MainSpaceSettings` |
 | `GET /api/settings/model-defaults` | none; no query | `modelDefaultsGet` → `ModelDefaultsSettings` |
@@ -107,14 +108,14 @@ POST `/api/themes/list` (`{}`) and `/api/themes/delete` (`{id,confirm:true}`) re
 
 `INVALID_REQUEST` carries `details.reason`: `theme-not-object`, `theme-unknown-field` (`field`), `theme-name-required`, `theme-mode-invalid`, `theme-tokens-invalid`, `theme-unknown-token` or `theme-color-invalid` (`key`), `theme-builtin`, `theme-id-invalid`.
 
-## UI telemetry
+## UI replays
 
-`WEB-69`：同源、认证、JSON 限额同其他 API。每个 HTTP listener 默认关闭，刷新页面读取 `telemetryEnabled`，不轮询。开启后按接收顺序在内存保留最近 20 份报告，关闭后仍可读取，合法上报返回 `accepted:false` 且不留存；重启清空。
+`WEB-69`：录制只在当前页显式开启，关闭或离页停止，刷新默认关闭。使用原有 HTTP 访问策略；关闭应用登录时，能访问该实例的其他人也能检索和读取。录制包含页面正文、输入和交互，密码及指定凭据控件除外。停止不会撤回已送达的批次。回放使用禁网、禁脚本的隔离文档。
 
-- `reason`: `manual|error|rejection|jump|long-frame`；`events` 为 1–100 个事件。各层拒绝额外属性（400）。
-- 每个事件必填相对毫秒 `t` 与 `kind`（`intent|scroll|write|anchor|board|long-frame|error|rejection|manual`）。
-- 可选 `source`：`wheel|touch|pointer|key|follow|restore|resize|virtual|reveal|mount|unmount|measure|other`。
-- 数值必须有限；可选 `top,target,height,view,delta,duration,anchor,y,board,width`，标识只用页内代号；可选 `follow,generation` 取 0 或 1。仅传上述结构化指标，不含页面内容、URL、真实 ID、凭据或错误原文。
+- POST `{pageId,chainId,seq,start,end,version,marks,payload}`。页面与快照链分别用 UUID v4；`seq` 自 0 连续。`start/end` 及标记数组 `marks` 为 Unix 毫秒，`version` 为前端版本。`payload` 为 rrweb 事件数组（UTF-8 JSON → gzip → Base64），首批含 Meta 和完整快照，增量、性能和 PRK 自定义事件沿同一时间线。每个新快照独立开链。
+- 整包上限取 1 MiB 和 HTTP 请求上限较小值；消息格式错误 400、断序 409、超限 413。HTTP 端校验包络，不解压回放内容，SQLite 事务提交后才确认。只有对应标记批次回执才表示标记已保存。
+- 列表以 `end` 倒序返回最多 100 链，按时间段相交、页面及有标记过滤。条目 `{pageId,chainId,start,end,version,marks,bytes,lastSeq}`。按 `0..lastSeq` 分批读取；缺批或已淘汰返回 404，不能跨链补接。
+- `${home}/ui-replays.sqlite` 按最后接收时间保留 24 小时，压缩载荷总量最多 256 MiB，先淘汰最旧整链。过期立即不可读，写入和每分钟清理；文件和 WAL 的实际占用另计。
 ## Gateway restart
 
 规则：[WEB-21](../contract.md)、[WEB-49](../contract.md)。

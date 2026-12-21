@@ -9,6 +9,7 @@ import { terminalSocketRoute } from "../../workspace/http-routes/terminal-socket
 import { parseKernelResultQuery } from "../session-routes/parse-kernel-result-query.ts";
 import { BROWSER_BRIDGE_WS } from "../browser-bridge-routes/browser-bridge-paths.ts";
 import { parseBrowserBridgeQuery } from "../browser-bridge-routes/parse-browser-bridge-query.ts";
+import { REPLAY_PATH } from "../replays/handle-replay-request.ts";
 
 export function routePath(limits: LimitsOptions, request: IncomingMessage, origin: string): URL {
   const parsed = parseRawUrl(request, origin);
@@ -17,6 +18,7 @@ export function routePath(limits: LimitsOptions, request: IncomingMessage, origi
     return parsed;
   }
   if (parsed.search.length > 0) {
+    if (request.method === "GET" && (parsed.pathname === REPLAY_PATH || parsed.pathname.startsWith(`${REPLAY_PATH}/`))) return parsed;
     if (request.method === "GET" && terminalSocketRoute(parsed.pathname)) return parsed;
     if (request.method === "POST" && (parsed.pathname === "/api/artifacts/upload"
       || workspaceHttpRoute(parsed.pathname)?.method === "filesUpload")) return parsed;
