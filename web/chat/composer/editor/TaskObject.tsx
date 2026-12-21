@@ -48,7 +48,7 @@ export function TaskObject({ value, nodeKey }: TaskObjectProps) {
       </UnstyledButton>
       <ActionIcon type="button" variant="subtle" size="sm" color="gray" data-action="remove-reference" onClick={remove} aria-label={t("composer.quote.remove", { label })}><IconX size={14} /></ActionIcon>
     </span>}
-    {!note && <AttachmentBreak nodeKey={nodeKey} />}
+    {!quote && <AttachmentBreak nodeKey={nodeKey} />}
     {editing && <Modal opened title={t("composer.quote.title", { label })} onClose={() => setEditing(false)} centered returnFocus={false}>
       <Stack gap="sm" onKeyDown={(event) => event.stopPropagation()}>
         <Textarea ref={input} data-autofocus id="quote-content" aria-label={t("composer.quote.content")} defaultValue={value.text} autosize minRows={3} maxRows={12} />

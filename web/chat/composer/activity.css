@@ -81,7 +81,6 @@
   font-weight: 600;
 }
 #composer-quotes .pi-activity-trigger:is(:hover,[aria-expanded=true]) { background-color: var(--pi-selected); }
-.pi-reference-list button[data-quote-number] { vertical-align: middle; margin-inline: .12rem; padding-inline: .45rem; }
 
 .pi-activity-panel[data-panel="quote"] { background: var(--pi-surface); border: 1px solid var(--pi-card-line); padding-block: .75rem .25rem; }
 .pi-quote-actions { border-top: 1px solid var(--pi-line); }

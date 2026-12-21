@@ -17,7 +17,8 @@ export function AttachmentBreak({ nodeKey }: { nodeKey: NodeKey }) {
     const layout = () => editor.read("latest", () => {
       const node = $getNodeByKey(nodeKey);
       if (!node) return;
-      const next = node.getNextSibling();
+      let next = node.getNextSibling();
+      while (next instanceof TaskObjectNode && next.railOnly) next = next.getNextSibling();
       // Keep the break when typing begins, but let adjacent objects and explicit newlines lay out normally.
       if (next && !$isTextNode(next)) {
         if (!lineBreak.hidden) lineBreak.hidden = true;
@@ -30,7 +31,7 @@ export function AttachmentBreak({ nodeKey }: { nodeKey: NodeKey }) {
       const remaining = getComputedStyle(paragraph).direction === "rtl" ? end.left - line.left : line.right - end.right;
       // Only the opening run of uploads gets its own row on phones. Inline edits keep their reading order.
       const leading = matchMedia("(max-width: 700px)").matches && node.getParentOrThrow().getIndexWithinParent() === 0 &&
-        [node, ...node.getPreviousSiblings()].every((item) => item instanceof TaskObjectNode && item.value && "id" in item.value);
+        [node, ...node.getPreviousSiblings()].every((item) => item instanceof TaskObjectNode && (item.railOnly || (item.value && "id" in item.value)));
       const fits = !leading && remaining >= line.width / 4;
       if (lineBreak.hidden !== fits) lineBreak.hidden = fits;
       if (next || root.scrollHeight <= root.clientHeight) return;

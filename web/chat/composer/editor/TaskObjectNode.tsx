@@ -13,8 +13,16 @@ export class TaskObjectNode extends DecoratorNode<ReactNode> {
   $config() { return this.config("task-object", { extends: DecoratorNode, stateConfigs: [object] }); }
   static create(value: Value) { return $setState(new TaskObjectNode(), object, value); }
   get value() { return $getState(this, object); }
+  get railOnly() {
+    const value = this.value;
+    return value !== undefined && !("id" in value) && value.text !== undefined;
+  }
   isInline() { return true; }
-  createDOM() { return document.createElement("span"); }
+  createDOM() {
+    const host = document.createElement("span");
+    host.hidden = this.railOnly;
+    return host;
+  }
   updateDOM() { return false; }
   decorate() { return this.value ? <TaskObject nodeKey={this.getKey()} value={this.value} /> : null; }
 }

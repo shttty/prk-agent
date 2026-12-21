@@ -73,9 +73,9 @@ function EditorSurface({ model, ...props }: TaskEditorProps) {
     const current = editor.getEditorState().read($readEditorDraft);
     if (cursor === undefined && dequal(current, draft)) return;
     const added = attachedReferences.at(-1);
-    // A comment lives on the rail. Append its atomic object without replacing the nodes under the saved caret.
+    // A quote lives on the rail. Append its atomic object without replacing the nodes under the saved caret.
     const selection = lastSelection.current;
-    if (selection && added?.note && added.offset === composerText.length + current.references.length + current.attachments.length &&
+    if (selection && added?.text !== undefined && added.offset === composerText.length + current.references.length + current.attachments.length &&
       dequal(current, { ...draft, references: attachedReferences.slice(0, -1) })) {
       editor.update(() => {
         const paragraph = $getRoot().getLastChild();

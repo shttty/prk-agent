@@ -146,7 +146,7 @@
 .pi-composer-input[data-sending] { color: var(--pi-muted); }
 .pi-composer[data-expanded] .pi-composer-input { height: 65dvh; max-height: none; }
 /* The placeholder shares the empty first line so it never adds a row or captures a tap. */
-.pi-composer-input:has(> p:only-child > br:only-child)::before {
+.pi-composer-input:has(> p:only-child > br:last-child:nth-child(1 of :not([hidden], img)))::before {
   content: attr(data-placeholder);
   float: inline-start;
   height: 0;
