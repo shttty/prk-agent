@@ -17,7 +17,7 @@ export default {
   operation: {
     running: "Running {{action}}…",
     native: "Native action", waiting: "Waiting for confirmation from the executor",
-    cancel: "Cancel native action", separator: " · ",
+    cancel: "Cancel native action", separator: " · ", thinking: "Thinking",
   },
   input: {
     unknown: "Unknown command: {{command}}.",

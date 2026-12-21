@@ -18,6 +18,10 @@ import { formatElapsed } from "../transcript/tool-calls/format-elapsed.ts";
 import { useTicker } from "../transcript/tool-calls/use-ticker.ts";
 import { currentRunStage } from "./run-stage/current-run-stage.ts";
 import { revealUserPrompt } from "./reveal-user-prompt.ts";
+
+// Model-side stages without a running tool, including the reconnect fallback, read as one label; the popover keeps the detail.
+const THINKING_STAGES = new Set(["preparing", "waiting", "thinking", "output", "processing"]);
+
 export const OperationBar = memo(function OperationBar({ actions }: { actions: ChatActions }) {
   const { t } = useTranslation();
   const stage = useWorkbench((state) => currentRunStage(state)?.stage);
@@ -36,7 +40,8 @@ export const OperationBar = memo(function OperationBar({ actions }: { actions: C
   const cancelling = stage === "cancelling";
   const showWorking = stage && connected && stage !== "compacting" && stage !== "retry" && !cancelling && !waiting;
   const visible = stage && (!showWorking || working?.visible !== false);
-  const text = stageText || t("composer.operation.running", { action: safeText(runningNative?.action) || t("composer.operation.native") });
+  const detail = stageText || t("composer.operation.running", { action: safeText(runningNative?.action) || t("composer.operation.native") });
+  const text = stage && THINKING_STAGES.has(stage) ? t("composer.operation.thinking") : detail;
   return (
     <Group id="operation-bar" hidden={!visible && !runningNative && !statusEntries?.length} className="pi-operation-bar operation-bar" gap={6} wrap="nowrap">
       {waiting ? <UnstyledButton type="button" id="operation-state" className="pi-operation-waiting" data-stage={stage} onClick={revealUserPrompt}>
@@ -53,7 +58,7 @@ export const OperationBar = memo(function OperationBar({ actions }: { actions: C
       </>}>
         {() => <>
           <Group className="pi-stage-detail" gap={8} align="baseline">
-            <Text size="sm" fw={500}>{text}</Text>
+            <Text size="sm" fw={500}>{detail}</Text>
             {connected && Number.isFinite(stageClock) && operationStart !== undefined && <StageElapsed key={operationStart} startedAt={operationStart} total />}
           </Group>
           {cancelling && <Text id="operation-detail" size="xs" c="dimmed">{t("composer.operation.waiting")}</Text>}

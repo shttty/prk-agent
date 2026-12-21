@@ -17,7 +17,7 @@ export default {
   operation: {
     running: "正在执行 {{action}}…",
     native: "原生操作", waiting: "等待执行端确认",
-    cancel: "取消原生操作", separator: " · ",
+    cancel: "取消原生操作", separator: " · ", thinking: "思考中",
   },
   input: {
     unknown: "没有 {{command}} 这个命令。",
