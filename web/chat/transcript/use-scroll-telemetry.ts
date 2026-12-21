@@ -6,19 +6,19 @@ import { visiblePresentationAnchor } from "./presentation/visible-presentation-a
 import type { ViewportRef } from "./scroll-types.ts";
 
 export function useScrollTelemetry(viewportRef: ViewportRef, following: boolean, running: boolean) {
-  const telemetry = useWorkbench(state => state.telemetry);
+  const recordingEvents = useWorkbench(state => state.recordingEvents);
   const store = useWorkbenchStore();
 
-  const command = useCallback<NonNullable<typeof telemetry>["command"]>((source, run) => {
-    const active = store.getSnapshot().telemetry;
+  const command = useCallback<NonNullable<typeof recordingEvents>["command"]>((source, run) => {
+    const active = store.getSnapshot().recordingEvents;
     if (active) active.command(source, run);
     else run();
   }, [store]);
-  useLayoutEffect(() => { telemetry?.status(following, running); }, [telemetry, following, running]);
+  useLayoutEffect(() => { recordingEvents?.status(following, running); }, [recordingEvents, following, running]);
   useEffect(() => {
     const viewport = viewportRef.current;
-    if (!viewport || !telemetry || telemetry.signal.aborted) return;
-    const { record, nextId } = telemetry;
+    if (!viewport || !recordingEvents || recordingEvents.signal.aborted) return;
+    const { record, nextId } = recordingEvents;
     let previous: { key: string; y: number; top: number; anchor: number } | undefined;
     let touchY: number | undefined;
     let frame = 0;
@@ -66,14 +66,14 @@ export function useScrollTelemetry(viewportRef: ViewportRef, following: boolean,
       controller.abort();
       resize.disconnect();
       cancelAnimationFrame(frame);
-      telemetry.signal.removeEventListener("abort", stop);
+      recordingEvents.signal.removeEventListener("abort", stop);
     };
-    telemetry.signal.addEventListener("abort", stop);
+    recordingEvents.signal.addEventListener("abort", stop);
     return stop;
-  }, [telemetry, viewportRef]);
-  const scrollToFn: VirtualizerOptions<HTMLDivElement, Element>["scrollToFn"] = telemetry ? (offset, options, instance) => {
+  }, [recordingEvents, viewportRef]);
+  const scrollToFn: VirtualizerOptions<HTMLDivElement, Element>["scrollToFn"] = recordingEvents ? (offset, options, instance) => {
     elementScroll(offset, options, instance);
-    telemetry.write(offset, options.adjustments);
+    recordingEvents.write(offset, options.adjustments);
   } : elementScroll;
   return { scrollToFn, command };
 }

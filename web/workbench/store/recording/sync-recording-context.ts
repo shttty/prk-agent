@@ -3,7 +3,7 @@ import { subscribe } from "../updates/subscribe.ts";
 import type { openRecording } from "./open-recording.ts";
 
 /** Link the browser timeline to the session and the machine sample that the page actually received. */
-export function syncTelemetry(ctx: StoreContext, recorder: ReturnType<typeof openRecording>, signal: AbortSignal) {
+export function syncRecordingContext(ctx: StoreContext, recorder: ReturnType<typeof openRecording>, signal: AbortSignal) {
   let selected: string | null | undefined;
   let connection: string | undefined;
   let linked: boolean | undefined;

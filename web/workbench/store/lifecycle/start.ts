@@ -2,7 +2,7 @@ import type { StoreContext } from "../store-context-types.ts";
 import { openWorkbenchEventSource } from "../workbench-snapshot/open-workbench-event-source.ts";
 import { loadModelCatalog } from "../workbench-snapshot/load-model-catalog.ts";
 import { loadUiConfig } from "../workbench-snapshot/load-ui-config.ts";
-import { watchRecording } from "../telemetry/watch-recording.ts";
+import { watchRecording } from "../recording/watch-recording.ts";
 import { patch } from "../updates/patch.ts";
 
 /** Open the collection subscription; its first snapshot is the workbench base and restores the selection. */

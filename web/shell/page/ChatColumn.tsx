@@ -8,7 +8,7 @@ import type { CssVars, PageActions } from "./page-types.ts";
 import { MonitorPill } from "../../monitor/button/MonitorPill.jsx";
 import Chat from "../../chat/thread/Chat.jsx";
 import Crossfade from "../../design-system/crossfade/Crossfade.tsx";
-import { TelemetryMark } from "./chrome/TelemetryMark.tsx";
+import { ReplayMark } from "./chrome/ReplayMark.tsx";
 import { SessionHeading } from "./chrome/SessionHeading.tsx";
 import { HEADING_ROOM } from "./page-constants.ts";
 import { StageCorner } from "../stage/stage-corner.ts";
@@ -47,7 +47,7 @@ export function ChatColumn({ titleMenu, mobile, actions, sessionRow, selectedSes
       {chatWidth >= HEADING_ROOM && <ActionIcon className="pi-quiet-icon" variant="subtle" size={34} aria-label={t("composer.menu.find")} title={t("composer.menu.find")} data-action="find-current-page" onClick={() => document.dispatchEvent(new Event("prk:find-current-page"))}>
         <IconSearch size={19} stroke={1.6} />
       </ActionIcon>}
-      <TelemetryMark />
+      <ReplayMark />
       <Popover opened={monitorUnfolded} position="bottom-end" offset={7} width="var(--pi-monitor-w)" zIndex="var(--pi-z-monitor-panel)" middlewares={PANEL_PLACEMENT} transitionProps={{ duration: 0 }} unstyled>
         <Popover.Target><MonitorPill sessionRow={sessionRow} opened={monitorUnfolded} onToggle={onToggleMonitor} /></Popover.Target>
         <Popover.Dropdown className="pi-monitor-dropdown">{monitorPanel}</Popover.Dropdown>

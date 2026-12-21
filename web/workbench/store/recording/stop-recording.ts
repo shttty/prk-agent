@@ -6,6 +6,6 @@ import { setNotice } from "../notices/set-notice.ts";
 export function stopRecording(ctx: StoreContext, failure: RecordingFailure | null = null) {
   const { recording } = ctx.state;
   if (recording instanceof AbortController) recording.abort();
-  if (recording || failure) patch(ctx, { recording: failure, telemetry: null });
+  if (recording || failure) patch(ctx, { recording: failure, recordingEvents: null });
   if (failure) setNotice(ctx, failure.error, "warning");
 }

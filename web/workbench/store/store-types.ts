@@ -160,7 +160,7 @@ export type WorkbenchState = {
   session: SelectedSessionState;
   extensionUiRenderIntervalMs: number | null;
   recording: AbortController | RecordingFailure | null;
-  telemetry: ReturnType<typeof import("./telemetry/start-ui-telemetry.ts").startUiTelemetry> | null;
+  recordingEvents: ReturnType<typeof import("./recording/start-recording-events.ts").startRecordingEvents> | null;
   gatewayRestartUnit: string | null;
   authEnabled: boolean;
   /** Count of workbench-stream losses (a waiting page compares it with the value it started under) and whether the

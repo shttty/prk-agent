@@ -2,10 +2,10 @@ import { t } from "../../../i18n/assemble-i18n.ts";
 import type { StoreContext } from "../store-context-types.ts";
 import { setNotice } from "../notices/set-notice.ts";
 import type { openRecording } from "./open-recording.ts";
-import { syncTelemetry } from "./sync-telemetry.ts";
+import { syncRecordingContext } from "./sync-recording-context.ts";
 import { observePerformance } from "./observe-performance.ts";
 
-export function startUiTelemetry(ctx: StoreContext, recorder: ReturnType<typeof openRecording>, signal: AbortSignal) {
+export function startRecordingEvents(ctx: StoreContext, recorder: ReturnType<typeof openRecording>, signal: AbortSignal) {
   let status: Record<string, boolean> = {};
   let nextId = 0;
   let source = "virtual";
@@ -16,9 +16,9 @@ export function startUiTelemetry(ctx: StoreContext, recorder: ReturnType<typeof 
   function mark() {
     if (signal.aborted) return;
     void recorder.mark().then(() => {
-      if (!signal.aborted) setNotice(ctx, t("settings.telemetry.sent"));
+      if (!signal.aborted) setNotice(ctx, t("settings.recording.sent"));
     }).catch(() => {
-      if (!signal.aborted) setNotice(ctx, t("settings.telemetry.unconfirmed"), "warning");
+      if (!signal.aborted) setNotice(ctx, t("settings.recording.unconfirmed"), "warning");
     });
   }
   window.addEventListener("error", event => {
@@ -28,7 +28,7 @@ export function startUiTelemetry(ctx: StoreContext, recorder: ReturnType<typeof 
     record({ kind: "rejection", type: event.reason instanceof Error ? event.reason.name : typeof event.reason });
   }, { signal });
   observePerformance(ctx.apiRoot, recorder, signal);
-  syncTelemetry(ctx, recorder, signal);
+  syncRecordingContext(ctx, recorder, signal);
   return {
     signal, record, mark,
     nextId: () => ++nextId,

@@ -1,14 +1,14 @@
 import type { StoreContext } from "../store-context-types.ts";
 import { stopRecording } from "./stop-recording.ts";
-import { applyTelemetry, recordingKey } from "./apply-telemetry.ts";
+import { applyRecording, recordingKey } from "./apply-recording.ts";
 
 export function watchRecording(ctx: StoreContext) {
   function changed(event: StorageEvent) {
-    if (event.key === recordingKey || event.key === null) void applyTelemetry(ctx);
+    if (event.key === recordingKey || event.key === null) void applyRecording(ctx);
   }
   function show() {
     window.addEventListener("storage", changed);
-    void applyTelemetry(ctx);
+    void applyRecording(ctx);
   }
   function hide() {
     window.removeEventListener("storage", changed);

@@ -8,7 +8,7 @@ export default {
   debugMode: {
     label: "调试模式",
   },
-  telemetry: {
+  recording: {
     tooLarge: "单批录制数据超过 1 MiB，本页已停录，开关仍开启。",
     label: "自动录制页面",
     hint: "页面内容、输入和操作可能存入本机数据库。此浏览器会记住开关，刷新或重开后继续录制。同源标签页一起开关。",

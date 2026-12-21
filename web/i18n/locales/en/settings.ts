@@ -8,7 +8,7 @@ export default {
   debugMode: {
     label: "Debug mode",
   },
-  telemetry: {
+  recording: {
     tooLarge: "A batch exceeded 1 MiB. Recording stopped on this page. Auto-record is still on.",
     label: "Auto-record pages",
     hint: "Page content, input, and interactions may be saved in the local database. This browser remembers the setting across reloads and visits. All same-origin tabs share it.",

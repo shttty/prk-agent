@@ -22,7 +22,7 @@ export function DebugSettings({ api }: { api: PageApi }) {
   const recording = useWorkbench(state => state.recording);
   const active = recording instanceof AbortController;
   const enabled = active || !!recording?.enabled;
-  const ready = useWorkbench(state => Boolean(state.telemetry));
+  const ready = useWorkbench(state => Boolean(state.recordingEvents));
   const { view, failure, setFailure, saving, save } = useMetricsSettings(api);
   const [draft, setDraft] = useState<number | string>(() => view?.port ?? "");
   const [host, setHost] = useState(() => view?.host ?? "");
@@ -52,9 +52,9 @@ export function DebugSettings({ api }: { api: PageApi }) {
       <div className="pi-settings-row is-static">
         <span className="pi-settings-icon" aria-hidden="true"><IconDeviceDesktopAnalytics size={16} stroke={1.7} /></span>
         <div className="pi-settings-title">
-          <label htmlFor="setting-telemetry-enabled">{t("settings.telemetry.label")}</label>
-          <Text id="recording-hint" size="xs" c="dimmed">{t("settings.telemetry.hint")}</Text>
-          {active && !ready && <Text size="xs" role="status">{t("settings.telemetry.starting")}</Text>}
+          <label htmlFor="setting-telemetry-enabled">{t("settings.recording.label")}</label>
+          <Text id="recording-hint" size="xs" c="dimmed">{t("settings.recording.hint")}</Text>
+          {active && !ready && <Text size="xs" role="status">{t("settings.recording.starting")}</Text>}
         </div>
         <PrkSwitch id="setting-telemetry-enabled" data-action="toggle-recording" aria-describedby="recording-hint" checked={enabled}
           onChange={event => void actions.setRecording(event.currentTarget.checked)} />
