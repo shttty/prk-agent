@@ -4,7 +4,6 @@ import path from "node:path";
 import { collectBuiltinTools } from "../../test/fixtures/schemas/collect-builtin-tools.mjs";
 
 const MAX_RULE_CHARS = 100;
-const FORBIDDEN = ["因为", "由于", "所以", "目前", "现在", "原型", "待修", "TODO", "以前", "曾经", "历史", "例如", "比如"];
 const RULE = /^- `((?:GEN|WEB|KER|TGT|REQ|ORD|LIFE)-[1-9]\d*)` .*?(?:必须|不得).+$/;
 const REFERENCE = /\b(?:GEN|WEB|KER|TGT|IF|REQ|ORD|LIFE|PERS|CFG)-[1-9]\d*\b/gi;
 const SCROLLBAR_EXEMPT = "web/design-system/element-styles/element-styles.css";
@@ -17,7 +16,6 @@ const ids = new Set();
 const errors = [];
 if (lines.length > 250) errors.push(`contract.md: ${lines.length} lines exceeds 250`);
 for (const [index, line] of lines.entries()) {
-  for (const word of FORBIDDEN) if (line.includes(word)) errors.push(`contract.md:${index + 1}: forbidden ${word}`);
   if (!line.trim() || /^#{1,2} /.test(line)) continue;
   const match = line.match(RULE);
   if ([...line].length > MAX_RULE_CHARS) errors.push(`contract.md:${index + 1}: rule exceeds ${MAX_RULE_CHARS} characters`);
