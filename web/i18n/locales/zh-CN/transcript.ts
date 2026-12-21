@@ -140,7 +140,7 @@ export default {
   artifacts: { label: "产物" },
   menuButton: { title: "消息操作", label: "消息操作" },
   menu: { quote: "引用" },
-  fold: { more: "显示更多", expand: "展开", collapse: "收起" },
+  fold: { more: "显示更多", collapse: "收起" },
   turn: { load: "加载并跳到第 {{turn}} 轮", jump: "跳到第 {{turn}} 轮" },
   navigator: { label: "对话轮次导航" },
   spawn: {

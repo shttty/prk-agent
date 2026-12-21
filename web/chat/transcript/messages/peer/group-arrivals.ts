@@ -13,7 +13,7 @@ export function groupArrivals(ids: readonly string[], messages: readonly ThreadM
     const row = messages[index];
     const message = row && projectedMessage(row);
     const peer = message?.metadata.custom?.peerMessage;
-    if (message && peer && peer.report.kind !== "status") {
+    if (message && peer) {
       if (!batch) {
         batch = [];
         const key = `arrival:${id}`;

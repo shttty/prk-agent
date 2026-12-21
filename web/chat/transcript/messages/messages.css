@@ -70,9 +70,6 @@
   overflow: hidden;
 }
 
-/* Peer messages show a two-to-three-line preview. */
-.pi-message-fold.is-compact { max-height: 4.5em; }
-
 .pi-message-fold.is-expanded {
   max-height: none;
   overflow: visible;
@@ -92,8 +89,6 @@
   content: "";
   background: linear-gradient(to bottom, transparent, var(--pi-bg));
 }
-
-.pi-message-fold.is-compact.is-collapsed::after { height: 2.2em; }
 
 /* The fade must end in the bubble colour. */
 
