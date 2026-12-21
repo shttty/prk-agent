@@ -35,11 +35,12 @@ export const MessageActions = memo(function MessageActions({ messageId, role, cu
     && !(Array.isArray(custom.references) && custom.references.length);
   const store = useWorkbenchStore();
   const report = custom.peerMessage?.report;
-  const text = report && report.kind !== "text" ? report.summary : typeof custom.copyText === "string" ? custom.copyText : contentText(content.filter((part) => part.type === "text"));
+  const source = custom.turnActions || custom;
+  const text = report && report.kind !== "text" ? report.summary : source.copyText ?? contentText(content.filter((part) => part.type === "text"));
   const [comment, setComment] = useState(false);
   const quote = (note?: string) => {
     if (!text) return;
-    attachQuote(actions, store.getSnapshot(), text, report ? "peer" : role, custom.entrySessionId, custom.live ? undefined : custom.entryId, note, { messageId });
+    attachQuote(actions, store.getSnapshot(), text, report ? "peer" : role, source.entrySessionId, custom.live ? undefined : source.entryId, note, { messageId });
     setComment(false);
     setFeedback(t("transcript.actions.quoted"));
   };

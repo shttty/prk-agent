@@ -69,11 +69,6 @@ export function MessageView({ message }: { message: TranscriptMessage }) {
       <Code block className="pi-terminal-event-json">{JSON.stringify(event.result, null, 2)}</Code>
     </NoteAccordion>)}
   </MessagePrimitive.Root>;
-  if (custom.kernelEvent) return <MessagePrimitive.Root className={`message-row pi-message pi-message-system system${matchClass}`} data-message-id={message.id}>
-    <Text component="a" size="xs" c="dimmed" href={`#kernel-cell-${custom.kernelEvent.cellId}`} data-kind="kernel-event" data-event-kind={custom.kernelEvent.kind} data-event-id={custom.kernelEvent.eventId} data-cell-id={custom.kernelEvent.cellId} data-tool-call-id={custom.kernelEvent.toolCallId} onClick={(event) => { if (custom.kernelEvent) presentationContext?.revealKernelCell(event, custom.kernelEvent); }}>
-      {custom.kernelEvent.kind === "checkpoint" ? t("transcript.message.checkpoint", { step: String(custom.kernelEvent.step) }) : t("transcript.message.finished", { outcome: String(custom.kernelEvent.outcome) })}
-    </Text>
-  </MessagePrimitive.Root>;
   if (custom.extensionNotification) {
     const notification = custom.extensionNotification;
     return <MessagePrimitive.Root className={`message-row pi-message pi-message-system system${matchClass}`} data-message-id={message.id}>
@@ -101,7 +96,7 @@ export function MessageView({ message }: { message: TranscriptMessage }) {
         {incomplete ? <Text className="message-status pi-message-status is-error" size="xs">{t("transcript.message.incomplete")}</Text> : null}
         {streaming && !custom.extensionNode && !custom.nativeFeedback ? <WaitingDots /> : null}
       </Box>
-      {actions && peer?.report.kind !== "status" && (custom.sendState || (!custom.pending && (message.role === "user" || (message.role === "assistant" && showText && !custom.nativeFeedback)))) ? <MessageActions messageId={message.id} role={message.role} custom={custom} content={message.content} actions={actions} /> : null}
+      {actions && custom.turnActions !== false && peer?.report.kind !== "status" && (custom.sendState || (!custom.pending && (message.role === "user" || (message.role === "assistant" && showText && !custom.nativeFeedback)))) ? <MessageActions messageId={message.id} role={message.role} custom={custom} content={message.content} actions={actions} /> : null}
     </MessagePrimitive.Root>
   );
 }

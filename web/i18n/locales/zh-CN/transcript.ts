@@ -7,8 +7,6 @@ export default {
     user: "你",
     peer: "同伴消息",
     native: "原生操作结果",
-    finished: "执行结束 · {{outcome}}",
-    checkpoint: "运行提醒 {{step}}",
     ended: "命令结束 exit {{code}}",
     killed: "命令已终止",
     exited: "shell 已退出",

@@ -112,7 +112,7 @@ export function ChatSurface({ actions, messageCount, onViewTerminal, onOpenSetti
     moveToKernelCell(event, cell, aui.thread().getState().messages.map(projectedMessage), revealMessage);
   }, [aui, revealMessage]);
   const { source, setSource, revealSource } = useRevealSource({ actions, snapshotSessionId, revealMessage, turnJumpRef });
-  const presentationValue = usePresentationValue({ actions, preserveDisclosure, revealKernelCell, revealSource });
+  const presentationValue = usePresentationValue({ actions, preserveDisclosure, revealSource });
   useLayoutEffect(() => { return anchorDisclosureBody({ listRef, disclosureRef, viewportRef, lastScrollTopRef, setAwayFromBottom }); }, [disclosureRevision]);
   const history = useHistoryPagination({ actions, beforePrepend, setFollowing, scrollReady });
   const { loadMore, page: { error: historyError } } = history;

@@ -16,7 +16,6 @@ import { makeAssistantMessage } from "../messages/make-assistant-message.ts";
 import { toolPart } from "../tools/tool-part.ts";
 import { thinkingPart } from "../messages/thinking-part.ts";
 import { hiddenThinkingLabel } from "../messages/hidden-thinking-label.ts";
-import { isKernelEvent } from "../messages/is-kernel-event.ts";
 import { isMemoryNotice } from "../messages/is-memory-notice.ts";
 import { isTerminalEvent } from "../messages/is-terminal-event.ts";
 import type { ConversationHistory, MessageCustom, MessagePart, ToolRecord, TranscriptMessage } from "../conversation-types.ts";
@@ -56,6 +55,7 @@ export function historicalMessages(state: ConversationHistory, runs: Map<string,
     }
     const entryId = state.session.snapshot?.messageEntryIds?.[index] ?? undefined;
     const id = messageId(message, index, entryId);
+    if (message.role === "custom" && message.customType === "kernel-event") continue;
     if (message.role === "custom" && message.customType === "gateway-internal-notification" && message.display === false) continue;
     if (message.role === "custom" && message.customType === PEER_MESSAGE_CUSTOM_TYPE && message.display === true) {
       const peers = parsePeerMessages(contentText(message.content));
@@ -114,10 +114,6 @@ export function historicalMessages(state: ConversationHistory, runs: Map<string,
     if (message.role === "custom" && message.customType === "terminal-event") {
       const events = isPayload(message.details) && Array.isArray(message.details.events) ? message.details.events.filter(isTerminalEvent) : [];
       output.push(makeTextMessage(contentText(message.content), id, dateValue(message.timestamp, index), "system", { terminalEvents: events }));
-      continue;
-    }
-    if (message.role === "custom" && message.customType === "kernel-event") {
-      if (isPayload(message.details) && message.details.sessionId === sessionId && isKernelEvent(message.details)) output.push(makeTextMessage("", messageId(message, index), dateValue(message.timestamp, index), "system", { kernelEvent: message.details }));
       continue;
     }
     if (message.role === "system" || message.role === "custom") {

@@ -44,12 +44,18 @@
 .pi-source-number:not([data-pinned]):hover { background: var(--pi-hover); }
 .pi-sent-reference {
   width: 100%;
+  min-width: 0;
   text-align: start;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
+  white-space: nowrap;
   font-size: .82rem;
   line-height: 1.55;
-  color: var(--pi-ink-2);
+  color: var(--pi-muted);
+}
+.pi-sent-reference .mantine-Text-root {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .pi-sent-reference svg { flex: none; margin-block-start: .12rem; color: var(--pi-accent-strong); }
 .pi-sent-reference:not(:disabled):hover { color: var(--pi-accent-strong); }

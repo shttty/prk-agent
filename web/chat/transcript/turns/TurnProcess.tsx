@@ -26,7 +26,7 @@ export function TurnProcess({ groupKey, indices, children }: { groupKey: string;
   const context = useContext(PresentationContext);
   const parts = message?.content ?? [];
   const tools = indices.map((index) => parts[index]).filter((part) => part?.type === "tool-call");
-  const whole = groupKey === "process";
+  const whole = groupKey.startsWith("process:");
   const steps = groupKey === "steps";
   const expanded = groupKey === "expanded";
   const interim = groupKey.startsWith("interim:");
@@ -44,7 +44,7 @@ export function TurnProcess({ groupKey, indices, children }: { groupKey: string;
     });
     const failed = states.indexOf("error");
     if (failed !== -1) return failed;
-    if (states.includes("running") || (whole && message?.status?.type === "running")) return "running";
+    if (states.includes("running") || (whole && message?.status?.type === "running" && indices.at(-1) === parts.length - 1)) return "running";
     if (states.includes("unknown")) return "unknown";
     if (states.includes("interrupted")) return "interrupted";
     return states.includes("pending") ? "pending" : "done";
@@ -57,7 +57,7 @@ export function TurnProcess({ groupKey, indices, children }: { groupKey: string;
   const custom = message?.metadata.custom ?? {};
   const stage = useWorkbench(store => running && !bare && !expanded ? currentRunStage(store)?.text : undefined);
   const allTools = parts.filter(part => part.type === "tool-call");
-  const fullTurn = whole || (tools.length > 0 && tools.length === allTools.length);
+  const fullTurn = tools.length > 0 && tools.length === allTools.length;
   const started = fullTurn && custom.turnStartedAt && (running || custom.finalAnswerParts) ? custom.turnStartedAt : tools[0]?.timing?.startedAt;
   const now = useTicker(running && !bare && !expanded && started !== undefined);
   const finished = fullTurn && custom.finalAnswerParts && custom.turnStartedAt ? custom.answerAt : tools.at(-1)?.timing?.completedAt;
@@ -65,13 +65,12 @@ export function TurnProcess({ groupKey, indices, children }: { groupKey: string;
   const turnId = `turn:${safeText(message?.id)}`;
   // The message gets its history ID on settlement, but the first call already has its final ID.
   const segment = `segment:${encodeURIComponent(steps ? `steps:${tools[0]?.toolCallId}` : groupKey)}`;
-  const key = presentationKey(sessionId, whole ? turnId : steps ? segment : `${turnId}:${segment}`);
+  const key = presentationKey(sessionId, steps ? segment : `${turnId}:${segment}`);
   const openedTools = context?.openedTools;
   const childOpen = tools.some(({ toolCallId }) => readDisclosure(openedTools, presentationKey(context?.sessionId, toolCallId), { fallbackId: toolCallId }));
   const unfinished = message?.status?.type === "running" || !custom.finalAnswerParts;
-  const autoOpen = whole ? running || !custom.finalAnswerParts : state !== "done" || (steps && unfinished);
+  const autoOpen = whole ? running || unfinished : state !== "done" || (steps && unfinished);
   const requested = readDisclosure(openedTools, key, {
-    fallbackId: whole ? turnId : undefined,
     defaultOpen: !interim && Boolean(context?.expandTools || childOpen || autoOpen),
   });
   const { details, toggle } = useProcessDisclosure(key, bare || requested, live && (steps || whole));

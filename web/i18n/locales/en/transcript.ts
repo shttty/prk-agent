@@ -7,8 +7,6 @@ export default {
     user: "You",
     peer: "Peer message",
     native: "Native action result",
-    finished: "Execution ended · {{outcome}}",
-    checkpoint: "Run reminder {{step}}",
     ended: "Command exited with code {{code}}",
     killed: "Command terminated",
     exited: "Shell exited",

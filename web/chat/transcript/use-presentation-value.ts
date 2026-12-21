@@ -8,9 +8,9 @@ import { useWorkbench } from "../../workbench/subscription/use-workbench.ts";
  * The PresentationContext value: only the fields transcript components read, each subscribed on its own. A stream
  * delta changes none of them, so it does not re-render finalized messages through the context.
  */
-type PresentationInputs = Pick<PresentationValue, "actions" | "preserveDisclosure" | "revealKernelCell" | "revealSource">;
+type PresentationInputs = Pick<PresentationValue, "actions" | "preserveDisclosure" | "revealSource">;
 
-export function usePresentationValue({ actions, preserveDisclosure, revealKernelCell, revealSource }: PresentationInputs): PresentationValue {
+export function usePresentationValue({ actions, preserveDisclosure, revealSource }: PresentationInputs): PresentationValue {
   const { turnFoldMode: [turnFoldMode], foldInterimText: [foldInterimText], showThinking: [showThinking],
     expandTools: [autoExpandTools], expandThinking: [expandThinking], streamOutput: [streamOutput] } = useTranscriptEffects();
   const sessionId = useWorkbench((state) => state.selectedSessionId);
@@ -23,6 +23,6 @@ export function usePresentationValue({ actions, preserveDisclosure, revealKernel
   const expandTools = useWorkbench((state) => autoExpandTools || state.session.extensionUiRender?.toolsExpanded === true);
   const transcriptDisplay = useMemo(() => ({ turnFoldMode, foldInterimText, showThinking, streamOutput, showImages, expandTools, expandThinking }),
     [turnFoldMode, foldInterimText, showThinking, streamOutput, showImages, expandTools, expandThinking]);
-  return useMemo(() => ({ actions, preserveDisclosure, revealKernelCell, revealSource, sessionId, target, openedTools, showImages, streamId, loadKernelImage, presentationRevision, transcriptDisplay, expandTools, expandThinking }),
-    [actions, preserveDisclosure, revealKernelCell, revealSource, sessionId, target, openedTools, showImages, streamId, loadKernelImage, presentationRevision, transcriptDisplay, expandTools, expandThinking]);
+  return useMemo(() => ({ actions, preserveDisclosure, revealSource, sessionId, target, openedTools, showImages, streamId, loadKernelImage, presentationRevision, transcriptDisplay, expandTools, expandThinking }),
+    [actions, preserveDisclosure, revealSource, sessionId, target, openedTools, showImages, streamId, loadKernelImage, presentationRevision, transcriptDisplay, expandTools, expandThinking]);
 }

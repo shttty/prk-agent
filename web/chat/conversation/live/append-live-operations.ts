@@ -18,10 +18,10 @@ export function appendLiveOperations(output: TranscriptMessage[], session: LiveS
     const tools = live.tools.get(operationId) ?? [];
     const streaming = session.extensionUiRender?.streaming;
     const transformed = streaming?.operationId === operationId ? safeText(streaming.text) : "";
+    const textSegments = segments.filter((segment) => segment.part !== "thinking");
     let displaySegments = segments;
     if (transformed) {
       // A plugin message renderer rewrites the reply text only; thinking segments keep their place.
-      const textSegments = segments.filter((segment) => segment.part !== "thinking");
       const raw = textSegments.map((segment) => segment.text).join("");
       if (transformed.startsWith(raw) && textSegments.length) {
         const last = textSegments.at(-1);
@@ -51,6 +51,7 @@ export function appendLiveOperations(output: TranscriptMessage[], session: LiveS
     emitTools(Number.POSITIVE_INFINITY);
     if (!parts.length) continue;
     const status: MessageStatus = !completion || running ? { type: "running" } : { type: "complete", reason: "stop" };
-    output.push(makeAssistantMessage(parts, `live-${operationId}`, new Date(), status, { live: true, operationId }));
+    const copyText = textSegments.map((segment) => segment.text).join("\n");
+    output.push(makeAssistantMessage(parts, `live-${operationId}`, new Date(), status, { live: true, operationId, copyText }));
   }
 }

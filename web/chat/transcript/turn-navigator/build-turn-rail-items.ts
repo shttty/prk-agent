@@ -1,12 +1,8 @@
 import type { SessionHostSnapshot, TurnOutline } from "../../../../src/gateway/wire/web-types.ts";
-import { parsePeerMessages } from "../../../../shared/session-messages/parse-peer-messages.ts";
-import { PEER_MESSAGE_CUSTOM_TYPE } from "../../../../shared/session-messages/peer-message-constants.ts";
-import { readPeerAddresses } from "../../../../shared/session-messages/read-peer-addresses.ts";
 import { formatTurnPreview } from "../../../../shared/turn-outline/format-turn-preview.ts";
 import { formatUserTurnPrompt } from "../../../../shared/turn-outline/format-user-turn-prompt.ts";
 import { TURN_RESPONSE_PREVIEW_LIMIT } from "../../../../shared/turn-outline/turn-outline-constants.ts";
 import { isRecord } from "../../../workbench/payloads/is-record.ts";
-import { contentText } from "../../conversation/content-text.ts";
 import { messageId as fallbackMessageId } from "../../conversation/messages/message-id.ts";
 import type { TurnRailItem } from "./turn-navigator-types.ts";
 
@@ -88,17 +84,7 @@ function extractLoadedTurns(
       current = {
         entryId,
         messageId: fallbackMessageId(raw, index, entryId),
-        prompt: formatUserTurnPrompt(asContent(raw.content), false),
-        response: "",
-      };
-      loaded.push(current);
-      continue;
-    }
-    if (raw.role === "custom" && raw.customType === PEER_MESSAGE_CUSTOM_TYPE && raw.display === true) {
-      current = {
-        entryId,
-        messageId: peerMessageId(raw, index, entryId),
-        prompt: formatUserTurnPrompt(asContent(raw.content), true),
+        prompt: formatUserTurnPrompt(asContent(raw.content)),
         response: "",
       };
       loaded.push(current);
@@ -109,13 +95,6 @@ function extractLoadedTurns(
     if (response) current.response = response;
   }
   return loaded;
-}
-
-function peerMessageId(raw: Record<string, unknown>, index: number, entryId: string | null): string {
-  const peers = parsePeerMessages(contentText(raw.content));
-  const addresses = readPeerAddresses(raw.details);
-  if (peers && peers.length === addresses.length && addresses[0]) return `peer-${addresses[0].messageId}`;
-  return fallbackMessageId(raw, index, entryId);
 }
 
 function asContent(value: unknown): string | readonly { readonly type?: unknown; readonly text?: unknown }[] | null {
