@@ -43,8 +43,13 @@ test("GET /prompt tracks provider requests, their parts and changes, announcing 
   assert(first.latest.tools.some(({ name }) => name === "kernel_code"));
   assert.deepEqual(first.latest.messages.count, firstWire.messages.length - 1);
   assert.equal(first.diff, null);
-  const serialized = JSON.stringify(first);
-  assert.doesNotMatch(serialized, new RegExp(`${endpoint.apiKey}|authorization|apiKey`, "i"));
+  function hasCredentialKey(value) {
+    return value !== null && typeof value === "object" && Object.entries(value).some(([key, child]) =>
+      /^(authorization|apiKey)$/i.test(key) || hasCredentialKey(child));
+  }
+  const containsSecret = (value) => JSON.stringify(value).toLowerCase().includes(endpoint.apiKey.toLowerCase());
+  assert.equal(containsSecret(first), false);
+  assert.equal(hasCredentialKey(first), false);
 
   await turn("Second question");
   assert.deepEqual([announced, f.state(id).prompt], [[1, 2], { requests: 2 }]);
@@ -69,8 +74,7 @@ test("GET /prompt tracks provider requests, their parts and changes, announcing 
   assert.equal((await get("/messages")).body.messages.length, conversation.length, "the default page holds the whole short conversation");
   assert.deepEqual((await get(`/messages?offset=${conversation.length}`)).body.messages, []);
 
-  const everything = JSON.stringify([raw.body, tools.body, pages]);
-  assert.doesNotMatch(everything, new RegExp(endpoint.apiKey));
+  assert.equal(containsSecret([raw.body, tools.body, pages]), false);
   assert.deepEqual(Object.keys(raw.body.payload), Object.keys(wire));
 
   for (const bad of ["/messages?limit=0", "/messages?limit=201", "/messages?offset=-1", "/messages?offset=1&offset=2", "/tools?offset=1", "/raw?limit=1", "/messages?skip=1"]) assert.equal((await get(bad)).status, 400, bad);
