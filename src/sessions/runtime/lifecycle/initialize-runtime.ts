@@ -45,8 +45,8 @@ export async function initializeRuntime(ctx: RuntimeContext): Promise<void> {
   const nativeState = readNativeSessionState(ctx.sessionManager, ctx.dependencies.limits);
   ctx.toolMode = nativeState.toolMode ?? ctx.sessionOptions.workerTools;
   ctx.delegation = nativeState.delegation ?? ctx.dependencies.sessions?.delegationSettings().delegation ?? ctx.sessionOptions.delegation;
-  // Resolve for this runtime without rewriting a deleted or out-of-scope history entry.
-  ctx.delegation = readDelegation(ctx);
+  // Report an unavailable selection at wake, but keep its ID for live policy changes.
+  readDelegation(ctx);
   ctx.localOverride = nativeState.localTools;
   ctx.capabilityOverrides = { ...nativeState.capabilities };
   ctx.toolInventory = [];
