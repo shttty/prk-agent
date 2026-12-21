@@ -5,7 +5,8 @@ import { IconChevronRight, IconListCheck, IconMail } from "@tabler/icons-react";
 import { PackedButton } from "./PackedButton.tsx";
 import { useTranslation } from "react-i18next";
 import { LetterList } from "../../chat/composer/LetterList.tsx";
-import { turnActivity } from "../../chat/composer/turn-activity.ts";
+import { useWorkbench } from "../../workbench/subscription/use-workbench.ts";
+import { runLetters } from "./run-letters.ts";
 import TodoDock from "../../chat/extension-ui/widgets/todo/TodoDock.tsx";
 import { useTodoData } from "../../chat/extension-ui/widgets/todo/use-todo-data.ts";
 import { MonitorSlot } from "./monitor-slot.ts";
@@ -16,11 +17,12 @@ export function MonitorActivity() {
   return slot && createPortal(<ActivitySections packed={slot.host.dataset.packed === "true"} afterClose={slot.afterClose} />, slot.host);
 }
 
-/** The todo list and this turn's letters; a section with nothing in it is left out whole. */
+/** The todo list and the running operation's letters; a section with nothing in it is left out whole. */
 function ActivitySections({ packed, afterClose }: { packed: boolean; afterClose: (next: () => void) => void }) {
   const { t } = useTranslation();
   const messages = useAuiState(({ thread }) => thread.messages);
-  const { letters } = turnActivity(messages);
+  const startedAt = useWorkbench((state) => state.session.snapshot?.operation?.startedAt);
+  const letters = runLetters(messages, startedAt);
   const todo = useTodoData();
   if (packed) return <>
     <PackedButton part="todo" icon={IconListCheck} name={t("monitor.panel.todo")} count={todo?.total ?? 0} value={todo ? `${todo.done}/${todo.total}` : undefined} />
