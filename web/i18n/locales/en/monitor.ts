@@ -1,7 +1,7 @@
 export default {
   button: {
     label: "Monitor",
-    title: "Monitor",
+    title: "Monitor: 1-minute load {{load}} · Memory {{memory}}",
   },
   alerts: {
     exited: "Kernel exited",

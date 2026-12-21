@@ -1,7 +1,7 @@
 export default {
   button: {
     label: "监控",
-    title: "监控",
+    title: "监控：1 分钟负载 {{load}} · 内存 {{memory}}",
   },
   alerts: {
     exited: "kernel 已退出",
