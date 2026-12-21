@@ -51,77 +51,32 @@
 }
 
 .pi-quote-scroll:has(#composer-quotes:empty) { display: none; }
-/* Short, wide tabs. On touch --quote-reach lifts each tap target to 44px above the painted 30px tab; the scroller's
-   matching top padding keeps that transparent extension inside its clip. */
+/* Pills on their own row above the card, starting at its content edge. On touch --quote-reach lifts each tap target to
+   44px above the 24px pill; the scroller's matching top padding keeps that transparent extension inside its clip. */
 .pi-quote-scroll {
-  --quote-arc: 8px;
-  --quote-width: 56px;
-  --quote-height: 30px;
+  --quote-height: 24px;
   --quote-reach: 0px;
-  --quote-radius: .7rem;
-  --quote-line: var(--pi-line);
-  position: relative;
-  top: 1px;
-  z-index: var(--pi-z-raised);
-  margin-inline: 1.5rem;
-  padding: var(--quote-reach) var(--quote-arc) 0;
+  margin-inline-start: calc(1rem + 1px);
+  padding: var(--quote-reach) 0 8px;
   overflow-x: auto;
   scrollbar-width: none;
 }
 @media (pointer: coarse), (max-width: 700px) { .pi-quote-scroll { --quote-reach: calc(44px - var(--quote-height)); } }
-@media (max-width: 700px) {
-  .pi-quote-scroll { --quote-line: var(--pi-card-line); }
-  .pi-composer-wrap:has(.pi-composer-input:focus) .pi-quote-scroll { --quote-line: var(--pi-accent-ring); }
-}
-/* An open tab must paint above the focused card’s ring as well as its border. */
-.pi-quote-scroll:has([aria-expanded="true"]) {
-  z-index: calc(var(--pi-z-chat-overlay) + 1);
-}
-/* Portal insertion order differs from visual order. Paint dividers at cell boundaries. The bottom hairline continues the
-   card's top border under closed tabs; the open tab covers it and joins the card. */
-#composer-quotes {
-  border-radius: var(--quote-radius) var(--quote-radius) 0 0;
-  background:
-    linear-gradient(var(--quote-line), var(--quote-line)) left bottom / 100% 1px no-repeat,
-    repeating-linear-gradient(to right, transparent 0 calc(var(--quote-width) - 1px), var(--pi-line-strong) 0 var(--quote-width))
-      left center / calc(100% - 1px) 14px no-repeat,
-    color-mix(in srgb, var(--pi-composer-surface) 90%, #000);
-}
-#composer-quotes > span { position: relative; display: flex; flex: none; }
+@media (max-width: 700px) { .pi-quote-scroll { margin-inline-start: 15px; } }
 #composer-quotes .pi-activity-trigger {
   position: relative;
   justify-content: center;
-  width: var(--quote-width);
   height: var(--quote-height);
   min-height: 0;
-  border-radius: 0;
+  padding: 0;
   background: transparent;
-  color: var(--pi-accent-strong);
-  font-weight: 600;
 }
-/* Transparent tap extension above the painted tab (0 on desktop, up to 44px total on touch). */
+/* Transparent tap extension above the pill (0 on desktop, up to 44px total on touch). */
 #composer-quotes .pi-activity-trigger::before { content: ""; position: absolute; inset: calc(-1 * var(--quote-reach)) 0 0; }
-#composer-quotes .pi-activity-trigger:hover { color: var(--pi-ink); }
-#composer-quotes .pi-activity-trigger[aria-expanded="true"] {
-  z-index: var(--pi-z-raised);
-  border-radius: var(--quote-radius) var(--quote-radius) 0 0;
-  background: var(--pi-composer-surface);
-  box-shadow: -1px 0 var(--pi-composer-surface);
+#composer-quotes .pi-activity-trigger[aria-expanded="true"] .mantine-Badge-root {
+  background: var(--mantine-color-accent-filled);
+  color: var(--pi-bg);
 }
-/* Concave joins from the open tab's foot into the card; on the wrapper because the trigger's ::before is its tap area. */
-#composer-quotes > span:has([aria-expanded="true"])::before,
-#composer-quotes > span:has([aria-expanded="true"])::after {
-  content: "";
-  position: absolute;
-  bottom: 0;
-  z-index: var(--pi-z-raised);
-  width: var(--quote-arc);
-  height: var(--quote-arc);
-  pointer-events: none;
-  background: radial-gradient(circle at top left, transparent calc(var(--quote-arc) - .5px), var(--pi-composer-surface) var(--quote-arc));
-}
-#composer-quotes > span::before { right: 100%; }
-#composer-quotes > span::after { left: 100%; transform: scaleX(-1); }
 
 .pi-activity-panel[data-panel="quote"] { background: var(--pi-surface); border: 1px solid var(--pi-card-line); padding-block: .75rem .25rem; }
 .pi-quote-actions { border-top: 1px solid var(--pi-line); }

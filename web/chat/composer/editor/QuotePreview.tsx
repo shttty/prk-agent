@@ -14,7 +14,9 @@ export function QuotePreview({ reference, number, edit, remove }: QuotePreviewPr
   const { sessionId, entryId, note } = reference;
   const label = t("composer.quote.number", { number });
   return <span style={{ order: number }}>
-    <ActivityPopover name="quote" label={label} trigger={number} quoteNumber={number}>
+    <ActivityPopover name="quote" label={label} quoteNumber={number} trigger={<Badge component="span" variant="light" color="accent" radius="xl" h={24} miw={34} px={10} fz={12} fw={600} tt="none">
+      <Text span inherit opacity={0.55} fw={500}>#</Text>{number}
+    </Badge>}>
       {(close) => <>
         <Group wrap="nowrap" align="flex-start" gap={10} c="var(--pi-accent-strong)">
           <Badge bg="var(--pi-accent-strong)" c="var(--pi-bg)" radius={7} miw={20} h={20} px={4} flex="none">{number}</Badge>
