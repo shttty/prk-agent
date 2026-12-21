@@ -19,7 +19,7 @@ export function ActivityPopover({ name, label, trigger, children, quoteNumber, a
     else { close(); next(); }
   };
   return <Popover opened={opened} onChange={setOpened} position={align === "start" ? "top-start" : "top-end"}
-    width="min(23rem, calc(100vw - 1.5rem))" withinPortal shadow="md" trapFocus returnFocus>
+    width={quoteNumber ? "min(21.5rem, calc(100vw - 46px))" : "min(23rem, calc(100vw - 1.5rem))"} withinPortal shadow="md" trapFocus returnFocus>
     <Popover.Target>
       <UnstyledButton type="button" className="pi-activity-trigger" data-quote-number={quoteNumber} data-action={quoteNumber ? "edit-reference" : `composer-${name}`}
         title={label} aria-label={label} aria-expanded={opened} aria-haspopup="dialog" onClick={() => setOpened(!opened)}

@@ -183,7 +183,7 @@ export default function App({ store }: { store: PageStore }) {
   const closeSettings = useCallback(() => setSettingsOpen(false), []);
   // Session banners float over the top of the conversation column (the empty view when there is no session).
   const banners = <SessionBanners actions={actions} onBottom={setBannerBottom} />;
-  const titleMenu = sessionRow && <SessionTitleMenu key={sessionRow.sessionId} actions={actions} sessionRow={sessionRow} onSessionAction={sessionAction} />;
+  const titleMenu = sessionRow && <SessionTitleMenu mobile={mobile} key={sessionRow.sessionId} actions={actions} sessionRow={sessionRow} onSessionAction={sessionAction} />;
   const chatColumn = sessionRow ? <ChatColumn titleMenu={titleMenu} mobile={mobile} actions={actions} sessionRow={sessionRow} selectedSessionId={selectedSessionId} banners={banners} bannerBottom={bannerBottom}
     chatWidth={chatWidth} monitor={monitorUnfolded ? (monitorNarrow ? "overlay" : "panel") : "chip"} monitorUnfolded={monitorUnfolded} monitorPanel={monitorPanel} onToggleMonitor={toggleMonitor} onViewTerminal={viewTerminal} onOpenSettings={openSettingsSection} /> : null;
   const shellStyle: CssVars = { "--pi-card-gap": `${CARD_GAP}px`, ...(!mobile && sidebarWidth ? { "--pi-sidebar-width": `${sidebarWidth}px`, "--pi-rail-width": `${RAIL_WIDTH}px` } : {}) };
@@ -193,7 +193,7 @@ export default function App({ store }: { store: PageStore }) {
     {!mobile && <div className="desktop-sidebar" ref={desktopSidebar} data-collapsed={sessionBarOpen ? undefined : "true"}>{sidebar}</div>}
     <ChromeMotion mobile={mobile} monitor={monitorUnfolded} pane={mobile && workspaceShown} workspace={workspaceShown} />
     {!mobile && !compact && sessionBarOpen ? <div className="pi-splitter is-x is-session" id="session-splitter" aria-label={t("shell.page.resizeSessions")} {...sessionSplitter} /> : null}
-    <Drawer opened={mobile && sidebarOpen} inert={!mobile || !sidebarOpen} keepMounted onClose={closeDrawer} withCloseButton={false} size="min(290px, 88%)" classNames={{ body: "mobile-sidebar-body" }}>
+    <Drawer opened={mobile && sidebarOpen} inert={!mobile || !sidebarOpen} keepMounted onClose={closeDrawer} withCloseButton={false} size="min(320px, 100%)" overlayProps={{ backgroundOpacity: 0.4 }} classNames={{ body: "mobile-sidebar-body" }}>
       {mobile && sidebar}
     </Drawer>
     <main className="workspace" id="workspace" onPointerDownCapture={dismissList} onFocusCapture={dismissList}>

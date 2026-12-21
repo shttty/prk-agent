@@ -207,6 +207,21 @@
 @media (max-width: 700px) {
   .pi-messages { padding-top: 1.2rem; gap: 1.1rem; }
   .pi-message-user:not(.pi-message-peer) .pi-message-body { max-width: 96%; padding: .6875rem 1rem .75rem; border-radius: 1.375rem 1.375rem .4375rem 1.375rem; }
+  .pi-message-user:not(.pi-message-peer) { padding-right: .5625rem; }
+  .pi-message-user:not(.pi-message-peer) .pi-markdown { font-size: .975rem; line-height: 1.74; }
+  .pi-message-user:not(.pi-message-peer) .pi-markdown > p { white-space: pre-line; text-wrap: balance; }
+  .pi-message-assistant .pi-message-body > .pi-markdown {
+    margin-inline: .125rem .5625rem;
+    font-size: 1rem;
+    line-height: 1.84;
+    letter-spacing: .011em;
+  }
+  .pi-message-assistant .pi-message-body > .pi-markdown > p { text-wrap: pretty; }
+  .pi-message-assistant .pi-message-body > .pi-markdown > p + p { margin-top: .875rem; }
+  .pi-message-body:has(.pi-message-fold) .pi-message-attachment:only-child:has(img) {
+    max-width: min(10.5rem, 100%);
+    margin-left: auto;
+  }
   .pi-message-actions { opacity: 1; }
 }
 
@@ -214,6 +229,13 @@
   .pi-message-actions { opacity: 1; }
   .pi-message-actions button { min-width: 2.75rem; min-height: 2.75rem; }
   .pi-message-user:not(.pi-message-peer):not(:focus-within) .pi-message-body[tabindex] + .pi-message-actions:not(.pi-message-send-actions) { opacity: 0; pointer-events: none; }
+}
+
+@media (max-width: 700px) and (hover: none), (max-width: 700px) and (pointer: coarse) {
+  .pi-message-actions:not(.pi-message-send-actions) button { min-width: 2.125rem; }
+  .pi-message-user:not(.pi-message-peer):not(:focus-within) .pi-message-body[tabindex] + .pi-message-actions:not(.pi-message-send-actions):not(:has([aria-expanded="true"])) {
+    display: none;
+  }
 }
 
 

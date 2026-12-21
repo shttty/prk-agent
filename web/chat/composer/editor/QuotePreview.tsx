@@ -1,6 +1,7 @@
 import { useContext } from "react";
 import { useTranslation } from "react-i18next";
-import { Button, Group, Text } from "@mantine/core";
+import { Badge, Button, Group, Text } from "@mantine/core";
+import { IconArrowBackUp, IconMessageCircle, IconPencil, IconX } from "@tabler/icons-react";
 import { PresentationContext } from "../../transcript/presentation-context.ts";
 import { quoteSource, type QuoteReference } from "../../references/quote-source.ts";
 import { ActivityPopover } from "../ActivityPopover.tsx";
@@ -15,14 +16,20 @@ export function QuotePreview({ reference, number, note, edit, remove }: QuotePre
   return <span style={{ order: number }}>
     <ActivityPopover name="quote" label={label} trigger={number} quoteNumber={number}>
       {(close) => <>
-        <Text size="sm" style={{ whiteSpace: "pre-wrap" }}>{reference.text}</Text>
-        {note && <Text size="sm" mt="xs" c="dimmed" style={{ whiteSpace: "pre-wrap" }}>{note}</Text>}
-        <Group gap={5} mt="xs">
-          {view && sessionId && entryId && <Button type="button" variant="subtle" size="compact-sm" data-action="jump-reference" onClick={() => close(() => {
+        <Group wrap="nowrap" align="flex-start" gap={10} c="var(--pi-accent-strong)">
+          <Badge bg="var(--pi-accent-strong)" c="var(--pi-bg)" radius={7} miw={20} h={20} px={4} flex="none">{number}</Badge>
+          <Text size="sm" miw={0} c="inherit" style={{ whiteSpace: "pre-wrap" }}>{reference.text}</Text>
+        </Group>
+        {note && <Group wrap="nowrap" align="flex-start" gap={10} mt="xs">
+          <IconMessageCircle size={20} stroke={1.5} color="var(--pi-muted)" style={{ flexShrink: 0 }} />
+          <Text size="sm" miw={0} c="inherit" style={{ whiteSpace: "pre-wrap" }}>{note}</Text>
+        </Group>}
+        <Group className="pi-quote-actions" gap={2} mt="xs">
+          {view && sessionId && entryId && <Button type="button" variant="subtle" size="compact-sm" leftSection={<IconArrowBackUp size={14} />} data-action="jump-reference" onClick={() => close(() => {
             void view.revealSource(sessionId, entryId, reference);
           })}>{reference[quoteSource] ? t("composer.activity.source") : t("composer.quote.message")}</Button>}
-          {edit && <Button type="button" variant="subtle" size="compact-sm" onClick={() => close(edit)}>{remove ? t("composer.quote.modify") : t("composer.quote.retrieve")}</Button>}
-          {remove && <Button type="button" variant="subtle" size="compact-sm" ml="auto" data-action="remove-reference" onClick={() => close(remove)}>{t("composer.quote.discard")}</Button>}
+          {edit && <Button type="button" variant="subtle" size="compact-sm" leftSection={<IconPencil size={14} />} onClick={() => close(edit)}>{remove ? t("composer.quote.modify") : t("composer.quote.retrieve")}</Button>}
+          {remove && <Button type="button" variant="subtle" size="compact-sm" ml="auto" c="var(--pi-muted)" leftSection={<IconX size={14} />} data-action="remove-reference" onClick={() => close(remove)}>{t("composer.quote.discard")}</Button>}
         </Group>
       </>}
     </ActivityPopover>

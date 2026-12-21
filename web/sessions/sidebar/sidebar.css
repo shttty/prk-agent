@@ -132,6 +132,26 @@
   backdrop-filter: none;
 }
 .management-session-dropdown .mantine-Menu-item { min-height: 34px; border-radius: var(--pi-radius-sm); }
+.mantine-Menu-dropdown.management-session-dropdown[data-sheet] {
+  max-height: min(80dvh, calc(100dvh - 68px));
+  padding: 9px 14px max(20px, env(safe-area-inset-bottom));
+  border-radius: 26px 26px 0 0;
+  background: var(--pi-surface);
+  overflow-wrap: anywhere;
+}
+.management-session-dropdown[data-sheet]::before {
+  content: "";
+  display: block;
+  width: 34px;
+  height: 3px;
+  margin: 0 auto 12px;
+  border-radius: var(--pi-radius-pill);
+  background: var(--pi-line-strong);
+}
+.management-session-dropdown[data-sheet] .mantine-Menu-label { font-size: 13px; color: var(--pi-muted); }
+.management-session-dropdown[data-sheet] .mantine-Menu-item { min-height: 45px; font-size: 15px; }
+.management-session-dropdown[data-sheet] .mantine-Menu-itemSection { color: var(--pi-muted); }
+@media (height >= 700px) { .mobile-sidebar-body .management-tide { opacity: .7; } }
 /* Touch: bigger targets in the drawer. */
 @media (max-width: 48em), (hover: none) {
   .management-search .mantine-Input-wrapper { --input-left-section-width: 32px; --input-right-section-width: 30px; }

@@ -227,10 +227,21 @@
 .pi-composer .pi-composer-send:not(:disabled):not([data-disabled]):active,
 .pi-composer .pi-composer-stop:not(:disabled):not([data-disabled]):active { transform: translateY(1px); }
 
-@media (pointer: coarse) {
+@media (pointer: coarse), (max-width: 700px) {
   .pi-composer :is(#composer-expand, .pi-composer-add, .pi-composer-stop, .pi-composer-send) { min-width: 44px; min-height: 44px; }
 }
 
 @media (max-width: 700px) {
   .pi-composer-wrap { --pi-composer-inset: .69rem; padding-bottom: max(.75rem, env(safe-area-inset-bottom)); }
+  .pi-composer { padding: 0 10px 4px 14px; border-color: var(--pi-card-line); }
+  .pi-composer:has(.pi-composer-input:focus) { border-color: var(--pi-accent-ring); box-shadow: var(--pi-shadow-composer); }
+  [data-mantine-color-scheme="dark"] .pi-composer { background: color-mix(in srgb, var(--pi-surface) 95%, var(--pi-muted)); }
+  .pi-composer .pi-composer-activity { height: 45px; padding: 0; margin: 0 0 0 -2px; }
+  .pi-composer-input { padding-block: 10px; max-height: min(calc(6lh + 20px), 25dvh); }
+  .pi-composer #composer-expand { margin-right: -7px; color: var(--pi-muted); }
+  .pi-composer .pi-composer-footer { margin: 0 -5px 0 -9px; gap: 2px; min-height: 44px; }
+  .pi-composer .pi-model-pill { padding-inline: 4px; gap: 6px; min-width: 44px; min-height: 44px; }
+  .pi-composer .pi-model-pill svg { color: inherit; }
+  .pi-composer #send-message:not(.is-queue), .pi-composer #cancel-operation { border: 4px solid transparent; background-clip: padding-box; }
+  .pi-composer #send-message:disabled { background-color: color-mix(in srgb, var(--pi-surface) 86%, var(--pi-muted)); }
 }

@@ -70,5 +70,15 @@
   color: var(--pi-accent-strong);
   font-weight: 600;
 }
-#composer-quotes .pi-activity-trigger:is(:hover,[aria-expanded=true]) { background: var(--pi-selected); }
+#composer-quotes .pi-activity-trigger:is(:hover,[aria-expanded=true]) { background-color: var(--pi-selected); }
 .pi-reference-list button[data-quote-number] { vertical-align: middle; margin-inline: .12rem; padding-inline: .45rem; }
+
+.pi-activity-panel[data-panel="quote"] { background: var(--pi-surface); border: 1px solid var(--pi-card-line); padding-block: .75rem .25rem; }
+.pi-quote-actions { border-top: 1px solid var(--pi-line); }
+.pi-quote-actions button { font-weight: 500; padding-inline: .25rem; color: var(--pi-accent-strong); }
+.pi-quote-actions .mantine-Button-section { margin-inline-end: .3rem; }
+#composer-quotes .pi-activity-trigger[aria-expanded="true"] { background-color: var(--pi-accent-strong); color: var(--pi-bg); }
+@media (max-width: 700px) {
+  #composer-quotes { margin-inline: 12px; }
+  #composer-quotes .pi-activity-trigger { min-width: 44px; min-height: 44px; border: solid transparent; border-width: 8px 5px 0; border-radius: 16px 16px 0 0; background-clip: padding-box; }
+}
