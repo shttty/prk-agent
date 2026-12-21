@@ -45,15 +45,11 @@
 .pi-monitor-activity[open] > summary { margin-bottom: 4px; }
 .pi-monitor-activity[open] > summary svg { transform: rotate(90deg); }
 .pi-monitor-activity > .mantine-Stack-root { max-height: min(240px, 34dvh); overflow-y: auto; overscroll-behavior: contain; padding-top: 4px; }
-.pi-monitor-activity [data-letter-id] { padding: 0; background: none; }
-.pi-monitor-activity [data-letter-id] summary { list-style: none; padding-block: 5px; min-height: 31px; font-size: 13.5px; color: var(--pi-ink-2); }
-.pi-monitor-activity [data-letter-id] summary:hover { color: var(--pi-accent-strong); }
-.pi-monitor-activity [data-letter-id] summary::before { content: ""; float: right; width: 7px; height: 7px; margin: 6px 4px; border: solid var(--pi-faint); border-width: 1px 1px 0 0; transform: rotate(45deg); }
-.pi-monitor-activity [data-letter-id][open] summary::before { transform: rotate(135deg); }
-.pi-monitor-activity [data-letter-id] summary svg { margin-right: 4px; stroke-width: 1.6; }
-.pi-monitor-activity [data-letter-id] summary b { display: block; font-size: 13.75px; font-weight: 550; color: var(--pi-ink); letter-spacing: .015em; }
-.pi-monitor-activity [data-letter-id]:not([open]) summary { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; white-space: normal; color: var(--pi-monitor-sub); font-size: 13.35px; line-height: 1.75; }
-.pi-monitor-activity [data-letter-id][open] summary { font-size: 0; }
+.pi-monitor-activity .pi-letter-heading { display: none; }
+.pi-monitor-activity [data-letter-id] summary { padding-block: 5px; min-height: 31px; font-size: 13.5px; }
+.pi-monitor-activity [data-letter-id] summary b { letter-spacing: .015em; }
+.pi-monitor-activity [data-letter-id] summary time { order: 1; font-size: 12px; }
+.pi-monitor-activity .pi-letter-preview { color: var(--pi-monitor-sub); }
 .pi-monitor-details { overflow-y: auto; overscroll-behavior: contain; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; border-color: var(--pi-line); }
 .pi-monitor-details code { white-space: pre-wrap; }
 .pi-monitor-meter-row { font-size: 12.5px; font-variant-numeric: tabular-nums; }
@@ -155,7 +151,6 @@
 .chat-container > .pi-monitor-panel[data-mobile][data-detailed] { background-image: var(--pi-monitor-wash); }
 .pi-monitor-panel[data-mobile] :is(.pi-monitor-activity, #monitor-children) { padding-block: 8px; }
 .pi-monitor-panel[data-mobile] .pi-monitor-activity [data-letter-id] summary b { font-size: 14.5px; }
-.pi-monitor-panel[data-mobile] .pi-monitor-activity [data-letter-id]:not([open]) summary { font-size: 14px; }
 .pi-monitor-panel[data-mobile] .pi-monitor-head { margin-top: 12px; }
 .pi-monitor-panel[data-mobile] .pi-monitor-overview { padding-top: 10px; }
 .pi-monitor-panel[data-mobile] .pi-monitor-scroll { padding-bottom: 13px; }

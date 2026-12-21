@@ -96,6 +96,30 @@
 
 .pi-setting-back { font-weight: 600; }
 
+.mantine-Menu-dropdown.pi-composer-sheet {
+  max-height: min(80dvh, calc(100dvh - 68px));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 9px 14px max(20px, env(safe-area-inset-bottom));
+  border-radius: 26px 26px 0 0;
+  border-color: var(--pi-line);
+  background: var(--pi-surface);
+}
+.pi-composer-sheet::before {
+  content: "";
+  display: block;
+  width: 34px;
+  height: 3px;
+  margin: 0 auto 12px;
+  border-radius: var(--pi-radius-pill);
+  background: var(--pi-line-strong);
+}
+.pi-composer-sheet .mantine-Menu-item { min-height: 45px; font-size: 15px; }
+.pi-composer-sheet .mantine-Menu-itemSection, .pi-composer-sheet .pi-setting-check { color: var(--pi-muted); }
+.pi-composer-sheet .pi-model-group, .pi-composer-sheet .pi-setting-back { font-size: 13px; color: var(--pi-muted); }
+.pi-composer-sheet [aria-checked="true"] .mantine-Menu-itemLabel { color: var(--pi-accent-strong); }
+.pi-composer-sheet [role="menuitemradio"] .mantine-Menu-itemSection { order: 1; margin-inline: 10px 0; }
+
 .pi-model-error { margin: .3rem .6rem 0; overflow-wrap: anywhere; }
 
 .pi-context-usage {

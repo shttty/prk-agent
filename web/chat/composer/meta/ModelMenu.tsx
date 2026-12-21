@@ -13,6 +13,7 @@ import { ModelList } from "./ModelList.tsx";
 import { ModelCatalogRefreshItem } from "./ModelCatalogRefreshItem.tsx";
 import { SettingChoices, SPEED_LABELS } from "./SettingChoices.tsx";
 import { useComposerSettings } from "./use-composer-settings.ts";
+import { COMPOSER_SHEET } from "../composer-menu-constants.ts";
 const TITLES = { thinking: "composer.model.thinking", toolMode: "composer.model.toolMode", speed: "composer.model.speed" } as const;
 const OPEN: Record<SettingKind, string> = { thinking: "open-thinking-levels", toolMode: "open-tool-modes", speed: "open-speed" };
 /**
@@ -43,7 +44,7 @@ export function ModelMenu({ actions, tier, folded }: ModelMenuProps) {
     </Menu.Sub>;
   return (
     // Menu.Target overwrites its child's id with the menu id, so the stable id lives on Menu.
-    <Menu id="chat-model-select" position="top-start" offset={8} withinPortal shadow="md" width={phone ? 280 : 300} onClose={() => setPanel(null)}>
+    <Menu id="chat-model-select" position="top-start" offset={8} withinPortal shadow="md" {...(phone ? COMPOSER_SHEET : { width: 300 })} onClose={() => setPanel(null)}>
       <Menu.Target>
         <UnstyledButton type="button" className="pi-setting-pill pi-model-pill" data-setting-value={modelValue} title={modelValue || t("composer.model.unknownTitle")} aria-label={t("composer.model.current", { label })} disabled={disabled}>
           <span className="pi-setting-pill-text">{label}</span>

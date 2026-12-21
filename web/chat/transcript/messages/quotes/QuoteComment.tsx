@@ -6,7 +6,7 @@ type QuoteCommentProps = { text: string; onClose: () => void; onConfirm: (note: 
 export function QuoteComment({ text, onClose, onConfirm }: QuoteCommentProps) {
   const { t } = useTranslation();
   const [note, setNote] = useState("");
-  return <Modal opened onClose={onClose} title={t("transcript.selection.comment")} returnFocus={false} centered>
+  return <Modal className="pi-quote-comment" opened onClose={onClose} title={t("transcript.selection.comment")} returnFocus={false} centered>
     <Stack gap="sm">
       <Text size="sm" c="dimmed" lineClamp={4} style={{ overflowWrap: "anywhere" }}>{text}</Text>
       <Textarea data-autofocus autosize minRows={2} maxRows={8} value={note} aria-label={t("transcript.selection.comment")}

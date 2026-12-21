@@ -9,6 +9,7 @@ import { QuoteRail } from "./editor/QuoteRail.tsx";
 import { TaskEditor } from "./editor/TaskEditor.tsx";
 import { VisuallyHidden } from "@mantine/core";
 import { Menu } from "../../design-system/overlay/Menu.tsx";
+import { COMPOSER_SHEET } from "./composer-menu-constants.ts";
 import { Tooltip } from "@mantine/core";
 import { Kbd } from "@mantine/core";
 import InlineAlert from "../../design-system/inline-alert/InlineAlert.tsx";
@@ -135,7 +136,7 @@ export function Composer({ actions, model }: { actions: ChatActions; model: Comp
                 <VisuallyHidden id="input-count">{composerText.length} / {MAX_TEXT}</VisuallyHidden>
                 <input {...attach.inputProps} />
                 {/* Menu.Target overwrites its child's id with the menu id, so the stable id lives on Menu. */}
-                <Menu id="composer-add" position="top-start" offset={8} withinPortal shadow="md" width={220}>
+                <Menu id="composer-add" position="top-start" offset={8} withinPortal shadow="md" {...(phone ? COMPOSER_SHEET : { width: 220 })}>
                   <Menu.Target>
                     <ActionIcon className="pi-composer-add" type="button" variant="subtle" radius="xl" size={34} disabled={!selectedSessionId} aria-label={t("composer.menu.add")}><IconPlus size={phone ? 22 : 18} stroke={1.8} /></ActionIcon>
                   </Menu.Target>
