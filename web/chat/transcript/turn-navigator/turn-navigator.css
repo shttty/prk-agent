@@ -25,14 +25,20 @@
   touch-action: pan-x;
 }
 
-.pi-turn-nav.is-engaged { pointer-events: auto; }
+.pi-turn-nav.is-engaged {
+  pointer-events: auto;
+}
 
 .pi-turn-nav.is-scrubbing,
 .pi-turn-nav.is-scrubbing .pi-turn-nav-scroller,
 .pi-turn-nav.is-scrubbing .pi-turn-nav-track,
-.pi-turn-nav.is-scrubbing .pi-turn-nav-mark { touch-action: none; }
+.pi-turn-nav.is-scrubbing .pi-turn-nav-mark {
+  touch-action: none;
+}
 
-.pi-chatcol[data-monitor="panel"] .pi-turn-nav { right: calc(var(--pi-monitor-w) + var(--pi-monitor-reach, var(--pi-monitor-inset)) + 10px); }
+.pi-chatcol[data-monitor="panel"] .pi-turn-nav {
+  right: calc(var(--pi-monitor-w) + var(--pi-monitor-reach, var(--pi-monitor-inset)) + 10px);
+}
 
 .pi-turn-nav-veil {
   position: absolute;
@@ -46,7 +52,9 @@
   transition: opacity 0.16s var(--pi-motion-ease-out);
 }
 
-.pi-turn-nav.is-engaged .pi-turn-nav-veil { opacity: 0.92; }
+.pi-turn-nav.is-engaged .pi-turn-nav-veil {
+  opacity: 0.92;
+}
 
 .pi-turn-nav-scroller {
   position: relative;
@@ -60,15 +68,25 @@
   touch-action: pan-x;
 }
 
-.pi-turn-nav.is-engaged .pi-turn-nav-scroller { pointer-events: auto; }
+.pi-turn-nav.is-engaged .pi-turn-nav-scroller {
+  pointer-events: auto;
+}
 
-.pi-turn-nav-scroller::-webkit-scrollbar { display: none; }
+.pi-turn-nav-scroller::-webkit-scrollbar {
+  display: none;
+}
 
-.pi-turn-nav-scroller.has-top-fade { mask-image: linear-gradient(to bottom, transparent 0, #000 20px, #000 100%); }
+.pi-turn-nav-scroller.has-top-fade {
+  mask-image: linear-gradient(to bottom, transparent 0, #000 20px, #000 100%);
+}
 
-.pi-turn-nav-scroller.has-bottom-fade { mask-image: linear-gradient(to bottom, #000 0, #000 calc(100% - 20px), transparent 100%); }
+.pi-turn-nav-scroller.has-bottom-fade {
+  mask-image: linear-gradient(to bottom, #000 0, #000 calc(100% - 20px), transparent 100%);
+}
 
-.pi-turn-nav-scroller.has-top-fade.has-bottom-fade { mask-image: linear-gradient(to bottom, transparent 0, #000 20px, #000 calc(100% - 20px), transparent 100%); }
+.pi-turn-nav-scroller.has-top-fade.has-bottom-fade {
+  mask-image: linear-gradient(to bottom, transparent 0, #000 20px, #000 calc(100% - 20px), transparent 100%);
+}
 
 .pi-turn-nav-track {
   position: relative;
@@ -92,7 +110,9 @@
   touch-action: pan-x;
 }
 
-.pi-turn-nav.is-engaged .pi-turn-nav-mark { width: 100%; }
+.pi-turn-nav.is-engaged .pi-turn-nav-mark {
+  width: 100%;
+}
 
 .pi-turn-nav-bar {
   display: block;
@@ -110,9 +130,13 @@
 }
 
 /* Scrubbing already interpolates the arc between turns; a second tween trails the finger. */
-.pi-turn-nav.is-scrubbing .pi-turn-nav-bar { transition: none; }
+.pi-turn-nav.is-scrubbing .pi-turn-nav-bar {
+  transition: none;
+}
 
-.pi-turn-nav-mark.is-busy .pi-turn-nav-bar { animation: pi-turn-pulse var(--pi-motion-pulse) ease-in-out infinite; }
+.pi-turn-nav-mark.is-busy .pi-turn-nav-bar {
+  animation: pi-turn-pulse var(--pi-motion-pulse) ease-in-out infinite;
+}
 
 .pi-turn-nav-mark:focus-visible {
   outline: 2px solid var(--pi-accent-ring);
@@ -120,15 +144,12 @@
   border-radius: 4px;
 }
 
-/* Use the existing transcript tail above composer feedback, clear of the jump button on the right. */
+/* Compact single-line rounded preview pill (theme-adaptive high-contrast surface). */
 .pi-turn-nav-preview {
   position: absolute;
-  z-index: var(--pi-z-chat-overlay);
-  bottom: calc(var(--pi-composer-overlay-height, 0px) + var(--pi-composer-fade) / 2);
-  left: calc((100% - var(--pi-monitor-room, 0px)) / 2);
-  translate: -50% 50%;
+  right: calc(100% + 8px);
   height: 34px;
-  max-width: min(300px, calc(100% - var(--pi-monitor-room, 0px) - 8rem));
+  max-width: min(300px, calc(100cqi - 84px));
   padding: 0 14px 0 11px;
   border-radius: var(--pi-radius-pill);
   background: color-mix(in srgb, var(--pi-accent-strong) 55%, var(--pi-ink));
@@ -140,8 +161,8 @@
   white-space: nowrap;
   font-size: 13px;
   line-height: 1;
+  transform: translateY(-50%);
   pointer-events: none;
-  user-select: none;
 }
 
 [data-mantine-color-scheme="dark"] .pi-turn-nav-preview {
@@ -184,6 +205,19 @@
   50% { opacity: 0.35; }
 }
 
+@container (max-width: 560px) {
+  .pi-turn-nav {
+    right: 6px;
+    max-height: min(62%, 368px);
+  }
+  .pi-turn-nav-veil {
+    right: -6px;
+  }
+  .pi-turn-nav-preview {
+    max-width: calc(100cqi - 76px);
+  }
+}
+
 @media (hover: none), (pointer: coarse) {
   /* Stay inside the 40px gutter so the message menu beside the rail remains tappable. */
   .pi-turn-nav-mark { width: 34px; }
@@ -199,23 +233,9 @@
     right: calc(-1 * max(6px, env(safe-area-inset-right)));
   }
   .pi-turn-nav-preview {
+    right: calc(100% + 10px);
     max-width: min(264px, calc(100cqi - 82px));
   }
-}
-
-@container (max-width: 560px) {
-  /* Keep the scrub hit strip intact; only the visible arc shrinks. */
-  .pi-turn-nav { right: max(6px, env(safe-area-inset-right)); max-height: min(62%, 368px); }
-  .pi-turn-nav-veil { right: -6px; width: 26px; }
-  .pi-turn-nav-bar { max-width: 18px; max-height: 3px; }
-  .pi-transcript-stage > .pi-turn-nav-preview {
-    max-width: min(180px, 42cqi);
-    background: var(--pi-overlay-solid);
-    color: var(--pi-ink);
-    border: 1px solid var(--pi-line);
-    gap: 7px;
-  }
-  .pi-turn-nav-preview-index { color: var(--pi-accent-strong); opacity: 1; border: 0; padding: 0; font-size: 13px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
