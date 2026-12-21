@@ -70,7 +70,6 @@ export const ComposerDock = memo(function ComposerDock({ actions, onFindInPage, 
   const uiLoading = useWorkbench(extensionUiInitializing);
   const resumable = useWorkbench(isResumableSession);
   const { busy, cancelling } = useBusy();
-  // Only manual /compact or idle branch summarization blocks sends; running auto-compaction queues natively.
   const compacting = useWorkbench((state) => state.session.snapshot?.operation?.kind === "compact" || (state.session.snapshot?.compacting === true && !state.session.snapshot?.operation));
   const autoCompacting = useWorkbench((state) => state.session.snapshot?.compacting === true && Boolean(state.session.snapshot?.operation) && state.session.snapshot?.operation?.kind !== "compact");
   const sleeping = status === "sleeping";

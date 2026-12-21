@@ -10,7 +10,7 @@ export function QuoteRail({ actions }: { actions: ChatActions }) {
     <Group id="composer-quotes" wrap="nowrap" gap={0} w="max-content">
       {unsettledQuotes(messages).map(({ reference, requestId, number, status }) => <QuotePreview
         key={`${requestId}:${number}`} reference={reference} number={number}
-        edit={status !== "sending" ? () => actions.editLocalMessage(requestId) : undefined} />)}
+        edit={status === "failed" || status === "unknown" ? () => actions.editLocalMessage(requestId) : undefined} />)}
     </Group>
   </Box>;
 }
