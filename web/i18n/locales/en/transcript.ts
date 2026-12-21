@@ -137,7 +137,6 @@ export default {
     retry: "Roll back and resend",
   },
   artifacts: { label: "Artifacts" },
-  menuButton: { title: "Message actions", label: "Message actions" },
   menu: { quote: "Reference" },
   fold: { more: "Show more", collapse: "Collapse" },
   turn: { load: "Load and jump to turn {{turn}}", jump: "Jump to turn {{turn}}" },

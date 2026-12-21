@@ -137,7 +137,6 @@ export default {
     retry: "退回并重发",
   },
   artifacts: { label: "产物" },
-  menuButton: { title: "消息操作", label: "消息操作" },
   menu: { quote: "引用" },
   fold: { more: "显示更多", collapse: "收起" },
   turn: { load: "加载并跳到第 {{turn}} 轮", jump: "跳到第 {{turn}} 轮" },
