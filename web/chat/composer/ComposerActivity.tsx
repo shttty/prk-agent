@@ -45,6 +45,7 @@ function Letters() {
   const { t } = useTranslation();
   const messages = useAuiState(({ thread }) => thread.messages);
   const { letters } = turnActivity(messages);
+  if (!letters.length) return null;
   return <ActivityPopover name="letters" align="end" label={t("composer.activity.letters", { count: letters.length })} trigger={<><IconMail size={16} />{letters.length}</>}>
     {(close) => <LetterList letters={letters} close={close} />}
   </ActivityPopover>;

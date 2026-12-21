@@ -19,7 +19,6 @@ import { TranscriptSearch } from "../TranscriptSearch.tsx";
 import type { TranscriptSearchModel } from "../use-transcript-search.ts";
 
 const OVERSCAN = 6;
-const PILL_EDGE_PAD_PX = 18;
 
 /** Right-edge virtualized turn rail with unified soft-fisheye arc, compact single-line pill, and touch scrubbing. */
 export const TurnNavigator = memo(function TurnNavigator(props: TurnNavigatorProps & { search?: TranscriptSearchModel }) {
@@ -62,10 +61,6 @@ export const TurnNavigator = memo(function TurnNavigator(props: TurnNavigatorPro
   const effectiveHeight = viewHeight > 0 ? viewHeight : layout.totalSize;
   const visible = layout.visibleIndexes(scrollOffset, effectiveHeight, OVERSCAN, shownIndex ?? undefined);
   const previewItem = shownIndex === null ? undefined : items[shownIndex];
-  const rawPillY = scrubbing ? layout.focalCenter() : shownIndex === null ? undefined : layout.itemCenter(shownIndex);
-  const pillY = rawPillY === undefined
-    ? undefined
-    : Math.max(PILL_EDGE_PAD_PX, Math.min(Math.max(PILL_EDGE_PAD_PX, effectiveHeight - PILL_EDGE_PAD_PX), rawPillY - scrollOffset));
 
   const navClasses = ["pi-turn-nav"];
   if (engaged) navClasses.push("is-engaged");
@@ -145,23 +140,21 @@ export const TurnNavigator = memo(function TurnNavigator(props: TurnNavigatorPro
           })}
         </div>
       </div>
-      {previewItem && pillY !== undefined && (
-        <div
-          id={previewId}
-          role="tooltip"
-          className={previewItem.prompt ? "pi-turn-nav-preview" : "pi-turn-nav-preview is-solo"}
-          data-turn={previewItem.turn}
-          data-loaded={previewItem.loaded ? "true" : "false"}
-          /* Virtual list row positioning: aligns single-line pill with the focal tick (allowed exception). */
-          style={{ top: `${pillY}px` }}
-        >
-          <span className={previewItem.prompt ? "pi-turn-nav-preview-index" : "pi-turn-nav-preview-index is-solo"}>
-            #{previewItem.turn}
-          </span>
-          {previewItem.prompt && <span className="pi-turn-nav-preview-prompt">{previewItem.prompt}</span>}
-        </div>
-      )}
     </nav>
+    {previewItem && (
+      <div
+        id={previewId}
+        role="tooltip"
+        className={previewItem.prompt ? "pi-turn-nav-preview" : "pi-turn-nav-preview is-solo"}
+        data-turn={previewItem.turn}
+        data-loaded={previewItem.loaded ? "true" : "false"}
+      >
+        <span className={previewItem.prompt ? "pi-turn-nav-preview-index" : "pi-turn-nav-preview-index is-solo"}>
+          #{previewItem.turn}
+        </span>
+        {previewItem.prompt && <span className="pi-turn-nav-preview-prompt">{previewItem.prompt}</span>}
+      </div>
+    )}
     </>
   );
 });

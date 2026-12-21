@@ -42,13 +42,13 @@ export function QuoteSelection({ actions }: { actions: ChatActions }) {
     if (action === "comment") setExcerpt(part);
     else add(part);
   };
-  const button = { variant: "subtle", size: "compact-sm", h: touch ? 44 : 32 };
-  // Touch selection already has a native toolbar next to the text; dock in the composer area instead.
+  const button = { variant: "subtle", size: "compact-sm", h: touch ? 33 : 32 };
+  // Touch selection already has a native toolbar next to the text; anchor the portal above the full composer instead.
   return <>
-    <SelectionToolbarPrimitive.Root style={touch ? {
-      top: "auto", bottom: "calc(8px + env(safe-area-inset-bottom))", left: "50%", transform: "translateX(-50%)",
-    } : undefined}>
-      <Group wrap="nowrap" gap={2} className="pi-selection-actions" p={4}>
+    <SelectionToolbarPrimitive.Root
+      className="pi-selection-origin"
+      style={touch ? { transform: "none" } : undefined}>
+      <Group wrap="nowrap" gap={touch ? 1 : 2} className="pi-selection-actions" p={touch ? 5 : 4}>
         <Button {...button} data-action="comment-selection" leftSection={<IconMessageCircle size={15} />} onClick={() => void choose("comment")}>{t("transcript.selection.comment")}</Button>
         <Button {...button} data-action="quote-selection" leftSection={<IconQuote size={15} />} onClick={() => void choose("quote")}>{t("transcript.selection.quote")}</Button>
         <Button {...button} data-action="copy-selection" leftSection={<IconCopy size={15} />} onClick={() => void choose("copy")}>{t("transcript.selection.copy")}</Button>

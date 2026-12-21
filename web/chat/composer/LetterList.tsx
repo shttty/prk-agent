@@ -22,7 +22,6 @@ export function LetterList({ letters, close }: LetterListProps) {
   const store = useWorkbenchStore();
   const sessions = useWorkbench((state) => state.sessions);
   const [feedback, setFeedback] = useState("");
-  if (!letters.length) return <Text size="sm" c="dimmed">{t("composer.activity.noLetters")}</Text>;
   return <Stack gap={4}>
     <Group className="pi-letter-heading" gap={9} pb={10}>
       <IconMail size={16} />{t("composer.activity.letters", { count: letters.length })}

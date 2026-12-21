@@ -54,7 +54,7 @@ export const OperationBar = memo(function OperationBar({ actions }: { actions: C
         {() => <>
           <Group className="pi-stage-detail" gap={8} align="baseline">
             <Text size="sm" fw={500}>{text}</Text>
-            {connected && startedAt !== undefined && <StageElapsed key={startedAt} startedAt={startedAt} total={!Number.isFinite(stageClock)} />}
+            {connected && Number.isFinite(stageClock) && operationStart !== undefined && <StageElapsed key={operationStart} startedAt={operationStart} total />}
           </Group>
           {cancelling && <Text id="operation-detail" size="xs" c="dimmed">{t("composer.operation.waiting")}</Text>}
           {connected && !cancelling && <RunningTools />}

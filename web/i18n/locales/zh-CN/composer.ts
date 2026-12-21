@@ -1,7 +1,7 @@
 export default {
   draft: { restored_other: "已停止，{{count}} 条未处理的消息已移回输入框。" },
   activity: {
-    letters_other: "本轮信箱 · {{count}} 封", noLetters: "本轮没有来信。",
+    letters_other: "本轮信箱 · {{count}} 封",
     source: "原文", visit: "进入会话", failed: "失败", unknown: "结果未知",
   },
   stage: {

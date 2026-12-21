@@ -150,6 +150,14 @@
 
 .chat-container > .pi-monitor-panel[data-mobile][data-detailed] { background-image: var(--pi-monitor-wash); }
 .pi-monitor-panel[data-mobile] :is(.pi-monitor-activity, #monitor-children) { padding-block: 8px; }
+/* Keep the active tool identifiable while its result scrolls through the activity list. */
+.pi-monitor-panel[data-mobile] [data-activity="tools"] > .mantine-Stack-root { scroll-padding-top: 36px; }
+.pi-monitor-panel[data-mobile] [data-activity="tools"] .pi-tool[open] > summary {
+  position: sticky;
+  top: 0;
+  z-index: var(--pi-z-raised);
+  background: linear-gradient(var(--pi-hover), var(--pi-hover)), var(--pi-surface);
+}
 .pi-monitor-panel[data-mobile] .pi-monitor-activity [data-letter-id] summary b { font-size: 14.5px; }
 .pi-monitor-panel[data-mobile] .pi-monitor-head { margin-top: 12px; }
 .pi-monitor-panel[data-mobile] .pi-monitor-overview { padding-top: 10px; }

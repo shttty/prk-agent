@@ -59,6 +59,21 @@
   border-bottom: 1px solid var(--pi-line);
 }
 @media (pointer: coarse) {
+  .pi-composer-wrap { anchor-name: --pi-selection-dock; }
+  /* The primitive's left edge is the selection midpoint, independent of the composer height. */
+  .pi-selection-origin { anchor-name: --pi-selection-mid; }
+  .pi-selection-actions {
+    --bar-width: min(216px, 100vw - 16px);
+    position: fixed;
+    width: var(--bar-width);
+    left: clamp(8px, anchor(--pi-selection-mid left) - var(--bar-width) / 2, 100vw - var(--bar-width) - 8px);
+    bottom: calc(anchor(--pi-selection-dock top) + 13px);
+    border-radius: 999px;
+    background: var(--pi-overlay-solid);
+    backdrop-filter: blur(18px);
+  }
+  .pi-selection-actions button { flex: 1; padding: 0; border-radius: 999px; font-size: 13.2px; font-weight: 450; }
+  .pi-selection-actions button:first-child { background: var(--pi-selected); color: var(--pi-accent-strong); }
   .pi-source-number, .pi-source-number[data-pinned] { min-width: 1.5rem; min-height: 1.5rem; }
 }
 
