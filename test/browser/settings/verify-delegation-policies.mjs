@@ -8,7 +8,7 @@ export async function verifyDelegationPolicies({ page, request, sessionId, polic
   detail.on("pageerror", (error) => detailErrors.push(error.message));
   await detail.goto(page.url());
   await detail.locator("#chat-model-select:not(:disabled)").waitFor();
-  const row = detail.locator(`[data-session-id="${sessionId}"]`);
+  const row = detail.locator(`[data-session-list] [data-session-id="${sessionId}"]`);
   await row.hover();
   await row.locator('[data-action="session-menu"]').click();
   await detail.locator("#session-settings").click();
