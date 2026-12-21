@@ -20,15 +20,15 @@ test("instances route by id and reject removed configuration and deployment fiel
     params: { target: "fixture", bunPackages: { example: "1.0.0" } } }), { code: "INVALID_REQUEST" });
 });
 
-test("an uploaded attachment alone is a draft, one still uploading is not, and a blank send is invalid", () => {
+test("only uploaded attachments count as drafts; wire accepts empty text but not an attachments field", () => {
   const uploaded = { id: "a", name: "pixel.png", type: "image/png", size: 1, loaded: 1, path: "/u/files/x/pixel.png" };
   const input = { normalizedComposerText: "", candidateOptions: [], composerText: "", queue: "followUp" };
   assert.equal(composerMode({ ...input, attachments: [] }).hasDraft, false);
   assert.equal(composerMode({ ...input, attachments: [uploaded] }).hasDraft, true);
   assert.equal(composerMode({ ...input, composerText: "look", attachments: [uploaded, { ...uploaded, id: "b", loaded: 0, path: undefined }] }).hasDraft, false);
   const send = { v: 1, id: 1, method: "send", params: { sessionId: "s", requestId: "r", message: "" } };
-  assert.throws(() => validateRequest(send), /invalid/i);
-  assert.throws(() => validateRequest({ ...send, params: { ...send.params, message: "x", attachments: [] } }), /invalid/i);
+  assert.deepEqual(validateRequest(send), send);
+  assert.throws(() => validateRequest({ ...send, params: { ...send.params, message: "x", attachments: [] } }), { code: "INVALID_REQUEST" });
   const valid = { ...send, params: { ...send.params, message: '[prk-attachment path="/u/files/x/pixel.png"]' } };
   assert.deepEqual(validateRequest(valid), valid);
 });

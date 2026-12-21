@@ -80,6 +80,12 @@ export async function verifyReferences(f, base, sessionId) {
   const badRead = await native("reference-read", "~/../x");
   assert.equal(badRead.status, 400);
 
+  const blank = await fetch(`${f.url}/api/sessions/${sessionId}/send`, {
+    method: "POST", headers, body: JSON.stringify({ requestId: `ref-send-${++seq}`, message: " \t", references: [] }),
+  });
+  assert.equal(blank.status, 400);
+  assert.equal((await blank.json()).code, "INVALID_REQUEST");
+
   const sendRes = await fetch(`${f.url}/api/sessions/${sessionId}/send`, {
     method: "POST", headers,
     body: JSON.stringify({

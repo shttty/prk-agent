@@ -21,5 +21,4 @@ export function validateMessageParams(p: Record<string, unknown>, limits: Limits
     if (position < previous || position > p.message.length || /[\uDC00-\uDFFF]/u.test(p.message.charAt(position))) return invalid();
     previous = position;
   }
-  if (!refs.length && !p.message.trim()) return invalid();
 }
