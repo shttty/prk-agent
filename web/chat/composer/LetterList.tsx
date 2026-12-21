@@ -1,7 +1,7 @@
 import { useContext, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ActionIcon, Button, Group, Stack, Text } from "@mantine/core";
-import { IconChevronRight, IconCopy, IconMail, IconQuote } from "@tabler/icons-react";
+import { IconChevronRight, IconCopy, IconQuote } from "@tabler/icons-react";
 import { activeLanguage } from "../../i18n/language-preference.ts";
 import { useWorkbench } from "../../workbench/subscription/use-workbench.ts";
 import { useWorkbenchStore } from "../../workbench/subscription/use-workbench-store.ts";
@@ -23,9 +23,6 @@ export function LetterList({ letters, close }: LetterListProps) {
   const sessions = useWorkbench((state) => state.sessions);
   const [feedback, setFeedback] = useState("");
   return <Stack gap={4}>
-    <Group className="pi-letter-heading" gap={9} pb={10}>
-      <IconMail size={16} />{t("composer.activity.letters", { count: letters.length })}
-    </Group>
     {letters.map(({ id, metadata: { custom } }) => {
       const peer = custom.peerMessage;
       if (!peer) return null;

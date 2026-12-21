@@ -1,7 +1,6 @@
 export default {
   draft: { restored_one: "Stopped. Moved {{count}} unprocessed message back to the composer.", restored_other: "Stopped. Moved {{count}} unprocessed messages back to the composer." },
   activity: {
-    letters_one: "Inbox · {{count}} letter this turn", letters_other: "Inbox · {{count}} letters this turn",
     source: "Original", visit: "Open session", failed: "Failed", unknown: "Unknown",
   },
   stage: {

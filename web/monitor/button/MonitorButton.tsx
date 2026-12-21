@@ -5,9 +5,11 @@ import { alertsOf } from "../readings/alerts-of.ts";
 import { machineMemory } from "../readings/machine-memory.ts";
 import { percent } from "../readings/percent.ts";
 import type { MonitoredRow } from "../readings/monitor-types.ts";
+import { MonitorTasks } from "./MonitorTasks.tsx";
+import { useMonitorTasks } from "./use-monitor-tasks.ts";
 import "./monitor-button.css";
 
-type MonitorButtonProps = { sessionRow: MonitoredRow; opened: boolean; onToggle: () => void };
+type MonitorButtonProps = { sessionRow: MonitoredRow & { sessionId: string }; opened: boolean; onToggle: () => void };
 
 export default function MonitorButton({ sessionRow, opened, onToggle }: MonitorButtonProps) {
   const { t } = useTranslation();
@@ -17,7 +19,8 @@ export default function MonitorButton({ sessionRow, opened, onToggle }: MonitorB
   const memory = machineMemory(machine);
   const usage = memory?.total ? percent(memory.percent) : null;
   const mem = usage === null ? "—" : `${usage}%`;
-  const readings = t("monitor.button.title", { load, memory: mem });
+  const tasks = useMonitorTasks(sessionRow.sessionId);
+  const readings = [t("monitor.button.title", { load, memory: mem }), tasks.description].filter(Boolean).join(" · ");
   return <ActionIcon id="toggle-monitor" className="pi-monitor-toggle" variant={opened ? "light" : "subtle"} color="gray" size={38} w="auto" px={9}
     aria-label={t("monitor.button.label")} title={readings} aria-description={readings} aria-pressed={opened}
     data-alert={alerts.any ? "true" : undefined} onClick={onToggle}>
@@ -31,5 +34,6 @@ export default function MonitorButton({ sessionRow, opened, onToggle }: MonitorB
       <span>{load}</span>
       <span>{mem}</span>
     </Flex>
+    <MonitorTasks tasks={tasks} stacked />
   </ActionIcon>;
 }

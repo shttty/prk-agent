@@ -32,7 +32,7 @@
   background: linear-gradient(to bottom, transparent, var(--pi-bg) var(--pi-composer-fade));
 }
 
-.pi-composer-overlays:has(.pi-todo-head, .pi-phone-activity > .pi-activity-trigger) { padding-bottom: .35rem; }
+.pi-composer-overlays:has(.pi-todo-head) { padding-bottom: .35rem; }
 
 .pi-composer-overlays > * { pointer-events: auto; }
 

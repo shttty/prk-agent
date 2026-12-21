@@ -7,10 +7,9 @@ type ActivityPopoverProps = {
   name: string; label: string; trigger: ReactNode;
   children: (close: (next: () => void) => void) => ReactNode;
   quoteNumber?: number;
-  align?: "start" | "end";
 };
 
-export function ActivityPopover({ name, label, trigger, children, quoteNumber, align = "start" }: ActivityPopoverProps) {
+export function ActivityPopover({ name, label, trigger, children, quoteNumber }: ActivityPopoverProps) {
   const [opened, setOpened] = useState(false);
   const close = () => setOpened(false);
   const navigate = useBackToClose(opened, close, true);
@@ -18,7 +17,7 @@ export function ActivityPopover({ name, label, trigger, children, quoteNumber, a
     if (matchMedia("(width < 48em)").matches) navigate(next);
     else { close(); next(); }
   };
-  return <Popover opened={opened} onChange={setOpened} position={align === "start" ? "top-start" : "top-end"}
+  return <Popover opened={opened} onChange={setOpened} position="top-start"
     width={quoteNumber ? "min(21.5rem, calc(100vw - 46px))" : "min(23rem, calc(100vw - 1.5rem))"} withinPortal shadow="md" trapFocus returnFocus>
     <Popover.Target>
       <UnstyledButton type="button" className="pi-activity-trigger" data-quote-number={quoteNumber} data-action={quoteNumber ? "edit-reference" : `composer-${name}`}

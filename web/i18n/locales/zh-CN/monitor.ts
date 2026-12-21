@@ -86,8 +86,8 @@ export default {
     usage: "内存占用",
   },
   panel: {
-    activity: "会话动态",
-    letters: "信箱",
+    todo: "任务清单",
+    letters: "本轮信箱",
     more: "详细监控",
     less: "收起详细监控",
     sleeping: "会话休眠，显示最后一次采集。",
@@ -155,6 +155,10 @@ export default {
   },
   facts: {
     memory: "内存",
+  },
+  tasks: {
+    todo: "任务清单 {{done}}/{{total}}",
+    running_other: "{{count}} 个子会话运行中",
   },
   processSummary: {
     detached_other: "{{count}} 脱管",

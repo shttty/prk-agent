@@ -17,6 +17,11 @@
 .pi-monitor-pill-fact b { font: 600 12.5px/1 var(--pi-font-ui); font-variant-numeric: tabular-nums; color: var(--pi-ink-2); }
 .pi-monitor-pill .pi-monitor-delta { font-size: 13px; font-weight: 560; font-variant-numeric: tabular-nums; line-height: 1; }
 
+/* Todo progress and running children: as compact as the readings, icons a step quieter. */
+.pi-monitor-tasks { font-size: 12px; font-weight: 560; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--pi-ink-2); }
+.pi-monitor-tasks svg { flex: none; color: var(--pi-muted); }
+.pi-monitor-toggle .pi-monitor-tasks { margin-left: 7px; padding-left: 7px; border-left: 1px solid var(--pi-line-strong); font-size: 11.5px; line-height: 14px; }
+
 .pi-monitor-dot { width: 7px; height: 7px; flex: 0 0 7px; border-radius: 50%; background: var(--pi-danger); box-shadow: 0 0 0 1.5px var(--pi-bg); }
 .pi-monitor-delta { color: var(--pi-ok); }
 .pi-monitor-marks .pi-monitor-dot { box-shadow: none; }

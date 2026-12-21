@@ -1,8 +1,7 @@
 import { useTranslation } from "react-i18next";
 import "../extension-ui/widgets/todo/todo.css";
 import "./background-tasks.css";
-import { useContext, useState } from "react";
-import { PhoneActivityContext } from "../composer/phone-activity-context.ts";
+import { useState } from "react";
 import type { MouseEvent } from "react";
 import type { ChatActions } from "../thread/chat-actions-types.ts";
 import type { KernelEvent } from "../conversation/conversation-types.ts";
@@ -33,21 +32,17 @@ export function BackgroundTasks({ sessionId, actions, onViewTerminal, onRevealKe
   const prompts = useWorkbench((state) => state.session.extensionUi?.prompts);
   const connected = useWorkbench((state) => state.session.connection === "connected");
   const pending = useWorkbench((state) => state.session.pending);
-  const phone = useContext(PhoneActivityContext);
-  const [savedOpen, setSavedOpen] = useState(() => readFoldPreference(sessionId));
-  const open = phone?.panel === undefined ? savedOpen : phone.panel === "tasks";
+  const [open, setOpen] = useState(() => readFoldPreference(sessionId));
   const tasks = backgroundTasks(cells, terminals);
   const now = useTicker(tasks.some((task) => !task.waitingForAsk));
   const waiting = tasks.filter((task) => task.waitingForAsk).length;
   if (!tasks.length) return null;
   const toggle = () => {
     saveFoldPreference(sessionId, !open);
-    setSavedOpen(!open);
-    phone?.select(open ? null : "tasks");
+    setOpen(!open);
   };
   const askId = (task: BackgroundTask) => prompts?.find((prompt) => prompt.kind === "ask" && prompt.cellId === task.cellId && prompt.kernelId === task.kernelId)?.id;
   const view = (event: MouseEvent<HTMLButtonElement>, task: BackgroundTask) => {
-    phone?.select(null);
     if (task.kind === "terminal") { onViewTerminal(sessionId, task); return; }
     if (!task.waitingForAsk) { onRevealKernel(event, { ...task, sessionId }); return; }
     const ask = askId(task);
@@ -82,7 +77,7 @@ export function BackgroundTasks({ sessionId, actions, onViewTerminal, onRevealKe
         onView={(event) => view(event, task)} onInterrupt={() => interrupt(task)} />)}
     </ol>}
     <button id="background-tasks-toggle" type="button" className="pi-todo-head" aria-expanded={open} aria-controls={open ? "background-task-list" : undefined} onClick={toggle}>
-      <span className="pi-todo-count">{t("backgroundTasks.dock.prefix")}<b>{tasks.length}</b>{waiting ? t("backgroundTasks.dock.waiting", { count: waiting }) : !phone && t("backgroundTasks.dock.running", { count: tasks.length })}</span>
+      <span className="pi-todo-count">{t("backgroundTasks.dock.prefix")}<b>{tasks.length}</b>{waiting ? t("backgroundTasks.dock.waiting", { count: waiting }) : t("backgroundTasks.dock.running", { count: tasks.length })}</span>
       {!open && <>
         <span aria-hidden="true">{t("backgroundTasks.dock.firstSeparator")}</span>
         <span className="pi-background-task-name" title={first.displayName}>{first.displayName}</span>

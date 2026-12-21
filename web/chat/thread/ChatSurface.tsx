@@ -182,7 +182,7 @@ export function ChatSurface({ actions, messageCount, onViewTerminal, onOpenSetti
             <TurnNavigator search={searchOpen ? searchModel : undefined} source={source} clearSource={setSource} actions={actions} viewportRef={viewportRef} listRef={listRef} revealMessage={revealMessage} setFollowing={setFollowing} scrollReady={scrollReady} sessionId={snapshotSessionId} streamId={streamId} messageCount={renderedMessageCount} historyRevision={history.revision} turnJumpRef={turnJumpRef} />
           </div>
           <Box className="pi-composer-wrap">
-            <ComposerFeedback ref={composerOverlaysRef} actions={actions} sessionId={snapshotSessionId} archived={archived}
+            <ComposerFeedback ref={composerOverlaysRef} actions={actions} archived={archived}
               showJump={scrollReady && awayFromBottom} newMessages={newMessages} onJump={followLatest}>
               {snapshotSessionId && <BackgroundTasks key={snapshotSessionId} sessionId={snapshotSessionId} actions={actions} onViewTerminal={onViewTerminal} onRevealKernel={revealKernelCell} />}
             </ComposerFeedback>

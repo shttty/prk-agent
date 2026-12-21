@@ -94,8 +94,8 @@ export default {
     usage: "Memory usage",
   },
   panel: {
-    activity: "Session activity",
-    letters: "Inbox",
+    todo: "Task list",
+    letters: "Inbox this turn",
     more: "Show details",
     less: "Hide details",
     sleeping: "Session sleeping. Showing the last sample.",
@@ -168,6 +168,11 @@ export default {
   },
   facts: {
     memory: "Memory",
+  },
+  tasks: {
+    todo: "Task list {{done}}/{{total}}",
+    running_one: "{{count}} child session running",
+    running_other: "{{count}} child sessions running",
   },
   processSummary: {
     detached_one: "{{count}} detached",

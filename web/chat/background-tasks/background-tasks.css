@@ -7,3 +7,7 @@
 .pi-background-task-time { flex: 0 0 auto; color: var(--pi-muted); font-variant-numeric: tabular-nums; }
 .pi-background-tasks .pi-todo-caret { margin-inline-start: auto; }
 .pi-background-tasks [data-action] { flex: 0 0 auto; }
+@media (max-width: 700px) {
+  .pi-background-tasks .pi-todo-list li { gap: .3rem; }
+  .pi-background-tasks [data-action] { min-width: 2.5rem; min-height: 2.5rem; padding-inline: .3rem; }
+}

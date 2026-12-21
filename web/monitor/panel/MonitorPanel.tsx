@@ -100,7 +100,7 @@ function MonitorPanel({ activityRef, onClose, actions, sessionRow, mobile, place
       const part = submitter instanceof HTMLButtonElement ? submitter.value : "";
       setDetailed(false);
       requestAnimationFrame(() => {
-        const heading = body.current?.querySelector<HTMLElement>(part === "children" ? "#monitor-children .pi-monitor-fold" : `[data-activity="${part}"] > summary`);
+        const heading = body.current?.querySelector<HTMLElement>(part === "children" ? "#monitor-children .pi-monitor-fold" : part === "todo" ? "#todo-toggle" : `[data-activity="${part}"] > summary`);
         if (heading?.getAttribute("aria-expanded") === "false") heading.click();
         heading?.focus({ preventScroll: true });
         heading?.scrollIntoView({ block: "nearest" });

@@ -45,11 +45,20 @@
 .pi-monitor-activity[open] > summary { margin-bottom: 4px; }
 .pi-monitor-activity[open] > summary svg { transform: rotate(90deg); }
 .pi-monitor-activity > .mantine-Stack-root { max-height: min(240px, 34dvh); overflow-y: auto; overscroll-behavior: contain; padding-top: 4px; }
-.pi-monitor-activity .pi-letter-heading { display: none; }
-.pi-monitor-activity [data-letter-id] summary { padding-block: 5px; min-height: 31px; font-size: 13.5px; }
-.pi-monitor-activity [data-letter-id] summary b { letter-spacing: .015em; }
-.pi-monitor-activity [data-letter-id] summary time { order: 1; font-size: 12px; }
-.pi-monitor-activity .pi-letter-preview { color: var(--pi-monitor-sub); }
+[data-letter-id] { min-width: 0; }
+[data-letter-id] summary { list-style: none; padding-block: 5px; min-height: 31px; font-size: 13.5px; cursor: pointer; }
+[data-letter-id] summary::-webkit-details-marker { display: none; }
+[data-letter-id] summary b { min-width: 0; font-weight: 550; letter-spacing: .015em; }
+[data-letter-id] summary time { flex: none; order: 1; margin-left: auto; font-size: 12px; color: var(--pi-muted); }
+[data-letter-id] summary svg { flex: none; color: var(--pi-faint); }
+[data-letter-id][open] summary svg { transform: rotate(90deg); }
+[data-letter-id][open] summary, [data-letter-id] summary:hover, .pi-letter-actions button { color: var(--pi-accent-strong); }
+[data-letter-id] .pi-letter-preview { color: var(--pi-monitor-sub); }
+[data-letter-id][open] .pi-letter-preview { display: none; }
+/* The todo list lies flat in its section, its head aligned with the other headings. */
+.pi-monitor-activity .pi-todo { overflow: visible; border: 0; border-radius: 0; background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.pi-monitor-activity .pi-todo-head { min-height: 29px; margin: -3px 0; padding: 3px 0; border-radius: var(--pi-radius-sm); font-size: 13.1px; }
+.pi-monitor-activity .pi-todo-list { max-height: min(240px, 34dvh); margin-top: 6px; padding: 0; border-bottom: 0; }
 .pi-monitor-details { overflow-y: auto; overscroll-behavior: contain; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; border-color: var(--pi-line); }
 .pi-monitor-details code { white-space: pre-wrap; }
 .pi-monitor-meter-row { font-size: 12.5px; font-variant-numeric: tabular-nums; }
@@ -141,7 +150,7 @@
   .pi-monitor-actions { --group-gap: 10px; }
   .pi-monitor-actions .mantine-Button-root { height: 38px; padding-inline: 14px; font-size: 13.5px; }
   .pi-monitor-files button, .pi-monitor-child-select { min-height: 38px; }
-  .pi-monitor-fold, .pi-monitor-activity > summary { min-height: 36px; }
+  .pi-monitor-fold, .pi-monitor-activity > summary, .pi-monitor-activity .pi-todo-head { min-height: 36px; }
 }
 @media (hover: none), (pointer: coarse) {
   .pi-monitor-child-stop { opacity: 0.78; pointer-events: auto; min-width: 30px; height: 30px; }
@@ -150,14 +159,6 @@
 
 .chat-container > .pi-monitor-panel[data-mobile][data-detailed] { background-image: var(--pi-monitor-wash); }
 .pi-monitor-panel[data-mobile] :is(.pi-monitor-activity, #monitor-children) { padding-block: 8px; }
-/* Keep the active tool identifiable while its result scrolls through the activity list. */
-.pi-monitor-panel[data-mobile] [data-activity="tools"] > .mantine-Stack-root { scroll-padding-top: 36px; }
-.pi-monitor-panel[data-mobile] [data-activity="tools"] .pi-tool[open] > summary {
-  position: sticky;
-  top: 0;
-  z-index: var(--pi-z-raised);
-  background: linear-gradient(var(--pi-hover), var(--pi-hover)), var(--pi-surface);
-}
 .pi-monitor-panel[data-mobile] .pi-monitor-activity [data-letter-id] summary b { font-size: 14.5px; }
 .pi-monitor-panel[data-mobile] .pi-monitor-head { margin-top: 12px; }
 .pi-monitor-panel[data-mobile] .pi-monitor-overview { padding-top: 10px; }
@@ -165,7 +166,7 @@
 .pi-monitor-panel[data-mobile] .pi-monitor-unfold { font-size: 13px; margin-bottom: 4px; }
 .pi-monitor-panel[data-mobile] .pi-monitor-unfold[aria-expanded="true"] { margin-block: 3px 1px; }
 .pi-monitor-panel[data-mobile] .pi-monitor-packed { height: 52px; padding-block: 7px; }
-.pi-monitor-panel[data-mobile] :is(.pi-monitor-activity > summary, .pi-monitor-section-title) { font-size: 13.5px; }
+.pi-monitor-panel[data-mobile] :is(.pi-monitor-activity > summary, .pi-monitor-activity .pi-todo-head, .pi-monitor-section-title) { font-size: 13.5px; }
 .pi-monitor-panel[data-mobile] [data-letter-id] summary { min-height: 36px; font-size: 14px; }
 @media (max-width: 360px) { .pi-monitor-panel { --pi-monitor-pad: 14px; } }
 @media (max-height: 700px) {
