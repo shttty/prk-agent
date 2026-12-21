@@ -8,8 +8,8 @@ export function turnActivity(messages: readonly ThreadMessage[]) {
   const tools: ToolCallPart[] = [];
   const start = messages.findLastIndex((row) => {
     if (row.role !== "user") return false;
-    const { peerMessage, sendState } = projectedMessage(row).metadata.custom;
-    return !peerMessage && !sendState;
+    const { peerMessage, pending } = projectedMessage(row).metadata.custom;
+    return !peerMessage && !pending;
   });
   for (let i = start + 1; i < messages.length; i++) {
     const row = messages[i];
