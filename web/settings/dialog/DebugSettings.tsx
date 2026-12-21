@@ -20,7 +20,8 @@ export function DebugSettings({ api }: { api: PageApi }) {
   const { t } = useTranslation();
   const { actions } = useWorkbenchStore();
   const recording = useWorkbench(state => state.recording);
-  const enabled = recording instanceof AbortController;
+  const active = recording instanceof AbortController;
+  const enabled = active || !!recording?.enabled;
   const ready = useWorkbench(state => Boolean(state.telemetry));
   const { view, failure, setFailure, saving, save } = useMetricsSettings(api);
   const [draft, setDraft] = useState<number | string>(() => view?.port ?? "");
@@ -53,7 +54,7 @@ export function DebugSettings({ api }: { api: PageApi }) {
         <div className="pi-settings-title">
           <label htmlFor="setting-telemetry-enabled">{t("settings.telemetry.label")}</label>
           <Text id="recording-hint" size="xs" c="dimmed">{t("settings.telemetry.hint")}</Text>
-          {enabled && !ready && <Text size="xs" role="status">{t("settings.telemetry.starting")}</Text>}
+          {active && !ready && <Text size="xs" role="status">{t("settings.telemetry.starting")}</Text>}
         </div>
         <PrkSwitch id="setting-telemetry-enabled" data-action="toggle-recording" aria-describedby="recording-hint" checked={enabled}
           onChange={event => void actions.setRecording(event.currentTarget.checked)} />
@@ -73,8 +74,8 @@ export function DebugSettings({ api }: { api: PageApi }) {
           onChange={(event) => setHost(event.currentTarget.value)} onBlur={commitHost} onKeyDown={(event) => { if (event.key === "Enter") commitHost(); }} />
       </div>
     </div>
-    {typeof recording === "string" && <InlineAlert id="telemetry-error" role="alert" size="xs">{recording}</InlineAlert>}
-    {!enabled && <ReplayBrowser apiRoot={api.root} />}
+    {recording && !active && <InlineAlert id="telemetry-error" role="alert" size="xs">{recording.error}</InlineAlert>}
+    {!active && <ReplayBrowser apiRoot={api.root} />}
     {view?.url ? <Text id="metrics-url" size="xs" c="dimmed" className="pi-settings-copyable">{view.url}</Text> : null}
     {error ? <InlineAlert id="metrics-error" role="alert" size="xs">{error}</InlineAlert> : null}
   </section>;

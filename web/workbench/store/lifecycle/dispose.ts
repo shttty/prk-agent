@@ -7,7 +7,7 @@ import { flushScroll } from "../drafts/flush-scroll.ts";
 
 export function dispose(ctx: StoreContext) {
   if (ctx.disposed) return;
-  if (ctx.state.recording instanceof AbortController) ctx.state.recording.abort();
+  ctx.unwatchRecording?.();
   flushScroll(ctx);
   persistCurrentSession(ctx);
   ++ctx.selectionToken;

@@ -52,11 +52,11 @@ export function Topbar({ titleMenu, mobile, sessionRow, status, place, sidebarOp
       </Stack>
     </Group>
     <Group gap={mobile ? 1 : "xs"} flex="none" wrap="nowrap">
-      {mobile && sessionRow && <TelemetryMark mobile />}
+      {mobile && <TelemetryMark mobile />}
       {mobile && recoverButton}
       {mobile && sessionRow && <MonitorButton sessionRow={sessionRow} opened={monitorSheet} onToggle={onToggleMonitor} />}
       {mobile && workspaceAvailable && !workspaceOpen && <Tooltip label={t("shell.topbar.workspace")}><ActionIcon id="toggle-workspace" variant="subtle" color="gray" size="lg" aria-label={t("shell.topbar.expandWorkspace")} aria-expanded={false} onClick={onToggleWorkspace}><IconLayoutSidebarRight size={21} stroke={1.58} /></ActionIcon></Tooltip>}
     </Group>
   </Flex>;
-  return mobile ? bar : <VisuallyHidden>{bar}</VisuallyHidden>;
+  return mobile ? bar : <><VisuallyHidden>{bar}</VisuallyHidden>{!sessionRow && <TelemetryMark />}</>;
 }

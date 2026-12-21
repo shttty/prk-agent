@@ -140,6 +140,7 @@ export type SelectedSessionState = {
 };
 
 export type ViewMode = "instances" | "projects";
+export type RecordingFailure = { error: string; enabled: boolean };
 
 export type WorkbenchState = {
   service: "loading" | "ready" | "error";
@@ -158,7 +159,7 @@ export type WorkbenchState = {
   selectedSessionId: string | null;
   session: SelectedSessionState;
   extensionUiRenderIntervalMs: number | null;
-  recording: AbortController | string | null;
+  recording: AbortController | RecordingFailure | null;
   telemetry: ReturnType<typeof import("./telemetry/start-ui-telemetry.ts").startUiTelemetry> | null;
   gatewayRestartUnit: string | null;
   authEnabled: boolean;
