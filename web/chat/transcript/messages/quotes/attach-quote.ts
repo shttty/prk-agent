@@ -7,10 +7,10 @@ export function attachQuote(actions: ChatActions, state: WorkbenchState, text: s
   if (!text.trim() || !state.selectedSessionId || (sessionId && sessionId !== state.selectedSessionId)) return;
   const name = role === "assistant" ? t("transcript.quote.assistant") : role === "peer" ? t("transcript.message.peer") : role === "user" ? t("transcript.quote.user") : t("transcript.quote.fallback");
   const reference: QuoteReference = { type: "message", source: "user", text, name,
-    ...(source ? { [quoteSource]: { ...source, note } } : {}),
+    ...(source ? { [quoteSource]: source } : {}),
+    ...(note ? { note } : {}),
     ...(sessionId && entryId ? { sessionId, entryId } : {}),
   };
   actions.setReferences([...state.references, reference]);
-  if (note) actions.setDraft(state.draft + note);
-  document.getElementById("composer")?.focus();
+  if (!note) document.getElementById("composer")?.focus();
 }

@@ -110,7 +110,7 @@ export const ComposerDock = memo(function ComposerDock({ actions, onFindInPage, 
   useLayoutEffect(() => { setReferenceIndex(0); }, [referenceQuery, sessionQuery, selectedSessionId]);
   useEffect(() => { return resetReferenceIndexBody({ setReferenceIndex, references }); }, [references]);
   useEffect(() => { return revealReferenceSelectionBody({ referenceListRef }); }, [referenceIndex, references]);
-  const { unknownControl, plainSuggested, queueMode, otherQueue, hasDraft } = composerMode({ normalizedComposerText, candidateOptions, activeCommand, composerText, plainSendAvailable, queue, attachments });
+  const { unknownControl, plainSuggested, queueMode, otherQueue, hasDraft } = composerMode({ normalizedComposerText, candidateOptions, activeCommand, composerText, plainSendAvailable, queue, attachments, attachedReferences });
   useEffect(() => { return loadExtensionCompletionBody({ completionRequest, setExtensionCompletion, autocomplete, composerText, extensionCursor, actions }); }, [actions, composerText, extensionCursor, selectedSessionId, streamId, autocomplete]);
   // Hide the previous directory before the next Enter can choose one of its rows.
   useLayoutEffect(() => { return loadReferenceCandidatesBody({ referenceQuery, actions }); }, [actions, referenceQuery, selectedSessionId, streamId, snapshotSessionId, rowTarget]);

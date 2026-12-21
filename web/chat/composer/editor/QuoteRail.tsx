@@ -7,8 +7,8 @@ import { QuotePreview } from "./QuotePreview.tsx";
 export function QuoteRail({ actions }: { actions: ChatActions }) {
   const messages = useWorkbench((state) => state.session.localMessages);
   return <Group id="composer-quotes" wrap="nowrap" gap={4}>
-    {unsettledQuotes(messages).map(({ reference, requestId, number, status, note }) => <QuotePreview
-      key={`${requestId}:${number}`} reference={reference} number={number} note={note}
+    {unsettledQuotes(messages).map(({ reference, requestId, number, status }) => <QuotePreview
+      key={`${requestId}:${number}`} reference={reference} number={number}
       edit={status !== "sending" ? () => actions.editLocalMessage(requestId) : undefined} />)}
   </Group>;
 }

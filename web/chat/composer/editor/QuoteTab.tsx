@@ -10,9 +10,9 @@ import type { StoredReference } from "../composer-types.ts";
 import { QuotePreview } from "./QuotePreview.tsx";
 import { quoteNumbers } from "../quote-numbers.ts";
 
-type QuoteTabProps = { value: StoredReference; note?: string; nodeKey: NodeKey; edit: () => void; remove: () => void };
+type QuoteTabProps = { value: StoredReference; nodeKey: NodeKey; edit: () => void; remove: () => void };
 
-export function QuoteTab({ value, note, nodeKey, edit, remove }: QuoteTabProps) {
+export function QuoteTab({ value, nodeKey, edit, remove }: QuoteTabProps) {
   const { t } = useTranslation();
   const messages = useWorkbench((state) => state.session.localMessages);
   const offset = unsettledQuotes(messages).length;
@@ -30,7 +30,7 @@ export function QuoteTab({ value, note, nodeKey, edit, remove }: QuoteTabProps) 
   const number = offset + position;
   const label = t("composer.quote.number", { number });
   return <>
-    <Button type="button" variant="light" size="compact-xs" data-quote-number={number} onClick={edit} aria-label={label} title={value.text}>{number}</Button>
-    <Portal target="#composer-quotes"><QuotePreview reference={value} number={number} note={note} edit={edit} remove={remove} /></Portal>
+    {!value.note && <Button type="button" variant="light" size="compact-xs" data-quote-number={number} onClick={edit} aria-label={label} title={value.text}>{number}</Button>}
+    <Portal target="#composer-quotes"><QuotePreview reference={value} number={number} edit={edit} remove={remove} /></Portal>
   </>;
 }

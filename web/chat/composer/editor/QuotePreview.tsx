@@ -6,12 +6,12 @@ import { PresentationContext } from "../../transcript/presentation-context.ts";
 import { quoteSource, type QuoteReference } from "../../references/quote-source.ts";
 import { ActivityPopover } from "../ActivityPopover.tsx";
 
-type QuotePreviewProps = { reference: QuoteReference; number: number; note?: string; edit?: () => void; remove?: () => void };
+type QuotePreviewProps = { reference: QuoteReference; number: number; edit?: () => void; remove?: () => void };
 
-export function QuotePreview({ reference, number, note, edit, remove }: QuotePreviewProps) {
+export function QuotePreview({ reference, number, edit, remove }: QuotePreviewProps) {
   const { t } = useTranslation();
   const view = useContext(PresentationContext);
-  const { sessionId, entryId } = reference;
+  const { sessionId, entryId, note } = reference;
   const label = t("composer.quote.number", { number });
   return <span style={{ order: number }}>
     <ActivityPopover name="quote" label={label} trigger={number} quoteNumber={number}>

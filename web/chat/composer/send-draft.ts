@@ -23,7 +23,7 @@ export function sendDraft({ composerText, composingRef, compositionEndAtRef, sel
       onOpenSettings(section);
       return;
     }
-    if (compacting || !hasComposerDraft(text, attachments) || !selectedSessionId || submitting || uiLoading || waitingForSession) return;
+    if (compacting || !hasComposerDraft(text, attachments, attachedReferences) || !selectedSessionId || submitting || uiLoading || waitingForSession) return;
     onSend();
     void actions.sendMessage(text, { queue, mode: plainMode ? "plain" : "auto", attachments, references: attachedReferences });
     setPlainMode(false);

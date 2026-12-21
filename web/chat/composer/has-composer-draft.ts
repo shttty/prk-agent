@@ -1,4 +1,5 @@
-/** Text or attachments to send, and every attachment already in the target's upload library. */
-export function hasComposerDraft(text: string, attachments: readonly { path?: string }[]): boolean {
-  return Boolean(text.trim() || attachments.length) && attachments.every(({ path }) => path !== undefined);
+import type { StoredReference } from "./composer-types.ts";
+
+export function hasComposerDraft(text: string, attachments: readonly { path?: string }[], references: readonly StoredReference[] = []): boolean {
+  return Boolean(text.trim() || attachments.length || references.some(({ note }) => note?.trim())) && attachments.every(({ path }) => path !== undefined);
 }
