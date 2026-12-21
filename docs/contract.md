@@ -27,7 +27,7 @@
 - `WEB-21` 网关重启必须由 HTTP 层直接调用 systemd，不得经 Gateway 套接字；未配置 unit 名必须拒绝，超时或应答随进程重启中断必须报告结果未知且不得重放。
 - `WEB-23` 静态UI必须发Referrer-Policy: same-origin；Vite仅改写host含端口匹配请求Host的HTTP(S) Origin，其余透传，后端跨站校验不变。
 - `WEB-24` 后端界面语义必须只发code、details.reason及参数；Web按reason或类型化ID渲染全部界面文字，客户端不得解析message；模型侧文本用英文。
-- `WEB-25` delegation原生操作必须按目标scope校验{level}并存原生状态；快照返回delegation，已删或跨范围档位回退对应配置，不改历史。
+- `WEB-25` delegation原生操作必须按目标scope校验{level}并存原生状态；快照返回delegation，已删或跨范围档位回退对应配置，不改写已存档位。
 - `WEB-26` 懒加载设置必须使用独立 lazy 命名空间，并按会话、实例、全局顺序解析；同层单工具值必须优先于插件分组值。
 - `WEB-27` 能力目录必须返回懒加载状态、继承默认与可用性；懒加载只隐藏声明，不得要求重载、改exposure或调用权限。
 - `WEB-28` Gateway必须持久化main原生ID；只收本机顶层user，创建时定归属，不得移进移出或接收转交子会话；派生须按委派档位spawns校验。
