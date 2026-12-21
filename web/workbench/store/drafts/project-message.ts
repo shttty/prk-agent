@@ -1,11 +1,11 @@
 import { quoteNumbers } from "../../../chat/composer/quote-numbers.ts";
-import type { TaskDraft } from "../../session-storage/session-storage-types.ts";
+import type { StoredReference, TaskDraft } from "../../session-storage/session-storage-types.ts";
 import { draftObjects } from "./draft-objects.ts";
 
 /** The directory places each quote before its comment without copying the source into Markdown. */
 export function projectMessage(text: string, draft: Pick<TaskDraft, "references" | "attachments">) {
   const original = draftObjects(draft);
-  const quotes = quoteNumbers(original.filter((item) => !("id" in item)));
+  const quotes = quoteNumbers(original.filter((item): item is StoredReference => !("id" in item)));
   if (!quotes.length) return { text, objects: original };
 
   let prefix = "";
