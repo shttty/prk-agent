@@ -3,11 +3,10 @@ import { ActionIcon, Box, Button, Tooltip } from "@mantine/core";
 import { IconArchive, IconMoon, IconServerCog, IconSettings, IconSun } from "@tabler/icons-react";
 import { useThemeToggle } from "../../../design-system/theme/use-theme-toggle.ts";
 
-type SystemButtonsProps = { vertical: boolean; themeId: boolean; targetIssue: boolean; onArchive?: () => void; onTargets: () => void; onSettings: () => void };
+type SystemButtonsProps = { vertical: boolean; targetIssue: boolean; onArchive?: () => void; onTargets: () => void; onSettings: () => void };
 
-/** Instances (marked while one still needs configuring), light/dark and settings. `themeId`: this copy carries the
- * page's #theme-toggle (the phone's top bar has its own). */
-export function SystemButtons({ vertical, themeId, targetIssue, onArchive, onTargets, onSettings }: SystemButtonsProps) {
+/** Instances, light/dark and settings in the rail or sidebar footer. */
+export function SystemButtons({ vertical, targetIssue, onArchive, onTargets, onSettings }: SystemButtonsProps) {
   const { t } = useTranslation();
   const toggleTheme = useThemeToggle();
   const position = vertical ? "right" : "top";
@@ -23,7 +22,7 @@ export function SystemButtons({ vertical, themeId, targetIssue, onArchive, onTar
       </ActionIcon>
     </Tooltip>
     <Tooltip label={t("sidebar.systemButtons.theme")} position={position}>
-      <ActionIcon id={themeId ? "theme-toggle" : undefined} data-action="toggle-theme" variant="subtle" color="gray" size={size} aria-label={t("sidebar.systemButtons.themeLabel")} onClick={toggleTheme}>
+      <ActionIcon id="theme-toggle" data-action="toggle-theme" variant="subtle" color="gray" size={size} aria-label={t("sidebar.systemButtons.themeLabel")} onClick={toggleTheme}>
         <IconSun className="light-theme-icon" size={icon} stroke={1.75} /><IconMoon className="dark-theme-icon" size={icon} stroke={1.75} />
       </ActionIcon>
     </Tooltip>

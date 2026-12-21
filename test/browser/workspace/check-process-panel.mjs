@@ -37,7 +37,7 @@ processes = [subprocess.Popen(["sleep", "60"]) for _ in range(24)]`;
   for (const width of [1920, 390]) {
     await page.setViewportSize({ width, height: width === 390 ? 844 : 1000 });
     if (width === 390) {
-      await page.locator("#theme-toggle").waitFor();
+      await page.locator("#open-sidebar").waitFor();
       await page.locator("#composer").fill("第一行草稿\n第二行草稿\n第三行草稿\n第四行草稿");
       await page.locator("#toggle-monitor").click();
     }

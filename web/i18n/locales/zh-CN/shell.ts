@@ -17,15 +17,13 @@ export default {
   },
   topbar: {
     entrySeparator: " · ",
-    factSeparator: " · ",
+    factSeparator: " \u00a0 / \u00a0 ",
     openSidebar: "打开会话列表",
     child: "子会话",
     title: "prk-agent 工作台",
     status: "会话状态：{{status}}",
     workspace: "工作区",
-    expandWorkspace: "展开工作区",
-    themeTooltip: "切换明暗主题",
-    themeLabel: "切换明暗主题"
+    expandWorkspace: "展开工作区"
   },
   dialog: {
     skills: "会话 Skills",

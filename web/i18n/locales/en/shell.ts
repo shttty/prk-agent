@@ -17,15 +17,13 @@ export default {
   },
   topbar: {
     entrySeparator: " · ",
-    factSeparator: " · ",
+    factSeparator: " \u00a0 / \u00a0 ",
     openSidebar: "Open session list",
     child: "Child session",
     title: "prk-agent workbench",
     status: "Session status: {{status}}",
     workspace: "Workspace",
-    expandWorkspace: "Expand workspace",
-    themeTooltip: "Toggle light and dark themes",
-    themeLabel: "Toggle light and dark themes"
+    expandWorkspace: "Expand workspace"
   },
   dialog: {
     skills: "Session skills",

@@ -65,7 +65,7 @@ export const Sidebar = memo(function Sidebar({ actions, mobile, compact, collaps
   const createProject = () => onOpen("create-project");
   const addTarget = () => onOpen("add-target");
   const viewSwitch = <ViewSwitch value={viewMode} onChange={(value) => actions.setViewMode(value)} vertical={!showList} pip={pip} />;
-  const system = <SystemButtons vertical={!showList} themeId={!mobile} onArchive={showList ? () => onOpen("archive-list") : undefined} targetIssue={targetList.some((target) => target.configurationIssue)} onTargets={() => onOpen("targets")} onSettings={onSettings} />;
+  const system = <SystemButtons vertical={!showList} onArchive={showList ? () => onOpen("archive-list") : undefined} targetIssue={targetList.some((target) => target.configurationIssue)} onTargets={() => onOpen("targets")} onSettings={onSettings} />;
   const dot = <ConnectionDot connection={connection} tooltip={showList ? "top" : "right"} />;
   const panel = (mobile || panelMounted) && <SidebarPanel mobile={mobile} projectView={projectView} sessions={sessions} targetList={targetList} projects={projects} unreadableSessions={unreadableSessions} service={service}
     statusCounts={statusCounts} broken={connection.broken} rows={rowContext} creating={creating} actions={actions} onOpen={onOpen} onSelected={onSelected} onSessionAction={onSessionAction} onViewUnreadable={setViewingUnreadable} />;

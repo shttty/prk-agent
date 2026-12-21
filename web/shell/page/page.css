@@ -66,7 +66,11 @@
 .pi-title-menu svg { flex: none; color: var(--pi-muted); }
 .pi-session-heading .pi-title-menu { flex: 0 1 auto; min-height: 36px; }
 .pi-session-heading strong, #topbar-title strong { display: block; min-width: 0; overflow: hidden; font-size: 17.5px; font-weight: 560; letter-spacing: .018em; text-overflow: ellipsis; white-space: nowrap; }
-#topbar-title strong { font-size: inherit; }
+#topbar-title .pi-title-menu { width: fit-content; font: inherit; letter-spacing: inherit; }
+#topbar-title strong { font: inherit; letter-spacing: inherit; }
+@media (max-width: 357px) {
+  #topbar-title .pi-title-menu { font-size: 15.55px; letter-spacing: 0; }
+}
 .pi-session-fact { flex: 0 2 auto; min-width: 0; overflow: hidden; color: var(--pi-muted); font-size: 13px; letter-spacing: .03em; text-overflow: ellipsis; }
 .pi-session-fact + .pi-session-fact::before { content: "·"; margin-right: 8px; }
 .pi-chat-strip > .pi-monitor-pill { flex: none; margin-left: auto; margin-right: calc(var(--pi-monitor-inset) - 8px); }
@@ -127,15 +131,15 @@
 .workbench-notice { position: absolute; z-index: var(--pi-z-notice); top: 12px; right: 20px; margin: 0; width: min(420px, calc(100vw - 32px)); max-width: calc(100vw - 32px); box-shadow: var(--pi-shadow); pointer-events: none; }
 .workbench-notice .mantine-Notification-closeButton { pointer-events: auto; }
 .mobile-sidebar-body { height: 100dvh; padding: 0; display: flex; flex-direction: column; }
-/* Phone: full-bleed, no canvas or cards; the top bar is a translucent strip over the page. */
+/* Phone: full-bleed, no canvas or cards; the transcript fades into the top bar. */
 @media (width < 48em) {
   .workbench { background: var(--pi-bg); }
   .desktop-sidebar { display: none; }
-  .topbar { border-bottom-color: transparent; background: color-mix(in srgb, var(--pi-bg) 82%, transparent); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
+  .topbar { border-bottom: 0; }
+  .pi-transcript { mask-image: linear-gradient(transparent, #000 12px); }
   .topbar-eyebrow { order: 1; letter-spacing: .04em; }
   .topbar-leading .mantine-Stack-root { overflow: hidden; }
-  .topbar .mantine-ActionIcon-root:not([aria-pressed="true"]) { color: var(--pi-muted); }
-  .topbar .mantine-ActionIcon-root:not(.pi-monitor-toggle) { width: 34px; min-width: 34px; height: 40px; }
+  .topbar .mantine-ActionIcon-root:not(.pi-monitor-toggle) { width: 36px; min-width: 36px; height: 40px; color: var(--pi-muted); }
   .topbar-status { border: 0; background: transparent; }
   .workbench-notice { top: 66px; right: 10px; width: min(420px, calc(100vw - 20px)); max-width: calc(100vw - 20px); }
   .empty-view { padding: 24px; }
