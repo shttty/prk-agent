@@ -20,7 +20,7 @@ export async function verifyFoldedKernelImages(f, id) {
   const gallery = page.locator('[data-kind="kernel-image-gallery"][data-cell-id]');
   const images = gallery.locator('img');
   await gallery.waitFor();
-  const tool = page.locator(`details[data-kind="kernel-cell"][data-cell-id="${await gallery.getAttribute("data-cell-id")}"]`);
+  const tool = page.locator(`#messages details[data-kind="kernel-cell"][data-cell-id="${await gallery.getAttribute("data-cell-id")}"]`);
   const assertFolded = async () => {
     await tool.waitFor();
     if (await tool.evaluate((node) => node.open)) await tool.locator(":scope > summary").click();

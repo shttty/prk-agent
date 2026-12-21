@@ -104,7 +104,7 @@ test("long transcript preserves prepend and restore anchors, reveals off-window 
   await page.locator("#background-tasks-toggle").click();
   await task.waitFor();
   const cellId = await task.getAttribute("data-cell-id");
-  const cell = page.locator(`[data-kind="kernel-cell"][data-cell-id="${cellId}"]`);
+  const cell = page.locator(`#messages [data-kind="kernel-cell"][data-cell-id="${cellId}"]`);
   await page.locator("#new-messages").evaluate((button) => button.click());
   await cell.waitFor({ state: "attached" });
   await scrollUp(page, 600);
