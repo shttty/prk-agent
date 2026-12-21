@@ -158,11 +158,15 @@
 }
 .pi-composer-input .pi-attachment-list, .pi-task-object {
   display: inline-flex;
-  max-width: calc(100% - .12rem);
   vertical-align: middle;
-  margin: .12rem .12rem .12rem 0;
+}
+.pi-composer-input .pi-attachment-list {
+  margin: 5px 8px;
+  max-width: calc(100% - 16px);
 }
 .pi-task-object {
+  max-width: calc(100% - .12rem);
+  margin: .12rem .12rem .12rem 0;
   align-items: center;
   border-radius: .55rem;
   background: var(--pi-selected);
