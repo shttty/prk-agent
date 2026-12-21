@@ -121,7 +121,7 @@
 
 /* Child sessions and background processes fold under their heading, which keeps a one-line muted summary cut with an
    ellipsis; open, the list scrolls inside its own height. Which ones are open: FoldSection.tsx. */
-.pi-monitor-fold { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 8px; min-height: 29px; margin: -3px -6px; padding: 3px 6px; border: 0; border-radius: var(--pi-radius-sm); background: transparent; color: inherit; font: inherit; letter-spacing: inherit; text-align: left; cursor: pointer; }
+.pi-monitor-fold { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 8px; min-height: 29px; margin: -3px 0; padding: 3px 0; border: 0; border-radius: var(--pi-radius-sm); background: transparent; color: inherit; font: inherit; letter-spacing: inherit; text-align: left; cursor: pointer; }
 .pi-monitor-fold:hover, .pi-monitor-fold:focus-visible { background: var(--pi-hover); }
 .pi-monitor-fold-icon { flex: none; align-self: center; color: var(--pi-faint); transition: transform .15s ease; }
 .pi-monitor-fold[aria-expanded="true"] .pi-monitor-fold-icon { transform: rotate(90deg); }
