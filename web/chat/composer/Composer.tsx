@@ -34,7 +34,6 @@ import "./references/session-reference-drop.css";
 import { ComposerExpandButton } from "./ComposerExpandButton.tsx";
 import { useWorkbench } from "../../workbench/subscription/use-workbench.ts";
 import { useStopTarget } from "../../workbench/subscription/use-stop-target.js";
-import { useElementSize } from "@mantine/hooks";
 import { useMediaQuery } from "@mantine/hooks";
 import { ComposerActivity } from "./ComposerActivity.tsx";
 import { ComposerSettings } from "./meta/ComposerSettings.tsx";
@@ -42,7 +41,6 @@ import { isImeGuarded } from "./ime-guard.ts";
 import { useEscStop } from "./use-esc-stop.ts";
 import type { ChatActions } from "../thread/chat-actions-types.ts";
 import type { ComposerModel } from "./composer-model-types.ts";
-import type { ComposerTier } from "./meta/composer-tier.ts";
 import type { KeyboardEvent } from "react";
 /** The composer form; ComposerDock owns its state and passes it as `model`. */
 export function Composer({ actions, model }: { actions: ChatActions; model: ComposerModel }) {
@@ -55,11 +53,7 @@ export function Composer({ actions, model }: { actions: ChatActions; model: Comp
   const canStop = Boolean(stopTarget && connected && !cancelling && !stopping);
   const sendDisabled = model.waitingForSession || !hasDraft || !selectedSessionId || submitting || uiLoading || (referenceMenuOpen && model.referenceCandidates.loading);
   const waitingTitle = model.waitingForSession ? t("composer.input.waitingTitle") : undefined;
-  const footer = useElementSize();
   const phone = useMediaQuery("(max-width: 700px)", false, { getInitialValueInEffect: false });
-  // Row width in px (0 before the first measurement) decides which settings are shown or shortened beside "+" and send:
-  // it switches content, not position, so layout components cannot replace it.
-  const tier: ComposerTier = phone ? "phone" : !footer.width || footer.width >= 640 ? "full" : footer.width >= 480 ? "short" : footer.width >= 380 ? "tight" : "folded";
   const onStop = () => { if (canStop) void actions.cancelOperation(stopTarget); };
   const escStop = useEscStop({ canStop, stopTarget, promptKey, onStop });
   const onStopClick = () => { escStop.disarm(); onStop(); };
@@ -132,7 +126,7 @@ export function Composer({ actions, model }: { actions: ChatActions; model: Comp
               </Box>
               <ComposerExpandButton expanded={expanded} onExpandedChange={setExpanded} />
               </Group>
-              <Group ref={footer.ref} className="pi-composer-footer composer-footer" gap={6} wrap="nowrap">
+              <Group className="pi-composer-footer composer-footer" gap={6} wrap="nowrap">
                 <VisuallyHidden id="input-count">{composerText.length} / {MAX_TEXT}</VisuallyHidden>
                 <input {...attach.inputProps} />
                 {/* Menu.Target overwrites its child's id with the menu id, so the stable id lives on Menu. */}
@@ -152,7 +146,7 @@ export function Composer({ actions, model }: { actions: ChatActions; model: Comp
                     <Menu.Item id="open-shortcuts" leftSection={<IconKeyboard size={16} stroke={1.7} />} onClick={() => setShortcutsOpen(true)}>{t("composer.menu.shortcuts")}</Menu.Item>
                   </Menu.Dropdown>
                 </Menu>
-                <ComposerSettings actions={actions} tier={tier} />
+                <ComposerSettings actions={actions} phone={phone} />
                 <Group gap={6} wrap="nowrap">
                   {busy || stopTarget?.cell ? <Tooltip label={t("composer.input.stopTitle")} openDelay={400}><ActionIcon id="cancel-operation" className="pi-composer-stop" type="button" variant="filled" radius="xl" size={34} onClick={onStopClick} disabled={!canStop} aria-label={t("composer.input.stopLabel")}><IconPlayerStopFilled size={14} /></ActionIcon></Tooltip> : null}
                   {busy && !compacting

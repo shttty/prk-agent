@@ -1,13 +1,11 @@
-/* Session settings inside the composer's bottom row: "+", then the setting pills, then send. The
-   pills are borderless with secondary text; the row never wraps. The model pill gives way first (ellipsis
-   down to 6rem), then Composer.jsx shortens the tool-mode pill and finally moves tool mode into the model menu. */
+/* Keep the settings width independent of the labels its responsive tiers reveal. */
 .pi-composer-settings {
   --pi-pill-fill: transparent;
   --pi-pill-fill-hover: var(--pi-sidebar-active);
   --pi-pill-fill-open: var(--pi-sidebar-active);
   min-width: 0;
   display: flex;
-  flex: 1 1 auto;
+  flex: 1 1 0;
   align-items: center;
   gap: 4px;
 }
@@ -53,7 +51,7 @@
 }
 
 
-.pi-composer-settings:is([data-tier="tight"], [data-tier="folded"]) .pi-model-pill { min-width: 6rem; }
+.pi-composer-settings .pi-model-pill { min-width: 44px; }
 
 .pi-setting-pill.pi-model-pill { font-size: .86rem; color: var(--pi-ink); }
 .pi-model-pill + .pi-setting-select { border-inline-start: 1px solid var(--pi-line); }
@@ -159,6 +157,6 @@
 
 .pi-context-usage[data-tone="high"] .pi-context-fill { stroke: var(--pi-danger); }
 
-@media (max-width: 700px) {
-  .pi-context-usage { padding: 0 .4rem; }
+@media (pointer: coarse), (max-width: 700px) {
+  .pi-context-usage { min-width: 44px; min-height: 44px; justify-content: center; padding: 0 .4rem; }
 }

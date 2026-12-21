@@ -26,7 +26,7 @@ export function ChildActivity({ actions, band }: { actions: ChatActions; band: b
   const first = children.find(({ state }) => state.key === "blocked" || state.key === "stopped") ?? active ?? children[0];
   const delivered = counts.delivered ?? 0;
   return <ActivityPopover name="children" label={`${t("monitor.children.label")} ${text}`} trigger={<>
-    <IconGitFork size={16} />
+    {!band && <IconGitFork size={16} />}
     {band && first && <Group component="span" className="pi-child-chip" gap={6} wrap="nowrap" miw={0}>
       <StatusDot tone={first.state.tone} size={7} />
       <Text span truncate fz={13}>{first.label}</Text>

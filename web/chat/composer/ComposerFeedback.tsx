@@ -33,6 +33,7 @@ export function ComposerFeedback({ ref, actions, sessionId, archived, showJump, 
   const activity = useMemo(() => phone ? { target, panel, select } : null, [phone, target, panel]);
   const { busy } = useBusy();
   const tasks = !archived && children;
+  const childActivity = !archived && busy && <ChildActivity actions={actions} band />;
   // ThreadPrimitive.ScrollToBottom misses downward and restored scrolls; use the transcript's jump action.
   const jump = <Button id="new-messages" hidden={!showJump} data-kind={newMessages ? "new" : "away"}
     aria-label={newMessages ? t("composer.feedback.newLabel") : t("composer.feedback.bottom")} className="pi-new-messages" size="compact-sm" variant="default"
@@ -44,9 +45,9 @@ export function ComposerFeedback({ ref, actions, sessionId, archived, showJump, 
       {phone ? <Group className="pi-phone-activity pi-todo" gap={0}>
         {tasks}
         <div className="pi-phone-todo" ref={setTarget} />
+        {childActivity}
         {jump}
-      </Group> : <>{jump}{tasks}</>}
-      {!archived && busy && <ChildActivity actions={actions} band />}
+      </Group> : <>{jump}{tasks}{childActivity}</>}
     </div>
     {!archived && <><PendingQueue actions={actions} /><ExtensionUI actions={actions} /></>}
   </PhoneActivityContext.Provider>;

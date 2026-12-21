@@ -2,12 +2,11 @@
   height: 2.15rem;
   padding-bottom: .35rem;
   margin: 0 0 .6rem -.2rem;
-  border-bottom: 1px solid var(--pi-line);
+  border-bottom: 1px solid var(--pi-line-strong);
   color: var(--pi-muted);
 }
 
-.pi-composer-progress:has([data-action="composer-children"], #operation-bar:not([hidden])) [data-action="composer-host"],
-.pi-composer-progress:has(#operation-state) [data-action="composer-children"] { display: none; }
+.pi-composer-activity:not(:has(#operation-bar:not([hidden]), .pi-activity-trigger)) { display: none; }
 .pi-composer-activity .pi-operation-bar { padding: 0; }
 .pi-composer-progress .extension-ui-status { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .pi-composer-progress .pi-operation-bar:has(.extension-ui-status) { overflow-x: auto; }
@@ -33,7 +32,7 @@
 .pi-operation-bar [data-action="composer-running"], .pi-operation-bar .pi-stage-elapsed { color: var(--pi-accent-strong); }
 .pi-composer-overlays > .pi-activity-trigger { align-self: flex-start; max-width: 100%; margin-bottom: .45rem; }
 .pi-child-chip { background: var(--pi-surface); padding: .35rem .7rem; color: var(--pi-ink-2); }
-.pi-child-chip time { color: var(--pi-muted); }
+.pi-child-chip time { flex: none; color: var(--pi-muted); }
 .pi-activity-panel, .pi-usage-popover {
   max-height: min(45dvh, 26rem);
   overflow: auto;
@@ -65,7 +64,7 @@
 .pi-letter-actions button { color: var(--pi-accent-strong); }
 @media (pointer: coarse) {
   .pi-composer-activity { height: 2.8rem; padding-bottom: 0; margin-top: -.45rem; }
-  .pi-activity-trigger, .pi-composer-activity .pi-context-usage, .pi-activity-panel:not([data-panel="running"]) button, .pi-operation-waiting { min-height: 44px; min-width: 44px; }
+  .pi-activity-trigger, .pi-activity-panel:not([data-panel="running"]) button, .pi-operation-waiting { min-height: 44px; min-width: 44px; }
   [data-letter-id] summary { min-height: 44px; }
 }
 
