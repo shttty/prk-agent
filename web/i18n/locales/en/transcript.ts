@@ -47,7 +47,7 @@ export default {
   quote: { assistant: "Assistant", user: "User", fallback: "Reference" },
   selection: {
     quote: "Quote", copy: "Copy", comment: "Comment", confirm: "Add", cancel: "Cancel", prompt: "Add a comment or prompt…",
-    number: "Reference {{number}}", arrival_one: "{{count}} message", arrival_other: "{{count}} messages", others: "{{name}} and others",
+    number: "Reference {{number}}", arrival_one: "{{count}} message", arrival_other: "{{count}} messages", statusCount_one: "{{count}} status", statusCount_other: "{{count}} statuses", others: "{{name}} and others",
   },
   operation: {
     stopped: "Stopped.",

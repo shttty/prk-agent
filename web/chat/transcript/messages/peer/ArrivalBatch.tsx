@@ -30,6 +30,8 @@ export function ArrivalBatch({ id, messages, render }: ArrivalBatchProps) {
   const name = sender ? sessionTitle(sender) : peer.label || shortSessionId(peer.sender);
   const many = messages.some(item => item.metadata.custom.peerMessage?.sender !== peer.sender);
   const outcome = peerOutcome(t, peer.report);
+  const statuses = messages.filter(item => item.metadata.custom.peerMessage?.report.kind === "status").length;
+  const letters = messages.length - statuses;
   const snippet = subject.content.find(part => part.type === "text")?.text;
   const stamp = subject.metadata.custom.sdkTimestamp;
   // The letter that identified the open batch can move into its middle when history grows.
@@ -49,9 +51,10 @@ export function ArrivalBatch({ id, messages, render }: ArrivalBatchProps) {
       }}>
       <IconMail size={16} />
       <strong>{many ? t("transcript.selection.others", { name }) : name}</strong>
-      {messages.length > 1 && <span>{t("transcript.selection.arrival", { count: messages.length })}</span>}
+      {messages.length > 1 && letters > 0 && <span>{t("transcript.selection.arrival", { count: letters })}</span>}
+      {messages.length > 1 && statuses > 0 && <span>{t("transcript.selection.statusCount", { count: statuses })}</span>}
       {outcome && <span className={failure ? "pi-arrival-failure" : undefined}>{outcome}</span>}
-      <span className="pi-arrival-preview">{snippet?.slice(0, 140)}</span>
+      <span className="pi-arrival-preview">{snippet?.trimStart().slice(0, 140).split("\n", 1)[0]}</span>
       {stamp && <time>{clock.format(stamp)}</time>}
       <IconChevronRight size={14} />
     </summary>
