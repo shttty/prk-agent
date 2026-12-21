@@ -209,7 +209,7 @@
   .pi-message-user:not(.pi-message-peer) .pi-message-body { max-width: 96%; padding: .6875rem 1rem .75rem; border-radius: 1.375rem 1.375rem .4375rem 1.375rem; }
   .pi-message-user:not(.pi-message-peer) { padding-right: .5625rem; }
   .pi-message-user:not(.pi-message-peer) .pi-markdown { font-size: .975rem; line-height: 1.74; }
-  .pi-message-user:not(.pi-message-peer) .pi-markdown > p { white-space: pre-line; text-wrap: balance; }
+  .pi-message-user:not(.pi-message-peer) .pi-markdown > p { white-space: pre-line; }
   .pi-message-assistant .pi-message-body > .pi-markdown {
     margin-inline: .125rem .5625rem;
     font-size: 1rem;
