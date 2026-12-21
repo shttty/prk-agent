@@ -69,25 +69,60 @@
   [data-letter-id] summary { min-height: 44px; }
 }
 
-#composer-quotes:empty { display: none; }
-#composer-quotes { overflow-x: auto; margin-inline: 1rem; }
+.pi-quote-scroll:has(#composer-quotes:empty) { display: none; }
+.pi-quote-scroll {
+  --quote-arc: 8px;
+  --quote-width: 44px;
+  position: relative;
+  top: 1px;
+  z-index: var(--pi-z-raised);
+  margin-inline: 1.5rem;
+  padding-inline: var(--quote-arc);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+/* An open tab must paint above the focused card’s ring as well as its border. */
+.pi-quote-scroll:has([aria-expanded="true"]) {
+  z-index: calc(var(--pi-z-chat-overlay) + 1);
+}
+/* Portal insertion order differs from visual order. Paint dividers at cell boundaries. */
+#composer-quotes {
+  border-radius: .8rem .8rem 0 0;
+  background: repeating-linear-gradient(to right, transparent 0 calc(var(--quote-width) - 1px), var(--pi-line-strong) 0 var(--quote-width))
+    left center / calc(100% - 1px) 1rem no-repeat color-mix(in srgb, var(--pi-surface) 80%, var(--pi-accent));
+}
+#composer-quotes > span { display: flex; flex: none; }
 #composer-quotes .pi-activity-trigger {
   justify-content: center;
-  width: 2rem;
-  height: 1.8rem;
-  border-radius: .8rem .8rem 0 0;
-  background: color-mix(in srgb, var(--pi-surface) 80%, var(--pi-accent));
+  width: var(--quote-width);
+  height: 44px;
+  border-radius: 0;
+  background: transparent;
   color: var(--pi-accent-strong);
   font-weight: 600;
 }
-#composer-quotes .pi-activity-trigger:is(:hover,[aria-expanded=true]) { background-color: var(--pi-selected); }
+#composer-quotes .pi-activity-trigger:hover { color: var(--pi-ink); }
+#composer-quotes .pi-activity-trigger[aria-expanded="true"] {
+  position: relative;
+  z-index: var(--pi-z-raised);
+  border-radius: .8rem .8rem 0 0;
+  background: var(--pi-composer-surface);
+  box-shadow: -1px 0 var(--pi-composer-surface);
+}
+#composer-quotes .pi-activity-trigger[aria-expanded="true"]::before,
+#composer-quotes .pi-activity-trigger[aria-expanded="true"]::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  width: var(--quote-arc);
+  height: var(--quote-arc);
+  pointer-events: none;
+  background: radial-gradient(circle at top left, transparent calc(var(--quote-arc) - .5px), var(--pi-composer-surface) var(--quote-arc));
+}
+#composer-quotes .pi-activity-trigger::before { right: 100%; }
+#composer-quotes .pi-activity-trigger::after { left: 100%; transform: scaleX(-1); }
 
 .pi-activity-panel[data-panel="quote"] { background: var(--pi-surface); border: 1px solid var(--pi-card-line); padding-block: .75rem .25rem; }
 .pi-quote-actions { border-top: 1px solid var(--pi-line); }
 .pi-quote-actions button { font-weight: 500; padding-inline: .25rem; color: var(--pi-accent-strong); }
 .pi-quote-actions .mantine-Button-section { margin-inline-end: .3rem; }
-#composer-quotes .pi-activity-trigger[aria-expanded="true"] { background-color: var(--pi-accent-strong); color: var(--pi-bg); }
-@media (max-width: 700px) {
-  #composer-quotes { margin-inline: 12px; }
-  #composer-quotes .pi-activity-trigger { min-width: 44px; min-height: 44px; border: solid transparent; border-width: 8px 5px 0; border-radius: 16px 16px 0 0; background-clip: padding-box; }
-}

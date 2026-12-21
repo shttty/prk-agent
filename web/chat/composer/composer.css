@@ -1,5 +1,6 @@
 .pi-composer-wrap {
   --pi-composer-inset: var(--pi-thread-pad);
+  --pi-composer-surface: var(--pi-surface);
   --pi-composer-area: calc(100% - var(--pi-monitor-room, 0px));
   position: relative;
   left: calc(var(--pi-monitor-room, 0px) / -2);
@@ -40,7 +41,7 @@
   border: 1px solid var(--pi-line);
   border-radius: 1.5rem;
   padding: .55rem .75rem .6rem 1rem;
-  background: var(--pi-surface);
+  background: var(--pi-composer-surface);
   box-shadow: var(--pi-shadow-composer);
   transition: border-color var(--pi-motion-fast) ease, box-shadow var(--pi-motion-fast) ease;
 }
@@ -233,7 +234,7 @@
   .pi-composer-wrap { --pi-composer-inset: .69rem; padding-bottom: max(.75rem, env(safe-area-inset-bottom)); }
   .pi-composer { padding: 0 10px 4px 14px; border-color: var(--pi-card-line); }
   .pi-composer:has(.pi-composer-input:focus) { border-color: var(--pi-accent-ring); box-shadow: var(--pi-shadow-composer); }
-  [data-mantine-color-scheme="dark"] .pi-composer { background: color-mix(in srgb, var(--pi-surface) 95%, var(--pi-muted)); }
+  [data-mantine-color-scheme="dark"] .pi-composer-wrap { --pi-composer-surface: color-mix(in srgb, var(--pi-surface) 95%, var(--pi-muted)); }
   .pi-composer .pi-composer-activity { height: 45px; padding: 0; margin: 0 0 0 -2px; }
   .pi-composer-input { padding-block: 10px; max-height: min(calc(6lh + 20px), 25dvh); }
   .pi-composer #composer-expand { margin-right: -7px; color: var(--pi-muted); }
