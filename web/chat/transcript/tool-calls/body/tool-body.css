@@ -1,16 +1,34 @@
 .pi-tool-body {
-  margin: .15rem 0 .55rem .4rem;
-  padding: 0 0 .1rem .875rem;
-  border-left: 1px solid var(--pi-line);
+  min-width: 0;
+  margin: 3px 3px 8px 26px;
+  padding: 7px 12px;
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--pi-accent) 7%, var(--pi-bg));
+  overflow-wrap: anywhere;
 }
-
+.pi-activity-item .pi-tool-body { margin-right: 0; }
 .pi-io { min-width: 0; }
-.pi-io-section + .pi-io-section { margin-top: .35rem; padding-top: .25rem; border-top: 1px solid var(--pi-line); }
-.pi-io-section[open] > .pi-code-block { border-radius: 8px; background: var(--pi-code-bg); line-height: 1.8; font-size: .75rem; }
-.pi-io-section[open] > .pi-code-block.pi-cl-numbers { padding-block: .65rem; }
-.pi-io-section[open] > .pi-output-block { color: var(--pi-code-ink); font-size: .8125rem; }
-.pi-io-section[open] > .pi-output-block.pi-cl-plain { padding: .25rem 0 .5rem; }
-.pi-io[data-kind="bash"] .pi-output-block.pi-cl-plain { background: var(--pi-code-bg); padding: .6rem .8rem; border-radius: 8px; }
+.pi-io-section + .pi-io-section { margin-top: 5px; }
+.pi-io-section[open] > :is(.pi-code-block, .pi-output-block) {
+  line-height: 1.65;
+  font-size: 12px;
+  color: var(--pi-code-ink);
+  padding-block: 3px;
+}
+.pi-io-section[open] > :is(.pi-cl-plain, .pi-cl-prompt) { padding-inline: 0; }
+
+/* Short values share the label's line. Keep the full width for source, previews and structured results. */
+@supports selector(details::details-content) {
+  .pi-io-section[open]:has(> summary:not([data-detail]) + pre:last-child:is(.pi-cl-plain, .pi-cl-prompt) > .pi-cl:only-child) {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: start;
+    gap: 9px;
+  }
+  @media (pointer: coarse) {
+    .pi-io-section[open]:has(> summary:not([data-detail])) > pre:is(.pi-cl-plain, .pi-cl-prompt):has(> .pi-cl:only-child) { padding-block: 10px; }
+  }
+}
 
 .pi-io-section > summary {
   color: var(--pi-muted);
@@ -135,7 +153,8 @@
 .pi-nested-count { color: var(--pi-code-dim); }
 
 @media (max-width: 700px) {
-  .pi-tool-body { margin-left: .2rem; padding-left: .75rem; }
+  .pi-tool-body { margin-inline: 25px 0; padding-inline: 10px; }
+  .pi-io-section[open] > :is(.pi-code-block, .pi-output-block) { font-size: 11.8px; }
 }
 
 /* session_list: one line per session (name, role, state, project), relations below in faint text. */

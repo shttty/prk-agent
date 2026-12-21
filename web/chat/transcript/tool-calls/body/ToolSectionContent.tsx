@@ -20,11 +20,11 @@ export function ToolSectionContent({ label, detail, text, preview, formatted, ch
   const copy = async () => setFeedback(await copyLiteral(text) ? preview ? t("toolCalls.section.copiedPreview") : t("toolCalls.section.copied") : t("toolCalls.section.failed"));
   const copyLabel = preview ? t("toolCalls.section.copyPreview", { label }) : t("toolCalls.section.copyOriginal", { label });
   return <>
-    <Flex component="summary" align="center" gap={7} py={5} fz={12} onClick={(event: MouseEvent<HTMLElement>) => {
+    <Flex component="summary" align="center" gap={5} py={1} fz={11.5} data-detail={Boolean(detail || formatted || feedback) || undefined} onClick={(event: MouseEvent<HTMLElement>) => {
       if (!event.defaultPrevented) context?.preserveDisclosure(event.currentTarget);
     }}>
-      <IconChevronRight size={14} aria-hidden="true" />
-      <Text component="span" fz="inherit" fw={500}>{label}</Text>
+      <IconChevronRight size={12} stroke={1.65} aria-hidden="true" />
+      <Text component="span" fz="inherit" fw={400}>{label}</Text>
       <Text component="span" fz={11} flex={1} miw={0} truncate>{detail}</Text>
       {feedback ? <Text component="span" role="status" fz={11}>{feedback}</Text> : null}
       {formatted && text ? <UnstyledButton type="button" data-action="toggle-tool-raw" aria-pressed={raw} px={6} py={3} fz={11}

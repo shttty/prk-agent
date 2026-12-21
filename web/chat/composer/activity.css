@@ -28,7 +28,7 @@
 }
 .pi-activity-trigger > svg { flex: none; }
 .pi-activity-trigger:is(:hover, [aria-expanded="true"]) { background: var(--pi-hover); color: var(--pi-ink); }
-.pi-activity-trigger[data-action="composer-issue"], .pi-activity-item:is([data-state="error"], [data-state="unknown"]) summary { color: var(--pi-danger); }
+.pi-activity-trigger[data-action="composer-issue"] { color: var(--pi-danger); }
 .pi-activity-trigger[data-action="composer-issue"], .pi-activity-trigger[data-action="composer-letters"] { flex: none; }
 .pi-operation-bar [data-action="composer-running"], .pi-operation-bar .pi-stage-elapsed { color: var(--pi-accent-strong); }
 .pi-composer-overlays > .pi-activity-trigger { align-self: flex-start; max-width: 100%; margin-bottom: .45rem; }
@@ -47,17 +47,16 @@
   box-shadow: var(--pi-shadow-overlay);
   backdrop-filter: var(--pi-glass);
 }
-.pi-activity-panel button:hover, .pi-activity-item[open] { background: var(--pi-hover); border-radius: .6rem; }
+.pi-activity-panel button:hover, [data-letter-id][open] { background: var(--pi-hover); border-radius: .6rem; }
 .pi-activity-panel[data-panel="running"]:has([data-state="running"]) .pi-stage-detail { display: none; }
-.pi-activity-item { min-width: 0; padding: 0 .5rem .1rem; overflow-wrap: anywhere; }
-.pi-activity-item summary { padding-block: .6rem; font-size: .87rem; cursor: pointer; }
-.pi-activity-item:not([open]) summary { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.pi-activity-item summary svg { vertical-align: middle; }
-.pi-activity-item pre { margin: 0 0 .45rem; overflow-wrap: anywhere; }
+[data-letter-id] { min-width: 0; padding: 0 .5rem .1rem; overflow-wrap: anywhere; }
+[data-letter-id] summary { padding-block: .6rem; font-size: .87rem; cursor: pointer; }
+[data-letter-id]:not([open]) summary { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+[data-letter-id] summary svg { vertical-align: middle; }
 @media (pointer: coarse) {
   .pi-composer-activity { height: 2.8rem; padding-bottom: 0; margin-top: -.45rem; }
-  .pi-activity-trigger, .pi-composer-activity .pi-context-usage, .pi-activity-panel button, .pi-operation-waiting { min-height: 44px; min-width: 44px; }
-  .pi-activity-item summary { min-height: 44px; }
+  .pi-activity-trigger, .pi-composer-activity .pi-context-usage, .pi-activity-panel:not([data-panel="running"]) button, .pi-operation-waiting { min-height: 44px; min-width: 44px; }
+  [data-letter-id] summary { min-height: 44px; }
 }
 
 #composer-quotes:empty { display: none; }

@@ -55,7 +55,7 @@ export function ToolBody({ kind, toolCallId, showResultImages, args, code, outpu
   const nested = nestedSummary(result);
   const record = kind === "ask" ? askRecord(args, result) : null;
   const nestedNode = nested.length ? <NestedCalls calls={nested} /> : null;
-  const genericInput = <CodeBlock code={code || t("toolCalls.body.noInput")} query={args ? { name: "json" } : undefined} {...inputOptions} />;
+  const genericInput = <CodeBlock code={(kind === "read" && args ? JSON.stringify(args) : code) || t("toolCalls.body.noInput")} query={args ? { name: "json" } : undefined} {...inputOptions} />;
   const cleaned = Boolean(output && output !== outputText);
   const details = isPayload(result?.details) ? result.details : undefined;
   const kernel = kind === "kernel_code";
@@ -80,7 +80,7 @@ export function ToolBody({ kind, toolCallId, showResultImages, args, code, outpu
   const mode = kernelCell?.mode ?? asText(details?.mode);
   const inputText = args && (kind === "bash" || kind === "write") ? toolInputText(kind, args) ?? code : code;
   const input: ReactNode = kernel ? <CodeBlock code={code} query={syntax ? { name: syntax } : undefined} mode="numbers" {...inputOptions} />
-    : kind === "read" || kind === "session_list" || (done && parsedDiff) ? null
+    : kind === "session_list" || (done && parsedDiff) ? null
     : record ? <AskRecord record={record} />
     : kind === "bash" ? <CodeBlock code={inputText} query={{ name: "shell" }} mode="prompt" {...inputOptions} />
     : kind === "write" ? <CodeBlock code={inputText} query={{ filename: asText(args?.path) }} mode="numbers" {...inputOptions} />
