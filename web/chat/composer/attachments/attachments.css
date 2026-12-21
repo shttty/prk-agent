@@ -11,6 +11,8 @@
 .pi-draft-file[data-attachment-state="failed"] { color: var(--pi-danger); }
 .pi-draft-file:has(.pi-draft-thumb) { position: relative; background: transparent; padding: 0; }
 .pi-draft-file:has(.pi-draft-thumb) [data-action="remove-attachment"] {
+  position: absolute;
+  inset: -6px -6px auto auto;
   background: transparent;
   border: 0;
   color: var(--pi-ink-2);
@@ -22,16 +24,21 @@
   background: var(--pi-surface);
   box-shadow: 0 0 0 1px var(--pi-line-strong);
 }
-/* Only a fine pointer can share the photo corner; the touch target sits beside the preview. */
-@media (pointer: fine) {
-  .pi-draft-file:has(.pi-draft-thumb) [data-action="remove-attachment"] {
-    position: absolute;
-    inset: -6px -6px auto auto;
-  }
-}
 .pi-draft-thumb { display: block; width: 5rem; height: 3.2rem; object-fit: cover; border-radius: .75rem; }
 .pi-draft-full { display: block; margin-inline: auto; max-width: 100%; max-height: 75dvh; object-fit: contain; }
 @media (pointer: coarse) {
   .pi-draft-file .mantine-ActionIcon-root { min-width: 44px; min-height: 44px; }
+  /* Keep the full hit box inside the chip's margins, clear of the photo centre and surrounding text. */
+  .pi-draft-file:has(.pi-draft-thumb) [data-action="remove-attachment"] { inset: -5px -8px auto auto; }
+  .pi-draft-file:has(.pi-draft-thumb) [data-action="remove-attachment"] svg { transform: translate(8.5px, -11.5px); }
   .pi-draft-thumb { width: 77px; height: 48px; }
+}
+@media (max-width: 700px) {
+  .pi-composer-input > p > :is(:first-child, :has(> .pi-attachment-list) + *) > .pi-attachment-list {
+    margin-inline-start: 0;
+  }
+  .pi-composer-input .pi-draft-file:not(:has(.pi-draft-thumb)) {
+    padding: 2px 0 2px 10px;
+    box-shadow: inset 0 0 0 1px var(--pi-line);
+  }
 }

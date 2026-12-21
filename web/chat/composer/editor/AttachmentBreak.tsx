@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef } from "react";
 import { useLexicalComposerContext } from "@lexical/react/LexicalComposerContext";
+import { TaskObjectNode } from "./TaskObjectNode.tsx";
 import { $getNodeByKey, $getSelection, $isRangeSelection, $isTextNode, type NodeKey } from "lexical";
 
 /** This break belongs to the chip's decoration, not to the editable paragraph or its history. */
@@ -27,7 +28,10 @@ export function AttachmentBreak({ nodeKey }: { nodeKey: NodeKey }) {
       const end = Array.from(host.getClientRects()).find((rect) => rect.width > 0);
       if (!end) return;
       const remaining = getComputedStyle(paragraph).direction === "rtl" ? end.left - line.left : line.right - end.right;
-      const fits = remaining >= line.width / 4;
+      // Only the opening run of uploads gets its own row on phones. Inline edits keep their reading order.
+      const leading = matchMedia("(max-width: 700px)").matches && node.getParentOrThrow().getIndexWithinParent() === 0 &&
+        [node, ...node.getPreviousSiblings()].every((item) => item instanceof TaskObjectNode && item.value && "id" in item.value);
+      const fits = !leading && remaining >= line.width / 4;
       if (lineBreak.hidden !== fits) lineBreak.hidden = fits;
       if (next || root.scrollHeight <= root.clientHeight) return;
       // The decorator mounts after Lexical has already scrolled the pre-layout caret into view.
