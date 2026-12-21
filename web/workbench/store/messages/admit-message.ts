@@ -25,7 +25,7 @@ import { confirmUnknownSends } from "./confirm-unknown-sends.ts";
 import { watchSendProgress } from "../session-stream/watch-send-progress.ts";
 import { markLocalSendFailed } from "./mark-local-send-failed.ts";
 import { draftObjects } from "../drafts/draft-objects.ts";
-import { messageText } from "../drafts/message-text.ts";
+import { projectMessage } from "../drafts/project-message.ts";
 
 const COMPLETED_OR_RUNNING = ["completed", "running"];
 const REJECTED_HEADLINES = { wake: "send.rejected.wake", runtime: "send.rejected.runtime", kernel: "send.rejected.kernel" } as const;
@@ -35,13 +35,15 @@ export async function admitMessage(ctx: StoreContext, message: string, queue: Se
   const name = ctx.state.selectedSessionId;
   if (!name) return false;
   const { attachments, references } = sendOptions;
-  const parts = draftObjects(sendOptions).map((object) => {
+  const mode = sendOptions.mode ?? "auto";
+  const control = isControlInput(message, mode);
+  // A comment prefix must not turn a slash command into an ordinary message.
+  const { text: body, objects } = control ? { text: message, objects: draftObjects(sendOptions) } : projectMessage(message, sendOptions);
+  const parts = objects.map((object) => {
     if ("id" in object) return { type: "browser-upload", source: "browser", path: object.path, offset: object.offset };
     const { note, ...part } = object;
     return part;
   });
-  // Receipts retain the editable draft; retries and retrieval start with the same uncombined text.
-  const body = messageText(message, references);
   if (body.length > 262144) {
     setNotice(ctx, t("send.tooLong"), "error");
     return false;
@@ -57,10 +59,10 @@ export async function admitMessage(ctx: StoreContext, message: string, queue: Se
     setNotice(ctx, t("send.tooManyObjects"), "error");
     return false;
   }
-  const mode = sendOptions.mode === "plain" || (!message.trim() && body.trimStart().startsWith("/")) ? "plain" : "auto";
   const payload = { requestId: id, message: body, mode, ...(parts.length ? { references: parts } : {}), ...(busy ? { queue: queue === "followUp" ? "followUp" : "steer" } : {}) };
   // The stream this send went out on tells the Gateway whether its record can settle an unknown result.
-  const local: LocalMessage = { status: "sending", text: message, streamId: ctx.state.session.streamId, ...(isControlInput(message, mode) ? {} : { optimistic: { sentAt: Date.now(), attachments, references, mode } }) };
+  // Receipts retain the editable draft; retries and retrieval start with the same uncombined text.
+  const local: LocalMessage = { status: "sending", text: message, streamId: ctx.state.session.streamId, ...(control ? {} : { optimistic: { sentAt: Date.now(), attachments, references, mode } }) };
   const localMessages = new Map(ctx.state.session.localMessages);
   if (retryOf) localMessages.delete(retryOf);
   localMessages.set(id, local);

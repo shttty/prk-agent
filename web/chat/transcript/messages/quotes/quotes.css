@@ -59,10 +59,10 @@
 }
 .pi-sent-reference svg { flex: none; margin-block-start: .12rem; color: var(--pi-accent-strong); }
 .pi-sent-reference:not(:disabled):hover { color: var(--pi-accent-strong); }
-.pi-message-attachments:has(.pi-sent-reference):not(:last-child) {
-  margin-block-start: 0;
-  padding-block-end: .45rem;
-  border-bottom: 1px solid var(--pi-line);
+.pi-message-attachments:has(.pi-sent-reference) { margin-block-start: 0; }
+.pi-message-body:has(.pi-sent-reference) .pi-markdown > hr {
+  margin-block: .7em;
+  border-top-color: var(--pi-line-strong);
 }
 @media (pointer: coarse) {
   .pi-composer-wrap { anchor-name: --pi-selection-dock; }

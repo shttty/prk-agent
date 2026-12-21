@@ -6,7 +6,8 @@ export function unsettledQuotes(localMessages: WorkbenchState["session"]["localM
   const quotes = [];
   for (const [requestId, { status, optimistic }] of localMessages) {
     if (!optimistic || status === "accepted") continue;
-    for (const quote of quoteNumbers(optimistic.references, quotes.length)) {
+    const references = optimistic.references.toSorted((a, b) => (a.offset ?? Infinity) - (b.offset ?? Infinity));
+    for (const quote of quoteNumbers(references, quotes.length)) {
       quotes.push({ ...quote, requestId, status });
     }
   }

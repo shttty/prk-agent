@@ -14,7 +14,9 @@ export function MessageReference({ reference }: { reference: Reference }) {
   const label = useReferenceLabel(reference);
   const custom = useContext(TurnContext)?.metadata.custom;
   const local = useWorkbench(state => custom?.sendState ? state.session.localMessages : undefined);
-  const number = local && reference.offset !== undefined ? unsettledQuotes(local).find(item => item.requestId === custom?.requestId && item.reference.offset === reference.offset)?.number : undefined;
+  // The projected quote offsets differ from the draft's. The request's quote order stays the same.
+  const index = local && text ? custom?.references?.findIndex((item) => item.offset === reference.offset) : undefined;
+  const number = local && index !== undefined ? unsettledQuotes(local).filter((item) => item.requestId === custom?.requestId)[index]?.number : undefined;
   if (type === "target-file") return <Badge variant="outline" tt="none" title={path}>@{name || path}</Badge>;
   const linked = Boolean(sessionId && (entryId || type === "session"));
   return <UnstyledButton className={text ? "pi-sent-reference" : "pi-task-object"} type="button" data-kind={type} data-action={linked ? "jump-reference" : undefined}
