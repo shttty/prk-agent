@@ -19,7 +19,7 @@
   transition: --pi-panel-open var(--pi-motion-base) var(--pi-motion-ease-sheet);
 }
 .desktop-sidebar[data-collapsed] { --pi-panel-open: 0; }
-/* The compact list can extend beyond its rail track without resizing dockview or its terminals. */
+/* The compact list can extend beyond its rail track without resizing the stage or its terminals. */
 .workbench[data-compact] { display: grid; grid-template: minmax(0, 1fr) / var(--pi-rail-width) minmax(0, 1fr); }
 .workbench[data-compact] > .desktop-sidebar { z-index: var(--pi-z-pane-overlay); }
 .workbench[data-compact] > .desktop-sidebar:not([data-collapsed]) { box-shadow: var(--pi-shadow-overlay); }
@@ -44,7 +44,7 @@
 /* The desktop stage owns internal dividers. The phone stage hosts the workspace overlay. */
 .pi-stage { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
 .workbench:has(> #session-splitter[data-dragging="true"]) > .desktop-sidebar { transition: none; }
-/* Regions keep to their own box: content with a z-index (Mantine Select chevrons, dockview overlays) must not paint over a neighbour. The columns clip as a whole; each region also clips and isolates itself. */
+/* Regions keep to their own box: content with a z-index (Mantine Select chevrons, layout overlays) must not paint over a neighbour. The columns clip as a whole; each region also clips and isolates itself. */
 .pi-columns { position: relative; flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: row; gap: var(--pi-card-gap); overflow: hidden; }
 .pi-chatcol { position: relative; flex: 1 1 0; min-width: 0; min-height: 0; display: flex; flex-direction: column; overflow: hidden; background: var(--pi-bg); }
 /* (no isolation on the chat column: the extension overlay inside it is position:fixed and keeps its global layer) */

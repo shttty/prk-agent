@@ -1,5 +1,5 @@
 /* A splitter draws one hairline inside its wider hit area without consuming any saved pane width. */
-.pi-stage-grid {
+.pi-stage-grid, .pi-editor {
   --flexlayout-splitter-size: 0px;
   --flexlayout-splitter-active-size: 8px;
   --flexlayout-font-family: var(--pi-font-ui);
@@ -43,9 +43,9 @@
 .pi-stage-grid .flexlayout__tab_button { padding: 0; border-radius: 12px; }
 .pi-stage-grid .flexlayout__tab_button:hover { background: var(--pi-hover); }
 .pi-stage-grid .pi-tab { height: 30px; border-radius: 12px; font-size: 13px; }
-.pi-stage-grid [role="tab"][aria-selected="true"] .pi-tab { background: var(--pi-selected); color: var(--pi-ink); }
-.pi-stage-grid [role="tab"][aria-selected="true"] .pi-tab > svg { color: var(--pi-accent); }
-.pi-stage-grid [role="tab"]:is([aria-selected="true"], :focus-within) .pi-tab-close { visibility: visible; }
+:is(.pi-stage-grid, .pi-editor) [role="tab"][aria-selected="true"] .pi-tab { background: var(--pi-selected); color: var(--pi-ink); }
+:is(.pi-stage-grid, .pi-editor) [role="tab"][aria-selected="true"] .pi-tab > svg { color: var(--pi-accent); }
+:is(.pi-stage-grid, .pi-editor) [role="tab"]:is([aria-selected="true"], :focus-within) .pi-tab-close { visibility: visible; }
 .pi-stage-grid .pi-tab-close { width: 22px; height: 22px; border-radius: 50%; }
 .pi-stage-grid .flexlayout__tab_toolbar { padding-inline: 2px; }
 .pi-stage-grid .pi-stage-actions { flex: none; }

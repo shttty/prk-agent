@@ -1,4 +1,4 @@
-import type { Orientation } from "dockview-react";
+import type { Orientation } from "../../../workspace/editor-layout/editor-layout-types.ts";
 
 /** What a layout records of a group: which kinds of panel it holds. Files and diffs are one kind. */
 export type PresetKind = "chat" | "files" | "terminal";
@@ -13,7 +13,7 @@ export type Preset = { orientation: Orientation; workspaceOpen: boolean; root: P
 /** A saved layout with its name. */
 export type SavedPreset = { name: string; layout: Preset };
 
-/** Where a new tab goes (dockview addPanel position options). */
+/** Where a new tab goes. */
 export type PanelPlacement = { position: { referenceGroup: string; direction?: "left" | "right" | "above" | "below" }; initialWidth?: number; initialHeight?: number; main?: boolean };
 
 /** What a planned leaf (planSlots) carries: the kinds, whether it is the main area and its index in tree order. */

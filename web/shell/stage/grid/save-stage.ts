@@ -1,5 +1,5 @@
 import { RowNode, TabSetNode, type Model } from "flexlayout-react";
-import { Orientation, type SerializedDockview } from "dockview-react";
+import type { SavedLayout } from "../../../workspace/editor-layout/editor-layout-types.ts";
 import type { Extent, GridNode, StageGrid } from "./grid-types.ts";
 import { CHAT_ID } from "./stage-constants.ts";
 import { tabParams } from "./tab-params.ts";
@@ -8,7 +8,7 @@ import { TERMINAL_COMPONENT, TERMINAL_RENDERER } from "../../../workspace/editor
 /** Persist the original grid format. Weights, unlike DOM rectangles, remain meaningful while chat is maximized.
  * Splitter handles overlay the row, taking no space out of it. */
 export function saveStage(model: Model, size: Extent) {
-  const panels: SerializedDockview["panels"] = {};
+  const panels: SavedLayout["panels"] = {};
   const root = model.getRootRow();
   if (!root) throw new Error("Missing stage root");
   const collect = (node: RowNode | TabSetNode, length: number, breadth: number): GridNode => {
@@ -29,7 +29,7 @@ export function saveStage(model: Model, size: Extent) {
     return { type: "branch", size: breadth, data: children.map((child) => collect(child, breadth, length * child.getWeight() / total)) };
   };
   const vertical = model.isRootOrientationVertical();
-  const grid: StageGrid = { ...size, orientation: vertical ? Orientation.VERTICAL : Orientation.HORIZONTAL,
+  const grid: StageGrid = { ...size, orientation: vertical ? "VERTICAL" : "HORIZONTAL",
     root: collect(root, vertical ? size.height : size.width, vertical ? size.width : size.height) };
   return { grid, panels, activeGroup: model.getActiveTabset()?.getId() };
 }

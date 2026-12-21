@@ -42,7 +42,7 @@ function fitBranch<L>(branch: GridBranch<L>, length: number, breadth: number, ho
   };
 }
 
-/** A serialized dockview grid (`{ root, width, height, orientation }`) with its sizes fitted to `width` x `height`: the
+/** A serialized stage grid (`{ root, width, height, orientation }`) with its sizes fitted to `width` x `height`: the
  * groups keep their sizes and the main area's side of every split takes the difference (see `share`). `isMain(group)`
  * and `isChat(group)` tell the main area's and the chat's group from a leaf's `data`. Pure: the input is not changed. */
 export function fitGrid<L>(grid: StageGrid<L>, width: number, height: number, tests: GridTests<L>): StageGrid<L> {

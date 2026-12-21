@@ -1,4 +1,4 @@
-import type { GroupviewPanelState, SerializedDockview } from "dockview-react";
+import type { SavedPanel, SavedLayout } from "./editor-layout-types.ts";
 import { isRecord } from "./is-record.ts";
 import { leaves } from "./leaves.ts";
 import { FILE_COMPONENT } from "./editor-layout-constants.ts";
@@ -10,7 +10,7 @@ import { PROMPT_PANEL_ID } from "./editor-layout-constants.ts";
 import { terminalPanelId } from "./terminal-panel-id.ts";
 /** A dock layout this module wrote, or null. `hosted`: panels the host page put in the grid itself (`{ id: component }`,
  * e.g. the desktop stage's chat), taken as they are. */
-export function parseSavedLayout(raw: string, hosted: Record<string, string> = {}): SerializedDockview | null {
+export function parseSavedLayout(raw: string, hosted: Record<string, string> = {}): SavedLayout | null {
   let saved: unknown;
   try { saved = JSON.parse(raw); } catch { return null; }
   if (!isRecord(saved) || !isRecord(saved.grid) || !isRecord(saved.panels)) return null;
@@ -18,12 +18,11 @@ export function parseSavedLayout(raw: string, hosted: Record<string, string> = {
   const ids = Object.keys(saved.panels);
   if (!groups || !groups.length || !ids.length) return null;
   const seen = new Set<string>();
-  const panels: Record<string, GroupviewPanelState> = {};
+  const panels: Record<string, SavedPanel> = {};
   for (const id of ids) {
     const entry = saved.panels[id];
     if (!isRecord(entry) || entry.id !== id) return null;
-    // The entry is saved JSON, shaped like dockview's own panel state; its fields are checked below.
-    const panel = entry as unknown as GroupviewPanelState;
+    const panel = entry as SavedPanel;
     const component = panel.contentComponent;
     if (Object.hasOwn(hosted, id)) {
       if (component !== hosted[id]) return null;
@@ -59,6 +58,6 @@ export function parseSavedLayout(raw: string, hosted: Record<string, string> = {
   }
   if (placed.size !== ids.length) return null;
   // Only the grid is kept: floating/popout/edge groups are not part of this editor.
-  // External input boundary: saved layout JSON; its leaves and panels were validated above, the grid shape is dockview's own.
-  return { grid: saved.grid as SerializedDockview["grid"], panels, ...(typeof saved.activeGroup === "string" ? { activeGroup: saved.activeGroup } : {}) };
+  // External input boundary: saved layout JSON; its leaves and panels were validated above.
+  return { grid: saved.grid as SavedLayout["grid"], panels, ...(typeof saved.activeGroup === "string" ? { activeGroup: saved.activeGroup } : {}) };
 }

@@ -9,5 +9,4 @@ export function renamePaths(ctx: EngineContext, from: string, to: string) {
     panel?.api.updateParameters({ path });
     panel?.api.setTitle(baseName(path));
   }
-  if (changes.length) ctx.emitChange();
 }

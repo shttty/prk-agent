@@ -51,7 +51,6 @@
   --pi-z-chat-search: 6;      /* local to the chat column: find-in-page bar over the transcript */
   --pi-z-chat-banner: 6;      /* local to the chat column / empty view: session banners (connection, reload, ...) floating over the top of the transcript; below the monitor panel, which is the thing the user opened last */
   --pi-z-chat-toast: 6;       /* local to the chat thread: plugin notify toasts over the top of the transcript; below the monitor panel like the banners */
-  --pi-z-dockview: 50;        /* local to the editor area: dockview drop overlays and popovers (--dv-overlay-z-index) */
   --pi-z-settings-sheet: 2;   /* local to the settings window: phone provider sheet + its scrim, over the page */
   --pi-z-settings-config: 3;  /* local to the settings window: plugin config slide-over + its scrim, over everything else there */
   --pi-z-settings-peek: 4;    /* local to the settings window: tool detail card (hover / long press) */

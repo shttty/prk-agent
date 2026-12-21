@@ -3,11 +3,10 @@ import { editorLayoutKey } from "../../../workspace/editor-layout/editor-layout-
 import { mergeSavedLayout } from "../../../workspace/editor-layout/merge-saved-layout.ts";
 export function resetLayout(workspaceSessionId: string | null, workspaceMounted: boolean) {
     layout.reset();
-    // The current session's split dock grid goes back to one group: a mounted workspace does that live (it watches the
-    // reset, terminals and unsaved files stay); otherwise its saved grid is rewritten so it opens merged.
+    // The mounted phone pane already has one group. Merge legacy splits even before its first mount.
     if (workspaceSessionId && !workspaceMounted) {
       const key = editorLayoutKey(workspaceSessionId);
       const merged = mergeSavedLayout(window.localStorage.getItem(key) ?? "");
-      if (merged) window.localStorage.setItem(key, merged);
+      if (merged) window.localStorage.setItem(key, JSON.stringify(merged));
     }
 }

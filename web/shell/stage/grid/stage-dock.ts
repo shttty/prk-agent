@@ -12,7 +12,6 @@ import { chatGroup } from "./chat-group.ts";
 import { cornerGroup } from "./corner-group.ts";
 import { fitPreferred } from "./fit-preferred.ts";
 import { flexModel } from "./flex-model.ts";
-import { stageGrid } from "./grid-of.ts";
 import { leafExtents } from "./leaf-extents.ts";
 import { refitPreferred } from "./refit-preferred.ts";
 import { saveStage } from "./save-stage.ts";
@@ -25,9 +24,9 @@ import { workspaceView } from "./workspace-view.ts";
 export function stageDock(sessionId: string, size: GridSize, forget: (path: string) => void, redraw: () => void) {
   const seed = seedGrid(readGrid(sessionId), size());
   let { main, preferred } = seed;
-  let laid = leafExtents(stageGrid(seed.saved.grid));
-  const stage = { model: flexModel(seed.saved), lastGroup: seed.saved.activeGroup };
-  const engine = createEngine(workspaceView(stage, size, forget));
+  let laid = leafExtents(seed.saved.grid);
+  const stage = { model: flexModel(seed.saved, "desktop"), size, lastGroup: seed.saved.activeGroup };
+  const engine = createEngine(workspaceView(stage, forget));
   const snapshot = () => saveStage(stage.model, size());
   const takeSplitSizes = () => {
     const current = leafExtents(snapshot().grid);
@@ -55,13 +54,13 @@ export function stageDock(sessionId: string, size: GridSize, forget: (path: stri
   };
   const arrange = (preset: Preset) => {
     const applied = applyPreset(snapshot(), preset, size());
-    const model = flexModel(applied.saved, stage.model);
+    const model = flexModel(applied.saved, "desktop", stage.model);
     stage.model.removeChangeListener(changed);
     stage.model = model;
     model.addChangeListener(changed);
     main = applied.main;
     preferred = applied.preferred;
-    laid = leafExtents(stageGrid(applied.saved.grid));
+    laid = leafExtents(applied.saved.grid);
     takeSplitSizes();
     save();
   };
@@ -109,6 +108,6 @@ export function stageDock(sessionId: string, size: GridSize, forget: (path: stri
       const chat = chatGroup(stage.model);
       if (chat.isMaximized() === open) stage.model.doAction(Actions.maximizeToggle(chat.getId()));
     },
-    dispose() { stage.model.removeChangeListener(changed); engine.dispose(); },
+    dispose() { stage.model.removeChangeListener(changed); },
   };
 }

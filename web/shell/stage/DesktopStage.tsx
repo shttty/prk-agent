@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useRef, useState, useReducer } from "react";
+import { lazy, useCallback, useEffect, useEffectEvent, useLayoutEffect, useRef, useState, useReducer } from "react";
 import "../../workspace/editor-dock/editor-dock.css";
 import "../../workspace/file-tree/file-tree.css";
 import "flexlayout-react/style/light.css";
@@ -30,6 +30,10 @@ import type { Preset } from "./presets/preset-types.ts";
 import { useWorkspaceVisibility } from "./use-workspace-visibility.ts";
 import type { StageControlsHost, StageShape } from "./stage-types.ts";
 
+
+const loadTerminal = () => import("../../workspace/terminal/TerminalDockPanel.tsx");
+void loadTerminal();
+const TerminalDockPanel = lazy(loadTerminal);
 
 type DesktopStageProps = {
   treeMax?: number;
@@ -113,7 +117,7 @@ export default function DesktopStage({ treeMax, api, sessionId, target, cwd, pla
         <StageCorner.Provider value={setCornerSlot}>
           <EditorContext.Provider value={work.editor}>
             <TerminalContext.Provider value={work.terminal}>
-              {model && corner && <StageLayout model={model} corner={corner} controls={host === "dock" ? controls : null} />}
+              {model && corner && <StageLayout model={model} TerminalPanel={TerminalDockPanel} corner={corner} controls={host === "dock" ? controls : null} />}
             </TerminalContext.Provider>
           </EditorContext.Provider>
         </StageCorner.Provider>

@@ -15,7 +15,7 @@ export const layoutKey = (name: string) => `pi.layout.${name}`;
 // Layout saved as whole documents beside the LAYOUT values. "重置布局" does not remove them: it re-arranges the current
 // session's grid by built-in layout 1 and leaves the user's saved layouts alone. Every document key starts with
 // `pi.layout.` and is read and written only by the layout store's own files.
-// - `grid.<sessionId>`: the desktop stage grid of one session (dockview JSON: groups, splits, sizes, tabs; `main`, the
+// - `grid.<sessionId>`: the desktop stage grid of one session (saved JSON: groups, splits, sizes, tabs; `main`, the
 //   group that absorbs size changes; `preferred`, the other groups' preferred sizes).
 // - `presets`: the user's saved layouts, one list for every session (names and arrangements with the groups' preferred
 //   sizes, no tabs).

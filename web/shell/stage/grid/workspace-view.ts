@@ -1,5 +1,5 @@
 import { Actions, DockLocation, TabNode, TabSetNode, type Model } from "flexlayout-react";
-import type { StageHost, WorkPanel, WorkGroup } from "../../../workspace/editor-dock/engine/engine-types.ts";
+import type { EngineHost, WorkPanel } from "../../../workspace/editor-dock/engine/engine-types.ts";
 import { FILE_COMPONENT } from "../../../workspace/editor-layout/editor-layout-constants.ts";
 import { layout } from "../../layout/layout-store.ts";
 import { KINDS } from "../presets/preset-kinds.ts";
@@ -12,8 +12,10 @@ import { tabParams } from "./tab-params.ts";
 
 const sides = { left: DockLocation.LEFT, right: DockLocation.RIGHT, above: DockLocation.TOP, below: DockLocation.BOTTOM };
 
-/** A live projection, never a second list of panels. The same workspace commands serve both engines. */
-export function workspaceView(stage: { model: Model; lastGroup?: string }, size: GridSize, forget: (path: string) => void): StageHost {
+type WorkspaceStage = { model: Model; lastGroup?: string; size: GridSize } | { model: Model; singleGroup: string };
+
+/** A live projection, never a second list of panels. */
+export function workspaceView(stage: WorkspaceStage, forget: (path: string) => void): EngineHost {
   const panel = (tab: TabNode): WorkPanel => {
     const id = tab.getId();
     const params = tabParams(tab);
@@ -29,17 +31,14 @@ export function workspaceView(stage: { model: Model; lastGroup?: string }, size:
       setTitle: (title) => stage.model.doAction(Actions.renameTab(id, title)),
     } };
   };
-  const view: StageHost = {
-    get groups() {
-      const groups: WorkGroup[] = [];
-      const chat = chatGroup(stage.model);
-      stage.model.visitNodes((node) => {
-        if (node instanceof TabSetNode && node !== chat) groups.push({ id: node.getId(), panels: node.getTabNodes().map(panel) });
-      });
-      return groups;
-    },
-    get panels() { return view.groups.flatMap((group) => group.panels); },
-    get activeGroup() { return view.groups.find((group) => group.id === stage.lastGroup); },
+  const groups = () => {
+    const result: TabSetNode[] = [];
+    const chat = "singleGroup" in stage ? undefined : chatGroup(stage.model);
+    stage.model.visitNodes((node) => { if (node instanceof TabSetNode && node !== chat) result.push(node); });
+    return result;
+  };
+  return {
+    get panels() { return groups().flatMap((group) => group.getTabNodes().map(panel)); },
     get activePanel() {
       const active = stage.model.getActiveTabset()?.getSelectedNode();
       return active && active.getId() !== CHAT_ID ? panel(active) : undefined;
@@ -49,17 +48,21 @@ export function workspaceView(stage: { model: Model; lastGroup?: string }, size:
       return tab instanceof TabNode && id !== CHAT_ID ? panel(tab) : undefined;
     },
     addPanel({ id, component, params, title, inactive }) {
+      const tab = { type: "tab", id, component, config: params, name: title };
+      if ("singleGroup" in stage) {
+        stage.model.doAction(Actions.addTab(tab, stage.singleGroup, DockLocation.CENTER, -1, !inactive));
+        return;
+      }
       const live = {
         chat: chatGroup(stage.model).getId(), active: stage.lastGroup ?? null,
-        groups: view.groups.map((group) => ({ id: group.id, kinds: [...new Set(group.panels.flatMap((item) => KINDS[item.api.component] ?? []))] })),
+        groups: groups().map((group) => ({ id: group.getId(), kinds: [...new Set(group.getTabNodes().flatMap((item) => KINDS[item.getComponent() ?? ""] ?? []))] })),
       };
       const preset = resolvePreset(layout.get().lastPreset);
-      const { position, initialWidth, initialHeight, main } = placeByPreset(preset, KINDS[component], live, size());
+      const { position, initialWidth, initialHeight, main } = placeByPreset(preset, KINDS[component], live, stage.size());
       const side = position.direction ? sides[position.direction] : DockLocation.CENTER;
-      const add = Actions.addTab({ type: "tab", id, component, config: params, name: title }, position.referenceGroup, side, -1, !inactive);
+      const add = Actions.addTab(tab, position.referenceGroup, side, -1, !inactive);
       if (position.direction) add.setUserData({ id, initialWidth, initialHeight, main });
       stage.model.doAction(add);
     },
   };
-  return view;
 }
