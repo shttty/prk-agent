@@ -16,7 +16,7 @@ description: Use when changing or verifying the PRK Web workbench.
 - `web/` communicates with the backend only through same-origin `/api` HTTP, SSE and WebSocket routes. Frontend code does not import `src/`, except `import type` from `src/gateway/wire/web-types.ts` (see [Types](#types)). Vite rewrites `Origin` only for requests from the page's own origin; preserve the backend's origin checks.
 - Take conversation, session and tool availability from Gateway and SDK state. Do not add shadow user messages, deduplicate by text, or infer progress the backend does not report. Preserve narrow render dependencies; snapshots and terminal telemetry should not rerender unrelated conversation content.
 - Use the design system and `--pi-*` tokens. Keep separate light and dark contrast checks and verify desktop and phone layouts. Put message actions on that message, session actions in its sidebar menu or detail panel, and reserve `/` for command input, skills and templates.
-- User-facing notices state what happened and, if useful, one next action. Prefer existing alerts and status pills over duplicate notices. Keep the chat non-dockable and use the workspace for file and terminal panels.
+- User-facing notices state what happened and, if useful, one next action. Prefer existing alerts and status pills over duplicate notices. Keep chat fixed. On desktop, group files, diffs and the prompt viewer separately from terminals. On phones, use one full-screen workspace tabset. See [workspace layouts](../../../docs/design-notes/workspace.md#桌面舞台与布局预设).
 - For SDK component and tool renderer semantics, read [Pi SDK references](../../../docs/pi-sdk/README.md). Cross-process interface changes follow [the contract](../../../docs/contract.md).
 
 ## UI text
@@ -64,7 +64,7 @@ Let the component library lay things out; CSS keeps only what no layout componen
 | Full screen | `Modal` (`fullScreen`), `Drawer` |
 | Reset a button | `UnstyledButton`; spacing and size through style props (`p`, `w`, `h`, `fz`) |
 
-Do not measure in JS to write CSS variables or `style={{ left, top }}` and position absolutely. Allowed exceptions, each with a comment saying why at the place it is used: virtual list row positioning; dockview and xterm internals; badges and notification dots; drag handles and sliding knobs; exit copies of elements that are already gone (`design-system/motion/ghost`) and cross-fade layers that must overlap (`Crossfade`). A new exception needs the same comment.
+Do not measure in JS to write CSS variables or `style={{ left, top }}` and position absolutely. Allowed exceptions, each with a comment saying why at the place it is used: virtual list row positioning; FlexLayout and xterm internals; badges and notification dots; drag handles and sliding knobs; exit copies of elements that are already gone (`design-system/motion/ghost`) and cross-fade layers that must overlap (`Crossfade`). A new exception needs the same comment.
 
 When migrating a component, move spacing, alignment, sizing and typography from its stylesheet into layout props, then delete the CSS rules and class names nothing else uses (check `rg` across `web/` and `test/`: other files select some of them, for example `.tri-status`).
 
