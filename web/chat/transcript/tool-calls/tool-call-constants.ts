@@ -13,3 +13,5 @@ export const TOOL_ACTION_ICONS = new Map(Object.entries({
   bash: IconTerminal2, grep: IconSearch, find: IconSearch, ask: IconMessageCircleQuestion,
   session_send: IconMail, session_list: IconListDetails, session_spawn: IconGitBranch,
 }));
+
+export const TOOL_RESULT_ROWS = 4;
