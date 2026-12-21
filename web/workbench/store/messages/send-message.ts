@@ -20,7 +20,7 @@ export async function sendMessage(ctx: StoreContext, text: string, queueOrOption
   const draft = ctx.draftRevision;
   const captured = typeof queueOrOptions === "string" ? options : queueOrOptions;
   const sendOptions = { ...captured, attachments: captured.attachments || ctx.state.attachments, references: captured.references || ctx.state.references };
-  if (!text.trim() && !sendOptions.attachments.length && !sendOptions.references.some(({ note }) => note?.trim())) return false;
+  if (!text.trim() && !sendOptions.attachments.length && !sendOptions.references.length) return false;
   if (sendOptions.attachments.some(({ path }) => path === undefined)) {
     setNotice(ctx, t("send.uploadsPending"), "warning");
     return false;

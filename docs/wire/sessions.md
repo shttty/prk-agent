@@ -126,7 +126,7 @@ References：`{type,source,target,sessionId,path,...}`。Target-file reference �
 
 ### 编辑器引用
 
-`send.message` 只含用户正文。Web 的 `@` 选目标文件，`@@` 选会话，引用和上传路径按编辑顺序放在 `references`。`offset` 从零起，文本按 UTF-16 码元计，每个先前对象占一位；省略表示追加到末尾。不得越界、倒序或切开代理对。正文、引用与附件沿用同一份会话草稿和发送回执。
+`send.message` 只含用户正文。直接发送与运行中补充均允许只发引用或已上传附件，此时 `message` 为 `""`；没有引用或附件时，正文必须含非空白字符。Web 的 `@` 选目标文件，`@@` 选会话，引用和上传路径按编辑顺序放在 `references`。`offset` 从零起，文本按 UTF-16 码元计，每个先前对象占一位；省略表示追加到末尾。不得越界、倒序或切开代理对。正文、引用与附件沿用同一份会话草稿和发送回执。
 
 整条和划词引用均为 `{type:"message",source:"user",text,name?,sessionId?,entryId?,offset?}`；`text` 是用户提交的内容，没有修改前副本。`sessionId` 和 `entryId` 同时出现，定位源会话的原生条目；尚无持久条目时只保留引文，不提供回跳。定位只读当前分支，不改变来源会话的叶节点。
 

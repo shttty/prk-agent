@@ -14,14 +14,12 @@ export function validateMessageParams(p: Record<string, unknown>, limits: Limits
   const refs = p.references === undefined ? [] : p.references;
   if (!Array.isArray(refs) || refs.length > limits.referencesMax) return invalid();
   let previous = 0;
-  let uploaded = false;
   for (const [index, ref] of refs.entries()) {
     if (!validReference(ref, limits)) return invalid();
     // Each object occupies one position, independent of the length of its display label.
     const position = ref.offset === undefined ? p.message.length : ref.offset - index;
     if (position < previous || position > p.message.length || /[\uDC00-\uDFFF]/u.test(p.message.charAt(position))) return invalid();
     previous = position;
-    uploaded ||= ref.type === "browser-upload";
   }
-  if (!uploaded && !p.message.trim()) return invalid();
+  if (!refs.length && !p.message.trim()) return invalid();
 }

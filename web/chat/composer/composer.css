@@ -211,8 +211,6 @@
 
 .pi-composer .pi-composer-send.is-queue { padding-inline: .8rem .65rem; font-size: .82rem; font-weight: 600; }
 
-.pi-composer .pi-composer-send.is-idle-hidden { display: none !important; }
-
 /* Send (when it can send) and stop read as the primary control: an accent disc, as solid as a primary button. Disabled send
    stays the quiet surface tone, so "can send" and "cannot send" are told apart at a glance. */
 
