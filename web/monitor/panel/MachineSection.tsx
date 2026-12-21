@@ -29,7 +29,9 @@ export function MachineSection({ detailed, monitor, now, history, windowMs }: Ma
         <Reading series="cpu" name="CPU" value={cpu} />
         <Reading series="memory" name={t("monitor.machine.memory")} value={memory ? percent(memory.percent) : null} />
       </Group>
-      {window && (primary || secondary) && <LineChart points={primary} memory={secondary} from={window[0]} to={window[1]} max={100} />}
+      {window && (primary || secondary)
+        ? <LineChart points={primary} memory={secondary} from={window[0]} to={window[1]} max={100} />
+        : <div className="pi-chart" aria-hidden="true" />}
     </> : machine ? <>
       <Metric id="monitor-cpu" title="CPU" value={cpu} unit="%" detail={machine.cpu.cores ? t("monitor.machine.cores", { count: machine.cpu.cores }) : ""} points={primary} window={window} max={100} />
       <Metric id="monitor-memory" title={t("monitor.machine.memory")} value={memory ? percent(memory.percent) : null} unit="%" detail={memory ? `${formatBytes(memory.used)} / ${formatBytes(memory.total)}` : ""} points={secondary} window={window} max={100} />

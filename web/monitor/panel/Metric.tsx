@@ -24,7 +24,9 @@ export function Metric({ id, title, value, unit, detail, points, window, max, na
       <b className="pi-monitor-metric-value">{value ?? "—"}{value !== null && unit}</b>
       <Text component="span" ms="auto" ta="right" className="pi-monitor-metric-detail">{detail}</Text>
     </Group>
-    {points && window ? <LineChart points={points} from={window[0]} to={window[1]} max={max} /> : null}
+    {points && window
+      ? <LineChart points={points} from={window[0]} to={window[1]} max={max} />
+      : name === undefined ? <div className="pi-chart" aria-hidden="true" /> : null}
     {error ? <InlineAlert className="pi-monitor-error">{error}</InlineAlert> : null}
   </Flex>;
 }
