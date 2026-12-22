@@ -23,7 +23,7 @@ test("a send shows until the SDK records it, matched by request and operation, n
 
 
 test("pending and unsuccessful sends keep their content, status and sources in the bubble", () => {
-  const metadata = { ...optimistic, attachments: [{ path: "/upload/example.png" }], references: [{ type: "session", source: "note" }] };
+  const metadata = { ...optimistic, attachments: [{ id: "a1", name: "example.png", type: "image/png", size: 1, loaded: 1, path: "/upload/example.png" }], references: [{ type: "session", source: "note" }] };
   for (const status of ["sending", "unknown", "failed"]) {
     const [message] = pendingUserMessages(new Map([["id", { status, text: "hi", streamId: "s", optimistic: metadata, error: "link lost" }]]), null);
     assert.equal(message.metadata.custom.sendState, status);
@@ -37,7 +37,7 @@ test("pending and unsuccessful sends keep their content, status and sources in t
 
 test("an attachment-only failed bubble has copyable contents", () => {
   const [message] = pendingUserMessages(new Map([["id", {
-    status: "failed", text: "", streamId: "s", optimistic: { ...optimistic, attachments: [{ path: "/upload/file.png" }] },
+    status: "failed", text: "", streamId: "s", optimistic: { ...optimistic, attachments: [{ id: "a1", name: "file.png", type: "image/png", size: 1, loaded: 1, path: "/upload/file.png" }] },
   }]]), null);
   assert.equal(message.metadata.custom.copyText, "/upload/file.png");
 });
