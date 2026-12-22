@@ -14,7 +14,6 @@ import { mergeEntry } from "../updates/merge-entry.ts";
 import { reconcileRequest } from "./reconcile-request.ts";
 import { persistCurrentSession } from "../drafts/persist-current-session.ts";
 import { addActivity } from "../notices/add-activity.ts";
-import { printable } from "../../payloads/printable.ts";
 import { restoreReturnedMessages } from "../drafts/restore-returned-messages.ts";
 import { handleOperationCompletion } from "./handle-operation-completion.ts";
 import { applyKernelTelemetry } from "./apply-kernel-telemetry.ts";
@@ -73,17 +72,17 @@ export function handleHostEvent(ctx: StoreContext, value: unknown) {
   } else if (event.type === "request_rejected") {
     const requestIdValue = safeText(event.requestId);
     if (requestIdValue) markLocalSendFailed(ctx, requestIdValue, safeText(details.error) || t("stream.activity.rejectedMessage"));
-    addActivity(ctx, { title: t("stream.activity.rejected"), time: event.timestamp, meta: printable(event.details), tone: "error" });
+    addActivity(ctx, { title: t("stream.activity.rejected"), time: event.timestamp, meta: "", tone: "error" });
     persistCurrentSession(ctx);
   } else if (event.type === "operation_cancel_requested") {
     const operationId = safeText(event.operationId);
     patchSession(ctx, { operations: mergeEntry(ctx.state.session.operations, operationId, { cancelRequested: true }) });
     restoreReturnedMessages(ctx, operationId, details.returnedMessages, event.sessionId);
-    addActivity(ctx, { title: t("stream.activity.cancelling"), time: event.timestamp, meta: operationId, tone: "notice" });
+    addActivity(ctx, { title: t("stream.activity.cancelling"), time: event.timestamp, meta: "", tone: "notice" });
   } else if (event.type === "operation_completed") {
     handleOperationCompletion(ctx, event.details, event);
   } else if (event.type === "host_closed") {
-    if (Number(details.failureCount) > 0) addActivity(ctx, { title: t("stream.activity.cleanup"), time: event.timestamp, meta: printable(event.details), tone: "error" });
+    if (Number(details.failureCount) > 0) addActivity(ctx, { title: t("stream.activity.cleanup"), time: event.timestamp, meta: "", tone: "error" });
     const closing = ctx.state.session.snapshot;
     patchSession(ctx, { snapshot: closing ? { ...closing, state: "closed" } : closing });
     if (ctx.state.selectedSessionId) updateSessionRow(ctx, ctx.state.selectedSessionId, { state: "closed" });

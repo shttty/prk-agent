@@ -1,6 +1,5 @@
 export default {
   activity: {
-    errorDetail: "{{operationId}} · {{error}}",
     rejectedMessage: "Request rejected. Message not sent.",
     rejected: "Request rejected",
     cancelling: "Cancellation requested · Completion not yet confirmed",

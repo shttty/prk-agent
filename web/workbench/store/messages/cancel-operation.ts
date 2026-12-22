@@ -47,8 +47,8 @@ export async function cancelOperation(ctx: StoreContext, target?: StopTarget | n
     if (requested) {
       // The terminal event can arrive before this response; never show a pending banner for a settled operation.
       if (!ctx.state.session.operations.get(operationId)?.completion) setBanner(ctx, t("send.cancel.pending"), "warning", { kind: "cancel-pending", operationId });
-      addActivity(ctx, { title: t("send.cancel.requested"), time: new Date().toISOString(), meta: operationId, tone: "notice" });
-    } else addActivity(ctx, { title: t("send.cancel.result", { status: safeText(reply.status) || t("send.cancel.unknownStatus") }), time: new Date().toISOString(), meta: operationId, tone: reply.status === "not_found" ? "error" : "notice" });
+      addActivity(ctx, { title: t("send.cancel.requested"), time: new Date().toISOString(), meta: "", tone: "notice" });
+    } else addActivity(ctx, { title: t("send.cancel.result", { status: safeText(reply.status) || t("send.cancel.unknownStatus") }), time: new Date().toISOString(), meta: "", tone: reply.status === "not_found" ? "error" : "notice" });
     return requested;
   } catch (error) {
     if (!isCurrent()) return false;

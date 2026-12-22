@@ -35,6 +35,6 @@ export function settleUnknownSend(ctx: StoreContext, requestId: string, status: 
       session: { ...ctx.state.session, localMessages, transcriptRevision: ctx.state.session.transcriptRevision + 1 },
     });
   }
-  if (status !== "unknown") addActivity(ctx, { title: status === "refused" ? t("send.activity.undelivered") : t("send.activity.delivered"), time: new Date().toISOString(), meta: requestId, tone: status === "refused" ? "notice" : "" });
+  if (status !== "unknown") addActivity(ctx, { title: status === "refused" ? t("send.activity.undelivered") : t("send.activity.delivered"), time: new Date().toISOString(), meta: "", tone: status === "refused" ? "notice" : "" });
   persistCurrentSession(ctx);
 }
