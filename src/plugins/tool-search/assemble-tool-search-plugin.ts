@@ -7,11 +7,9 @@ export function assembleToolSearchPlugin(discovery?: ToolDiscovery): ExtensionFa
   return (pi) => {
     for (const tool of createDiscoveryTools(discovery)) pi.registerTool(tool);
     if (!discovery) return;
-    pi.on("context_with_system", (event) => {
+    pi.on("before_agent_start", (event) => {
       const content = renderToolCatalog(discovery.declarations());
-      return { messages: event.messages.map((message) => message.role !== "system" ? message : {
-        ...message, sections: { ...message.sections, tool_catalog: content ? `<tool_catalog>\n${content}\n</tool_catalog>` : null },
-      }) };
+      if (content) event.systemPromptOptions.sections.tool_catalog = content;
     });
   };
 }

@@ -41,18 +41,17 @@ export function assembleKernelPlugin(tool: PythonToolClient["tool"], runtime?: {
     if (client && session) registerCellTools(pi, client, session);
     pi.on("session_shutdown", () => { stopEvents?.(); });
     pi.on("session_compact", () => runtime.afterCompaction());
-    pi.on("context_with_system", (event) => {
+    pi.on("before_agent_start", (event) => {
       const enabled = runtime.toolEnabled();
       const kernel = enabled ? renderKernel(runtime.prompt()) : "";
       const gatewayCalls = enabled ? renderGatewayCalls() : "";
-      const titled = runtime.titleRequired?.() === true;
-      return { messages: event.messages.map((message) => message.role !== "system" ? message : {
-        ...message,
-        ...(titled && message.toolsAdded ? { toolsAdded: message.toolsAdded.map((added) => added.name === tool.name ? requireCellTitle(added) : added) } : {}),
-        sections: { ...message.sections,
-          kernel: kernel ? `<kernel>\n${kernel}\n</kernel>` : null,
-          gateway_calls: gatewayCalls ? `<gateway_calls>\n${gatewayCalls}\n</gateway_calls>` : null,
-        },
+      if (kernel) event.systemPromptOptions.sections.kernel = kernel;
+      if (gatewayCalls) event.systemPromptOptions.sections.gateway_calls = gatewayCalls;
+    });
+    pi.on("context_with_system", (event) => {
+      if (runtime.titleRequired?.() !== true) return;
+      return { messages: event.messages.map((message) => message.role !== "system" || !message.toolsAdded ? message : {
+        ...message, toolsAdded: message.toolsAdded.map((added) => added.name === tool.name ? requireCellTitle(added) : added),
       }) };
     });
   };

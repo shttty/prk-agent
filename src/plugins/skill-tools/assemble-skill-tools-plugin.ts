@@ -29,11 +29,9 @@ export function assembleSkillToolsPlugin(library: Pick<SkillLibrary, "directory"
       if (event.toolName === "skill_read") library.recordRead(resolve(library.directory, event.input.path), runtime.sessionId());
       else if (runtime.nativeToolsEnabled() && event.toolName === "read" && isAbsolute(event.input.path)) library.recordRead(event.input.path, runtime.sessionId());
     });
-    pi.on("context_with_system", (event) => {
+    pi.on("before_agent_start", (event) => {
       const content = runtime.enabled() ? renderSkillTools({ autoSkills: runtime.autoSkills() }, runtime.callableTools()) : "";
-      return { messages: event.messages.map((message) => message.role !== "system" ? message : {
-        ...message, sections: { ...message.sections, skill_tools: content ? `<skill_tools>\n${content}\n</skill_tools>` : null },
-      }) };
+      if (content) event.systemPromptOptions.sections.skill_tools = content;
     });
   };
 }

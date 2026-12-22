@@ -145,7 +145,7 @@ test("persist custom policies and only changed factory fields, preserving omitte
 test("main prompt drops hardcoded 10s/no-children copy and appends optional instructions", () => {
   const base = renderMain();
   assert.doesNotMatch(base, /timeout=10|10 seconds|Main has no child sessions/);
-  assert.match(renderMain("Prefer small for quick checks."), /Prefer small for quick checks\.\n<\/main>$/);
+  assert.match(renderMain("Prefer small for quick checks."), /Prefer small for quick checks\.$/);
   assert.equal(renderMain("   "), base);
 });
 

@@ -67,7 +67,7 @@
 - 默认远程包必须沿用 `config.toml`，实例远程包必须沿用 `instances.toml`；同名实例记录必须覆盖默认记录，不得另建安装数据库。
 - 远程包与位置保存必须保留连接凭据及无关配置，并沿用能力变更通知和空闲重载，不得热替换运行中插件。
 - `session.noExtensions` 不得禁用显式配置的远程安装列表。
-- `session.delegation` 必须只允许 gated／restrained／eager，默认 eager；会话选择必须写入原生 `gateway-native-session-state`，不得修改其他会话或全局默认；每次模型请求必须经公开 `context_with_system` 钩子读取当前级别，休眠能力查询不得唤醒会话。
+- `session.delegation` 必须只允许 gated／restrained／eager，默认 eager；会话选择必须写入原生 `gateway-native-session-state`，不得修改其他会话或全局默认；每次运行开始必须经公开 `before_agent_start` 钩子读取当前级别，休眠能力查询不得唤醒会话。
 - 手工修改其他行为配置必须重启所属命令。
 - 显式能力及终端设置保存接口不得解释为全量配置热重载。
 - `learning.autoTools` 和 `learning.autoSkills` 必须分别控制对应主动学习提示与后台技能／工具复盘能力；`learning.review`、`learning.reviewToolCalls` 与 `learning.reviewOnResult` 控制后台技能／工具复盘的开关、阈值与派生子会话交付触发。

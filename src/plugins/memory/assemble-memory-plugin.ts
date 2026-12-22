@@ -67,15 +67,10 @@ export function assembleMemoryPlugin(store: MemoryStore | undefined, scope: Memo
       const content = runtime.enabled() ? renderMemory(runtime.callableTools(), settings?.layers, scope.project, main) : "";
       return { settings, main, content };
     };
-    pi.on("context_with_system", (event) => {
-      const { content } = render();
-      return { messages: event.messages.map((message) => message.role !== "system" ? message : {
-        ...message, sections: { ...message.sections, memory: content ? `<memory>\n${content}\n</memory>` : null },
-      }) };
-    });
-    // Persisted by Pi as a custom message after the input, then replayed unchanged on every later request.
-    pi.on("before_agent_start", () => {
+    // The review reminder is a custom message: Pi saves it after the input and replays it unchanged on every later request.
+    pi.on("before_agent_start", (event) => {
       const { settings, main, content } = render();
+      if (content) event.systemPromptOptions.sections.memory = content;
       if (!content || !settings?.review.enabled) { reset(); return; }
       if (inputs < settings.review.userTurns && calls < settings.review.toolCalls) return;
       reset();
