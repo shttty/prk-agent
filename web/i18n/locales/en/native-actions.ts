@@ -8,15 +8,15 @@ export default {
   },
   result: {
     sessionFile: "Session file",
-    failed: "Native action failed.",
-    activity: "Native action · {{status}}",
+    failed: "Action failed.",
+    activity: "Action · {{status}}",
     reload: "Reloaded.",
     tree: "Rolled back to before this message.",
     clone: "Cloned as a new session.",
     invalid: "Invalid action result.",
     dequeued_one: "Moved {{count}} queued message back to the composer.", dequeued_other: "Moved {{count}} queued messages back to the composer.",
     empty: "No queued messages.",
-    copied: "Native content copied.",
+    copied: "Copied.",
     copyFailed: "Copy failed. Copy manually.",
     shown: "Message images are now visible in the browser.",
     hidden: "Message images are now hidden in the browser.",
@@ -24,13 +24,13 @@ export default {
   },
   cancel: {
     requested: "Cancellation requested.",
-    failed: "Failed to cancel native action."
+    failed: "Couldn’t cancel."
   },
   execute: {
-    failed: "Native action failed."
+    failed: "Action failed."
   },
   catalog: {
-    failed: "Failed to load command catalog.",
-    unavailable: "Native capability catalog unavailable."
+    failed: "Couldn’t load the command list.",
+    unavailable: "Couldn’t load the command list."
   }
 } as const;

@@ -15,14 +15,14 @@ export default {
     retry: "正在重试", processing: "运行中 · 阶段未知",
   },
   operation: {
-    running: "正在执行 {{action}}…",
-    native: "原生操作", waiting: "等待执行端确认",
-    cancel: "取消原生操作", separator: " · ", thinking: "思考中",
+    running: "正在执行…",
+    waiting: "等待执行端确认",
+    cancel: "取消", separator: " · ", thinking: "思考中",
   },
   input: {
     unknown: "没有 {{command}} 这个命令。",
     escapePrefix: "再按一次 ", escapeSuffix: " 停止任务",
-    native: "这段开头会被当作原生输入。", plain: "按普通文本发送",
+    native: "以 / 开头会当作命令执行。", plain: "按普通文本发送",
     label: "发送给助手的任务", drop: "松开引用该会话",
     stopTitle: "停止任务", stopLabel: "停止任务",
     queueLabel: "发送消息", sendLabel: "发送消息",

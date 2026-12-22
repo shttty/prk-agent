@@ -15,14 +15,14 @@ export default {
     retry: "Retrying", processing: "Running · Stage unknown",
   },
   operation: {
-    running: "Running {{action}}…",
-    native: "Native action", waiting: "Waiting for confirmation from the executor",
-    cancel: "Cancel native action", separator: " · ", thinking: "Thinking",
+    running: "Running…",
+    waiting: "Waiting for confirmation from the executor",
+    cancel: "Cancel", separator: " · ", thinking: "Thinking",
   },
   input: {
     unknown: "Unknown command: {{command}}.",
     escapePrefix: "Press ", escapeSuffix: " again to stop the task",
-    native: "This prefix triggers native input.", plain: "Send as plain text",
+    native: "Text starting with / runs as a command.", plain: "Send as plain text",
     label: "Task for the assistant", drop: "Drop to reference this session",
     stopTitle: "Stop task", stopLabel: "Stop task",
     queueLabel: "Send message", sendLabel: "Send message",

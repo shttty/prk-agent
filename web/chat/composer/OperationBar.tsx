@@ -7,7 +7,6 @@ import { toolKey } from "../../workbench/payloads/tool-runs/tool-key.ts";
 import { turnActivity } from "./turn-activity.ts";
 import { memo } from "react";
 import { Button, Group, Text, UnstyledButton } from "@mantine/core";
-import { safeText } from "../../workbench/payloads/safe-text.js";
 import type { ChatActions } from "../thread/chat-actions-types.ts";
 import { useWorkbench } from "../../workbench/subscription/use-workbench.ts";
 import { WorkingIndicator } from "../extension-ui/WorkingIndicator.tsx";
@@ -40,7 +39,7 @@ export const OperationBar = memo(function OperationBar({ actions }: { actions: C
   const cancelling = stage === "cancelling";
   const showWorking = stage && stage !== "compacting" && stage !== "retry" && !cancelling && !waiting;
   const visible = stage && (!showWorking || working?.visible !== false);
-  const detail = stageText || t("composer.operation.running", { action: safeText(runningNative?.action) || t("composer.operation.native") });
+  const detail = stageText || t("composer.operation.running");
   const text = stage && THINKING_STAGES.has(stage) ? t("composer.operation.thinking") : detail;
   return (
     <Group id="operation-bar" hidden={!visible && !runningNative && !statusEntries?.length} className="pi-operation-bar operation-bar" gap={6} wrap="nowrap">
