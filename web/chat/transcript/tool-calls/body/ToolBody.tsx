@@ -78,7 +78,6 @@ export function ToolBody({ kind, toolCallId, showResultImages, args, code, outpu
   // Before the first cell event only a live kernel call is known to target Python. Historical calls may be Bun.
   const language = kernelCell?.language ?? (kernel ? asText(details?.language) || (toolState === "running" ? "python" : "") : "");
   const syntax = language === "bun" ? "typescript" : language === "python" ? "python" : undefined;
-  const mode = kernelCell?.mode ?? asText(details?.mode);
   const inputText = args && (kind === "bash" || kind === "write") ? toolInputText(kind, args) ?? code : code;
   const input: ReactNode = kernel ? <CodeBlock code={code} query={syntax ? { name: syntax } : undefined} mode="numbers" {...inputOptions} />
     : kind === "session_list" || (done && parsedDiff) ? null
@@ -133,18 +132,18 @@ export function ToolBody({ kind, toolCallId, showResultImages, args, code, outpu
   }
   const meta = kind === "bash" ? bashMeta(args) : "";
   const label = error ? t("toolCalls.body.error") : running ? t("toolCalls.body.log") : done && parsedDiff ? t("toolCalls.body.changes") : t("toolCalls.body.result");
+  const inputSection = <ToolSectionContent fixed={kernel} label={record ? t("toolCalls.body.ask") : kernel ? t("toolCalls.body.code") : t("toolCalls.body.input")}
+    text={record && !outputNode ? output : inputText} formatted={Boolean(record && !outputNode)} preview={Boolean(inputDeferred)}
+    detail={kernel ? <span data-kind="kernel-language" data-language={language || undefined}>
+      {[syntax ? language === "bun" ? "Bun" : "Python" : "", t("toolCalls.body.lines", { count: inputDeferred ? inputDeferred.lines - Number(code.endsWith("\n")) : splitRows(code).rows.length })].filter(Boolean).join(t("toolCalls.body.separator"))}
+    </span> : kind === "bash" ? <span className="pi-command-preview">{firstLine(inputText)}</span> : null}>
+    {input}
+    {meta ? <div className="pi-io-note" data-kind="meta" data-timeout-seconds={Number(args?.timeout)}>{meta}</div> : null}
+  </ToolSectionContent>;
   return (
     <div className="pi-io" data-kind={kind}>
-      {input ? <details className="pi-io-section" data-section="input" open={!kernel && kind !== "bash"}>
-        <ToolSectionContent label={record ? t("toolCalls.body.ask") : kernel ? t("toolCalls.body.code") : t("toolCalls.body.input")} text={record && !outputNode ? output : inputText}
-          formatted={Boolean(record && !outputNode)} preview={Boolean(inputDeferred)}
-          detail={kernel ? <span data-kind="kernel-language" data-language={language || undefined}>
-            {[syntax ? language === "bun" ? "Bun" : "Python" : "", mode, t("toolCalls.body.lines", { count: inputDeferred ? inputDeferred.lines - Number(code.endsWith("\n")) : splitRows(code).rows.length })].filter(Boolean).join(t("toolCalls.body.separator"))}
-          </span> : kind === "bash" ? <span className="pi-command-preview">{firstLine(inputText)}</span> : null}>
-          {input}
-          {meta ? <div className="pi-io-note" data-kind="meta" data-timeout-seconds={Number(args?.timeout)}>{meta}</div> : null}
-        </ToolSectionContent>
-      </details> : null}
+      {input && kernel ? <div className="pi-io-section" data-section="input" data-fixed>{inputSection}</div>
+        : input ? <details className="pi-io-section" data-section="input" open={kind !== "bash"}>{inputSection}</details> : null}
       {outputNode || imageCount ? <details className="pi-io-section" data-section="output" data-error={error || undefined} open>
         {kernelCell ? outputNode : <ToolSectionContent label={label} text={outputDeferred?.preview ?? output} preview={Boolean(outputDeferred) || running} formatted={formatted}
           detail={imageCount ? <span data-kind={kernel ? "kernel-images" : "tool-images"} data-count={imageCount}>{t("toolCalls.body.images", { count: imageCount })}</span>

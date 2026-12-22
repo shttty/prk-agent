@@ -57,7 +57,7 @@ export function ToolRow(props: ToolRowProps) {
   const runningLabel = kernelCell?.stopping ? "toolCalls.row.stopping" : kernelCell?.freezing ? "toolCalls.row.finishing" : kernelCell?.waitingForAsk ? "toolCalls.row.asking"
     : kernelCell && toolReturned ? "toolCalls.row.background" : "toolCalls.row.running";
   const label = t(({ interrupted: "toolCalls.row.interrupted", unknown: "toolCalls.row.unknown", error: "toolCalls.row.failed", running: runningLabel, pending: "toolCalls.row.pending", done: "toolCalls.row.done" } as const)[toolState]);
-  const observation = toolObservation(toolState, toolName, resultBody, partialOutput, kernelCell, display);
+  const observation = toolObservation(toolState, resultBody, partialOutput, kernelCell, display);
   const ActionIcon = TOOL_ACTION_ICONS.get(toolName) ?? IconTool;
   const StateIcon = TOOL_STATE_ICONS[toolState];
   const startedAt = Number(kernelCell?.startedAt ?? timing?.startedAt);
@@ -113,7 +113,7 @@ export function ToolRow(props: ToolRowProps) {
         "data-kernel-id": kernelCell.kernelId, "data-cell-id": kernelCell.cellId, "data-tool-call-id": kernelCell.toolCallId,
         "data-status": kernelCell.status, "data-tool-returned": String(toolReturned), "data-waiting-ask": String(kernelCell.waitingForAsk),
         "data-truncated": String(kernelCell.truncated), "data-elapsed-ms": elapsedMs, "data-checkpoint-step": kernelCell.checkpoint?.step,
-        "data-delivery": kernelCell.delivery, "data-language": kernelCell.language, "data-mode": kernelCell.mode,
+        "data-delivery": kernelCell.delivery, "data-language": kernelCell.language,
         "data-live-status": running ? kernelCell.stopping ? "stopping" : kernelCell.freezing ? "freezing" : "running" : undefined } : {})}
     >
       <summary onClick={activity ? event => { event.preventDefault(); setExpanded(!expanded); } : disclosure.toggle}>
@@ -143,7 +143,7 @@ export function ToolRow(props: ToolRowProps) {
         <Flex gap={6} align="center" wrap="wrap" className="pi-tool-meta">
           {title && toolName !== "kernel_code" && <span>{toolTitle(toolName)}</span>}
           {metadata.via && <span data-via={metadata.via} title={t("toolCalls.row.via", { via: metadata.via })}>{metadata.via}</span>}
-          {observation && (toolState === "done" || (running && kernelCell?.progress && kernelCell.output)) ? <span className="pi-tool-observation">{observation}</span> : null}
+          {observation && running && kernelCell?.progress && kernelCell.output ? <span className="pi-tool-observation">{observation}</span> : null}
         </Flex>
         <ToolBody
           kernelCell={kernelCell ?? null}

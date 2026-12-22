@@ -42,12 +42,9 @@ export default {
   },
   images: { alt: "Tool image {{index}}", label: "Tool image {{index}}" },
   observation: {
-    callback: "Last callback: {{called}}",
-    operation: "Last action: {{operation}}",
     output: "Output: {{preview}}",
     reminder: "Reminder {{step}}",
     progressSeparator: " · ",
-    activitySeparator: " · ",
   },
   duration: { missing: "Duration unavailable" },
   section: {

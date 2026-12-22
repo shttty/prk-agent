@@ -23,15 +23,36 @@ const proxy = {
   },
 };
 
-// @chinese-fonts/maple-mono-cn names every style "Maple Mono CN" (weight/style tell them apart). The stack in
-// app/tokens.css uses the app-owned "PRK Maple Mono CN" like the other bundled faces, so the package's CSS is renamed
-// at build time (this file only; node_modules stays untouched).
+// @chinese-fonts/maple-mono-cn names every style "Maple Mono CN" (weight/style tell them apart). The stacks in
+// design-system/tokens/tokens.css use app-owned names like the other bundled faces, so the package's CSS is renamed
+// at build time (this file only; node_modules stays untouched). Maple draws CJK two Latin columns wide (1.2em at a
+// 0.6em Latin advance) for terminal grids; in wrapped code that reads as wide letter-spacing. Each face is therefore
+// also declared as "PRK Maple Mono Code" without the CJK code points, so --pi-font-mono takes Latin from Maple (same
+// files) and CJK from Noto Sans SC at its natural 1em.
+const CJK = [[0x2e80, 0x9fff], [0xac00, 0xd7af], [0xf900, 0xfaff], [0xfe10, 0xfe1f], [0xfe30, 0xfe4f], [0xff00, 0xffef], [0x20000, 0x3ffff]];
+const withoutCjk = (ranges) => ranges.split(",").flatMap((range) => {
+  const [from, to = from] = range.trim().replace(/^U\+/i, "").split("-");
+  let pieces = [[parseInt(from.replaceAll("?", "0"), 16), parseInt(to.replaceAll("?", "F"), 16)]];
+  for (const [low, high] of CJK) pieces = pieces.flatMap(([a, b]) => b < low || a > high ? [[a, b]] : [[a, low - 1], [high + 1, b]].filter(([x, y]) => x <= y));
+  return pieces.map(([a, b]) => `U+${a.toString(16).toUpperCase()}${a === b ? "" : `-${b.toString(16).toUpperCase()}`}`);
+}).join(",");
 const mapleFamily = {
   postcssPlugin: "prk-maple-family",
   AtRule: {
     "font-face"(rule) {
       if (!/@chinese-fonts[\\/]maple-mono-cn[\\/]/.test(rule.source?.input.file ?? "")) return;
+      let family;
+      rule.walkDecls("font-family", (decl) => { family = decl.value; });
+      // A renamed face or its copy is visited again after the change.
+      if (family !== '"Maple Mono CN"' && family !== "'Maple Mono CN'" && family !== "Maple Mono CN") return;
       rule.walkDecls("font-family", (decl) => { decl.value = '"PRK Maple Mono CN"'; });
+      let range;
+      rule.walkDecls("unicode-range", (decl) => { range = withoutCjk(decl.value); });
+      if (range === "") return;
+      const code = rule.clone();
+      code.walkDecls("font-family", (decl) => { decl.value = '"PRK Maple Mono Code"'; });
+      code.walkDecls("unicode-range", (decl) => { decl.value = range; });
+      rule.after(code);
     },
   },
 };

@@ -42,12 +42,9 @@ export default {
   },
   images: { alt: "工具图片 {{index}}", label: "工具图片 {{index}}" },
   observation: {
-    callback: "最近回调：{{called}}",
-    operation: "最近操作：{{operation}}",
     output: "输出：{{preview}}",
     reminder: "提醒 {{step}}",
     progressSeparator: " · ",
-    activitySeparator: " · ",
   },
   duration: { missing: "时长不可用" },
   section: {

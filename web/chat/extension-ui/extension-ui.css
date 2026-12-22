@@ -5,7 +5,7 @@
 
 .extension-ui-host:not(:has(> :not(.extension-ui-metric))) { margin-bottom: 0; }
 
-.extension-ui-text { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font: 13px/1.55 var(--pi-font-mono); font-variant-ligatures: none; color: var(--pi-ink); }
+.extension-ui-text { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font: 13px/1.55 var(--pi-font-terminal); font-variant-ligatures: none; color: var(--pi-ink); }
 
 .extension-ui-container { display: flex; gap: 8px; min-width: 0; }
 
@@ -19,7 +19,7 @@
 
 .extension-ui-notification.is-error { color: var(--pi-danger); border-left-color: var(--pi-danger); }
 
-.extension-ui-metric { position: absolute; visibility: hidden; pointer-events: none; white-space: pre; font: 13px/1.55 var(--pi-font-mono); font-variant-ligatures: none; }
+.extension-ui-metric { position: absolute; visibility: hidden; pointer-events: none; white-space: pre; font: 13px/1.55 var(--pi-font-terminal); font-variant-ligatures: none; }
 
 .extension-ui-header, .extension-ui-footer { flex: 0 0 auto; padding: 6px 12px; }
 
