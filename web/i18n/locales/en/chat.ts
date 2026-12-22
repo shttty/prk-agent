@@ -18,13 +18,13 @@ export default {
   send: { failed: "Message not sent." },
   display: { truncated: "{{text}}\n…Output truncated" },
   feedback: {
-    completed: "Completed",
+    completed: "Done",
     cancelled: "Canceled",
-    failed: "Failed",
-    unavailable: "Failed",
+    failed: "Couldn’t complete",
+    unavailable: "Can’t run this now",
     running: "Running",
     unknown: "Outcome unknown",
-    heading: "/{{command}} · {{status}}",
+    compact: { completed: "Context compacted", cancelled: "Compaction canceled", failed: "Couldn’t compact the context", running: "Compacting the context" },
   },
   printable: { failed: "[Can’t display result]" },
 } as const;
