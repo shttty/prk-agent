@@ -15,6 +15,7 @@ export interface ToolLibraryRegistrationContext {
   readonly sessionId: () => string;
   readonly allowed: (name: string) => boolean;
   readonly saved?: () => void;
+  readonly redeclare?: () => void;
   readonly known: Map<string, ToolDefinition>;
   refreshing: boolean;
   readonly refresh: () => void;

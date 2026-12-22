@@ -10,11 +10,13 @@ export function assembleToolLibraryPlugin(library: ToolLibrary | undefined, runt
   sessionId(): string;
   allowed?(name: string): boolean;
   saved?(): void;
+  /** Pi activates a tool when it is registered; the runtime applies its own loadout again. */
+  redeclare?(): void;
   registered?(registration: ToolLibraryRegistration): void;
 }): ExtensionFactory {
   return (pi) => {
     if (library) {
-      const registration = registerToolLibrary(pi, library, runtime.target, runtime.python, runtime.sessionId, runtime.allowed, runtime.saved);
+      const registration = registerToolLibrary(pi, library, runtime.target, runtime.python, runtime.sessionId, runtime.allowed, runtime.saved, runtime.redeclare);
       runtime.registered?.(registration);
     }
   };

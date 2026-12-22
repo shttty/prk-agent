@@ -12,8 +12,8 @@ import { recordUseCallback } from "./registration/record-use-callback.ts";
 import { reportAvailabilityCallback } from "./registration/report-availability-callback.ts";
 
 /** Public extension registration, retained per SDK runtime; the only executor is its owned Python client. */
-export function registerToolLibrary(pi: ExtensionAPI, library: ToolLibrary, target: string, python: () => PythonToolClient, sessionId: () => string, allowed: (name: string) => boolean = () => true, saved?: () => void): ToolLibraryRegistration {
-  const ctx: ToolLibraryRegistrationContext = { pi, library, target, python, sessionId, allowed, saved, known: new Map(), refreshing: false, refresh, subscriptions: [] };
+export function registerToolLibrary(pi: ExtensionAPI, library: ToolLibrary, target: string, python: () => PythonToolClient, sessionId: () => string, allowed: (name: string) => boolean = () => true, saved?: () => void, redeclare?: () => void): ToolLibraryRegistration {
+  const ctx: ToolLibraryRegistrationContext = { pi, library, target, python, sessionId, allowed, saved, redeclare, known: new Map(), refreshing: false, refresh, subscriptions: [] };
   function refresh(): void { refreshDeclarations(ctx); }
   const outputSchema = Type.Object({}, { additionalProperties: true });
   pi.registerTool({ name: "prk_library_save", label: "Save Python tool", exposure: "codemode", outputSchema,
