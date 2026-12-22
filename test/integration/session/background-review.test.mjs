@@ -99,7 +99,7 @@ test("memory reminds on normal requests while learning runs independently", asyn
       const body = text(last);
       const declared = getCurrentTools(context.messages).map((item) => item.name);
 
-      reminders.push(context.messages.filter((message) => text(message).includes("<memory_reminder>")).length);
+      if (!body.startsWith("PRK background skill/tool review") && last?.toolName !== "skill_manage") reminders.push(context.messages.filter((message) => text(message).includes("<memory_reminder>")).length);
       if (body.startsWith("PRK background skill/tool review")) {
         reviewCalls.push({ kind: "learning", sessionId: options?.sessionId, cacheRetention: options?.cacheRetention, tools: declared });
         return fauxAssistantMessage([fauxToolCall("skill_manage", {
