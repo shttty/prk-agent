@@ -29,7 +29,7 @@ When `localmemory.toml` is absent, every built-in path is absolute under the res
 
 ```toml
 projectsDirectory = "~/memories/projects"
-[review]            # either threshold schedules one reminder on the next normal request
+[review]            # either threshold schedules one reminder at the next run start
 enabled = true
 userTurns = 10
 toolCalls = 15
@@ -61,7 +61,7 @@ The `memory` tool belongs to `group:tools:package:<inline:memory>`; direct-mode 
 
 For each operation in a model write, check the scope, whether to keep the old entry, lasting value, and the best destination. Missing, conflicting or unresolved answers stop the entire batch and prompt clarification. Operator edits are unchanged. See [model API](../wire/memory.md#model-api).
 
-With `[review].enabled` on, either threshold adds a single temporary reminder to the session’s next normal request. Its current model may decide not to write. The reminder sends no extra request, leaves no history entry and keeps the fixed prefix intact. Disabled or read-only memory suppresses reminders. Layer `review` controls inclusion only: even when included, `explicitOnly` still requires explicit user instruction and writes retain their change notices. See [reminders and lightweight notices](../wire/memory.md#reminders-and-lightweight-notices).
+With `[review].enabled` on, either threshold appends one reminder message when the session's next run starts. Pi saves it in the history and replays it unchanged on every later request. Its current model may decide not to write. The reminder sends no extra request and keeps the earlier prefix intact. Disabled or read-only memory suppresses reminders. Layer `review` controls inclusion only: even when included, `explicitOnly` still requires explicit user instruction and writes retain their change notices. See [reminders and lightweight notices](../wire/memory.md#reminders-and-lightweight-notices).
 
 Disabled-memory behavior: [模块约定](../configuration.md#约定).
 File-edit visibility: [模块约定](../wire/memory.md#约定); option changes: [模块约定](../wire/targets.md#约定)、[模块约定](../configuration.md#约定).

@@ -71,7 +71,7 @@ List 按配置顺序含每个层：无作用域层一份；instance 层含 confi
 
 ## Reminders and lightweight notices
 
-`[review].enabled` 打开时，非 `extension` 的输入达到 `userTurns` 或外层非记忆工具调用达到 `toolCalls`，只在本会话下一次正常请求的 `context_with_system` 末尾附一次 `system.sections.memory_reminder`。不另发请求，不造用户消息，不转交原文，不改历史或固定前缀。实际 provider 按自身协议处理后续 system 消息。提醒和成功写入重置计数；禁用或只读时不提醒。仅列 `review=true` 且本会话可用的层；Main 包括可按 ID 选取的作用域层，目录和内容只按需查询，`explicitOnly` 仍需用户明确指令。提醒不授予新权限，也不限制正常主动写入；当前模型可选择不写。见[消息来源](../design-notes.md#记忆提醒的消息来源边界)。
+`[review].enabled` 打开时，非 `extension` 的输入达到 `userTurns` 或外层非记忆工具调用达到 `toolCalls`，在本会话下一次运行开始时（`before_agent_start`）返回一条 `memory-reminder` 自定义消息（`display:false`），由 Pi 落盘并在此后每次请求原样重放；不另发请求，不转交原文，不改写已发出的历史或固定前缀。提醒和成功写入重置计数；禁用或只读时不提醒。仅列 `review=true` 且本会话可用的层；Main 包括可按 ID 选取的作用域层，目录和内容只按需查询，`explicitOnly` 仍需用户明确指令。提醒不授予新权限，也不限制正常主动写入；当前模型可选择不写。见[消息来源](../design-notes.md#记忆提醒的消息来源边界)。
 
 模型成功写显式层才发 SDK custom message：`{customType:"memory-notice",display:true,content:string,details:{source:"control",changes:MemoryChange[]}}`。Web hook：`data-memory-notice`、`data-count`、`data-memory-change` / `data-target` 与前后条目。
 

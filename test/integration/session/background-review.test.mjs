@@ -48,7 +48,7 @@ test("child with disabled memory skips reminders and runs non-blocking detached 
       if (last?.role === "toolResult" && (last.toolName === "skill_manage" || last.toolName === "prk_library_save")) {
         return fauxAssistantMessage("Crystallized.");
       }
-      if (context.messages.some((message) => message.sections?.memory_reminder)) reviewCalls.push({ kind: "reminder", sessionId: options?.sessionId });
+      if (context.messages.some((message) => text(message).includes("<memory_reminder>"))) reviewCalls.push({ kind: "reminder", sessionId: options?.sessionId });
       if (body.includes("# Your assignment\nHEAVY_CHILD")) {
         childTurn++;
         return tool("session_list", {});
@@ -99,7 +99,7 @@ test("memory reminds on normal requests while learning runs independently", asyn
       const body = text(last);
       const declared = getCurrentTools(context.messages).map((item) => item.name);
 
-      if (context.messages.some((message) => message.sections?.memory_reminder)) reminders.push(options?.sessionId);
+      reminders.push(context.messages.filter((message) => text(message).includes("<memory_reminder>")).length);
       if (body.startsWith("PRK background skill/tool review")) {
         reviewCalls.push({ kind: "learning", sessionId: options?.sessionId, cacheRetention: options?.cacheRetention, tools: declared });
         return fauxAssistantMessage([fauxToolCall("skill_manage", {
@@ -124,12 +124,17 @@ test("memory reminds on normal requests while learning runs independently", asyn
   await toggle();
   await f.complete(id, await f.send(id, "Read-only marker"));
   await toggle();
-  assert.equal((await f.complete(id, await f.send(id, `TOOL ${JSON.stringify({ name: "session_list", args: {} })}`))).status, "completed");
-  assert.deepEqual(reminders, [id]);
+  const run = async (message) => assert.equal((await f.complete(id, await f.send(id, message))).status, "completed");
+  const listTool = `TOOL ${JSON.stringify({ name: "session_list", args: {} })}`;
+  await run(listTool);
+  assert.equal(reminders.at(-1), 0, "the tool call counts toward the next run");
+  await run("Plain turn");
+  assert.equal(reminders.at(-1), 1, "the reminder is saved and replayed with the history");
   assert.equal(reviewCalls.filter((c) => c.kind === "learning").length, 0, "learning review waits for higher threshold");
 
-  assert.equal((await f.complete(id, await f.send(id, `TOOL ${JSON.stringify({ name: "session_list", args: {} })}`))).status, "completed");
-  assert.deepEqual(reminders, [id, id]);
+  await run(listTool);
+  await run("Another plain turn");
+  assert.equal(reminders.at(-1), 2, "each reminder stays in the history");
   await until(() => reviewCalls.some((c) => c.kind === "learning" && c.sessionId === id), "learning review triggered at toolCall 2");
   await until(() => f.state(id).messages.some((m) => m.role === "custom" && m.customType === "learning-notice"), "learning-notice emitted");
 

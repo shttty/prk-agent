@@ -60,21 +60,27 @@ export function assembleMemoryPlugin(store: MemoryStore | undefined, scope: Memo
         reportRejection(runtime.ui?.(), scope, store.settings().layers, args);
       }
     });
-    pi.on("context_with_system", (event) => {
-      let settings;
-      try { settings = store.settings(); } catch { settings = undefined; }
+    const readSettings = () => { try { return store.settings(); } catch { return undefined; } };
+    const render = () => {
+      const settings = readSettings();
       const main = Boolean(runtime.sessions?.workbenchAdmin && runtime.sessions.isMain());
       const content = runtime.enabled() ? renderMemory(runtime.callableTools(), settings?.layers, scope.project, main) : "";
-      const messages: typeof event.messages = event.messages.map((message) => message.role !== "system" ? message : {
+      return { settings, main, content };
+    };
+    pi.on("context_with_system", (event) => {
+      const { content } = render();
+      return { messages: event.messages.map((message) => message.role !== "system" ? message : {
         ...message, sections: { ...message.sections, memory: content ? `<memory>\n${content}\n</memory>` : null },
-      });
-      if (!content || !settings?.review.enabled) reset();
-      else if (inputs >= settings.review.userTurns || calls >= settings.review.toolCalls) {
-        reset();
-        const reminder = renderReminder(settings.layers, scope.project, main);
-        if (reminder) messages.push({ role: "system", content: "", sections: { memory_reminder: reminder }, timestamp: Date.now() });
-      }
-      return { messages };
+      }) };
+    });
+    // Persisted by Pi as a custom message after the input, then replayed unchanged on every later request.
+    pi.on("before_agent_start", () => {
+      const { settings, main, content } = render();
+      if (!content || !settings?.review.enabled) { reset(); return; }
+      if (inputs < settings.review.userTurns && calls < settings.review.toolCalls) return;
+      reset();
+      const reminder = renderReminder(settings.layers, scope.project, main);
+      if (reminder) return { message: { customType: "memory-reminder", content: reminder, display: false } };
     });
   };
 }
