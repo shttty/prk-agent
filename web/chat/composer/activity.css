@@ -51,28 +51,35 @@
 }
 
 .pi-quote-scroll:has(#composer-quotes:empty) { display: none; }
-/* Pills on their own row above the card, starting at its content edge. On touch --quote-reach lifts each tap target to
-   44px above the 24px pill; the scroller's matching top padding keeps that transparent extension inside its clip. */
+/* Pills on their own row above the card, starting at its content edge. On touch the transparent tap area grows past the
+   pill instead of the button growing (a 44px min-width would centre the pill off that edge): --quote-reach lifts it to
+   44px tall and --quote-side widens a 34px pill to 44px; the scroller's matching padding keeps it inside its clip. */
 .pi-quote-scroll {
   --quote-height: 24px;
   --quote-reach: 0px;
-  margin-inline-start: calc(1rem + 1px);
-  padding: var(--quote-reach) 0 8px;
+  --quote-side: 0px;
+  margin-inline-start: calc(1rem + 1px - var(--quote-side));
+  padding: var(--quote-reach) 0 8px var(--quote-side);
   overflow-x: auto;
   scrollbar-width: none;
 }
-@media (pointer: coarse), (max-width: 700px) { .pi-quote-scroll { --quote-reach: calc(44px - var(--quote-height)); } }
-@media (max-width: 700px) { .pi-quote-scroll { margin-inline-start: 15px; } }
+@media (pointer: coarse), (max-width: 700px) { .pi-quote-scroll { --quote-reach: calc(44px - var(--quote-height)); --quote-side: 5px; } }
+@media (max-width: 700px) { .pi-quote-scroll { margin-inline-start: calc(15px - var(--quote-side)); } }
 #composer-quotes .pi-activity-trigger {
   position: relative;
   justify-content: center;
   height: var(--quote-height);
+  min-width: 0;
   min-height: 0;
   padding: 0;
   background: transparent;
 }
-/* Transparent tap extension above the pill (0 on desktop, up to 44px total on touch). */
-#composer-quotes .pi-activity-trigger::before { content: ""; position: absolute; inset: calc(-1 * var(--quote-reach)) 0 0; }
+/* Transparent tap extension around the pill (none on desktop, 44px on touch). */
+#composer-quotes .pi-activity-trigger::before {
+  content: "";
+  position: absolute;
+  inset: calc(-1 * var(--quote-reach)) calc(-1 * var(--quote-side)) 0;
+}
 #composer-quotes .pi-activity-trigger[aria-expanded="true"] .mantine-Badge-root {
   background: var(--mantine-color-accent-filled);
   color: var(--pi-bg);
