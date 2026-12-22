@@ -6,7 +6,8 @@ import { postJson } from "../requests/post-json.ts";
 import { nativePath } from "../native-actions/native-path.ts";
 import { requestId } from "../requests/request-id.ts";
 import { nativeActionResult } from "../native-actions/native-action-result.ts";
-import { safeText } from "../../payloads/safe-text.ts";
+import { nativeCodeText } from "../../payloads/native-code-text.ts";
+import { nativeRequestFailure } from "../native-actions/native-request-failure.ts";
 import { isRecord } from "../../payloads/is-record.ts";
 import { acceptExtensionUi } from "./accept-extension-ui.ts";
 
@@ -41,7 +42,7 @@ export async function extensionUiAction(ctx: StoreContext, operation: string, ar
     if (!current()) return null;
     if (operation === "render" && renderRequest < ctx.state.session.extensionUiRenderAcceptedRequest) return null;
     if (nativeActionResult(result) && !FINISHED.includes(result.status)) {
-      report(result.status, safeText(result.message));
+      report(result.status, nativeCodeText(result.code, result.params));
       return null;
     }
     const data = isRecord(result) ? (isRecord(result.data) ? result.data : result) : null;
@@ -49,12 +50,15 @@ export async function extensionUiAction(ctx: StoreContext, operation: string, ar
     if (operation === "render") acceptExtensionUi(ctx, data, { renderRequest });
     else if (isRecord(data.extensionUi)) acceptExtensionUi(ctx, data.extensionUi, { editorReply: operation === "editor" });
     if (typeof data.status === "string" && !FINISHED.includes(data.status)) {
-      report(data.status, safeText(data.message));
+      report(data.status, nativeCodeText(data.code, data.params));
       return null;
     }
     return data;
   } catch (error) {
-    if (current()) report("failed", error instanceof Error ? error.message : "");
+    if (current()) {
+      const { code, params } = nativeRequestFailure(error);
+      report("failed", nativeCodeText(code, params));
+    }
     return null;
   }
 }

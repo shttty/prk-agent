@@ -15,6 +15,7 @@ import { postJson } from "../requests/post-json.ts";
 import { nativeActionResult } from "../native-actions/native-action-result.ts";
 import { applyNativeActionResult } from "../native-actions/apply-native-action-result.ts";
 import { safeText } from "../../payloads/safe-text.ts";
+import { nativeCodeText } from "../../payloads/native-code-text.ts";
 import { patch } from "../updates/patch.ts";
 import { mergeEntry } from "../updates/merge-entry.ts";
 import { addActivity } from "../notices/add-activity.ts";
@@ -96,7 +97,7 @@ export async function admitMessage(ctx: StoreContext, message: string, queue: Se
         session: { ...ctx.state.session, localMessages, transcriptRevision: ctx.state.session.transcriptRevision + 1 },
       });
       persistCurrentSession(ctx);
-      if (!COMPLETED_OR_RUNNING.includes(feedback.status)) setNotice(ctx, feedback.message || t("send.nativeStatus", { status: feedback.status }), feedback.status === "cancelled" ? "warning" : "error");
+      if (!COMPLETED_OR_RUNNING.includes(feedback.status)) setNotice(ctx, nativeCodeText(feedback.code, feedback.params) || t("send.nativeStatus", { status: feedback.status }), feedback.status === "cancelled" ? "warning" : "error");
       return COMPLETED_OR_RUNNING.includes(feedback.status);
     }
     const reply: Record<string, unknown> = isRecord(result) ? result : {};

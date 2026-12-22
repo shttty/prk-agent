@@ -10,6 +10,7 @@ import { postJson } from "../requests/post-json.ts";
 import { nativePath } from "./native-path.ts";
 import { nativeActionResult } from "./native-action-result.ts";
 import { applyNativeActionResult } from "./apply-native-action-result.ts";
+import { nativeRequestFailure } from "./native-request-failure.ts";
 import { lightSettingChanges } from "./light-setting-changes.ts";
 import { LIGHT_SETTINGS, updateLightSetting } from "./update-light-setting.ts";
 
@@ -44,7 +45,7 @@ export async function executeNativeAction(ctx: StoreContext, action: string, arg
   } catch (error) {
     if (isCurrent()) {
       rollback?.();
-      await applyNativeActionResult(ctx, null, { requestId: id, action, message: error instanceof Error ? error.message : t("nativeActions.execute.failed") }, { transcript: false, reportFailure: !callerReports });
+      await applyNativeActionResult(ctx, null, { requestId: id, action, ...nativeRequestFailure(error) }, { transcript: false, reportFailure: !callerReports });
     }
     return false;
   } finally {

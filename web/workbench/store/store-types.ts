@@ -83,7 +83,7 @@ export type ActivityTone = "" | "notice" | "error";
 export type Activity = { id: string; title: string; time: string | undefined; meta: string; tone: ActivityTone };
 
 /** The Gateway's answer to a native action, or the page's own failure standing in for one. */
-export type NativeActionReply = Pick<NativeActionResult, "requestId" | "action" | "status" | "command" | "data"> & { message?: string };
+export type NativeActionReply = Pick<NativeActionResult, "requestId" | "action" | "status" | "command" | "code" | "params" | "data">;
 export type NativeFeedback = NativeActionReply & { sessionId?: string | null; cancellable?: boolean };
 
 export type ReferenceFailure = { reason: string; text: string };
