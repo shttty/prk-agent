@@ -40,27 +40,25 @@ export function cloneSession(ctx: HistoryContext, sourceSessionId: string, label
     cloneFile = detached.createBranchedSession(sourceLeaf);
     if (typeof cloneFile !== "string" || resolve(cloneFile) === sourceFile) invalid("clone session file");
     cloneFile = resolve(cloneFile);
-    const manager = openHistoryFile(cloneFile, directory, source.cwd);
-    const sessionId = manager.getSessionId();
+    // createBranchedSession has already switched this manager to the new session and written it.
+    const sessionId = detached.getSessionId();
     validateMetadataSessionId(sessionId, "clone session id", limits);
-    const header = manager.getHeader();
-    if (!header || header.id !== sessionId) invalid("clone session identity");
-    if (label !== undefined) manager.appendSessionInfo(label);
-    manager.appendCustomEntry(BINDING_TYPE, {
+    if (label !== undefined) detached.appendSessionInfo(label);
+    detached.appendCustomEntry(BINDING_TYPE, {
       version: BINDING_VERSION, target: source.target, sessionId,
       cwd: source.cwd,
     });
-    const actualFile = sessionFile(manager, cloneFile);
+    const actualFile = sessionFile(detached, cloneFile);
     const sourceManagerFile = source.manager.getSessionFile();
     if (source.manager.getSessionId() !== sourceId || sourceManagerFile === undefined
       || resolve(sourceManagerFile) !== sourceFile || source.manager.getLeafId() !== sourceActiveLeaf) invalid("source session changed while cloning");
     const record: HistoryRecord = {
       target: source.target,
       cwd: source.cwd, sessionId, sessionFile: actualFile,
-      manager, limits,
+      manager: detached, limits,
     };
     records.set(sessionId, record);
-    return manager;
+    return detached;
   } catch (error) {
     if (cloneFile !== undefined && resolve(cloneFile) !== sourceFile) {
       try {
