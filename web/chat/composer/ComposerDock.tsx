@@ -99,7 +99,7 @@ export const ComposerDock = memo(function ComposerDock({ actions, onFindInPage, 
   useEffect(() => { return revealExtensionSelectionBody({ extensionListRef }); }, [extensionIndex]);
   const completionRequest = useRef(0);
   const setComposerText = actions.setDraft;
-  const { normalizedComposerText, candidateOptions, activeCommand, commandElsewhere, commandMenuOpen } = useCommandMenu({ composerText, commands: catalog?.commands, popupDismissed });
+  const { normalizedComposerText, candidateOptions, activeCommand, commandMenuOpen } = useCommandMenu({ composerText, commands: catalog?.commands, popupDismissed });
   const { referenceQuery, sessionQuery, references: fileReferences, referenceMenuOpen, referenceBase } = referenceState({ composerText: trigger, candidates: referenceCandidates.value, popupDismissed });
   const sessionRows = useWorkbench((state) => sessionQuery !== null ? state.sessions : undefined);
   const references = useMemo(() => sessionRows && sessionQuery !== null
@@ -160,7 +160,7 @@ export const ComposerDock = memo(function ComposerDock({ actions, onFindInPage, 
     setPopupDismissed(false);
   };
   useBackToClose(referenceMenuOpen || commandMenuOpen || (!popupDismissed && Boolean(extensionCompletion?.items?.length)), () => setPopupDismissed(true), true);
-  const model: ComposerModel = { busy, cancelling, compacting, autoCompacting, referenceMenuOpen, sessionSearch: sessionQuery !== null, referenceListRef, references, referenceCandidates, referenceIndex, setReferenceIndex, selectReference, submitDraft, popupDismissed, extensionCompletion, extensionListRef, extensionIndex, setExtensionIndex, applyExtensionCompletion, commandMenuOpen, candidateOptions, candidateIndex, selectCandidate, setCandidateIndex, setHelpCommand, plainSuggested, commandElsewhere, unknownControl, normalizedComposerText, plainMode, setPlainMode, nextCursor, completeReference, setTrigger, attach, attachments, attachedReferences, status, connected, queueMode, composerText, inputChanged, setExtensionCursor, composingRef, compositionEndAtRef, setComposition, uploadFiles: attach.add, resumable, sleeping, selectedSessionId, uiLoading, waitingForSession, handleInputKeyDown, setComposerValue, findCurrentPage: onFindInPage, setShortcutsOpen, hasDraft, submitting, otherQueue, expanded, setExpanded };
+  const model: ComposerModel = { busy, cancelling, compacting, autoCompacting, referenceMenuOpen, sessionSearch: sessionQuery !== null, referenceListRef, references, referenceCandidates, referenceIndex, setReferenceIndex, selectReference, submitDraft, popupDismissed, extensionCompletion, extensionListRef, extensionIndex, setExtensionIndex, applyExtensionCompletion, commandMenuOpen, candidateOptions, candidateIndex, selectCandidate, setCandidateIndex, setHelpCommand, plainSuggested, unknownControl, normalizedComposerText, plainMode, setPlainMode, nextCursor, completeReference, setTrigger, attach, attachments, attachedReferences, status, connected, queueMode, composerText, inputChanged, setExtensionCursor, composingRef, compositionEndAtRef, setComposition, uploadFiles: attach.add, resumable, sleeping, selectedSessionId, uiLoading, waitingForSession, handleInputKeyDown, setComposerValue, findCurrentPage: onFindInPage, setShortcutsOpen, hasDraft, submitting, otherQueue, expanded, setExpanded };
   return <>
     <Composer actions={actions} model={model} />
     <ShortcutsModal opened={shortcutsOpen} onClose={() => setShortcutsOpen(false)} />

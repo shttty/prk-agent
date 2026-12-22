@@ -45,7 +45,7 @@ import type { KeyboardEvent } from "react";
 /** The composer form; ComposerDock owns its state and passes it as `model`. */
 export function Composer({ actions, model }: { actions: ChatActions; model: ComposerModel }) {
   const { t } = useTranslation();
-  const { submitDraft, busy, commandMenuOpen, candidateOptions, candidateIndex, selectCandidate, setCandidateIndex, setHelpCommand, referenceMenuOpen, references, referenceIndex, plainSuggested, commandElsewhere, unknownControl, normalizedComposerText, plainMode, setPlainMode, attach, attachments, attachedReferences, status, connected, queueMode, composerText, composingRef, compositionEndAtRef, setComposition, uploadFiles, resumable, sleeping, selectedSessionId, uiLoading, handleInputKeyDown, setComposerValue, findCurrentPage, setShortcutsOpen, cancelling, hasDraft, submitting, otherQueue, compacting, autoCompacting, expanded, setExpanded } = model;
+  const { submitDraft, busy, commandMenuOpen, candidateOptions, candidateIndex, selectCandidate, setCandidateIndex, setHelpCommand, referenceMenuOpen, references, referenceIndex, plainSuggested, unknownControl, normalizedComposerText, plainMode, setPlainMode, attach, attachments, attachedReferences, status, connected, queueMode, composerText, composingRef, compositionEndAtRef, setComposition, uploadFiles, resumable, sleeping, selectedSessionId, uiLoading, handleInputKeyDown, setComposerValue, findCurrentPage, setShortcutsOpen, cancelling, hasDraft, submitting, otherQueue, compacting, autoCompacting, expanded, setExpanded } = model;
   const sessionDrop = useSessionReferenceDrop({ actions, references: attachedReferences, selectedSessionId, editable: Boolean(selectedSessionId) && !submitting, uploadFiles });
   const stopTarget = useStopTarget();
   const stopping = useWorkbench((state) => state.session.pending.has("stopping"));
@@ -85,7 +85,7 @@ export function Composer({ actions, model }: { actions: ChatActions; model: Comp
                 <Text size="xs">{t("composer.input.escapePrefix")}<Kbd size="xs">Esc</Kbd>{t("composer.input.escapeSuffix")}</Text>
               </Group> : null}
               {plainSuggested ? <Group className="pi-composer-hint" gap="xs" wrap="nowrap">
-                <Text size="xs" c="dimmed">{commandElsewhere || (unknownControl ? t("composer.input.unknown", { command: normalizedComposerText.split(/\s/)[0] ?? "" }) : t("composer.input.native"))}</Text>
+                <Text size="xs" c="dimmed">{unknownControl ? t("composer.input.unknown", { command: normalizedComposerText.split(/\s/)[0] ?? "" }) : t("composer.input.native")}</Text>
                 <Button id="send-as-plain" type="button" variant={plainMode ? "filled" : "subtle"} size="compact-xs" onClick={() => setPlainMode((value) => !value)} aria-pressed={plainMode}>{t("composer.input.plain")}</Button>
               </Group> : null}
               <AttachmentChips onReplace={attach.open} attachments={attachments.filter((attachment) => !attachment.path)} onRemove={(id) => actions.setAttachments((current) => current.filter((attachment) => attachment.id !== id))} />

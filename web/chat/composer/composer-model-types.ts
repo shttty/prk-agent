@@ -15,7 +15,7 @@ export type ComposerModel = {
   applyExtensionCompletion: (item: ExtensionCompletionItem) => Promise<void>;
   commandMenuOpen: boolean; candidateOptions: ComposerCommand[]; candidateIndex: number; selectCandidate: (command: ComposerCommand | undefined) => void;
   setCandidateIndex: Setter<number>; setHelpCommand: Setter<ComposerCommand | null>;
-  plainSuggested: boolean; commandElsewhere: string | null; unknownControl: boolean; normalizedComposerText: string; plainMode: boolean; setPlainMode: Setter<boolean>;
+  plainSuggested: boolean; unknownControl: boolean; normalizedComposerText: string; plainMode: boolean; setPlainMode: Setter<boolean>;
   nextCursor: RefObject<number | undefined>;
   completeReference: RefObject<((value: StoredReference | string) => void) | null>;
   setTrigger: Setter<string>;
