@@ -62,7 +62,6 @@ export const ComposerDock = memo(function ComposerDock({ actions, onFindInPage, 
   const catalog = useWorkbench((state) => state.session.nativeCatalog?.value);
   const referenceCandidates = useWorkbench((state) => state.session.referenceCandidates);
   const autocomplete = useWorkbench((state) => state.session.extensionUi?.autocomplete);
-  const plainSendAvailable = useWorkbench((state) => state.session.banner?.plainSendAvailable === true);
   const queue = useWorkbench((state) => state.queue);
   const attachments = useWorkbench((state) => state.attachments);
   const attachedReferences = useWorkbench((state) => state.references);
@@ -109,7 +108,7 @@ export const ComposerDock = memo(function ComposerDock({ actions, onFindInPage, 
   useLayoutEffect(() => { setReferenceIndex(0); }, [referenceQuery, sessionQuery, selectedSessionId]);
   useEffect(() => { return resetReferenceIndexBody({ setReferenceIndex, references }); }, [references]);
   useEffect(() => { return revealReferenceSelectionBody({ referenceListRef }); }, [referenceIndex, references]);
-  const { unknownControl, plainSuggested, queueMode, otherQueue, hasDraft } = composerMode({ normalizedComposerText, candidateOptions, activeCommand, composerText, plainSendAvailable, queue, attachments, attachedReferences });
+  const { unknownControl, plainSuggested, queueMode, otherQueue, hasDraft } = composerMode({ normalizedComposerText, candidateOptions, activeCommand, composerText, queue, attachments, attachedReferences });
   useEffect(() => { return loadExtensionCompletionBody({ completionRequest, setExtensionCompletion, autocomplete, composerText, extensionCursor, actions }); }, [actions, composerText, extensionCursor, selectedSessionId, streamId, autocomplete]);
   // Hide the previous directory before the next Enter can choose one of its rows.
   useLayoutEffect(() => { return loadReferenceCandidatesBody({ referenceQuery, actions }); }, [actions, referenceQuery, selectedSessionId, streamId, snapshotSessionId, rowTarget]);

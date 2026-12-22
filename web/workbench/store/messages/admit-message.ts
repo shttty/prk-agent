@@ -128,8 +128,9 @@ export async function admitMessage(ctx: StoreContext, message: string, queue: Se
       return true;
     }
     settleWatch(false);
+    // The composer offers plain send for an unknown command from the catalog and the input; nothing else is shown.
     if (reply.plainSendAvailable === true) {
-      patchSession(ctx, { localMessages: withoutSend(ctx, id), banner: { text: "", tone: "warning", kind: "send-rejected", plainSendAvailable: true }, transcriptRevision: ctx.state.session.transcriptRevision + 1 });
+      patchSession(ctx, { localMessages: withoutSend(ctx, id), transcriptRevision: ctx.state.session.transcriptRevision + 1 });
       persistCurrentSession(ctx);
       return false;
     }

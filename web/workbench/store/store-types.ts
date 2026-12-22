@@ -50,7 +50,6 @@ export type Banner = {
   stage?: "wake" | "runtime" | "kernel";
   code?: string;
   detail?: string;
-  plainSendAvailable?: true;
   submitted?: false;
 };
 export type BannerTags = Omit<Banner, "text" | "tone">;
