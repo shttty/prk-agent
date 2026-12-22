@@ -16,6 +16,7 @@ import { nativeActionResult } from "../native-actions/native-action-result.ts";
 import { applyNativeActionResult } from "../native-actions/apply-native-action-result.ts";
 import { safeText } from "../../payloads/safe-text.ts";
 import { nativeCodeText } from "../../payloads/native-code-text.ts";
+import { nativeRequestFailure } from "../native-actions/native-request-failure.ts";
 import { patch } from "../updates/patch.ts";
 import { mergeEntry } from "../updates/merge-entry.ts";
 import { addActivity } from "../notices/add-activity.ts";
@@ -153,19 +154,19 @@ export async function admitMessage(ctx: StoreContext, message: string, queue: Se
     }
     if (error instanceof RequestError && error.details?.submitted === false) {
       const issue = isRecord(error.details.configurationIssue) ? { code: safeText(error.details.configurationIssue.code) } : null;
-      const reason = issue ? t("send.completeSettings", { issue: issueLabel(issue) }) : error.message;
+      const reason = issue ? t("send.completeSettings", { issue: issueLabel(issue) }) : requestFailureText(error);
       const stage = error.details.stage === "wake" || error.details.stage === "runtime" ? error.details.stage : "kernel";
       const headline = error.code === "DEPLOYMENT_FAILED" ? t("send.rejected.deployment") : t(REJECTED_HEADLINES[stage]);
       markLocalSendFailed(ctx, id, reason || headline);
       if (!local.optimistic) setNotice(ctx, reason || headline, "error");
       // A failed start leaves the session unavailable; show that state instead of the stale one.
       if (stage !== "wake") void getJson(`${ctx.apiRoot}/sessions/${encodeURIComponent(name)}`).then((value) => { if (matches() && isCurrent()) ingestSnapshot(ctx, value); }, () => {});
-      addActivity(ctx, { title: headline, time: new Date().toISOString(), meta: reason || error.message, tone: "error" });
+      addActivity(ctx, { title: headline, time: new Date().toISOString(), meta: reason, tone: "error" });
       persistCurrentSession(ctx);
       return false;
     }
     if (current?.status === "failed" || (error instanceof RequestError && error.status >= 400 && error.status < 500 && error.status !== 408)) {
-      const reason = current?.error || (error instanceof RequestError ? error.message : t("send.failure.failed"));
+      const reason = current?.error || requestFailureText(error) || t("send.failure.failed");
       markLocalSendFailed(ctx, id, reason);
       if (!local.optimistic) setNotice(ctx, reason, "error");
       persistCurrentSession(ctx);
@@ -178,7 +179,7 @@ export async function admitMessage(ctx: StoreContext, message: string, queue: Se
       transcriptRevision: ctx.state.session.transcriptRevision + 1,
     });
     if (!local.optimistic) setNotice(ctx, reason, "warning");
-    addActivity(ctx, { title: t("send.activity.unknown"), time: new Date().toISOString(), meta: error instanceof Error ? error.message : reason, tone: "error" });
+    addActivity(ctx, { title: t("send.activity.unknown"), time: new Date().toISOString(), meta: reason, tone: "error" });
     persistCurrentSession(ctx);
     confirmUnknownSends(ctx);
     return false;
@@ -188,6 +189,12 @@ export async function admitMessage(ctx: StoreContext, message: string, queue: Se
 /** Control input (`/name`) runs as a command, not a message, so the transcript gets no copy of it. Matches the Gateway's parseSlash. */
 function isControlInput(message: string, mode: "plain" | "auto") {
   return mode === "auto" && message.trimStart().startsWith("/");
+}
+
+/** What the Gateway named in `details.reason`, as Web text; "" when it named nothing. */
+function requestFailureText(error: unknown) {
+  const { code, params } = nativeRequestFailure(error);
+  return nativeCodeText(code, params);
 }
 
 function withoutSend(ctx: StoreContext, id: string) {

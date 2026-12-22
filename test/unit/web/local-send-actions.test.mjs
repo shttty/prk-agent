@@ -48,7 +48,7 @@ test("known refusal keeps a failed bubble; retry sends a new ID and preserves un
   assert.equal(await send, false);
   const failure = ctx.state.session.localMessages.get(original);
   assert.equal(failure.status, "failed");
-  assert.equal(failure.error, "offline");
+  assert.ok(failure.error && failure.error !== "offline", "the bubble shows Web text, not the backend message");
   assert.equal(ctx.state.draft, "Other draft");
   await resendLocalMessage(ctx, original);
   assert.deepEqual(calls.map(({ kind }) => kind), ["send", "send"]);

@@ -32,6 +32,7 @@ interface NativeAvailability { enabled: boolean; code?: NativeCode; params?: Wir
 - 带 `code` 的可用性对象：`commands[].availability`、`actions[]`、`inputPrefixes[]`、思考档 `candidates[]`、`resources[]`、`references.targetFile`、`references.browserUpload`。
 - `resources[]` 的 provider 策略条目保留 `code:"PROVIDER_POLICY"`，`params.detail` 为策略原文；扩展加载失败为 `extension-load-failed`，`params.detail` 为上游原文。
 - `send` 的拒绝回执 `{accepted:false,requestId,error,code,params?}` 和 `request_rejected.details` 都带 `code`：不可用命令取其可用性的 code/params；未知命令为 `unknown-command`；带引用的命令为 `command-with-references`；其余为 `web-new-unsupported`、`session-closed`、`request-active`、`request-withdrawn`、`request-replayed`、`input-invalid`、`queue-mode-invalid`、`notification-queue-invalid`、`host-closing`、`session-busy`、`cancel-settling`、`queue-mode-required`，等待失败的上游异常为 `unexpected`（`params.detail`）。`error` 为固定英文诊断，网页不展示。
+- send 路径直接抛出的 `WireError` 同样带 `details.reason`：`routing-mismatch`、`no-active-runtime`、`message-blank`、`reference-unavailable`、`reference-mismatch`、`session-references-invalid`、`reference-content-invalid`、`reference-unsupported`，以及带 `limit` 的 `references-too-large`、`message-too-large`、`input-too-large`；网页只按 reason 渲染，没有 reason 时显示通用发送失败。
 - `session_settings` 改模型或思考档失败时抛 `INVALID_REQUEST`，`details.reason` 为结果 `code`（缺省 `unexpected`），其余为 `params`；给模型的英文消息由这两者拼出。
 - 目录不发布 `fork` 命令；Web `auto` 模式下的 `/fork` 与其他未知斜杠命令一样被拒，回复分支仍用 `fork-reply`。
 

@@ -28,5 +28,7 @@ export type NativeCode =
   | "selection-invalid" | "selection-missing" | "selection-callback-missing"
   | "dialog-inactive" | "ask-answers-invalid" | "confirm-value-invalid" | "text-input-invalid"
   | "command-with-references" | "web-new-unsupported" | "session-closed" | "request-withdrawn" | "request-replayed"
+  | "message-blank" | "session-references-invalid" | "reference-content-invalid" | "reference-unsupported"
+  | "references-too-large" | "message-too-large" | "input-too-large" | "fallback-args-invalid"
   | "input-invalid" | "queue-mode-invalid" | "notification-queue-invalid" | "host-closing" | "cancel-settling" | "queue-mode-required"
   | WireReason;

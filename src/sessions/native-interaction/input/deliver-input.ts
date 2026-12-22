@@ -15,7 +15,7 @@ import { findCommand } from "../catalog/find-command.ts";
 
 export async function send(ctx: NativeContext, target: NativeTarget, request: ExtendedSendRequest, admit?: NativeInputAdmission, onQueued?: SubmitMessageRequest["onQueued"]): Promise<unknown> {
   const { sessionOptions, limits, referencesOptions, activeRequests } = ctx;
-  if (request.sessionId !== target.sessionId) throw new WireError("INVALID_REQUEST", "Send routing identity does not match the selected Gateway session.");
+  if (request.sessionId !== target.sessionId) throw new WireError("INVALID_REQUEST", "Send routing identity does not match the selected Gateway session.", { reason: "routing-mismatch" });
   const mode: SendMode = request.mode ?? sessionOptions.defaultSendMode;
   const parsed = mode === "auto" ? parseSlash(request.message) : { kind: "text" as const };
   const hasStructuredInput = (request.references?.length ?? 0) > 0;
@@ -28,7 +28,7 @@ export async function send(ctx: NativeContext, target: NativeTarget, request: Ex
 
   const submit = async (current: NativeTarget, extensionCommand: boolean): Promise<unknown> => {
     const host = current.host;
-    if (!host) throw new WireError("NOT_FOUND", "Session has read-only history but no active runtime; explicit execution recovery is required.");
+    if (!host) throw new WireError("NOT_FOUND", "Session has read-only history but no active runtime; explicit execution recovery is required.", { reason: "no-active-runtime" });
     const requestKey = operationKey(current, request.requestId);
     if (activeRequests.has(requestKey)) return { accepted: false, requestId: request.requestId, error: "This send request is already active; input was not replayed.", active: true, code: "request-active" };
     activeRequests.add(requestKey);
