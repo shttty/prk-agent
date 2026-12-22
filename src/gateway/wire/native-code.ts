@@ -27,4 +27,6 @@ export type NativeCode =
   | "setting-submenu-missing" | "setting-change-invalid" | "setting-value-unsupported"
   | "selection-invalid" | "selection-missing" | "selection-callback-missing"
   | "dialog-inactive" | "ask-answers-invalid" | "confirm-value-invalid" | "text-input-invalid"
+  | "command-with-references" | "web-new-unsupported" | "session-closed" | "request-withdrawn" | "request-replayed"
+  | "input-invalid" | "queue-mode-invalid" | "notification-queue-invalid" | "host-closing" | "cancel-settling" | "queue-mode-required"
   | WireReason;

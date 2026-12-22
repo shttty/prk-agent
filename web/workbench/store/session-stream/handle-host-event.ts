@@ -22,6 +22,7 @@ import { readStateChange } from "./read-state-change.ts";
 import { handleSessionEvent } from "./handle-session-event.ts";
 import { appendLiveText } from "./append-live-text.ts";
 import { markLocalSendFailed } from "../messages/mark-local-send-failed.ts";
+import { nativeCodeText } from "../../payloads/native-code-text.ts";
 
 /** One ordered event of the selected session's host stream; frames of another stream, session or an old sequence are dropped. */
 export function handleHostEvent(ctx: StoreContext, value: unknown) {
@@ -71,7 +72,7 @@ export function handleHostEvent(ctx: StoreContext, value: unknown) {
     }
   } else if (event.type === "request_rejected") {
     const requestIdValue = safeText(event.requestId);
-    if (requestIdValue) markLocalSendFailed(ctx, requestIdValue, safeText(details.error) || t("stream.activity.rejectedMessage"));
+    if (requestIdValue) markLocalSendFailed(ctx, requestIdValue, nativeCodeText(details.code, details.params) || t("stream.activity.rejectedMessage"));
     addActivity(ctx, { title: t("stream.activity.rejected"), time: event.timestamp, meta: "", tone: "error" });
     persistCurrentSession(ctx);
   } else if (event.type === "operation_cancel_requested") {

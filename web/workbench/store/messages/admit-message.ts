@@ -134,7 +134,7 @@ export async function admitMessage(ctx: StoreContext, message: string, queue: Se
       return false;
     }
     if (reply.accepted !== false) throw new Error(t("send.unacknowledged"));
-    const reason = nativeCodeText(reply.code, reply.params) || safeText(reply.error) || t("send.failure.failed");
+    const reason = nativeCodeText(reply.code, reply.params) || t("send.failure.failed");
     markLocalSendFailed(ctx, id, reason);
     addActivity(ctx, { title: t("send.activity.refused"), time: new Date().toISOString(), meta: reason, tone: "error" });
     if (!local.optimistic) setNotice(ctx, reason, "error");

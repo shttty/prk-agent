@@ -6,6 +6,7 @@ import type { SpeedLevel } from "../session-settings/speed-level.ts";
 import type { SessionOptions, ToolMode } from "../../config/session/session-options.ts";
 import type { DelegationLevel } from "../../config/session/delegation-levels.ts";
 import type { HostedExtensionUI, HostedExtensionUiSnapshot } from "../extension-ui/ui-types.ts";
+import type { NativeActionResult } from "../../gateway/wire/wire-types.ts";
 import type { ExtensionHandlerScope } from "../extension-invocation/invocation-types.ts";
 import type { PeerDelivery, PeerMessage } from "../../../shared/session-messages/message-types.ts";
 import type { CancelRequest, CancelResult, KernelInterruptRequest, KernelInterruptResult } from "./operations/cancel-types.ts";
@@ -103,11 +104,7 @@ export interface AcceptedSubmission {
   readonly completion: Promise<OperationCompletion>;
 }
 
-export interface RejectedSubmission {
-  readonly accepted: false;
-  readonly requestId: string;
-  readonly error: string;
-}
+export interface RejectedSubmission { readonly accepted: false; readonly requestId: string; readonly error: string; readonly code: NonNullable<NativeActionResult["code"]>; readonly params?: NativeActionResult["params"] }
 
 export type Submission = AcceptedSubmission | RejectedSubmission;
 

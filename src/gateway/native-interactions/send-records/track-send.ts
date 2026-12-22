@@ -10,8 +10,8 @@ import { sessionSendRecords } from "./session-send-records.ts";
 export async function trackSend(records: SendRecords, sessionId: string, requestId: string, send: (onQueued: (code: QueueCode) => void) => Promise<unknown>): Promise<unknown> {
   const log = sessionSendRecords(records, sessionId);
   const prior = log.entries.get(requestId);
-  if (prior?.state === "withdrawn") return { accepted: false, requestId, error: "requestId was withdrawn by a send status query; send again with a new requestId." };
-  if (prior && prior.state !== "refused") return { accepted: false, requestId, error: "requestId was already submitted; do not replay." };
+  if (prior?.state === "withdrawn") return { accepted: false, requestId, error: "requestId was withdrawn by a send status query; send again with a new requestId.", code: "request-withdrawn" };
+  if (prior && prior.state !== "refused") return { accepted: false, requestId, error: "requestId was already submitted; do not replay.", code: "request-replayed" };
   const settled = Promise.withResolvers<void>();
   rememberSend(log, requestId, { state: "pending", settled: settled.promise });
   const receipt = Promise.withResolvers<unknown>();

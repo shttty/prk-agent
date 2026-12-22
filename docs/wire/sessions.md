@@ -64,7 +64,7 @@ Gateway 启动时加载 `<projectsDirectory>/*/project.json` 并仅补写缺失�
 
 活动会话的 `requiresReload` 也比较启动时与当前的项目 `{id,name}`。项目变更通过集合行更新该标志，不自动重载，也不插入消息。重载后项目与记忆层一起生效。
 普通 send admission：`{accepted:true,requestId,operationId,sessionId}`。
-[REQ-47](../contract.md) 等待准入：`{accepted:true,queued:true,code:"compacting"|"starting",requestId,sessionId}`。手动压缩或无操作且 SDK 在压缩为 `compacting`，无操作且 SDK 忙于启动为 `starting`。此时无操作 ID，不属于可取回的 SDK 队列。`sendStatus` 同期答 `queued` 和原码；后续 `request_accepted` 以相同 `requestId` 给出实际 `operationId`，等待失败发 `request_rejected`（`details.code:"queued_input_failed"`），无重放。
+[REQ-47](../contract.md) 等待准入：`{accepted:true,queued:true,code:"compacting"|"starting",requestId,sessionId}`。手动压缩或无操作且 SDK 在压缩为 `compacting`，无操作且 SDK 忙于启动为 `starting`。此时无操作 ID，不属于可取回的 SDK 队列。`sendStatus` 同期答 `queued` 和原码；后续 `request_accepted` 以相同 `requestId` 给出实际 `operationId`，等待失败发 `request_rejected`（`details.code` 为拒绝原因码，见 [结果与可用性代码](native.md#result-and-availability-codes)），无重放。
 拒绝：`{accepted:false,requestId,error}`。
 
 ### Prompt

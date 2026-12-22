@@ -20,22 +20,22 @@ export async function send(ctx: NativeContext, target: NativeTarget, request: Ex
   const parsed = mode === "auto" ? parseSlash(request.message) : { kind: "text" as const };
   const hasStructuredInput = (request.references?.length ?? 0) > 0;
   if (parsed.kind !== "text" && request.references?.some((ref) => ref.type === "session" || ref.type === "message" || ref.type === "browser-upload")) {
-    return { accepted: false, requestId: request.requestId, error: "Attachments and message or session references require plain text, not commands.", executed: false };
+    return { accepted: false, requestId: request.requestId, error: "Attachments and message or session references require plain text, not commands.", executed: false, code: "command-with-references" };
   }
   if (mode === "auto" && parsed.kind !== "text" && parsed.name === "new" && request.source === "web") {
-    return { accepted: false, requestId: request.requestId, error: "Web does not execute /new; create a session or send it as plain text.", executed: false, ...(hasStructuredInput ? {} : { plainSendAvailable: true }) };
+    return { accepted: false, requestId: request.requestId, error: "Web does not execute /new; create a session or send it as plain text.", executed: false, code: "web-new-unsupported", ...(hasStructuredInput ? {} : { plainSendAvailable: true }) };
   }
 
   const submit = async (current: NativeTarget, extensionCommand: boolean): Promise<unknown> => {
     const host = current.host;
     if (!host) throw new WireError("NOT_FOUND", "Session has read-only history but no active runtime; explicit execution recovery is required.");
     const requestKey = operationKey(current, request.requestId);
-    if (activeRequests.has(requestKey)) return { accepted: false, requestId: request.requestId, error: "This send request is already active; input was not replayed.", active: true };
+    if (activeRequests.has(requestKey)) return { accepted: false, requestId: request.requestId, error: "This send request is already active; input was not replayed.", active: true, code: "request-active" };
     activeRequests.add(requestKey);
     try {
       if (current.readOnly) {
         activeRequests.delete(requestKey);
-        return { accepted: false, requestId: request.requestId, error: "Session is closed or read-only; input was not replayed." };
+        return { accepted: false, requestId: request.requestId, error: "Session is closed or read-only; input was not replayed.", code: "session-closed" };
       }
       // Pi's command parser requires an ASCII space, while Gateway slash admission accepts whitespace.
       const input = extensionCommand ? { ...request, message: request.message.trimStart().replace(/^(\/\S+)\s/u, "$1 ") } : request;
@@ -63,10 +63,10 @@ export async function send(ctx: NativeContext, target: NativeTarget, request: Ex
       const command = parsed.name === undefined ? undefined : commands.findLast((entry) => entry.name === parsed.name);
       if (parsed.kind === "unknown" || !parsed.name || !command) {
         const error = hasStructuredInput ? "Control input with references was rejected without reading or execution." : `Unknown control input ${JSON.stringify(request.message)} was not executed; choose plain send to send it as ordinary text.`;
-        return { accepted: false, requestId: request.requestId, error, executed: false, ...(hasStructuredInput ? {} : { plainSendAvailable: true }) };
+        return { accepted: false, requestId: request.requestId, error, executed: false, ...(hasStructuredInput ? { code: "command-with-references" } : { code: "unknown-command", params: { command: parsed.name ?? "" }, plainSendAvailable: true }) };
       }
       const isStaticCommand = staticCommands.some((entry) => entry.name === command.name) && !current.session?.extensionRunner.getCommand(command.name);
-      if (isStaticCommand && hasStructuredInput) return { accepted: false, requestId: request.requestId, error: "Control input cannot include references; nothing was read or executed." };
+      if (isStaticCommand && hasStructuredInput) return { accepted: false, requestId: request.requestId, error: "Control input cannot include references; nothing was read or executed.", code: "command-with-references" };
       if (isStaticCommand) {
         const nativeRequest = { sessionId: current.sessionId, requestId: request.requestId, action: parsed.name, args: actionArguments(parsed.name, parsed.args) };
         // Only this resolved builtin turns external message text into a session label.

@@ -31,7 +31,7 @@ interface NativeAvailability { enabled: boolean; code?: NativeCode; params?: Wir
 - `extension-ui` 的 `unavailable` 结果同样带 `code`（如 `dialog-inactive`、`selection-invalid`）；`ask-answers-invalid` 的 `params.detail` 为英文校验原文。
 - 带 `code` 的可用性对象：`commands[].availability`、`actions[]`、`inputPrefixes[]`、思考档 `candidates[]`、`resources[]`、`references.targetFile`、`references.browserUpload`。
 - `resources[]` 的 provider 策略条目保留 `code:"PROVIDER_POLICY"`，`params.detail` 为策略原文；扩展加载失败为 `extension-load-failed`，`params.detail` 为上游原文。
-- `send` 遇到不可用的扩展或技能命令时回执 `{accepted:false,error,executed:false,code,params}`，`code`/`params` 取自该命令的可用性，`error` 为固定英文诊断。
+- `send` 的拒绝回执 `{accepted:false,requestId,error,code,params?}` 和 `request_rejected.details` 都带 `code`：不可用命令取其可用性的 code/params；未知命令为 `unknown-command`；带引用的命令为 `command-with-references`；其余为 `web-new-unsupported`、`session-closed`、`request-active`、`request-withdrawn`、`request-replayed`、`input-invalid`、`queue-mode-invalid`、`notification-queue-invalid`、`host-closing`、`session-busy`、`cancel-settling`、`queue-mode-required`，等待失败的上游异常为 `unexpected`（`params.detail`）。`error` 为固定英文诊断，网页不展示。
 - `session_settings` 改模型或思考档失败时抛 `INVALID_REQUEST`，`details.reason` 为结果 `code`（缺省 `unexpected`），其余为 `params`；给模型的英文消息由这两者拼出。
 - 目录不发布 `fork` 命令；Web `auto` 模式下的 `/fork` 与其他未知斜杠命令一样被拒，回复分支仍用 `fork-reply`。
 
