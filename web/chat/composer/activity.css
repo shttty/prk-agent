@@ -1,0 +1,91 @@
+.pi-composer-activity {
+  height: 2.15rem;
+  padding-bottom: .35rem;
+  margin: 0 0 .6rem -.2rem;
+  border-bottom: 1px solid var(--pi-line-strong);
+  color: var(--pi-muted);
+}
+
+.pi-composer-activity:not(:has(#operation-bar:not([hidden]), .pi-activity-trigger)) { display: none; }
+.pi-composer-activity .pi-operation-bar { padding: 0; }
+.pi-composer-progress .extension-ui-status { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.pi-composer-progress .pi-operation-bar:has(.extension-ui-status) { overflow-x: auto; }
+.pi-composer-progress .pi-operation-bar .extension-ui-status { flex: none; }
+.pi-composer-activity .pi-operation-waiting { min-width: 0; white-space: normal; line-height: 1.1; }
+.pi-activity-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: .38rem;
+  min-width: 0;
+  min-height: 1.75rem;
+  border-radius: var(--pi-radius-pill);
+  padding-inline: .35rem;
+  font-size: .8125rem;
+  color: var(--pi-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.pi-activity-trigger > svg { flex: none; }
+.pi-activity-trigger:is(:hover, [aria-expanded="true"]) { background: var(--pi-hover); color: var(--pi-ink); }
+.pi-activity-trigger[data-action="composer-issue"] { color: var(--pi-danger); }
+.pi-activity-trigger[data-action="composer-issue"] { flex: none; }
+.pi-operation-bar [data-action="composer-running"], .pi-operation-bar .pi-stage-elapsed { color: var(--pi-accent-strong); }
+.pi-activity-panel, .pi-usage-popover {
+  max-height: min(45dvh, 26rem);
+  overflow: auto;
+  overscroll-behavior: contain;
+  overflow-wrap: anywhere;
+  white-space: normal;
+  background: var(--pi-overlay);
+  color: var(--pi-ink);
+  border: 1px solid var(--pi-line-strong);
+  border-radius: 1rem;
+  box-shadow: var(--pi-shadow-overlay);
+  backdrop-filter: var(--pi-glass);
+}
+.pi-activity-panel button:hover { background: var(--pi-hover); border-radius: .6rem; }
+.pi-activity-panel[data-panel="running"]:has([data-state="running"]) .pi-stage-detail { display: none; }
+@media (pointer: coarse) {
+  .pi-composer-activity { height: 2.8rem; padding-bottom: 0; margin-top: -.45rem; }
+  .pi-activity-trigger, .pi-activity-panel:not([data-panel="running"]) button, .pi-operation-waiting { min-height: 44px; min-width: 44px; }
+}
+
+.pi-quote-scroll:has(#composer-quotes:empty) { display: none; }
+/* Pills on their own row above the card, starting at its content edge. On touch the transparent tap area grows past the
+   pill instead of the button growing (a 44px min-width would centre the pill off that edge): --quote-reach lifts it to
+   44px tall and --quote-side widens a 34px pill to 44px; the scroller's matching padding keeps it inside its clip. */
+.pi-quote-scroll {
+  --quote-height: 24px;
+  --quote-reach: 0px;
+  --quote-side: 0px;
+  margin-inline-start: calc(1rem + 1px - var(--quote-side));
+  padding: var(--quote-reach) 0 8px var(--quote-side);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+@media (pointer: coarse), (max-width: 700px) { .pi-quote-scroll { --quote-reach: calc(44px - var(--quote-height)); --quote-side: 5px; } }
+@media (max-width: 700px) { .pi-quote-scroll { margin-inline-start: calc(15px - var(--quote-side)); } }
+#composer-quotes .pi-activity-trigger {
+  position: relative;
+  justify-content: center;
+  height: var(--quote-height);
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  background: transparent;
+}
+/* Transparent tap extension around the pill (none on desktop, 44px on touch). */
+#composer-quotes .pi-activity-trigger::before {
+  content: "";
+  position: absolute;
+  inset: calc(-1 * var(--quote-reach)) calc(-1 * var(--quote-side)) 0;
+}
+#composer-quotes .pi-activity-trigger[aria-expanded="true"] .mantine-Badge-root {
+  background: var(--mantine-color-accent-filled);
+  color: var(--pi-bg);
+}
+
+.pi-activity-panel[data-panel="quote"] { background: var(--pi-surface); border: 1px solid var(--pi-card-line); padding-block: .75rem .25rem; }
+.pi-quote-actions { border-top: 1px solid var(--pi-line); }
+.pi-quote-actions button { font-weight: 500; padding-inline: .25rem; color: var(--pi-accent-strong); }
+.pi-quote-actions .mantine-Button-section { margin-inline-end: .3rem; }

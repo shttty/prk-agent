@@ -80,7 +80,7 @@ test("plain mode and ordinary drafts still go to the session", () => {
   assert.deepEqual(plain.calls[1].slice(1, 3), ["/login", { queue: "followUp", mode: "plain", attachments: [], references: [] }]);
   const compacting = draftContext({ composerText: "hello", compacting: true });
   sendDraft(compacting.context, "steer");
-  assert.deepEqual(compacting.calls, [], "compaction still holds ordinary messages");
+  assert.deepEqual(compacting.calls[1].slice(0, 2), ["sendMessage", "hello"]);
 });
 
 test("model_catalog_changed reloads the model catalog and the selected session's command catalog", async (t) => {

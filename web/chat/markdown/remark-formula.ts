@@ -30,6 +30,27 @@ const slash = 92, dollar = 36, backtick = 96;
 const tokenize: Tokenizer = (effects, ok, nok) => {
   let marker: number;
   let end: number;
+  // A lone dollar can also introduce a price. Keep tight delimiters on one line.
+  let space = false;
+  let startsWithDigit = false;
+  const inline: State = code => {
+    if (code === null || code < -2 || code === backtick) return nok(code);
+    if (code === dollar) {
+      if (space) return nok(code);
+      effects.consume(code);
+      effects.exit("formulaLine");
+      effects.exit("chatFormula").formulaMode = "inline";
+      return next => digit(next) || (startsWithDigit && next !== null && /[a-zA-Z\\]/.test(String.fromCharCode(next))) ? nok(next) : ok(next);
+    }
+    space = code <= 32;
+    effects.consume(code);
+    if (code !== slash) return inline;
+    return next => {
+      if (next === null || next < -2 || next === backtick) return nok(next);
+      effects.consume(next);
+      return inline;
+    };
+  };
   const body: State = code => {
     // Preserve incomplete input verbatim without eating the next Markdown code span.
     if (code === null || code === backtick) {
@@ -69,6 +90,10 @@ const tokenize: Tokenizer = (effects, ok, nok) => {
     effects.consume(first);
     return second => {
       if (marker === dollar && second === dollar) end = dollar;
+      else if (marker === dollar && second !== null && second > 32) {
+        startsWithDigit = digit(second);
+        return inline(second);
+      }
       else if (marker === slash && second === 40) end = 41;
       else if (marker === slash && second === 91) end = 93;
       else return nok(second);
@@ -77,3 +102,7 @@ const tokenize: Tokenizer = (effects, ok, nok) => {
     };
   };
 };
+
+function digit(code: number | null) {
+  return code !== null && code >= 48 && code <= 57;
+}

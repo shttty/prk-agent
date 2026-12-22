@@ -7,7 +7,12 @@
      keyword stays last only for symbols the bundled fonts lack. */
   --pi-font-ui: "Figtree Variable", "Noto Sans SC Variable", sans-serif;
   --pi-font-display: "LXGW WenKai Screen", "Figtree Variable", "Noto Sans SC Variable", sans-serif; /* titles only (topbar h1, empty view, empty chat) */
-  --pi-font-mono: "PRK Maple Mono CN", "PRK MesloLGS NF", "Noto Sans SC Variable", monospace; /* Maple Mono CN (fonts.css, Regular/Italic/Bold/BoldItalic) draws Latin + CJK + true italics; MesloLGS NF (fonts.css) only fills the Nerd Font icon code points; everything monospace incl. the terminal */
+  /* Maple Mono CN (fonts.css, Regular/Italic/Bold/BoldItalic) draws Latin + true italics; MesloLGS NF (fonts.css) only fills the
+     Nerd Font icon code points. "PRK Maple Mono Code" is Maple without CJK (vite.config.js), so CJK in code takes Noto Sans SC
+     at 1em instead of Maple's two-column 1.2em. --pi-font-terminal keeps Maple's CJK for grids where CJK must be exactly two
+     columns: xterm and Pi TUI text. */
+  --pi-font-mono: "PRK Maple Mono Code", "PRK MesloLGS NF", "Noto Sans SC Variable", monospace;
+  --pi-font-terminal: "PRK Maple Mono CN", "PRK MesloLGS NF", "Noto Sans SC Variable", monospace;
   --pi-font-flourish: "Fraunces Variable", Georgia, serif;
   /* Monitor panel titles and numbers only (Manrope loads with the panel): bold CJK sans (Noto Sans SC = Source Han Sans,
      OFL) behind Manrope (OFL) for Latin and tabular figures. */
@@ -18,13 +23,13 @@
   --pi-radius-lg: 18px;
   --pi-radius-xl: 22px;
   --pi-radius-pill: 999px; /* counts, badges, toggles: fully round ends */
-  /* The reading column (messages, composer) grows with the chat area on wide screens instead of leaving wide empty
-     margins: this share of the area, within min..max, centered. */
+  /* Messages and composer share the reading column. Its maximum includes both side insets. */
   --pi-thread-min: 760px;
   --pi-thread-share: .8;
-  --pi-thread-max: 1200px;
+  --pi-thread-max: calc(738px + 2 * var(--pi-thread-pad));
   --pi-thread-width: clamp(var(--pi-thread-min), 100% * var(--pi-thread-share), var(--pi-thread-max));
   --pi-thread-pad: 1.75rem; /* side padding inside the reading column: messages and session banners start at its content box */
+  --pi-header-height: clamp(57px, 8.5vh, 78px);
   --pi-sidebar-width: 280px;
   --pi-monitor-w: 304px; /* the floating monitor panel */
   --pi-monitor-inset: 12px; /* its distance from the chat card's right edge */
@@ -51,7 +56,6 @@
   --pi-z-chat-search: 6;      /* local to the chat column: find-in-page bar over the transcript */
   --pi-z-chat-banner: 6;      /* local to the chat column / empty view: session banners (connection, reload, ...) floating over the top of the transcript; below the monitor panel, which is the thing the user opened last */
   --pi-z-chat-toast: 6;       /* local to the chat thread: plugin notify toasts over the top of the transcript; below the monitor panel like the banners */
-  --pi-z-dockview: 50;        /* local to the editor area: dockview drop overlays and popovers (--dv-overlay-z-index) */
   --pi-z-settings-sheet: 2;   /* local to the settings window: phone provider sheet + its scrim, over the page */
   --pi-z-settings-config: 3;  /* local to the settings window: plugin config slide-over + its scrim, over everything else there */
   --pi-z-settings-peek: 4;    /* local to the settings window: tool detail card (hover / long press) */

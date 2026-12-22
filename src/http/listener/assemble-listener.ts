@@ -16,6 +16,7 @@ import { assembleBrowserBridge } from "../../browser-bridge/assemble-browser-bri
 import { attachLoopbackCdp } from "../../browser-bridge/loopback/attach-loopback-cdp.ts";
 import type { WebAuthState } from "../auth/auth-types.ts";
 import { defaultUiDir } from "../static-ui/default-ui-dir.ts";
+import { assembleReplayStore } from "../replays/assemble-replay-store.ts";
 
 export function assembleListener(gateway: WebGatewayClient, options: WebServerOptions, auth: WebAuthState): ListenerContext {
   const http = options.http ?? DEFAULT_HTTP_OPTIONS;
@@ -36,7 +37,7 @@ export function assembleListener(gateway: WebGatewayClient, options: WebServerOp
   const done = Promise.withResolvers<void>();
   const ctx: ListenerContext = {
     gateway, http, limits, artifacts, gatewayRestart, home, auth, host, port, strictPort, uiDir, responses, server, done,
-    telemetry: { enabled: false, reports: [] },
+    replays: assembleReplayStore(home, server),
     boundPort: port, origin: "", authority: "", stopping: false, closing: undefined, terminalSockets: undefined,
     browserBridge: assembleBrowserBridge(attachLoopbackCdp),
   };

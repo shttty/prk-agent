@@ -1,0 +1,91 @@
+.pi-selection-actions {
+  color: var(--pi-ink);
+  background: var(--pi-surface);
+  border: 1px solid var(--pi-line);
+  border-radius: var(--pi-radius);
+  box-shadow: var(--pi-shadow);
+}
+.pi-selection-actions button { color: var(--pi-ink); }
+.pi-source-number {
+  min-width: 1.1rem;
+  margin-inline: .125rem;
+  padding: .15rem .22rem;
+  vertical-align: super;
+  user-select: none;
+  border-radius: .36rem;
+  background: var(--pi-selected);
+  color: var(--pi-accent-strong);
+  font: 600 .7rem/1 var(--pi-font-ui);
+}
+/* Keep the full hit target, but paint only in the leading above the next glyph. */
+.pi-source-number[data-pinned] {
+  position: absolute;
+  z-index: 1;
+  display: grid;
+  align-items: center;
+  justify-items: start;
+  padding: 0;
+  min-height: 1rem;
+  background: transparent;
+}
+.pi-source-number[data-pinned]::before {
+  min-width: .875rem;
+  padding-inline: .125rem;
+  transform: translateY(-50%);
+  border-radius: inherit;
+  text-align: center;
+  font-size: .625rem;
+  line-height: 1.1;
+  background: var(--pi-selected);
+}
+.pi-source-number[data-pinned]:hover::before { background: var(--pi-hover); }
+::highlight(pi-quoted) { background-color: var(--pi-selected); text-decoration: underline var(--pi-accent); }
+.pi-source-number::before { content: attr(data-quote-number); }
+.pi-source-number:not([data-pinned]):hover { background: var(--pi-hover); }
+.pi-sent-reference {
+  width: 100%;
+  min-width: 0;
+  text-align: start;
+  white-space: nowrap;
+  font-size: .82rem;
+  line-height: 1.55;
+  color: var(--pi-muted);
+}
+.pi-sent-reference .mantine-Text-root {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pi-sent-reference svg { flex: none; margin-block-start: .12rem; color: var(--pi-accent-strong); }
+.pi-sent-reference:not(:disabled):hover { color: var(--pi-accent-strong); }
+.pi-message-attachments:has(.pi-sent-reference) { margin-block-start: 0; }
+.pi-message-body:has(.pi-sent-reference) .pi-markdown > hr {
+  margin-block: .7em;
+  border-top-color: var(--pi-line-strong);
+}
+@media (pointer: coarse) {
+  .pi-composer-wrap { anchor-name: --pi-selection-dock; }
+  /* The primitive's left edge is the selection midpoint, independent of the composer height. */
+  .pi-selection-origin { anchor-name: --pi-selection-mid; }
+  .pi-selection-actions {
+    --bar-width: min(216px, 100vw - 16px);
+    position: fixed;
+    width: var(--bar-width);
+    left: clamp(8px, anchor(--pi-selection-mid left) - var(--bar-width) / 2, 100vw - var(--bar-width) - 8px);
+    bottom: calc(anchor(--pi-selection-dock top) + 13px);
+    border-radius: 999px;
+    background: var(--pi-overlay-solid);
+    backdrop-filter: blur(18px);
+  }
+  .pi-selection-actions button { flex: 1; padding: 0; border-radius: 999px; font-size: 13.2px; font-weight: 450; }
+  .pi-selection-actions button:first-child { background: var(--pi-selected); color: var(--pi-accent-strong); }
+  .pi-source-number, .pi-source-number[data-pinned] { min-width: 1.5rem; min-height: 1.5rem; }
+}
+
+@media (max-width: 700px) {
+  .pi-quote-comment .mantine-Modal-inner { align-items: flex-end; padding: 0; }
+  .pi-quote-comment .mantine-Modal-content { flex-basis: 100%; border-radius: 1.5rem 1.5rem 0 0; }
+  .pi-quote-comment .mantine-Modal-body { padding-bottom: calc(1.25rem + env(safe-area-inset-bottom)); }
+  .pi-quote-comment .mantine-Modal-overlay { backdrop-filter: none; -webkit-backdrop-filter: none; }
+}

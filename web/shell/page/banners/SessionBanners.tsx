@@ -69,7 +69,7 @@ export const SessionBanners = memo(function SessionBanners({ actions, onBottom }
       <Text size="sm">{fallbackText}</Text>
       <Group gap="xs" mt="xs">
         <Button id="select-available-model" size="compact-xs" variant="default" disabled={!connected || nativePending} onClick={() => { const select = document.getElementById("chat-model-select"); select?.focus(); select?.click(); }}>{t("banners.modelFallback.choose")}</Button>
-        <Button id="acknowledge-model-fallback" size="compact-xs" variant="subtle" color="gray" disabled={!connected || nativePending} onClick={() => void actions.executeNativeAction("acknowledge-model-fallback", {}, { transcript: false })}>{t("banners.modelFallback.acknowledge")}</Button>
+        <Button id="acknowledge-model-fallback" size="compact-xs" variant="subtle" color="gray" disabled={!connected || nativePending} onClick={() => void actions.executeNativeAction("acknowledge-model-fallback", {})}>{t("banners.modelFallback.acknowledge")}</Button>
       </Group>
     </Alert> : null,
     sessionRow && environment && ["checking", "transferring"].includes(environment.status) ? <Alert key="environment" id="environment-banner" data-environment-status={environment.status} data-percent={environment.percent} color="gray" icon={<IconInfoCircle size={18} />} role="status">

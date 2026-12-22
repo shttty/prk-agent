@@ -1,6 +1,6 @@
 import type { GridNode } from "./grid-types.ts";
 
-/** Id of the group in the top-right corner of a serialized dockview grid (`{ root, orientation }`): along a row the
+/** Id of the group in the top-right corner of a serialized stage grid (`{ root, orientation }`): along a row the
  * last shown child, down a column the first, each level turning the orientation. */
 export function cornerGroup(grid: { root: GridNode; orientation: string }) {
   let node = grid.root;

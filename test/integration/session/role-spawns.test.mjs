@@ -80,9 +80,9 @@ test("spawn and prompt agree on role and delegation policy intersections", async
       derivation: {
         roles: { reviewer: { delegation: "review", spawns: ["small", "task"] }, leaf: {} },
         delegationPolicies: {
-          "root-only": { prompt: "Root policy.", spawns: ["task", "reviewer"] },
-          review: { prompt: "Review policy.", spawns: ["small", "leaf"] },
-          none: { prompt: "Do not spawn.", spawns: [] },
+          "root-only": { scope: "session", prompt: "Root policy.", spawns: ["task", "reviewer"] },
+          review: { scope: "session", prompt: "Review policy.", spawns: ["small", "leaf"] },
+          none: { scope: "session", prompt: "Do not spawn.", spawns: [] },
         },
       },
     },

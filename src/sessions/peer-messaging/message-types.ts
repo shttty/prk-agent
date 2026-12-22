@@ -15,6 +15,6 @@ export interface MessagingContext {
   env: AgentMessagingEnvironment;
   sessionOptions: SessionOptions;
   noReply: Set<string>;
-  answered: Set<string>;
+  replies: Map<string, { sender: string; recipient: string } | null>;
   answeringNow: Set<string>;
 }

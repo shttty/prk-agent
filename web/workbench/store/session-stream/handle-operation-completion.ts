@@ -43,7 +43,7 @@ export function handleOperationCompletion(ctx: StoreContext, details: unknown, e
   addActivity(ctx, {
     title: t("stream.activity.completed", { status: completionLabel(completion.status) }),
     time: event.timestamp,
-    meta: completion.error ? t("stream.activity.errorDetail", { operationId, error: wireText(completion.error) }) : `${operationId}`,
+    meta: completion.error ? wireText(completion.error) : "",
     tone: completion.status === "unknown" || completion.status === "failed" ? "error" : completion.status === "completed" ? "" : "notice",
   });
   persistCurrentSession(ctx);

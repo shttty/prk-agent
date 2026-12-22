@@ -56,7 +56,7 @@ export function useTurnNavigation({
     if (arrestSmooth && viewportRef.current) {
       const top = viewportRef.current.scrollTop;
       viewportRef.current.scrollTo({ top, behavior: "instant" });
-      store.getSnapshot().telemetry?.record({ kind: "write", source: "reveal", target: top });
+      store.getSnapshot().recordingEvents?.record({ kind: "write", source: "reveal", target: top });
     }
   }, [listRef, turnJumpRef, viewportRef, store]);
 

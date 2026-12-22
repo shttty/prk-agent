@@ -2,6 +2,16 @@
 
 现行测试入口见 [测试环境](docs/kernel-recovery.md#test-environment)。旧候选的运行结果是历史记录。
 
+## 页面录制与回放（已决）
+
+页面录制首次关闭，独立于旧遥测设置。用户显式开启后，同一浏览器配置下的同源工作台标签页各自录制，刷新、重开后继续；手动关闭时同源页面一起停录，已保存的片段按保留策略淘汰。录制失败时提示本页已停录，保留用户的开关选择。
+
+rrweb 记录页面正文、输入和交互，屏蔽密码及指定凭据控件。用户可标记问题发生的时刻，收到对应批次回执后才提示已保存。按时间、页面或标记查找片段，在禁网、禁脚本的隔离画面中按标记和 PRK 事件定位。录制存于实例本机，读取沿用实例访问权限；关闭应用登录时，能访问实例的人也能读取。保留上限与快照链规则见 [页面回放协议](docs/wire/http.md#ui-replays)。
+
+## 桌面工作区分组（2026-12-21，已决）
+
+桌面使用 FlexLayout，聊天固定；文件、Diff 和提示查看器可同组，终端独立成组。两类面板可同屏左右或上下排列；拖入中心只合并同类，边缘可分屏。旧混合组和预设在显示时按类拆分，保留标签、类内顺序和活动项，沿用原存档格式。手机仍是原全屏切换和触摸布局。
+
 ## PRK-FILE-LOCALITY：文件插件随 Workspace（2026-12-13，已决，尚未接入日用）
 
 Gateway 集中管理 `AgentSession`、统一调度，保留权限、取消和历史。Workspace 执行原生 `read/edit/write` 和完整文件插件链，参数、原文、diff 与 patch 在目标机就地消费。Gateway 只接收操作元数据与必要的展示结果；需要用户确认时走已有 UI 通道。
@@ -239,7 +249,7 @@ PRK 文件模式不按整文件、写入请求或完整差异的总字节数拒�
 - JSON 格式 `{name, mode:"light"|"dark", tokens:{"--pi-…":"CSS color"}}`；真实颜色源已在 `shared/palette.js`，`tokens.css` 只保留布局等非颜色变量。内置浅／深完整沿用原值，阴影、字体、尺寸不属于可导入颜色。
 - Gateway `<PRK home>/themes/<uuid>.json` 一主题一文件；每次导入创建新条目，同名不覆盖。`POST /api/themes/{list,preview,import,delete}` 经现有 Gateway wire；preview/import body 为 `{theme}`，delete 为 `{id,confirm:true}`。内置主题只读，导出不含 id/builtin；缺键回落到同 mode 内置值。
 - Color.js 解析独立 CSS 颜色，拒绝未知键、非法值、依赖页面上下文的 currentColor/var()；错误给具体键。预览返回 WCAG 2.1 AA <4.5 的正文、次要文字、行号、注释及 diff 增删行文字／行号／高亮对比度；透明色按 sRGB 合成，提示不阻止保存。
-- 设置「通用→主题」提供外观模式（跟随系统／浅色／深色）、浅色主题与深色主题各一个选择、JSON 粘贴／选文件、局部预览、AA 提示、下载、确认删除。内置浅色 Nord Light（默认）与 One Light、内置深色 Nord；浏览器 `pi-session-light-theme`、`pi-session-dark-theme` 分别存两种模式选用的主题 id，`pi-session-theme` 存外观模式；快捷明暗按钮只切外观模式，不清选用。导出、删除针对当前显示的主题；导入后设为同 mode 选用并切到该模式；删除后回该 mode 默认内置主题，不覆盖其他设备选择。警告色拆为文字 `warn`（AA 4.5）与图形 `warn-mark`（状态点、进度等，≥3:1）（2026-12-10 定）。
+- 设置「通用→主题」提供外观模式（跟随系统／浅色／深色）、浅色主题与深色主题各一个选择、JSON 粘贴／选文件、局部预览、AA 提示、下载、确认删除。内置浅色 Nord Light（默认）、One Light、潮线浅色，内置深色 Nord（默认）、潮线深色。潮线两色由用户手动选择（2026-12-21 定）；浏览器 `pi-session-light-theme`、`pi-session-dark-theme` 分别存两种模式选用的主题 id，`pi-session-theme` 存外观模式；快捷明暗按钮只切外观模式，不清选用。导出、删除针对当前显示的主题；导入后设为同 mode 选用并切到该模式；删除后回该 mode 默认内置主题，不覆盖其他设备选择。警告色拆为文字 `warn`（AA 4.5）与图形 `warn-mark`（状态点、进度等，≥3:1）（2026-12-10 定）。
 - 主题由 Mantine resolver 写入 CSS，代码高亮和终端沿用同一 token；不复制主题文件到浏览器持久存储。`FoldMore` 改有边框按钮，手机触摸高度至少 40px；bash 配置文案为次要样式 `timeout Ns`，嵌套 ×N 单独保持中性色，失败工具名仍红。
 - 验收使用真实 SDK/Gateway/Jupyter/Vite/Chromium 与 faux；保留既有配色和内置对比度断言。
 
@@ -313,7 +323,7 @@ PRK 文件模式不按整文件、写入请求或完整差异的总字节数拒�
 
 - 2026-10-27（PRK-PANEL-FIX-2b/2c）：全局工具／Skills 目录不再汇总醒着的会话。Gateway 启动及手动刷新通过公开 SDK 创建全开、无排除的内存目录会话，正常运行扩展加载与 session_start，读取后 shutdown/dispose；不分配 worker、不写 JSONL、不起 kernel、不请求模型。目录仅存 Gateway 内存；实际会话创建／唤醒／重载只合并新条目和更新描述，删除仅由成功的全量发现决定。会话页以全局目录为底叠加本会话开关和实际 loaded 状态，排除的工具仍可见、可重新开启；目录中发现的动态扩展名称参与 worker 原生准入和排除。全局页增加刷新按钮、转圈与错误提示，失败保留旧目录，会话页无该按钮。
 
-- 2026-10-27（PRK-PANEL-FIX-1）：内嵌记忆页移除旧弹窗的内层限高滚动，统一由设置内容区滚动，避免编辑器与列表点击区域冲突；记忆浏览器测试保持原样。工具／Skills 的关闭开关轨道与边框使用既有主题 token 增强可见性，手机来源 tag 改为单行横向滚动。tool-mode fixture 关闭后台记忆复盘，并按当前沉淀工具已在 direct 集合、显式 off 才是会话覆盖的契约修正测试数据；不改后端产品行为。
+- 2026-10-27（PRK-PANEL-FIX-1）：内嵌记忆页移除旧弹窗的内层限高滚动，统一由设置内容区滚动，避免编辑器与列表点击区域冲突；记忆浏览器测试保持原样。工具／Skills 的关闭开关轨道与边框使用既有主题 token 增强可见性，手机来源 tag 改为单行横向滚动。tool-mode fixture 按当前沉淀工具已在 direct 集合、显式 off 才是会话覆盖的契约修正测试数据；不改后端产品行为。
 
 - 2026-10-27（PRK-TERM-HINT）：仅补充提示与结果说明：kernel `bash()` 的 stdin 接 `/dev/null`，输入提示读 EOF；终端 `running` 结果带 `note`，说明可结束本轮、完成／安静事件会开启新轮，不需轮询，非 running 结果不带该字段。回答终端 prompt 时 `yield_s` 按预期剩余运行时间设置；执行与事件行为不变。
 
@@ -332,9 +342,12 @@ PRK 文件模式不按整文件、写入请求或完整差异的总字节数拒�
   - 目标 runtime 为 Python ≥3.6 stdlib 模块注册表；模块各自处理请求与采样，异常只影响本请求／发本模块错误事件。当前仅注册 `monitor`。
   - STEER-1：删除 tty 模块，不留占位；原 syscall 判据的祖先进程探针误判了 Yama=1 下兄弟进程的可访问性。真实 Jupyter 通道读终端 syscall 得 EPERM；用户确认 PR_SET_PTRACER_ANY 不继承到 shell fork 的子进程，不采用。R1 提交后停止，等待新版 R2 等待输入方案；本轮不删 prelude bash，不实现模型终端。
 
-- 2026-11-15（PRK-MEMORY-R3，取代 R1 的文件位置、固定四层、容量与 `reviewInterval` 配置；R2 不变）：记忆层改为由 `<memory.directory>/localmemory.toml` 加 `prk-localmemory-override.toml` 配置；`memory.directory` 默认仍是 PRK home 下的 `memories`，生产配置为 `"~/memories"` 时与 OMP 的 pi-local-memory 读写同一批文件；默认五层（control/user/memory/instance/project），层的容量、soft、explicitOnly、review 由配置定，复盘默认可写全部五层；复盘在用户输入达 `userTurns` 或工具调用达 `toolCalls` 后触发，`memory.review=false` 关闭本网关复盘；条目仍以 `\n§\n` 分隔，`~/memories` 现有 `- ` 格式文件随 pi-local-memory 换解析一次性转换；设置页按层显示，并可用表单编辑两份配置。详见 [docs/specs/memory-layers.md](docs/specs/memory-layers.md)。第 1–3 步（配置解析、后端、前端）已在分支 `memory-layers` 落地，pi-local-memory 对齐待续，2–4 步一起上线。
+- 2026-12-20（PRK 记忆提醒与模型写入）：`[review]` 启用且用户输入或工具调用达到阈值时，只在原会话下一次正常请求中加一次临时提醒。当前模型可不写；不另发请求、不改固定前缀、不写历史。禁用或只读时不提醒。层 `review` 只控制是否列入提醒；`explicitOnly` 仍要求用户明示指令。见[配置](docs/configuration/learning.md#memory)与[提醒协议](docs/wire/memory.md#reminders-and-lightweight-notices)。
+- 模型通过 `memory` 或 `gateway.memory` 写入前逐项回答：范围是否匹配、旧条是否保留、是否有长期价值、最佳归处在哪。缺项、矛盾或未决时整批停写并提示，人工编辑不变。只有 Gateway 的 Main 能用同一工具按需查范围目录、按 ID 读单层或为整批写入指定一个项目或实例。目录含注册项目、在用实例与有留存文件的下线实例。普通会话和子会话仍限自身绑定，无绑定不扩权。
 
-- 2026-10-27（PRK-MEMORY-R2，取代 R1 control 确认决策）：control 增改删与其它 target 一样立即落盘，删除待确认文件、路由、卡片和 memory 的 asking 标记；主模型或复盘每次成功写 control 都在发起会话留一行可展开提示，显示新增、改前改后或被删条目，其它 target 仍只在复盘写入后提示。规矩、边界、授权、工作偏好进 control；user 只记用户是谁的事实。control 软上限提醒保留。
+- 2026-11-15（PRK-MEMORY-R3，取代 R1 的文件位置、固定四层与容量配置；R2 不变）：记忆层改为由 `<memory.directory>/localmemory.toml` 加 `prk-localmemory-override.toml` 配置；`memory.directory` 默认仍是 PRK home 下的 `memories`，生产配置为 `"~/memories"` 时与 OMP 的 pi-local-memory 读写同一批文件；默认五层（control/user/memory/instance/project），层的容量、soft、explicitOnly、review 由配置定；条目仍以 `\n§\n` 分隔，`~/memories` 现有 `- ` 格式文件随 pi-local-memory 换解析一次性转换；设置页按层显示，并可用表单编辑两份配置。详见 [docs/specs/memory-layers.md](docs/specs/memory-layers.md)。第 1–3 步（配置解析、后端、前端）已在分支 `memory-layers` 落地，pi-local-memory 对齐待续，2–4 步一起上线。
+
+- 2026-10-27（PRK-MEMORY-R2，取代 R1 control 确认决策）：control 增改删与其它 target 一样立即落盘，删除待确认文件、路由、卡片和 memory 的 asking 标记；模型每次成功写 control 都在发起会话留一行可展开提示，显示新增、改前改后或被删条目。规矩、边界、授权、工作偏好进 control；user 只记用户是谁的事实。control 软上限提醒保留。
 
 - 2026-10-26（PRK-NS-R2）：两档共用的 `kernel_code` 增加 `reset?:boolean`；为 true 时复用现有 kernel restart 后执行 code，空字符串只重启，变量全部丢失，prelude／沉淀工具照常重装；失败返回 kernel 不可用结果，不执行 code。系统提示词只在 cgroup 那一句补充接近内存上限时 del 大对象或 `reset:true`。
 
@@ -343,7 +356,7 @@ PRK 文件模式不按整文件、写入请求或完整差异的总字节数拒�
 - 2026-10-26（PRK-STOP-R1）：用户 cancel 在 Gateway 边界记录来源，收尾后为 `cancelled` 且无 error（不承诺回滚）；非用户 unknown 语义不变；网页只在对话末尾显示停止／unknown，工具 output 复用 ANSI SGR 语义样式并保持纯文本。
 - 2026-10-26（PRK-STOP-R3，取代 R2）：`kernel_code` 返回结果时若执行 signal 已 aborted，在工具结果 `details` 写 `interrupted:true`，随 SDK 历史保存；工具行只读本结果该字段，工具组只看本轮是否含该字段，统一中性「已中断」／`data-state="interrupted"`，刷新后不变；删除 R2 内存 operation 关联，其它错误与 KeyboardInterrupt 正文不改。
 
-## 2026-10-26 PRK-MEMORY-R1：本地文件记忆与后台复盘
+## 2026-10-26 PRK-MEMORY-R1：本地文件记忆
 
 | 层 | Gateway PRK home 下的文件 | 谁写 | 注入范围 | 内容 |
 | --- | --- | --- | --- | --- |
@@ -351,18 +364,17 @@ PRK 文件模式不按整文件、写入请求或完整差异的总字节数拒�
 | control | `memories/CONTROL.md` | 模型或用户直接写 | 全部会话 | 每个会话都遵守的规矩、边界、授权、工作偏好 |
 | user | `memories/USER.md` | 模型或用户 | 全部会话 | 用户的身份、背景等本人事实 |
 | memory | `memories/MEMORY.md` | 模型或用户 | 全部会话 | 与任务类别无关的通用环境、约定、工具怪癖、教训 |
-| instance | `memories/instances/<实例名>.md` | 模型只写当前绑定实例；用户可选实例 | 只绑定该实例的会话 | 那台机器的路径、GPU、服务、坑 |
+| instance | `memories/instances/<实例名>.md` | 模型默认写当前绑定实例；用户可选实例 | 只绑定该实例的会话 | 那台机器的路径、GPU、服务、坑 |
 
 - `memory` 在 direct 档为 Pi 工具，code 档通过 `gateway.memory(...)` 调用同一实现；远程实例文件仍存在 Gateway。条目以 `\n§\n` 分隔，允许手改；每次写前重读，进程内串行、临时文件加 rename，不加文件锁或正则／DLP 注入扫描。
 - 单操作或跨 target 批量 add／replace／remove；replace 是整条替换，old_text 必须唯一子串命中，零／多条命中给候选，完全重复 add 拒绝。先验证整批、只检查最终容量，失败整批不写。user／memory／instance 默认硬上限 1375／2200／1375 字符；control 推荐 2000 字符，超出只提醒，不拒绝或要求删规矩。
 - 模型 control 增改删直接落盘，不等待确认；每次成功写入在发起会话显示可展开的原生轻提示，不触发模型轮次。新增显示新条目，修改显示改前改后，删除显示被删条目。
 - 新建、重建、唤醒和原生 reload 读取非空块，control 排 user／memory 前，实例块带实例名；块头显示字符用量。会话运行中冻结系统提示词，写入只改文件；换实例在下一次启动读取新实例块。
-- `memory.reviewInterval` 默认 10，0 关闭复盘。按 Pi 公开 `input.source` 计数：`interactive`／`rpc` 每次输入计一轮，`extension` 不计；复用 worker 现有扩展工厂，真人 prompt／steer／followUp 共用，主模型成功调 memory 清零。达到间隔后等本轮回复结束，以会话同模型和当前上下文快照后台复盘，仅开放 memory。复盘自身不再触发，单会话不重叠；复盘对话不进主历史／上下文，失败只记日志。control 每次写入立即提示，其它 target 在复盘有写入时显示可展开的轻提示。
 - 分层提示一句一层：如何工作的规矩、边界、授权和工作偏好进 control；user 只记本人事实，通用事实进 memory，机器事实进 instance；某类任务的流程、判断、坑、偏好／纠正进 skill；可再次调用的确定性函数进 tool，理由必填；任务进度、一次性脚本、当前状态都不存。autoTools／autoSkills 继续各自控制对应主动引导。
-- `memory.enabled` 默认 true；关闭不注入、不提供 memory／gateway.memory、不复盘，保留文件。`session.soulFile` 整块取代原 soul 配置键，默认仍为空，无兼容别名。所有启动配置变更需重启 Gateway；真实配置由上线方改键，本任务不触碰。
+- `memory.enabled` 默认 true；关闭不注入、不提供 memory／gateway.memory、不提醒，保留文件。`session.soulFile` 整块取代原 soul 配置键，默认仍为空，无兼容别名。所有启动配置变更需重启 Gateway；真实配置由上线方改键，本任务不触碰。
 - 设置的「记忆」入口与 Skills 同类，tab 为规矩／用户／记忆／实例；可增改删、显示用量，control 超推荐标黄。实例删除不删除记忆，页面标「已删除实例」并提供人工删除。
 - 验收只用真实 Pi SDK、隔离 Gateway／Jupyter fixture、faux provider 的实际 payload 与真实浏览器；只跑 当时的用例 与 当时的用例，control 不落盘只做一次撤修复变红。不付费调用、不 push、不合 daily、不重启 daily、不碰真实 PRK home。
-- 2026-10-29（PRK-HUMANCOUNT）：移除按 `message_end` 的 user role 计数；同伴 `agent_send` 经 `source:"extension"` 不计，Gateway 内部 `sendCustomMessage` 通知也不计，独立 review loop 不经过主会话 input。当时的用例 用真实 SDK＋隔离 Gateway／Jupyter＋faux 验证间隔 2 下两条同伴不触发、两条真人触发、真人 steer／followUp 计数，以及 custom 通知和复盘自身不污染计数；不按文本推断、不加影子队列。
+- 2026-10-29（PRK-HUMANCOUNT）：按 Pi 公开 `input.source` 计数，真人 prompt／steer／followUp 共用；同伴 `source:"extension"` 和 Gateway 内部 `sendCustomMessage` 通知不计。不按文本推断，不加影子队列。
 
 ## 2026-10-26 PRK-KMEM-R1：kernel 内存反馈与 working set
 

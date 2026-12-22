@@ -12,23 +12,25 @@ Guidance switches: [模块约定](../configuration.md#约定); startup configura
 The guidance distinguishes `control` (standing work rules), `user` (user facts), `memory` (general durable facts), `instance` (machine facts), skills (task-class procedures), and tools (reusable deterministic functions).
 The model-facing descriptions are in `src/plugins/memory/tool-metadata.ts`, `src/plugins/skill-tools/tool-metadata.ts`, and the renderers `src/plugins/kernel/prompt/kernel/render.ts`, `src/plugins/memory/prompt/render.ts`, and `src/plugins/skill-tools/prompt/render.ts`.
 
-Background skill/tool reviews (`src/sessions/learning-review/`) share the one-off review runner (`src/sessions/background-review/`) with memory reviews and always pass the session's `sessionId` with `cacheRetention: "none"` so stateful providers can fork ephemeral review turns without evicting warm connections and HTTP providers skip cache writes. Only enabled capabilities are mounted (`skill_manage`/`skill_read` when `autoSkills` and `skill-tools` are enabled; `prk_library_save` when `autoTools`, `toolLibrary`, Python kernel, and tool-library capabilities are enabled); `memory` is never mounted. When a review writes staging skills or tools to an open session, it emits a `learning-notice` custom message (`display: true`, `triggerTurn: false`); otherwise it exits silently.
+Background skill/tool reviews (`src/sessions/learning-review/`) use the one-off review runner (`src/sessions/background-review/`) and always pass the session's `sessionId` with `cacheRetention: "none"` so stateful providers can fork ephemeral review turns without evicting warm connections and HTTP providers skip cache writes. Only enabled capabilities are mounted (`skill_manage`/`skill_read` when `autoSkills` and `skill-tools` are enabled; `prk_library_save` when `autoTools`, `toolLibrary`, Python kernel, and tool-library capabilities are enabled); `memory` is never mounted. When a review writes staging skills or tools to an open session, it emits a `learning-notice` custom message (`display: true`, `triggerTurn: false`); otherwise it exits silently.
 
 ## `memory`
 
 | Key | Default | Meaning |
 | --- | --- | --- |
-| `enabled` | `true` | Boolean. When false, omit all memory injection and the model-facing `memory` tool, reject `gateway.memory`, and disable background review. Existing files are retained. |
+| `enabled` | `true` | Boolean. When false, omit all memory injection and the model-facing `memory` tool, reject `gateway.memory`, and disable memory reminders. Existing files are retained. |
 | `directory` | `"memories"` | Memories directory: absolute, `~/…`, or relative to the PRK home. Holds `localmemory.toml`, `prk-localmemory-override.toml` and, by default, the layer files. Set `"~/memories"` to share layers and files with pi-local-memory on OMP/Pi. |
-| `review` | `true` | Boolean. Whether this gateway runs background reviews; thresholds come from the TOML `[review]`. |
 
 Layers, capacities and review thresholds are not in `config.toml`: they come from `<directory>/localmemory.toml` merged with `<directory>/prk-localmemory-override.toml` (built-in five layers when the shared file is absent). The PRK gateway also sets `MEMORIES_AGENT=prk` for plugins in its process. Design: [docs/specs/memory-layers.md](../specs/memory-layers.md).
+
+**Upgrading:** `config.toml` rejects the retired `memory.review` key. To keep reminders off for PRK only, first set `enabled = false` under `[review]` in `prk-localmemory-override.toml`, then remove the old key. Changing `[review]` in shared `localmemory.toml` affects all consumers unless overridden.
 
 When `localmemory.toml` is absent, every built-in path is absolute under the resolved `memory.directory`: `active_control.md`, `user.md`, `notes.md`, `instances/{instance}.md`, and `projects/{project}/memory.md`; `projectsDirectory` is `<directory>/projects`. An explicit TOML document that omits `projectsDirectory` also uses `<directory>/projects`. Saving a document containing these defaults preserves the absolute paths. Explicit TOML paths keep their existing meaning: absolute or `~/…` (the user's HOME), never relative to `memory.directory`. The following example explicitly opts into the shared HOME directory:
 
 ```toml
 projectsDirectory = "~/memories/projects"
-[review]            # either threshold, counted since the last review, starts one after a settled reply
+[review]            # either threshold schedules one reminder at the next run start
+enabled = true
 userTurns = 10
 toolCalls = 15
 [[layers]]          # order = authority order; repeated per layer
@@ -38,7 +40,7 @@ description = "Standing user rules and authorization boundaries; changed only on
 capacityCharacters = 4000
 soft = true         # over capacity only reminds
 explicitOnly = true # written only on an explicit instruction; every write gets a visible notice
-review = false      # background review may write it
+review = false      # omit this layer from reminders; explicit writes remain available
 ```
 
 The override merges by layer name: listed fields replace, `enabled = false` drops a layer, new names are PRK-only layers appended last; `[review]` merges by field. An invalid file disables memory with the reason in the gateway log and the memory list response.
@@ -50,19 +52,17 @@ Storage/writer boundary: [模块约定](../wire/memory.md#约定); write publica
 | --- | --- | --- | --- |
 | soul | `prompts/soul.md` via `session.soulFile` | Operator only | All sessions |
 | unscoped layer | none | Model or operator | All sessions |
-| instance layer | `{instance}` | Model writes only its bound instance; operator chooses the group | Sessions bound to that instance |
-| project layer | `{project}` | Model writes only its session's project; operator chooses the project | Sessions of that project; absent without a project. First render registers `<projectsDirectory>/<id>/project.json` (never overwritten) |
+| instance layer | `{instance}` | By default, the bound instance; operator chooses the group | Sessions bound to that instance |
+| project layer | `{project}` | By default, the session project; operator chooses the project | Sessions of that project; absent without a project. First render registers `<projectsDirectory>/<id>/project.json` (never overwritten) |
 
-Prompt snapshot and retained orphan files: [模块约定](../wire/memory.md#约定).
+Only the Gateway’s Main session can use the same tool to list scopes, read a single layer by ID, or select one project or instance per write batch. The directory includes registered projects and configured instances plus retired instances with retained files. This access is not inherited. Ordinary and child sessions need the corresponding binding. [Prompt snapshot and retained files](../wire/memory.md#约定).
 
 The `memory` tool belongs to `group:tools:package:<inline:memory>`; direct-mode declaration follows its ordinary lazy settings, while code mode calls `gateway.memory(...)`. The deployment policy in [tool declaration lazy loading](../configuration.md#tool-declaration-lazy-loading) keeps it lazy through a stored global group setting, not a plugin code default.
-Send `{operations:[...]}` even for one change. Each operation names a configured `target` and an `action`: `add` needs `content`, `replace` needs `content` and `old_text`, and `remove` needs `old_text`. The tool description and the `<memory>` section are generated from the layers.
-Batch matching, budgets and immediate saving: [模块约定](../wire/memory.md#约定); persistence: [模块约定](../wire/memory.md#约定).
 
-Background reviews use the current session model and context with only `memory` available, restricted to `review = true` layers.
-Review lifecycle and history boundary: [模块约定](../wire/memory.md#约定).
-Writes to `explicitOnly` layers show before/after notices; other layers show notices after review writes.
-Review eligibility uses non-extension input events and tool calls; peer inputs can contribute.
+For each operation in a model write, check the scope, whether to keep the old entry, lasting value, and the best destination. Missing, conflicting or unresolved answers stop the entire batch and prompt clarification. Operator edits are unchanged. See [model API](../wire/memory.md#model-api).
+
+With `[review].enabled` on, either threshold appends one reminder message when the session's next run starts. Pi saves it in the history and replays it unchanged on every later request. Its current model may decide not to write. The reminder sends no extra request and keeps the earlier prefix intact. Disabled or read-only memory suppresses reminders. Layer `review` controls inclusion only: even when included, `explicitOnly` still requires explicit user instruction and writes retain their change notices. See [reminders and lightweight notices](../wire/memory.md#reminders-and-lightweight-notices).
+
 Disabled-memory behavior: [模块约定](../configuration.md#约定).
 File-edit visibility: [模块约定](../wire/memory.md#约定); option changes: [模块约定](../wire/targets.md#约定)、[模块约定](../configuration.md#约定).
 

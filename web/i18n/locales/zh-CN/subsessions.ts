@@ -58,6 +58,9 @@ export default {
     edit: "编辑",
   },
   policy: {
+    scope: "适用范围",
+    main: "主会话",
+    session: "普通会话与角色",
     missingId: "请填写档位 ID。",
     duplicate: "档位 {{name}} 已存在。",
     missingPrompt: "请填写委派提示词。",

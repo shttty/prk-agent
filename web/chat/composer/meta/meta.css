@@ -1,20 +1,17 @@
-/* Session settings inside the composer's bottom row: "+", then the setting pills, then the context ring and send. The
-   pills are borderless neutral fills with secondary text; the row never wraps. The model pill gives way first (ellipsis
-   down to 6rem), then Composer.jsx shortens the tool-mode pill and finally moves tool mode into the model menu. */
+/* Keep the settings width independent of the labels its responsive tiers reveal. */
 .pi-composer-settings {
-  --pi-pill-fill: var(--pi-surface-2);
+  --pi-pill-fill: transparent;
   --pi-pill-fill-hover: var(--pi-sidebar-active);
   --pi-pill-fill-open: var(--pi-sidebar-active);
   min-width: 0;
   display: flex;
-  flex: 1 1 auto;
+  flex: 1 1 0;
   align-items: center;
   gap: 4px;
 }
 
 /* Dark: sidebar-active is darker than the composer surface, so the fills step up from the dark line greys instead. */
 [data-mantine-color-scheme="dark"] .pi-composer-settings {
-  --pi-pill-fill: var(--pi-line-strong);
   --pi-pill-fill-hover: color-mix(in srgb, var(--pi-line-strong) 78%, var(--pi-muted));
   --pi-pill-fill-open: color-mix(in srgb, var(--pi-line-strong) 78%, var(--pi-muted));
 }
@@ -54,8 +51,13 @@
 }
 
 
-.pi-composer-settings:is([data-tier="tight"], [data-tier="folded"]) .pi-model-pill { min-width: 6rem; }
+.pi-composer-settings .pi-model-pill { min-width: 44px; }
 
+.pi-setting-pill.pi-model-pill { font-size: .86rem; color: var(--pi-ink); }
+.pi-model-pill + .pi-setting-select { border-inline-start: 1px solid var(--pi-line); }
+@media (pointer: coarse) {
+  .pi-composer-settings .pi-setting-select input, .pi-composer-settings .pi-setting-pill { min-height: 44px; }
+}
 .pi-setting-pill svg { flex: 0 0 auto; color: var(--pi-faint); }
 
 .pi-setting-pill-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -92,6 +94,30 @@
 
 .pi-setting-back { font-weight: 600; }
 
+.mantine-Menu-dropdown.pi-composer-sheet {
+  max-height: min(80dvh, calc(100dvh - 68px));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 9px 14px max(20px, env(safe-area-inset-bottom));
+  border-radius: 26px 26px 0 0;
+  border-color: var(--pi-line);
+  background: var(--pi-surface);
+}
+.pi-composer-sheet::before {
+  content: "";
+  display: block;
+  width: 34px;
+  height: 3px;
+  margin: 0 auto 12px;
+  border-radius: var(--pi-radius-pill);
+  background: var(--pi-line-strong);
+}
+.pi-composer-sheet .mantine-Menu-item { min-height: 45px; font-size: 15px; }
+.pi-composer-sheet .mantine-Menu-itemSection, .pi-composer-sheet .pi-setting-check { color: var(--pi-muted); }
+.pi-composer-sheet .pi-model-group, .pi-composer-sheet .pi-setting-back { font-size: 13px; color: var(--pi-muted); }
+.pi-composer-sheet [aria-checked="true"] .mantine-Menu-itemLabel { color: var(--pi-accent-strong); }
+.pi-composer-sheet [role="menuitemradio"] .mantine-Menu-itemSection { order: 1; margin-inline: 10px 0; }
+
 .pi-model-error { margin: .3rem .6rem 0; overflow-wrap: anywhere; }
 
 .pi-context-usage {
@@ -123,7 +149,7 @@
 
 .pi-context-track { fill: none; stroke: var(--pi-track); stroke-width: 2.4; }
 
-.pi-context-fill { fill: none; stroke: var(--pi-ok); stroke-width: 2.4; stroke-linecap: round; transition: stroke-dasharray var(--pi-motion-slow) var(--pi-motion-ease-spring); }
+.pi-context-fill { fill: none; stroke: var(--pi-accent-strong); stroke-width: 2.4; stroke-linecap: round; transition: stroke-dasharray var(--pi-motion-slow) var(--pi-motion-ease-spring); }
 
 .pi-context-usage[data-tone="mid"] .pi-context-fill { stroke: var(--pi-warn-mark); }
 
@@ -131,6 +157,6 @@
 
 .pi-context-usage[data-tone="high"] .pi-context-fill { stroke: var(--pi-danger); }
 
-@media (max-width: 700px) {
-  .pi-context-usage { padding: 0 .4rem; }
+@media (pointer: coarse), (max-width: 700px) {
+  .pi-context-usage { min-width: 44px; min-height: 44px; justify-content: center; padding: 0 .4rem; }
 }

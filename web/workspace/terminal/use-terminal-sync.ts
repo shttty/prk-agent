@@ -11,8 +11,8 @@ import { nextShellName } from "./next-shell-name.ts";
 type TerminalSyncOptions = { engine: Engine | null; api: PageApi; sessionId: string; enabled: boolean; hidden: boolean; refreshKey: string; onShown?: () => void };
 
 /** Keep the dock's shell tabs in line with the server's terminal list while the workspace is shown: every shell the
- * server has gets a tab (background tabs; the first one into an empty dock is shown), a tab restored from the saved layout
- * whose shell is gone is closed once (before anything attaches to it), and a dock left empty opens a first shell (after a
+ * server has gets a tab (background tabs; the first one into an empty dock is shown). Drop stale restored tabs before
+ * attaching, keeping the matching empty slot when the dock needs a new first shell (after a
  * Gateway restart every restored tab is gone, and the workspace must not come up without one). It reads the
  * list when the workspace opens and whenever `refreshKey` moves (a model tool made or touched a terminal), and retries
  * while the API is unreachable. `onShown` runs when a tab it opened became the shown one.
@@ -39,7 +39,10 @@ export function useTerminalSync({ engine, api, sessionId, enabled, hidden, refre
       const names = terminals.map((item) => item.name);
       const restored = reconciliation.current?.restored;
       if (reconciliation.current) reconciliation.current.restored = null;
-      for (const name of restored ?? []) if (!names.includes(name)) engine.closeTerminal(name);
+      // Before listed, restored tabs have no PTY. Reuse the empty first slot instead of removing
+      // and recreating the same panel ID in one commit, which puts the replacement below the viewport.
+      const first = !names.length && restored?.length === engine.count() ? nextShellName(names) : null;
+      for (const name of restored ?? []) if (name !== first && !names.includes(name)) engine.closeTerminal(name);
       const tabs = engine.terminalNames();
       setMetadata((previous) => {
         const next: Record<string, TerminalMetadata> = Object.fromEntries(terminals.map((item) => [item.name, item]));

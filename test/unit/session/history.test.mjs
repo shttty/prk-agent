@@ -58,23 +58,23 @@ test("projectTurnOutline skips tool results and thinking, caps previews, and cac
   sessions.appendMessage({ role: "toolResult", toolCallId: "c1", toolName: "bash", content: [{ type: "text", text: "huge tool output" }], isError: false, timestamp: 3 });
   const a1 = sessions.appendMessage(fauxAssistantMessage(longReply));
   const peerBody = "peer task body";
-  const u2 = sessions.appendCustomMessageEntry(PEER_MESSAGE_CUSTOM_TYPE, formatPeerMessages([{ sender: "s1", label: "w1", messageId: "m1", replyTo: "", expectReply: false, body: peerBody }]), true, { peers: [{ sender: "s1", messageId: "m1" }] });
+  sessions.appendCustomMessageEntry(PEER_MESSAGE_CUSTOM_TYPE, formatPeerMessages([{ sender: "s1", label: "w1", messageId: "m1", replyTo: "", expectReply: false, body: peerBody }]), true, { peers: [{ sender: "s1", messageId: "m1" }] });
   const a2 = sessions.appendMessage(fauxAssistantMessage("peer reply"));
 
   const outline = projectTurnOutline(sessions);
   assert.equal(outline, projectTurnOutline(sessions));
   assert.equal(outline.historyThrough, a2);
-  assert.equal(outline.turns.length, 2);
+  assert.equal(outline.turns.length, 1);
   assert.equal(outline.turns[0].turn, 1);
   assert.equal(outline.turns[0].entryId, u1);
   assert.equal([...outline.turns[0].prompt].length, 50);
   assert(outline.turns[0].prompt.endsWith("…"));
-  assert.equal([...outline.turns[0].response].length, 120);
-  assert(outline.turns[0].response.endsWith("…"));
-  assert.deepEqual(outline.turns[1], { turn: 2, entryId: u2, prompt: peerBody, response: "peer reply" });
+  assert.equal(outline.turns[0].response, "peer reply");
 
   sessions.branch(a1);
   const branched = projectTurnOutline(sessions);
   assert.notEqual(branched, outline);
   assert.equal(branched.turns.length, 1);
+  assert.equal([...branched.turns[0].response].length, 120);
+  assert(branched.turns[0].response.endsWith("…"));
 });

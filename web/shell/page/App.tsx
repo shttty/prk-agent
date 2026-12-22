@@ -5,28 +5,25 @@ import type { StageShape } from "../stage/stage-types.ts";
 import type { DiffRequest, TerminalRequest } from "../../workspace/session-workspace/workspace-types.ts";
 import type WorkspacePaneView from "../../workspace/pane/WorkspacePane.tsx";
 import "./page.css";
-import { lazy } from "react";
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { useWorkbench } from "../../workbench/subscription/use-workbench.js";
-import { useState } from "react";
 import { useMediaQuery } from "@mantine/hooks";
 import { useLayout } from "../layout/use-layout.ts";
-import { useRef } from "react";
 import { useElementWidth } from "../layout/use-element-width.ts";
 import { useTerminalShortcut } from "./chrome/use-terminal-shortcut.ts";
-import { useEffect } from "react";
 import { useDialogRouting } from "./dialogs/use-dialog-routing.ts";
 import { AskAlert } from "../../chat/ask-alert/AskAlert.jsx";
 import { useDialogActions } from "./dialogs/use-dialog-actions.ts";
 import { Sidebar } from "../../sessions/sidebar/Sidebar.jsx";
 import { layout } from "../layout/layout-store.ts";
 import { setWorkspaceOpen } from "./chrome/set-workspace-open.ts";
-import { useCallback } from "react";
 import { quoteDraft } from "../../chat/composer/quote-draft.js";
-import { Button } from "@mantine/core";
+import { ActionIcon, Button, Drawer, Group, Loader, Notification, Overlay, Text, Title } from "@mantine/core";
 import { IconPlugConnected } from "@tabler/icons-react";
-import { ActionIcon } from "@mantine/core";
 import { toggleWorkspace } from "./chrome/toggle-workspace.ts";
 import { IconX } from "@tabler/icons-react";
+import { MonitorSlot } from "../../monitor/panel/monitor-slot.ts";
+import { SessionTitleMenu } from "./chrome/SessionTitleMenu.tsx";
 import { Topbar } from "./chrome/Topbar.tsx";
 import { ChatColumn } from "./ChatColumn.tsx";
 import { ChromeMotion } from "./chrome/ChromeMotion.tsx";
@@ -34,20 +31,15 @@ import { useChromeWidths } from "./chrome/use-chrome-widths.ts";
 import { useMonitorFold } from "./chrome/use-monitor-fold.ts";
 import { usePresence } from "../../design-system/motion/use-presence.ts";
 import { RAIL_WIDTH } from "../../sessions/sidebar/sidebar-constants.ts";
-import { Suspense } from "react";
 import { resetLayout as resetPageLayout } from "./chrome/reset-layout.ts";
 import { layoutContext as pageLayoutContext } from "./chrome/layout-context.ts";
 import { SessionBanners } from "./banners/SessionBanners.tsx";
 import { CARD_GAP } from "../layout/layout-table.ts";
-import { Drawer, Group, Overlay, Title } from "@mantine/core";
-import { Notification } from "@mantine/core";
-import { Loader } from "@mantine/core";
-import { Text } from "@mantine/core";
 import { AppDialogs } from "./dialogs/AppDialogs.tsx";
 import { selectedListedRow } from "../../workbench/payloads/selected-listed-row.ts";
 import { findSessionRow } from "../../workbench/payloads/find-session-row.js";
 import { useBackToClose } from "../../design-system/overlay/use-back-to-close.ts";
-// Desktop: chat and workspace share one dockview grid (dockview, the panels' code) loaded with the first session.
+// Desktop: chat and workspace share one FlexLayout grid loaded with the first session.
 const DesktopStage = lazy(() => import("../stage/DesktopStage.tsx"));
 
 const loadMonitor = () => import("../../monitor/panel/MonitorPanel.tsx");
@@ -87,6 +79,7 @@ export default function App({ store }: { store: PageStore }) {
   const sessionBarOpen = compact ? sidebarOpen : chrome.sessionOpen;
   // Phone: the monitor sheet opens on demand (not saved). Desktop: a narrow chat column or open workspace folds the panel
   // to its button; `monitorPeek` is the user unfolding it as an overlay.
+  const [monitorSlot, setMonitorSlot] = useState<HTMLDivElement | null>(null);
   const [monitorSheet, setMonitorSheet] = useState(false);
   const [monitorPeek, setMonitorPeek] = useState(false);
   // Bottom edge of the banner stack inside the chat column (0 = no stack): the plugin toasts start below it.
@@ -152,7 +145,8 @@ export default function App({ store }: { store: PageStore }) {
     window.setTimeout(() => document.getElementById("composer")?.focus(), 0);
   }, [mobile, actions, store]);
   const recoverButton = sessionRow && (closed || unavailable)
-    ? <Button id="topbar-recover" size="compact-sm" variant="light" leftSection={<IconPlugConnected size={14} />} loading={recovering} onClick={() => void actions.recoverSession("auto")}>{t("shell.page.recover")}</Button> : null;
+    ? mobile ? <ActionIcon id="topbar-recover" variant="light" size={34} aria-label={t("shell.page.recover")} title={t("shell.page.recover")} loading={recovering} onClick={() => void actions.recoverSession("auto")}><IconPlugConnected size={18} /></ActionIcon>
+      : <Button id="topbar-recover" size="compact-sm" variant="light" leftSection={<IconPlugConnected size={14} />} loading={recovering} onClick={() => void actions.recoverSession("auto")}>{t("shell.page.recover")}</Button> : null;
   // The workspace (files, diffs, terminals) belongs to every session row; the toggle is enabled wherever there is one.
   const workspaceShown = Boolean(workspaceSessionId) && workspaceOpen;
   const [prevWorkspaceShown, setPrevWorkspaceShown] = useState(workspaceShown);
@@ -181,7 +175,7 @@ export default function App({ store }: { store: PageStore }) {
   const selectMonitorChild = useCallback((name: string) => afterMonitorClose(() => selectSession(name)), [afterMonitorClose, selectSession]);
   const monitorPlace = !sessionRow ? "" : targetLabel || sessionRow.target || "";
   // A session retarget also changes the source of its chart history.
-  const monitorPanel = monitorUnfolded && sessionRow ? <Suspense fallback={null}><MonitorPanel key={JSON.stringify([sessionRow.sessionId, sessionRow.target])} actions={actions} sessionRow={sessionRow} mobile={mobile} place={monitorPlace} onOpenDiff={openMonitorDiff} onSelectSession={selectMonitorChild} /></Suspense> : null;
+  const monitorPanel = monitorUnfolded && sessionRow ? <Suspense fallback={null}><MonitorPanel activityRef={setMonitorSlot} key={JSON.stringify([sessionRow.sessionId, sessionRow.target])} actions={actions} sessionRow={sessionRow} mobile={mobile} place={monitorPlace} onClose={toggleMonitor} onOpenDiff={openMonitorDiff} onSelectSession={selectMonitorChild} /></Suspense> : null;
   const onEditorOpen = useCallback((open: boolean) => setEditorOpen({ sessionId: workspaceSessionId, open }), [workspaceSessionId]);
   const resetLayout = useCallback(() => resetPageLayout(workspaceSessionId, seenWorkspace === workspaceSessionId), [workspaceSessionId, seenWorkspace]);
   const layoutContext = useCallback(() => pageLayoutContext(mobile, sessionRow, closed, status, filesOpen), [mobile, sessionRow, closed, status, filesOpen]);
@@ -189,7 +183,8 @@ export default function App({ store }: { store: PageStore }) {
   const closeSettings = useCallback(() => setSettingsOpen(false), []);
   // Session banners float over the top of the conversation column (the empty view when there is no session).
   const banners = <SessionBanners actions={actions} onBottom={setBannerBottom} />;
-  const chatColumn = sessionRow ? <ChatColumn mobile={mobile} actions={actions} sessionRow={sessionRow} selectedSessionId={selectedSessionId} banners={banners} bannerBottom={bannerBottom}
+  const titleMenu = sessionRow && <SessionTitleMenu mobile={mobile} key={sessionRow.sessionId} actions={actions} sessionRow={sessionRow} onSessionAction={sessionAction} />;
+  const chatColumn = sessionRow ? <ChatColumn titleMenu={titleMenu} mobile={mobile} actions={actions} sessionRow={sessionRow} selectedSessionId={selectedSessionId} banners={banners} bannerBottom={bannerBottom}
     chatWidth={chatWidth} monitor={monitorUnfolded ? (monitorNarrow ? "overlay" : "panel") : "chip"} monitorUnfolded={monitorUnfolded} monitorPanel={monitorPanel} onToggleMonitor={toggleMonitor} onViewTerminal={viewTerminal} onOpenSettings={openSettingsSection} /> : null;
   const shellStyle: CssVars = { "--pi-card-gap": `${CARD_GAP}px`, ...(!mobile && sidebarWidth ? { "--pi-sidebar-width": `${sidebarWidth}px`, "--pi-rail-width": `${RAIL_WIDTH}px` } : {}) };
   const dismissList = compact && sidebarOpen ? closeDrawer : undefined;
@@ -198,11 +193,11 @@ export default function App({ store }: { store: PageStore }) {
     {!mobile && <div className="desktop-sidebar" ref={desktopSidebar} data-collapsed={sessionBarOpen ? undefined : "true"}>{sidebar}</div>}
     <ChromeMotion mobile={mobile} monitor={monitorUnfolded} pane={mobile && workspaceShown} workspace={workspaceShown} />
     {!mobile && !compact && sessionBarOpen ? <div className="pi-splitter is-x is-session" id="session-splitter" aria-label={t("shell.page.resizeSessions")} {...sessionSplitter} /> : null}
-    <Drawer opened={mobile && sidebarOpen} inert={!mobile || !sidebarOpen} keepMounted onClose={closeDrawer} withCloseButton={false} size="min(320px, 100%)" classNames={{ body: "mobile-sidebar-body" }}>
+    <Drawer opened={mobile && sidebarOpen} inert={!mobile || !sidebarOpen} keepMounted onClose={closeDrawer} withCloseButton={false} size="min(320px, 100%)" overlayProps={{ backgroundOpacity: 0.4 }} classNames={{ body: "mobile-sidebar-body" }}>
       {mobile && sidebar}
     </Drawer>
     <main className="workspace" id="workspace" onPointerDownCapture={dismissList} onFocusCapture={dismissList}>
-      <Topbar mobile={mobile} sessionRow={sessionRow} status={status} place={monitorPlace} sidebarOpen={sidebarOpen} onOpenSidebar={() => setSidebarOpen(true)} recoverButton={recoverButton}
+      <Topbar titleMenu={titleMenu} mobile={mobile} sessionRow={sessionRow} status={status} place={monitorPlace} sidebarOpen={sidebarOpen} onOpenSidebar={() => setSidebarOpen(true)} recoverButton={recoverButton}
         monitorSheet={monitorSheet} onToggleMonitor={toggleMonitor} workspaceAvailable={workspaceAvailable} workspaceOpen={workspaceOpen} onToggleWorkspace={() => { if (!workspaceOpen) setMonitorSheet(false); toggleWorkspace(); }} />
       {(notice || reloadWarning) && <Notification className="workbench-notice" role="status" aria-live="polite" color={reloadWarning || notice?.tone === "warning" ? "yellow" : "blue"}
         closeButtonProps={{ "aria-label": t("shell.page.closeNotice") }} onClose={() => { setReloadWarning(null); actions.clearNotice(); }}>
@@ -210,13 +205,13 @@ export default function App({ store }: { store: PageStore }) {
       {sessionRow ? <div className="chat-container">
         {mobile && monitorPanel && <><Overlay component="button" type="button" fixed bd={0} bg="transparent" zIndex="var(--pi-z-monitor)"
           aria-label={t("shell.page.closeMonitor")} data-action="close-monitor-sheet" onClick={closeMonitorSheet} />{monitorPanel}</>}
-        <div className="pi-stage">
+        <MonitorSlot value={monitorSlot && monitorSlot.dataset.monitorSession === selectedSessionId ? { host: monitorSlot, afterClose: afterMonitorClose } : null}><div className="pi-stage">
         {mobile ? <div className="pi-columns">
           {chatColumn}
           {workspaceSessionId && (workspaceOpen || seenWorkspace === workspaceSessionId) && WorkspacePane ? <WorkspacePane key={workspaceSessionId} api={actions.api} sessionId={workspaceSessionId} target={sessionRow.target ?? ""} cwd={sessionRow.cwd ?? ""} hidden={!workspaceOpen} controls={workspaceOpen ? closeWorkspace : null} place={monitorPlace} refreshKey={terminalRefreshKey} terminalEnabled={Boolean(terminalSessionId)} onEditorOpen={onEditorOpen} diffRequest={diffRequest} onDiffServed={clearDiffRequest} terminalRequest={terminalRequest} onTerminalServed={clearTerminalRequest} onQuote={quoteToComposer} /> : null}
         </div> : <Suspense fallback={null}><DesktopStage treeMax={treeMax} key={workspaceSessionId} api={actions.api} sessionId={workspaceSessionId ?? ""} target={sessionRow.target ?? ""} cwd={sessionRow.cwd ?? ""} place={monitorPlace} refreshKey={terminalRefreshKey}
           terminalEnabled={Boolean(terminalSessionId)} workspaceAvailable={workspaceAvailable} recoverButton={recoverButton} chat={chatColumn} onShape={setStageShape} onEditorOpen={onEditorOpen} diffRequest={diffRequest} onDiffServed={clearDiffRequest} terminalRequest={terminalRequest} onTerminalServed={clearTerminalRequest} onQuote={quoteToComposer} /></Suspense>}
-      </div></div> : <section className="empty-view" id="empty-view">
+      </div></MonitorSlot></div> : <section className="empty-view" id="empty-view">
         {banners}
         {service === "loading" ? <><Loader size="sm" /><Text c="dimmed">{t("shell.page.connecting")}</Text></> : <>
           <div className="empty-wordmark" aria-hidden="true">prk-agent</div>

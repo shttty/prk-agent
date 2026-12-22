@@ -9,6 +9,7 @@ import { Textarea } from "@mantine/core";
 import InlineAlert from "../../design-system/inline-alert/InlineAlert.tsx";
 import { PrkSwitch } from "../../design-system/switch/PrkSwitch.tsx";
 import { delegationSelectOptions } from "../select/delegation-select-options.ts";
+import { policiesForScope } from "../../sessions/delegation/delegation-constants.ts";
 import { DelegationHint } from "../../sessions/delegation/DelegationHint.tsx";
 import { CapabilityOverrides } from "./CapabilityOverrides.tsx";
 
@@ -29,6 +30,7 @@ type DerivationDefaultsSectionProps = {
 
 export function DerivationDefaultsSection({ draft, defaults, catalog, busy, saving, saved, error, onChange, onSave }: DerivationDefaultsSectionProps) {
   const { t } = useTranslation();
+  const policies = policiesForScope(draft.delegationPolicies, "session");
   const TOOL_MODE_OPTIONS = [{ value: "", label: t("subsessions.defaults.inherit") }, { value: "code", label: "code" }, { value: "direct", label: "direct" }];
   return <section className="settings-section subsession-section" data-section="derivation-defaults">
     <div className="subsession-section-head">
@@ -40,9 +42,9 @@ export function DerivationDefaultsSection({ draft, defaults, catalog, busy, savi
     </div>
     {error ? <InlineAlert id="derivation-defaults-error" data-status="error">{error}</InlineAlert> : null}
     <div className="subsession-card">
-      <Field label={t("subsessions.defaults.delegation")} hint={<DelegationHint id="derivation-delegation-hint" level={draft.delegation} policies={draft.delegationPolicies} />}>
+      <Field label={t("subsessions.defaults.delegation")} hint={<DelegationHint id="derivation-delegation-hint" level={draft.delegation} policies={policies} />}>
         <SettingsSelect id="derivation-default-delegation" className="subsession-select" size="xs" aria-label={t("subsessions.defaults.delegationLabel")} value={draft.delegation} disabled={busy}
-          options={delegationSelectOptions({ policies: draft.delegationPolicies, current: draft.delegation })} onChange={(delegation) => onChange({ delegation })} />
+          options={delegationSelectOptions({ policies, current: draft.delegation })} onChange={(delegation) => onChange({ delegation })} />
       </Field>
       <Field label={t("subsessions.defaults.tool")}>
         <SettingsSelect id="derivation-default-tool-mode" className="subsession-select" size="xs" aria-label={t("subsessions.defaults.toolLabel")} value={draft.defaultToolMode} disabled={busy}

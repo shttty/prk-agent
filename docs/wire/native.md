@@ -4,14 +4,37 @@
 
 规则：[WEB-5](../contract.md)、[GEN-7](../contract.md)、[WEB-7](../contract.md)、[模块约定](native.md#约定)。
 - `nativeCapabilities {sessionId}` → versioned command/action/resource/prefix/reference metadata。
-- `nativeAction {sessionId,requestId,action,args}` → transient native result，`status:completed|running|cancelled|failed|unavailable|unknown`。
+- `nativeAction {sessionId,requestId,action,args}` → transient native result，`status:completed|running|cancelled|failed|unavailable|unknown`，另有可选 `code`、`params`、`data`（见 [结果与可用性代码](native.md#result-and-availability-codes)）。
 
 `new` 返回独立新会话的 `session`、`snapshot` 与 `selected:true`；来源会话保留，项目归属沿用。准入与发送规则见 [WEB-48](../contract.md)。
-关闭会话保留可用的只读动作；休眠会话另可修改模型、思考档、速度、工具档、委派、本机工具、capabilities 和 scoped models。disabled controls 附 `reason`。
+关闭会话保留可用的只读动作；休眠会话另可修改模型、思考档、速度、工具档、委派、本机工具、capabilities 和 scoped models。disabled controls 附 `code` 与可选 `params`。
 Gateway 不发布 `resume` 动作，已有会话直接通过其路由选择。
 
 `cancel-native` 使用 `args.requestId` 指原操作；ack data 为 `{acknowledged:true,outcomePending:true}`。
 tree 的原控制调用返回实际结果。手动压缩结构化调用立即返回 `status:"running",data:{operationId}`，斜线输入返回普通 `send` 接纳回执；两者均以匹配 `operation_completed` 为终态，可用普通 `cancel` 或 `cancel-native` 请求取消。`args.instructions` 和 `/compact` 后缀都是给模型的可选摘要指令。
+
+用户输入遇手动压缩或 SDK 在操作外忙时，`send` 即回 `accepted:true,queued:true` 和 `code`，原请求等压缩操作完成或 SDK 空闲后准入。按原 `requestId` 查状态，见 [REQ-47](../contract.md)。运行中的自动压缩仍使用 SDK 队列。仅 main 的用户 `steer` 在实际入队后中断正在输出的模型流或提前结束异步 cell 的前台等待；工具批次、显式 `followUp` 和主动停止仍各走原路径。见 [REQ-1](../contract.md)、[REQ-46](../contract.md)。
+
+## Result and availability codes
+
+规则：[WEB-71](../contract.md)。用户可见文案只由网页按 `code` 与 `params` 渲染；结果和可用性不带英文文本。
+
+```ts
+type WireParams = Readonly<Record<string, string | number>>;
+interface NativeActionResult { requestId; action; command?; status; code?: NativeCode; params?: WireParams; data? }
+interface NativeAvailability { enabled: boolean; code?: NativeCode; params?: WireParams }
+```
+
+- `NativeCode`（`src/gateway/wire/native-code.ts`）为 kebab-case，包含全部 `WireReason`。
+- 失败结果的 `code` 取自 `WireError` 的 `details.reason`，`params` 为其余字符串或数值字段；没有 reason 的上游异常为 `unexpected`，`params.detail` 为原文；未带 reason 的取消为 `operation-cancelled`。
+- 普通成功不带 `code`；需要提示用户的成功或空结果带 `code`：`capabilities-updated`、`cancel-requested`、`queue-empty`。
+- `extension-ui` 的 `unavailable` 结果同样带 `code`（如 `dialog-inactive`、`selection-invalid`）；`ask-answers-invalid` 的 `params.detail` 为英文校验原文。
+- 带 `code` 的可用性对象：`commands[].availability`、`actions[]`、`inputPrefixes[]`、思考档 `candidates[]`、`resources[]`、`references.targetFile`、`references.browserUpload`。
+- `resources[]` 的 provider 策略条目保留 `code:"PROVIDER_POLICY"`，`params.detail` 为策略原文；扩展加载失败为 `extension-load-failed`，`params.detail` 为上游原文。
+- `send` 的拒绝回执 `{accepted:false,requestId,error,code,params?}` 和 `request_rejected.details` 都带 `code`：不可用命令取其可用性的 code/params；未知命令为 `unknown-command`；带引用的命令为 `command-with-references`；其余为 `web-new-unsupported`、`session-closed`、`request-active`、`request-withdrawn`、`request-replayed`、`input-invalid`、`queue-mode-invalid`、`notification-queue-invalid`、`host-closing`、`session-busy`、`cancel-settling`、`queue-mode-required`，等待失败的上游异常为 `unexpected`（`params.detail`）。`error` 为固定英文诊断，网页不展示。
+- send 路径直接抛出的 `WireError` 同样带 `details.reason`：`routing-mismatch`、`no-active-runtime`、`message-blank`、`reference-unavailable`、`reference-mismatch`、`session-references-invalid`、`reference-content-invalid`、`reference-unsupported`，以及带 `limit` 的 `references-too-large`、`message-too-large`、`input-too-large`；网页只按 reason 渲染，没有 reason 时显示通用发送失败。
+- `session_settings` 改模型或思考档失败时抛 `INVALID_REQUEST`，`details.reason` 为结果 `code`（缺省 `unexpected`），其余为 `params`；给模型的英文消息由这两者拼出。
+- 目录不发布 `fork` 命令；Web `auto` 模式下的 `/fork` 与其他未知斜杠命令一样被拒，回复分支仍用 `fork-reply`。
 
 ## External hook trigger
 
@@ -29,7 +52,7 @@ Hook 进入 Pi 的 `gateway-internal-notification` 自定义消息，`details` �
 
 ## Provider ownership diagnostics
 
-`nativeCapabilities.resources[]` 的 extension 条目可附 `providers:string[]`，值来自 Gateway 识别结果。策略错误条目附 `code:"PROVIDER_POLICY"`、`providerId`、`operation:"register"|"unregister"` 与 `reason`；`loaded` 仍反映插件实际加载状态，策略拒绝不等于插件被禁用。网页在会话详情的资源列表显示 provider ID 与原因。
+`nativeCapabilities.resources[]` 的 extension 条目可附 `providers:string[]`，值来自 Gateway 识别结果。策略错误条目附 `code:"PROVIDER_POLICY"`、`providerId`、`operation:"register"|"unregister"` 与 `params.detail`；`loaded` 仍反映插件实际加载状态，策略拒绝不等于插件被禁用。网页在会话详情的资源列表显示 provider ID 与原因。
 
 全局、实例及会话 `CapabilityCatalog` 可附 `providerErrors:ProviderPolicyError[]`，不把这类错误变成整个目录加载失败；既有真实加载错误语义不变。结构为：
 
@@ -89,7 +112,7 @@ type ProviderPolicyError = {
 规则：[模块约定](native.md#约定)。
 - `action:"tool-mode",args:{mode:"code"|"direct"}` → `data:{toolMode}`。
 - `action:"local-tools",args:{enabled:boolean}` → `data:{localTools}`。
-- `action:"delegation",args:{level:string}` → `data:{delegation}`；`level` 按当前已配置的 `derivation.delegationPolicies` 校验，历史已删档位唤醒回退全局 `session.delegation`。网页只在快照带 `delegation` 时显示该控件。
+- `action:"delegation",args:{level:string}` → `data:{delegation}`；`level` 按目标会话校验 `derivation.delegationPolicies` 中的 `scope`；历史档位已删或归属不符时，主会话回退 `main.delegation`，其余回退 `session.delegation`，不改历史。网页只在快照带 `delegation` 时显示该控件。
 
 Native current fields：`nativeCapabilities.target.current.toolMode`、`.localTools`、`.delegation`（网页不读，以快照为准）；instance marker 为 `.target.local`。
 Catalog 的 `target.streamId` 标识所观察的宿主流；插件界面操作的 `data.streamId` 归属见 [ORD-15](../contract.md)。
@@ -151,7 +174,7 @@ Inline factory group IDs retain `group:tools:package:<inline:NAME>` for capabili
 Global and instance saves regenerate TOML with a first-line PRK settings comment and do not preserve handwritten comments. If disk content changes after the server's mutation read, the pre-replacement hash check returns `CONFLICT` without publishing the candidate. Request and response shapes are unchanged; clients do not send a configuration hash.
 
 Built-in delegation policies omit `description`; the Web supplies the placeholder by ID. Explicit descriptions are user text.
-GET returns the configured group with merged built-in `task` / `small` / `research` roles, with the host's current `session.delegation` as `delegation`, separately from fallback `defaults`: built-in delegation `"eager"`, the host's `session.workerTools`, `false`, `3`, `DEFAULT_DERIVED_INSTRUCTIONS`, `DEFAULT_DERIVATION_ROLES`, and 5 built-in `delegationPolicies` (`gated`, `restrained`, `eager`, `always`, `triage`). `defaults.roles` is the canonical built-in baseline; the Web uses its keys to protect built-in role deletion/renaming while allowing edits. User fields override built-in role fields, and omitted built-ins return to baseline rather than disappearing. By default, `task` may spawn `small` and `task`; `small` and `research` may not spawn. Global `derivation.defaultModel` / `defaultThinkingLevel` are rejected. The [field definitions](../configuration/session.md#derivation) include role descriptions and defaults. `space_status.roles[]` always includes the built-ins, with optional `description`, `toolMode`, and `isolated`; `derivationDefaults` reports effective `toolMode`, `isolated`, and `maxDepth`, without model/thinking fields. There is no built-in `defaultCapabilities` value.
+GET returns the configured group with merged built-in `task` / `small` / `research` roles, with the host's current `session.delegation` as `delegation`, separately from fallback `defaults`: built-in delegation `"eager"`, the host's `session.workerTools`, `false`, `3`, `DEFAULT_DERIVED_INSTRUCTIONS`, `DEFAULT_DERIVATION_ROLES`, and 5 built-in `delegationPolicies` (`gated`, `restrained`, `eager`, `always`, `triage`). Each policy carries `scope` (`main` for Main space, `session` for regular sessions and roles). Custom policies require it on POST. `defaults.roles` is the canonical built-in baseline; the Web uses its keys to protect built-in role deletion/renaming while allowing edits. User fields override built-in role fields, and omitted built-ins return to baseline rather than disappearing. By default, `task` may spawn `small` and `task`; `small` and `research` may not spawn. Global `derivation.defaultModel` / `defaultThinkingLevel` are rejected. The [field definitions](../configuration/session.md#derivation) include role descriptions and defaults. `space_status.roles[]` always includes the built-ins, with optional `description`, `toolMode`, and `isolated`; `derivationDefaults` reports effective `toolMode`, `isolated`, and `maxDepth`, without model/thinking fields. There is no built-in `defaultCapabilities` value.
 
 ## Clone, reply fork and authority
 

@@ -16,6 +16,7 @@ export function sanitizeReferences(entries: unknown): StoredReference[] {
       if (typeof value === "string") reference[key] = value.slice(0, key === "text" ? MAX_TEXT : 4096);
     }
     if (typeof entry.offset === "number" && Number.isSafeInteger(entry.offset) && entry.offset >= 0) reference.offset = entry.offset;
+    if (entry.type === "message" && typeof entry.note === "string") reference.note = entry.note.slice(0, MAX_TEXT);
     references.push(reference);
   }
   return references;

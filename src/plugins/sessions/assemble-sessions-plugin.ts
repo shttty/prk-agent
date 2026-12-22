@@ -39,15 +39,10 @@ export function assembleSessionsPlugin(gateway: SessionsGateway | undefined, run
       }
     }
 
-    pi.on("context_with_system", (event) => {
+    pi.on("before_agent_start", (event) => {
       const content = runtime.enabled() ? renderSessions(gateway?.identity(), runtime.delegation(), runtime.callableTools(), gateway?.spawnableRoles(), gateway?.delegationSettings().delegationPolicies) : "";
-      return { messages: event.messages.map((message) => message.role !== "system" ? message : {
-        ...message, sections: {
-          ...message.sections,
-          sessions: content ? `<sessions>\n${content}\n</sessions>` : null,
-          ...(gateway?.isMain() ? { main: renderMain(gateway.mainInstructions?.()) } : {}),
-        },
-      }) };
+      if (content) event.systemPromptOptions.sections.sessions = content;
+      if (gateway?.isMain()) event.systemPromptOptions.sections.main = renderMain(gateway.mainInstructions?.());
     });
   };
 }

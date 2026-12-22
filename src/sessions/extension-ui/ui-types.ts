@@ -1,4 +1,6 @@
 import type { WireError } from "../../gateway/wire/create-error.ts";
+import type { NativeCode } from "../../gateway/wire/native-code.ts";
+import type { WireParams } from "../../gateway/wire/wire-types.ts";
 import type { AgentToolResult } from "@earendil-works/pi-agent-core";
 import type { AgentSession, AutocompleteProviderFactory, ExtensionUIContext, ReadonlyFooterDataProvider, WorkingIndicatorOptions, ToolRenderers, Theme } from "@earendil-works/pi-coding-agent";
 import type { AutocompleteProvider, Component, SelectItem, SettingItem, OverlayOptions, TUI } from "@earendil-works/pi-tui";
@@ -97,6 +99,13 @@ export type HostedExtensionUiSnapshot = {
 
 export type UserWait = { readonly blocked?: true; readonly asking?: true };
 
+/** Outcome of a non-render UI action; clients render `code` and `params`. */
+export type ExtensionUiOutcome = {
+  readonly status?: "completed" | "cancelled" | "unavailable";
+  readonly code?: NativeCode;
+  readonly params?: WireParams;
+  readonly data?: unknown;
+};
 export type ExtensionNotice = { readonly message: string; readonly code?: string; readonly details?: WireError["details"] };
 export interface HostedExtensionUI {
   readonly notice: (notice: ExtensionNotice, type: "info" | "warning" | "error") => void;

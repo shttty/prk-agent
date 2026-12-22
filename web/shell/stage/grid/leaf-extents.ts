@@ -1,6 +1,6 @@
 import type { Extents, GridNode, StageGrid } from "./grid-types.ts";
 
-/** Width and height of every group of a serialized dockview grid (`{ root, width, height, orientation }`), from the
+/** Width and height of every group of a serialized stage grid (`{ root, width, height, orientation }`), from the
  * node sizes: a node's `size` runs along its parent's orientation, the other dimension is its parent's. Returns an
  * object of group id -> `{ width, height }`. */
 export function leafExtents(grid: Pick<StageGrid, "root" | "width" | "height" | "orientation">) {

@@ -9,6 +9,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Button, Group, Loader, Textarea, TextInput } from "@mantine/core";
 import InlineAlert from "../../design-system/inline-alert/InlineAlert.tsx";
 import { PrkSwitch } from "../../design-system/switch/PrkSwitch.tsx";
+import { policiesForScope } from "../../sessions/delegation/delegation-constants.ts";
 import { DelegationHint } from "../../sessions/delegation/DelegationHint.tsx";
 import { toFailure } from "../../shell/page/to-failure.ts";
 import { useWorkbench } from "../../workbench/subscription/use-workbench.js";
@@ -40,7 +41,8 @@ export default function MainSpaceSettings({ actions }: { actions: PageActions })
   const [draft, setDraft] = useState<MainSpaceDraft | null>(() => lastMain ? draftFromSettings(lastMain.settings) : null);
   const [models, setModels] = useState<readonly ModelOption[]>(() => storeModels ?? lastMain?.models ?? []);
   const [catalog, setCatalog] = useState<CapabilityCatalog | null>(() => lastMain?.catalog ?? null);
-  const [policies, setPolicies] = useState(() => storePolicies);
+  const [allPolicies, setPolicies] = useState(() => storePolicies);
+  const policies = policiesForScope(allPolicies, "main");
   const [loading, setLoading] = useState(true);
   const [waiting, setWaiting] = useState(false);
   const [attempt, setAttempt] = useState(0);

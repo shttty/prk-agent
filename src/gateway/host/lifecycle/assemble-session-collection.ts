@@ -41,6 +41,7 @@ export function assembleSessionCollection(ctx: HostContext): void {
         ensureEnvironment: ctx.methods.ensureEnvironment,
         targetEnvironments: ctx.host.environments,
         targetCacheRoot: ctx.host.config.targetCacheRoot,
+        targetRequestTimeoutMs: ctx.host.config.targetConnection.requestTimeoutMs,
         pythonEnvironment: (target, paths) => pythonIndexEnvironment(target.pythonIndexUrl ?? ctx.host.config.pythonIndexUrl, paths),
         processWindow: ctx.host.config.processWindow,
         remoteExtensions: ctx.methods.remoteConfiguration,

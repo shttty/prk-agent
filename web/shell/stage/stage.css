@@ -1,41 +1,14 @@
-/* Desktop stage: one dockview grid in place of the old chat | workspace columns. Every group is a card like the chat
-   column; the chat's group draws nothing (the chat column is the card). Cards stand --pi-card-gap apart: each group's
-   view pads half a gap and the stage sits half a gap outside .pi-stage's padding, so the outer edges match the frame
-   and the handles sit in the middle of the gaps. */
+/* The stage frame also owns the directory, outside the docked split tree. */
 .pi-desktop-stage {
   position: relative;
   flex: 1;
   min-width: 0;
   min-height: 0;
-  display: flex; /* the grid, then the pinned directory column */
-  margin: calc(var(--pi-card-gap) / -2);
+  display: flex;
   overflow: clip;
-  --dv-sash-color: transparent;
-  --dv-active-sash-color: var(--pi-accent-soft);
-  --dv-active-sash-transition-delay: 0s;
-  --dv-active-sash-transition-duration: var(--pi-motion-fast);
 }
 .pi-stage-grid { position: relative; flex: 1; min-width: 0; min-height: 0; isolation: isolate; }
-.pi-stage-grid > .pi-dockview { height: 100%; }
-.pi-stage-grid .dv-dockview { background: transparent; }
-.pi-stage-grid .dv-view:not(.visible) { display: none; }
-.pi-desktop-stage[data-stage-animating] .dv-view { overflow: hidden !important; }
-.pi-desktop-stage[data-stage-animating] .dv-view:not(.visible) { display: block; pointer-events: none; }
-.pi-desktop-stage[data-stage-animating] .dv-sash { opacity: 0; pointer-events: none; }
-.pi-stage-grid .dv-view:has(> .dv-groupview) { padding: calc(var(--pi-card-gap) / 2); }
-.pi-stage-grid .dv-groupview {
-  box-sizing: border-box;
-  overflow: hidden;
-  border: 1px solid var(--pi-card-line);
-  border-radius: var(--pi-radius-lg);
-  background: var(--pi-bg);
-  isolation: isolate;
-}
-.pi-stage-grid .dv-groupview:has(> .dv-content-container > .dv-react-part > .pi-chatcol) { border: 0; border-radius: 0; background: transparent; overflow: visible; isolation: auto; }
 .pi-stage-grid .pi-chatcol { height: 100%; }
-/* Handles: the splitter look (6px, accent-soft only on hover or drag, no delay). */
-.pi-stage-grid .dv-split-view-container.dv-horizontal > .dv-sash-container > .dv-sash { width: 6px; margin-left: -1px; }
-.pi-stage-grid .dv-split-view-container.dv-vertical > .dv-sash-container > .dv-sash { height: 6px; margin-top: -1px; }
 
 /* Mantine's portal node after the full-height workbench holds kept-mounted modals whose wrappers take 2px in the flow:
    the document became 2px scrollable and a focus change scrolled the whole stage up. Their dialogs are fixed and their
@@ -70,8 +43,7 @@ body > #root:has(> #app-shell[data-desktop-stage]) ~ [data-portal] { height: 0; 
   width: calc(var(--pi-panel-open) * var(--pi-tree-width));
   margin: calc(var(--pi-card-gap) / 2);
   overflow: clip;
-  border: 1px solid var(--pi-card-line);
-  border-radius: var(--pi-radius-lg);
+  border-left: 1px solid var(--pi-line);
   visibility: visible;
   transition:
     --pi-panel-open var(--pi-motion-base) var(--pi-motion-ease-sheet),
@@ -81,8 +53,8 @@ body > #root:has(> #app-shell[data-desktop-stage]) ~ [data-portal] { height: 0; 
     visibility 0s;
 }
 .pi-desktop-stage > .pi-tree[data-mode="pinned"] > .pi-files {
-  width: calc(var(--pi-tree-width) - 2px);
-  min-width: calc(var(--pi-tree-width) - 2px);
+  width: calc(var(--pi-tree-width) - 1px);
+  min-width: calc(var(--pi-tree-width) - 1px);
 }
 .pi-desktop-stage > .pi-tree[data-mode="pinned"][data-open="false"] {
   --pi-panel-open: 0;

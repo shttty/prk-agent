@@ -30,7 +30,7 @@ export const PendingQueue = memo(function PendingQueue({ actions }: { actions: C
               {hasQueuedMessages && (
                 <Button id="restore-queued-messages" type="button" size="compact-xs" h={44} px={4} variant="subtle" color="var(--pi-ink-2)"
                   aria-label={t("composer.pending.retrieveLabel")} disabled={disabled}
-                  onClick={() => void actions.executeNativeAction("dequeue", {}, { transcript: false })}>
+                  onClick={() => void actions.executeNativeAction("dequeue", {})}>
                   <Flex component="span" direction="column" align="center" gap={3}>
                     <IconArrowBackUp size={17} aria-hidden="true" />
                     {t("composer.pending.retrieve")}

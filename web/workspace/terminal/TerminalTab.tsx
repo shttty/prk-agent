@@ -12,6 +12,6 @@ export function TerminalTab({ name }: { name: string }) {
   return <div className="pi-tab" data-kind="terminal" data-shell={name} data-owner={metadata[name]?.owner || "user"} title={place ? t("terminal.tab.title", { place, label }) : label}>
     <IconTerminal2 size={14} aria-hidden="true" />
     <span className="pi-tab-name">{label}</span>
-    <CloseButton size="xs" className="pi-tab-close" data-action="close-tab" aria-label={t("terminal.tab.end", { label })} onPointerDown={(event) => event.preventDefault()} onClick={(event) => { event.preventDefault(); requestEnd(name); }} />
+    <CloseButton size="xs" className="pi-tab-close" data-action="close-tab" aria-label={t("terminal.tab.end", { label })} onPointerDown={(event) => event.preventDefault()} onKeyDown={(event) => event.stopPropagation()} onClick={(event) => { event.stopPropagation(); event.preventDefault(); requestEnd(name); }} />
   </div>;
 }

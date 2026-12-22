@@ -74,7 +74,7 @@ export function useTerminalSession({ api, sessionId, name, active, generation: k
   useEffect(() => {
     const element = host.current;
     if (!element) return undefined;
-    const stack = css(element, "--pi-font-mono");
+    const stack = css(element, "--pi-font-terminal");
     // kittyKeyboard: a program that asks for the Kitty keyboard protocol (CSI > flags u) gets it, e.g. Shift+Enter as
     // CSI 13;2u; PRK's own keys (Ctrl+Shift+C/V/A/F, zoom) are taken before xterm encodes anything (onKey).
     const terminal = new Terminal({ disableStdin: true, fontFamily: stack, ...initialAppearance(), allowProposedApi: true, vtExtensions: { kittyKeyboard: true }, scrollback: 5000, scrollOnEraseInDisplay: true, theme: themeFrom(element) });

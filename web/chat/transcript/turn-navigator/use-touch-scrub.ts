@@ -174,7 +174,7 @@ export function useTouchScrub({
       if (result.scrollDeltaY > 0) setFollowing(false);
       const target = viewportRef.current.scrollTop - result.scrollDeltaY;
       viewportRef.current.scrollTop = target;
-      store.getSnapshot().telemetry?.record({ kind: "write", source: "touch", target });
+      store.getSnapshot().recordingEvents?.record({ kind: "write", source: "touch", target });
     }
     if (result.state.phase === "scrubbing" && result.state.targetIndex !== null && result.state.targetIndex !== prevTarget) {
       const turn = itemsRef.current[result.state.targetIndex]?.turn ?? result.state.targetIndex + 1;

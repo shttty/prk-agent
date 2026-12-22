@@ -1,4 +1,3 @@
-import { Orientation } from "dockview-react";
 import type { GridLeaf, GridNode, StageGrid } from "../grid/grid-types.ts";
 
 /** The nodes that replace `node` in its parent once the groups `keep(leaf)` rejects are gone: none, itself, or (a branch
@@ -20,7 +19,7 @@ export function pruneGrid<L>(grid: StageGrid<L>, keep: (leaf: GridLeaf<L>) => bo
   const kids = grid.root.data.flatMap((child) => prune(child, keep));
   const [only] = kids;
   if (kids.length === 1 && only?.type === "branch") {
-    return { ...grid, orientation: grid.orientation === "VERTICAL" ? Orientation.HORIZONTAL : Orientation.VERTICAL, root: { ...only, size: grid.root.size } };
+    return { ...grid, orientation: grid.orientation === "VERTICAL" ? "HORIZONTAL" : "VERTICAL", root: { ...only, size: grid.root.size } };
   }
   return { ...grid, root: { ...grid.root, data: kids } };
 }

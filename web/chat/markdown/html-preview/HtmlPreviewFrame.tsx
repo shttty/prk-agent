@@ -42,8 +42,8 @@ export function HtmlPreviewFrame({
   const { t } = useTranslation();
   const channelId = useId();
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
-  const telemetry = useWorkbench(state => state.telemetry);
-  useEffect(() => iframeRef.current ? telemetry?.board(iframeRef.current) : undefined, [telemetry]);
+  const recordingEvents = useWorkbench(state => state.recordingEvents);
+  useEffect(() => iframeRef.current ? recordingEvents?.board(iframeRef.current) : undefined, [recordingEvents]);
   const [docSeed, setDocSeed] = useState(() => ({ code, theme }));
   if (docSeed.code !== code) setDocSeed({ code, theme });
   const srcDoc = useMemo(() => buildHtmlPreviewDoc(docSeed.code, docSeed.theme, channelId), [docSeed, channelId]);

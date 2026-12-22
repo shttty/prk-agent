@@ -33,7 +33,9 @@ export function CodeBlock({ code, query, mode = "plain", start = 1, output = fal
   const ansi = useMemo(() => output && /[\u001B\u009B]/.test(code) ? ansiLines(code) : null, [code, output]);
   const source = ansi ? stripAnsi(code) : code;
   const { rows, trailing } = useMemo(() => splitRows(source), [source]);
-  const fold = useFold(rows.length, limit, loadContent);
+  // Trailing blank lines must not displace the exception from a folded traceback.
+  const last = error ? rows.findLastIndex(row => row.trim() !== "") : rows.length - 1;
+  const fold = useFold(last + 1, limit, loadContent);
   const from = fold.hidden;
   const omitted = deferred ? Math.max(0, deferred.lines - rows.length - Number(trailing)) : 0;
   // Log records are independent, so folding can omit hidden rows. Source code needs the full grammar context.
@@ -43,7 +45,7 @@ export function CodeBlock({ code, query, mode = "plain", start = 1, output = fal
     ansi && !log ? null : query, active, !output);
   // Numbered blocks keep absolute source lines. Kernel counts can include an invisible footer;
   // align those rows from the end, excluding trailing whitespace only for trimmed failures.
-  const origin = mode === "numbers" ? start + omitted : error ? -rows.findLastIndex(row => row.trim() !== "") : 1 - rows.length;
+  const origin = mode === "numbers" ? start + omitted : -last;
   const width = String(start + omitted + rows.length - 1).length;
   const visible = visibleRows.map((row, offset) => {
     const index = from + offset;

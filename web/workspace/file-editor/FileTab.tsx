@@ -19,6 +19,6 @@ export function FileTab({ id, path }: { id: string; path: string }) {
     onPointerLeave={() => { middle.current = false; }}>
     <span className="pi-tab-name">{name}</span>
     {dirty ? <span className="pi-file-dirty" role="img" aria-label={t("files.tab.dirty")}>●</span> : null}
-    <CloseButton size="xs" className="pi-tab-close" data-action="close-tab" aria-label={t("files.tab.close", { name })} onPointerDown={(event) => event.preventDefault()} onClick={(event) => { event.preventDefault(); requestClose(id, path); }} />
+    <CloseButton size="xs" className="pi-tab-close" data-action="close-tab" aria-label={t("files.tab.close", { name })} onPointerDown={(event) => event.preventDefault()} onKeyDown={(event) => event.stopPropagation()} onClick={(event) => { event.stopPropagation(); event.preventDefault(); requestClose(id, path); }} />
   </div>;
 }

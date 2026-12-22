@@ -8,7 +8,7 @@ export function dynamicResources(target: NativeTarget): { commands: NativeComman
   const diagnostics: string[] = [];
   if (!target.session) return {
     commands,
-    resources: (["extension", "skill", "template"] as const).map((type) => ({ type, name: `${type}s`, loaded: false, disabled: true, reason: "Dynamic SDK resources are unavailable for read-only history." })),
+    resources: (["extension", "skill", "template"] as const).map((type) => ({ type, name: `${type}s`, loaded: false, disabled: true, code: "resources-read-only" })),
     diagnostics: ["Dynamic SDK resources are unavailable for read-only history."],
   };
   const loader = target.session.resourceLoader;
@@ -34,20 +34,20 @@ export function dynamicResources(target: NativeTarget): { commands: NativeComman
         description: extensionCommand.description ?? `Extension command /${extensionCommand.invocationName}.`,
         source: "extension",
         ...(disabled ? { hidden: true } : {}),
-        availability: disabled ? { enabled: false, reason: "The command’s plugin group is disabled." } : { enabled: true },
+        availability: disabled ? { enabled: false, code: "plugin-group-disabled" } : { enabled: true },
         effect: "context",
         risk: "model",
       });
     }
     for (const diagnostic of target.session.extensionRunner.getCommandDiagnostics()) diagnostics.push(`command resource: ${diagnostic.message}`);
     for (const error of extensions.errors.filter((error) => error.code !== "PROVIDER_POLICY")) {
-      resources.push({ type: "extension", name: error.path, source: error.path, loaded: false, disabled: true, reason: error.error });
+      resources.push({ type: "extension", name: error.path, source: error.path, loaded: false, disabled: true, code: "extension-load-failed", params: { detail: error.error } });
       diagnostics.push(`Extension ${error.path}: ${error.error}`);
     }
     for (const error of readProviderErrors(extensions.errors, capabilities?.providerErrors ?? target.modelProviders?.errors)) {
       const loaded = extensions.extensions.some((extension) => extension.path === error.path || extension.resolvedPath === error.path);
       resources.push({ type: "extension", name: error.path, source: error.source ?? error.path, loaded,
-        code: error.code, providerId: error.providerId, operation: error.operation, reason: error.error });
+        code: error.code, providerId: error.providerId, operation: error.operation, params: { detail: error.error } });
       diagnostics.push(`Extension ${error.path} [${error.code}]: ${error.error}`);
     }
   } catch (error) {
@@ -57,8 +57,8 @@ export function dynamicResources(target: NativeTarget): { commands: NativeComman
   const skillsEnabled = target.session.settingsManager.getEnableSkillCommands();
   for (const item of skills.skills) {
     const source = sourceLabel(item.sourceInfo);
-    resources.push({ type: "skill", name: `/skill:${item.name}`, ...(source === undefined ? {} : { source }), loaded: true, ...(!skillsEnabled ? { disabled: true, reason: "SDK skill commands are disabled in session settings." } : {}) });
-    commands.push({ name: `skill:${item.name}`, description: item.description, source: "skill", availability: !skillsEnabled ? { enabled: false, reason: "SDK skill commands are disabled in session settings." } : { enabled: true }, effect: "context", risk: "model" });
+    resources.push({ type: "skill", name: `/skill:${item.name}`, ...(source === undefined ? {} : { source }), loaded: true, ...(!skillsEnabled ? { disabled: true, code: "skill-commands-disabled" as const } : {}) });
+    commands.push({ name: `skill:${item.name}`, description: item.description, source: "skill", availability: !skillsEnabled ? { enabled: false, code: "skill-commands-disabled" } : { enabled: true }, effect: "context", risk: "model" });
   }
   for (const diagnostic of skills.diagnostics) diagnostics.push(`skill resource: ${diagnostic.message}`);
   const prompts = loader.getPrompts();
@@ -68,7 +68,7 @@ export function dynamicResources(target: NativeTarget): { commands: NativeComman
     commands.push({ name: item.name, description: item.description, source: "template", availability: { enabled: true }, effect: "context", risk: "model" });
   }
   for (const type of ["extension", "skill", "template"] as const) {
-    if (!resources.some((resource) => resource.type === type)) resources.push({ type, name: `${type}s`, loaded: false, disabled: true, reason: `No ${type} resources are loaded; the current Gateway resource policy keeps this class disabled.` });
+    if (!resources.some((resource) => resource.type === type)) resources.push({ type, name: `${type}s`, loaded: false, disabled: true, code: "resource-class-empty", params: { type } });
   }
   return { commands, resources, diagnostics };
 }

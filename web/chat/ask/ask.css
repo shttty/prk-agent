@@ -4,7 +4,11 @@
 .pi-ask [data-expires-at] { font-variant-numeric: tabular-nums; }
 
 .pi-ask-tabs { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 2px; }
-.pi-ask-tab { flex: 0 0 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pi-ask-tab { flex: 0 0 auto; white-space: nowrap; }
+.pi-ask-tab[data-answered] { flex-shrink: 1; min-width: min(6rem, 100%); }
+.pi-ask-tab .mantine-Tabs-tabLabel { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.pi-ask-tab[data-active] { background: var(--pi-selected); color: var(--pi-ink); box-shadow: inset 0 0 0 1px var(--pi-accent); }
+.pi-ask-tab:focus-visible { outline: 2px solid var(--pi-accent-strong); outline-offset: -2px; }
 
 .pi-ask-panel { min-height: 0; margin-inline: -6px; padding-inline: 6px; overflow: hidden auto; overscroll-behavior: contain; }
 .pi-ask-question { white-space: pre-wrap; overflow-wrap: anywhere; }

@@ -14,7 +14,7 @@ import { handleArtifactRequest } from "../../artifact-routes/handle-artifact-req
 import { handlePackageRequest } from "../../remote-package-routes/handle-package-request.ts";
 import { readWorkbench } from "../../workbench-routes/read-workbench.ts";
 import { readUiSettings } from "../../workbench-routes/read-ui-settings.ts";
-import { handleUiTelemetry } from "../../workbench-routes/handle-ui-telemetry.ts";
+import { handleReplayRequest, REPLAY_PATH } from "../../replays/handle-replay-request.ts";
 import { handleRestartRequest } from "../../gateway-restart/handle-restart-request.ts";
 import { listModels } from "../../workbench-routes/list-models.ts";
 import { refreshModels } from "../../workbench-routes/refresh-models.ts";
@@ -98,7 +98,7 @@ export async function handleRequest(ctx: ListenerContext, request: IncomingMessa
       await readUiSettings(ctx, request, response);
       return;
     }
-    if (path === "/api/ui/telemetry") return handleUiTelemetry(ctx, request, response);
+    if (path === REPLAY_PATH || path.startsWith(`${REPLAY_PATH}/`)) return handleReplayRequest(ctx, request, response, url);
     // Deliberately not forwarded to the Gateway: it must work while the Gateway is frozen.
     if (path === "/api/gateway/restart") {
       await handleRestartRequest(ctx, request, response);

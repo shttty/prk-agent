@@ -2,60 +2,74 @@ import { safeText } from "../../../workbench/payloads/safe-text.js";
 import { hasRunningTool } from "../tools/has-running-tool.ts";
 import { mergedStatus } from "../tools/merged-status.ts";
 import { contentText } from "../content-text.ts";
-import type { MessagePart, MessageStatus, TranscriptMessage } from "../conversation-types.ts";
+import type { MessageCustom, MessagePart, MessageStatus, TranscriptMessage } from "../conversation-types.ts";
 
 type TurnBoundary = {
   assistant?: TranscriptMessage;
-  heldNotices: TranscriptMessage[];
-  turnOpen: boolean;
+  trailing: TranscriptMessage[];
+  earlierText: string;
+  earlierSource?: MessageCustom;
   turnStartedAt?: number;
 };
 /**
- * Presentation only: consecutive assistant messages (text, tool calls, tool
- * results) between two user or system messages render as one assistant turn.
- * The turn keeps the SDK timestamps of its user message and final answer so the
- * process summary can show real elapsed time instead of an estimate.
+ * A peer or system row interrupts the layout, not the user's turn. Keep just the
+ * last assistant and any following notices outside the stable prefix: a live
+ * continuation can still take over its actions or append to its parts.
  */
 export function mergeTurns(messages: TranscriptMessage[], before?: TurnBoundary) {
   const output: TranscriptMessage[] = [];
   let assistant = before?.assistant;
-  let turnOpen = before?.turnOpen ?? false;
   let turnStartedAt = before?.turnStartedAt;
-  // Notices raised while a turn continues render after it instead of splitting its fold.
-  const heldNotices = before?.heldNotices.slice() ?? [];
+  const trailing = before?.trailing.slice() ?? [];
+  const earlier = before?.earlierText ? [before.earlierText] : [];
+  let earlierSource = before?.earlierSource;
   let copies: string[] | undefined;
-  const finishTurn = () => {
+  const finishRow = () => {
     if (assistant && copies) {
       assistant.metadata.custom.copyText = copies.filter(Boolean).join("\n");
       if (!assistant.content.length) assistant.content.push({ type: "text", text: "" });
       copies = undefined;
     }
   };
-  const releaseTurn = () => {
-    finishTurn();
-    if (assistant) output.push(assistant);
-    assistant = undefined;
-    output.push(...heldNotices);
-    heldNotices.length = 0;
+  const releaseRow = (continues: boolean) => {
+    finishRow();
+    if (assistant) {
+      const custom = assistant.metadata.custom;
+      if (continues) {
+        const text = copyText(assistant);
+        if (text) earlier.push(text);
+        if (custom.entryId) earlierSource = custom;
+        output.push(withActions(assistant, false));
+      } else if (earlier.length) {
+        const source = custom.entryId ? custom : earlierSource;
+        output.push(withActions(assistant, {
+          copyText: [...earlier, copyText(assistant)].filter(Boolean).join("\n"),
+          entryId: source?.entryId, entrySessionId: source?.entrySessionId,
+        }));
+      } else output.push(assistant);
+      assistant = undefined;
+    }
+    output.push(...trailing);
+    trailing.length = 0;
   };
   for (const message of messages) {
     const custom = message.metadata.custom;
-    if (custom.extensionNotification && turnOpen) {
-      heldNotices.push(message);
-      continue;
-    }
-    turnOpen = message.role === "assistant" && Boolean(custom.toolOnly || custom.toolUse);
     if (message.role !== "assistant") {
-      releaseTurn();
-      if (message.role === "user") turnStartedAt = custom.sdkTimestamp;
-      output.push(message);
+      if (message.role === "user" && !custom.peerMessage && !custom.pending) {
+        releaseRow(false);
+        earlier.length = 0;
+        earlierSource = undefined;
+        turnStartedAt = custom.sdkTimestamp;
+      }
+      if (assistant) trailing.push(message);
+      else output.push(message);
       continue;
     }
     const answerAt = custom.toolOnly ? undefined : custom.sdkTimestamp;
     // A snapshot message can already hold a tool call whose live run has not ended.
     const ownStatus: MessageStatus | undefined = hasRunningTool(message.content) ? { type: "running" } : message.status;
-    if (!assistant || custom.extensionNode || assistant.metadata.custom.extensionNode) {
-      releaseTurn();
+    if (!assistant || trailing.length || custom.extensionNode || assistant.metadata.custom.extensionNode) {
+      releaseRow(true);
       assistant = { ...message, status: ownStatus, metadata: { ...message.metadata, custom: { ...custom, ...(turnStartedAt ? { turnStartedAt } : {}), ...(answerAt ? { answerAt } : {}) } } };
       continue;
     }
@@ -79,8 +93,13 @@ export function mergeTurns(messages: TranscriptMessage[], before?: TurnBoundary)
       ...((answerAt || previous.answerAt) ? { answerAt: answerAt || previous.answerAt } : {}),
     };
   }
-  finishTurn();
-  return { output, boundary: { assistant, heldNotices, turnOpen, turnStartedAt } };
+  if (before) releaseRow(false);
+  else finishRow();
+  return { output, boundary: { assistant, trailing, earlierText: earlier.join("\n"), earlierSource, turnStartedAt } };
+}
+
+function withActions(message: TranscriptMessage, turnActions: MessageCustom["turnActions"]) {
+  return { ...message, metadata: { ...message.metadata, custom: { ...message.metadata.custom, turnActions } } };
 }
 
 function visiblePart(part: MessagePart) {

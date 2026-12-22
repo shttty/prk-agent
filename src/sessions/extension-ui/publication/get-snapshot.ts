@@ -1,3 +1,5 @@
+import type { SessionManager } from "@earendil-works/pi-coding-agent";
+import { reuseProjection } from "../../history/projection-cache/reuse-projection.ts";
 import type { UiContext, HostedExtensionUiSnapshot } from "../ui-types.ts";
 
 export function snapshot(ctx: UiContext): HostedExtensionUiSnapshot {
@@ -17,26 +19,7 @@ export function snapshot(ctx: UiContext): HostedExtensionUiSnapshot {
       const { visible: _visible, ...geometry } = options ?? {};
       prompts.push({ id: ctx.custom.id, kind: "custom", ...(ctx.custom.overlay ? { overlay: geometry } : {}), hidden: ctx.custom.primary?.hidden ?? false, focused: ctx.custom.primary?.focused ?? !ctx.custom.overlay });
     }
-    const positions = new Map<string, number>();
-    let position = 0;
-    for (const entry of ctx.session.sessionManager.buildSessionProjection().entries) {
-      position += entry.messages.length;
-      positions.set(entry.sourceEntry.id, position);
-    }
-    const displayAnchors = new Map<string, string | null>();
-    if (ctx.state.notifications.length) {
-      let afterEntryId: string | null = null;
-      for (const entry of ctx.session.sessionManager.getBranch()) {
-        if (entry.type === "message" || entry.type === "custom_message" || (entry.type === "branch_summary" && entry.summary)) afterEntryId = entry.id;
-        displayAnchors.set(entry.id, afterEntryId);
-      }
-    }
-    const notifications = ctx.state.notifications.flatMap(({ messageOffset, ...notification }) => {
-      if (notification.sessionId !== ctx.session.sessionManager.getSessionId()) return [];
-      const afterEntryId = notification.anchorEntryId === null ? null : displayAnchors.get(notification.anchorEntryId);
-      const boundary = notification.anchorEntryId === null ? 0 : positions.get(notification.anchorEntryId);
-      return afterEntryId === undefined ? [] : [{ ...notification, position: boundary === undefined ? 0 : boundary + messageOffset, afterEntryId, afterLive: messageOffset > 0 && boundary === position }];
-    });
+    const notifications = ctx.state.notifications.length ? projectNotifications(ctx) : [];
     return {
       revision: ctx.revision,
       autocomplete: ctx.autocompleteProviders.length > 0 || ctx.session.extensionRunner.getRegisteredCommands().length > 0,
@@ -51,3 +34,39 @@ export function snapshot(ctx: UiContext): HostedExtensionUiSnapshot {
       prompts,
     };
   }
+
+function projectNotifications(ctx: UiContext): HostedExtensionUiSnapshot["notifications"] {
+  const manager = ctx.session.sessionManager;
+  const { positions, total } = readPositions(manager);
+  const displayAnchors = readDisplayAnchors(manager);
+  return ctx.state.notifications.flatMap(({ messageOffset, ...notification }) => {
+    if (notification.sessionId !== manager.getSessionId()) return [];
+    const afterEntryId = notification.anchorEntryId === null ? null : displayAnchors.get(notification.anchorEntryId);
+    const boundary = notification.anchorEntryId === null ? 0 : positions.get(notification.anchorEntryId);
+    return afterEntryId === undefined ? [] : [{ ...notification, position: boundary === undefined ? 0 : boundary + messageOffset, afterEntryId, afterLive: messageOffset > 0 && boundary === total }];
+  });
+}
+
+function readPositions(manager: SessionManager) {
+  return reuseProjection(manager, "extension-ui-positions", null, () => {
+    const positions = new Map<string, number>();
+    let total = 0;
+    for (const entry of manager.buildSessionProjection().entries) {
+      total += entry.messages.length;
+      positions.set(entry.sourceEntry.id, total);
+    }
+    return { positions, total };
+  });
+}
+
+function readDisplayAnchors(manager: SessionManager) {
+  return reuseProjection(manager, "extension-ui-display-anchors", null, () => {
+    const anchors = new Map<string, string | null>();
+    let afterEntryId: string | null = null;
+    for (const entry of manager.getBranch()) {
+      if (entry.type === "message" || entry.type === "custom_message" || (entry.type === "branch_summary" && entry.summary)) afterEntryId = entry.id;
+      anchors.set(entry.id, afterEntryId);
+    }
+    return anchors;
+  });
+}

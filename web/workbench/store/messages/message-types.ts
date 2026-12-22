@@ -1,3 +1,4 @@
+import type { QueueCode } from "../../../../src/gateway/wire/web-types.ts";
 import type { StoredAttachment, StoredReference } from "../../session-storage/session-storage-types.ts";
 import type { WorkbenchState } from "../store-types.ts";
 
@@ -8,7 +9,7 @@ export type SendOptions = { queue?: SendQueue; attachments?: StoredAttachment[];
 export type ResolvedSendOptions = { attachments: StoredAttachment[]; references: StoredReference[]; mode?: "plain" | "auto" };
 
 /** The Gateway's answer to "what became of this requestId" for a send whose reply was lost. */
-export type SendStatus = "accepted" | "handled" | "refused" | "unknown";
+export type SendStatus = QueueCode | "accepted" | "handled" | "refused" | "unknown";
 
 /** A whole-turn stop (no `cell`) or a directed stop of one live cell (`cellOnly`) of the selected session's current stream. */
 export type StopTarget = {

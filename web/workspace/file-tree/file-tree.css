@@ -1,6 +1,5 @@
 .pi-tree[hidden], .pi-editor[hidden] { display: none; }
 .pi-editor { position: relative; flex: 1 1 0; min-width: 0; min-height: 0; overflow: hidden; isolation: isolate; }
-.pi-editor > .pi-dockview { position: absolute; inset: 0; height: 100%; width: 100%; }
 .pi-tree { position: relative; isolation: isolate; flex: 0 0 var(--pi-tree-width); width: var(--pi-tree-width); min-width: 0; min-height: 0; display: flex; flex-direction: column; border-left: 1px solid var(--pi-line); background: var(--pi-tree); }
 /* Not pinned (desktop): the tree floats over the right side of the stage, below the buttons (frosted card, no column width).
    The glass is a ::before layer: backdrop-filter on the card itself would make it the containing block of the file menu's

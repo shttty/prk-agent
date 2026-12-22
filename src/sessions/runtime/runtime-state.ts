@@ -7,7 +7,7 @@ import type { PythonToolClient } from "../../kernel/kernel-types.ts";
 import type { RuntimeSessionHost } from "../host/host-types.ts";
 import type { HostedExtensionUI } from "../extension-ui/ui-types.ts";
 import { readNativeSessionState } from "../history/read-native-session-state.ts";
-import type { ExecutionTarget } from "../../config/execution-target/target-types.ts";
+import type { ConnectedExecutionTarget, ExecutionTarget } from "../../config/execution-target/target-types.ts";
 import type { SessionOptions } from "../../config/session/session-options.ts";
 import type { ToolMode } from "../../config/session/session-options.ts";
 import type { DelegationLevel } from "../../config/session/delegation-levels.ts";
@@ -15,9 +15,7 @@ import type { CodeModeOptions } from "../../config/codemode/codemode-options.ts"
 import type { ToolLibraryRegistration } from "../../plugins/tool-library/registration-types.ts";
 import type { LearningOptions } from "../../config/learning/learning-options.ts";
 import type { MemoryStore } from "../memory/memory-types.ts";
-import type { MemoryReview } from "../memory-review/review-types.ts";
 import type { LearningReview } from "../learning-review/review-types.ts";
-import type { MemoryOptions } from "../../config/memory/memory-options.ts";
 import type { ModelTerminals } from "../../workspace/model-terminals/model-terminals-types.ts";
 import type { TerminalEventBinding } from "../../workspace/terminal-notifications/notification-types.ts";
 import type { CapabilitySwitches } from "../../config/capabilities/capability-types.ts";
@@ -39,9 +37,7 @@ export interface RuntimeContext {
   readonly dependencies: SessionRuntimeDependencies;
   sessionOptions: SessionOptions;
   learningOptions: LearningOptions;
-  memoryOptions: MemoryOptions;
   memoryStore: MemoryStore | undefined;
-  memoryReview: MemoryReview | undefined;
   learningReview: LearningReview | undefined;
   promptCapture: PromptCapture;
   modelTerminals: ModelTerminals | undefined;
@@ -89,6 +85,8 @@ export interface ConversationContext {
   remote: RemotePackageConfiguration;
   host: RuntimeSessionHost | undefined;
   projectSection?: string;
+  target: ConnectedExecutionTarget;
+  discardPartial?: boolean;
   loadedProject?: RuntimeConversation["loadedProject"];
   persisted: ReturnType<typeof readNativeSessionState>;
   selectedModel: AgentSession["model"];

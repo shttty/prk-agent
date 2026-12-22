@@ -17,6 +17,6 @@ export function createNativeInteractionService(options: NativeInteractionOptions
   return {
     catalog: (target) => catalog(ctx, target),
     action: action.bind(undefined, ctx),
-    send: (target, request, admit) => send(ctx, target, request, admit),
+    send: send.bind(undefined, ctx),
   };
 }

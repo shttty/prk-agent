@@ -9,7 +9,7 @@ export function validatePackageLoadChange(packages: readonly LoadablePackage[], 
   if (!pkg) {
     // A reset may clear the key of a package that is gone; anything else needs an installed package.
     if (enabled === null) return;
-    throw new WireError("NOT_FOUND", "Package is not installed or enabled.");
+    throw new WireError("NOT_FOUND", "Package is not installed or enabled.", { reason: "package-not-installed", id });
   }
   if (enabled === false && pkg.providerIds.length) throw providerUnloadError(pkg);
 }

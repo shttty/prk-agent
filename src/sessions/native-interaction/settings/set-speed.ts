@@ -12,18 +12,18 @@ export async function setSpeed(ctx: NativeContext, target: NativeTarget, request
   try {
     const { level, model } = request.args ?? {};
     if (Object.keys(request.args ?? {}).length !== 2 || !speedLevel(level) || typeof model !== "string") {
-      throw new WireError("INVALID_REQUEST", "Expected model and speed level: standard, fast or ultrafast.");
+      throw new WireError("INVALID_REQUEST", "Expected model and speed level: standard, fast or ultrafast.", { reason: "speed-args-invalid" });
     }
     const current = target.session?.model;
     const spec = current ? `${current.provider}/${current.id}` : readNativeSessionState(target.manager, ctx.limits).model;
     if (model !== spec || !supportsSpeed(availableModel(target, model))) {
-      throw new WireError("INVALID_REQUEST", "Speed requires the current GPT Responses model.");
+      throw new WireError("INVALID_REQUEST", "Speed requires the current GPT Responses model.", { reason: "speed-unsupported" });
     }
     await ctx.options.saveSpeedDefault?.(level);
     const manager = target.session?.sessionManager ?? target.manager;
     manager.appendCustomEntry("gateway-native-session-state", {
       version: 1, speed: { sessionId: target.sessionId, model, level },
     });
-    return result(request, "completed", "Speed preference saved.", { speed: level });
+    return result(request, "completed", { speed: level });
   } catch (error) { return actionFailure(request, error); }
 }

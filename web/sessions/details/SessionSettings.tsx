@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { Text } from "@mantine/core";
 import { Stack } from "@mantine/core";
 import { PrkSwitch } from "../../design-system/switch/PrkSwitch.tsx";
+import { policiesForScope } from "../delegation/delegation-constants.ts";
 import { DelegationSetting } from "./DelegationSetting.tsx";
 import { QueueSetting } from "./QueueSetting.tsx";
 import { LocalToolsSetting } from "./LocalToolsSetting.tsx";
@@ -30,6 +31,7 @@ export function SessionSettings({ actions, sessionId, opened }: SessionSettingsP
   const nativePending = useWorkbench((state: WorkbenchState) => state.session.pending.has("nativeActionPending"));
   const { live, idle } = resolveSessionSettingsFlags({ connection, hostState, nativePending });
   const delegation = useWorkbench((state: WorkbenchState) => delegationLevel(state.session.snapshot));
+  const scope = useWorkbench((state: WorkbenchState) => state.sessions.get(sessionId)?.main ? "main" : "session");
   const delegationPolicies = useWorkbench((state: WorkbenchState) => state.delegationPolicies);
   const catalogCurrent = useWorkbench((state: WorkbenchState) => state.session.nativeCatalog?.value?.target?.current);
   const streamId = useWorkbench((state: WorkbenchState) => state.session.streamId);
@@ -47,14 +49,14 @@ export function SessionSettings({ actions, sessionId, opened }: SessionSettingsP
   const change = async (key: keyof SettingValues, checked: boolean) => {
     setSaving(key);
     try {
-      const ok = await actions.executeNativeAction("settings", { [key]: checked ? "on" : "off" }, { transcript: false });
+      const ok = await actions.executeNativeAction("settings", { [key]: checked ? "on" : "off" });
       if (ok) setLoaded((prev) => ({ key: sessionKey, data: { ...((prev?.key === sessionKey ? prev.data : values) || {}), [key]: checked } }));
     } finally { setSaving(""); }
   };
   return <Stack component="section" aria-label={t("sessionDetails.sessionSettings.label")} gap="md">
       <SessionReloadNotice actions={actions} sessionId={sessionId} />
       <QueueSetting queue={queue} disabled={!selectedSessionId} actions={actions} />
-      {delegation ? <DelegationSetting level={delegation} policies={delegationPolicies} disabled={!live} actions={actions} /> : null}
+      {delegation ? <DelegationSetting level={delegation} policies={policiesForScope(delegationPolicies, scope)} disabled={!live} actions={actions} /> : null}
       <LocalToolsSetting actions={actions} blocked={!live} />
       {SETTING_ROWS.map(([key, title, description]) => <PrkSwitch key={key} id={`setting-${key}`} label={t(title)} description={t(description)} checked={values?.[key] === true} disabled={!idle || !values || Boolean(saving)} onChange={(event) => void change(key, event.currentTarget.checked)} />)}
       <Text size="xs" c="dimmed">{idle ? t("sessionDetails.sessionSettings.scope") : t("sessionDetails.sessionSettings.idle")}</Text>

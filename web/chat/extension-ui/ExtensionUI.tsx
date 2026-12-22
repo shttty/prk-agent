@@ -26,8 +26,8 @@ import { Overlay } from "./Overlay.tsx";
 const displayRender = (state: WorkbenchState) => state.session.extensionUiRender ?? state.session.cachedDisplay?.extensionUiRender;
 /**
  * The tray above the composer: everything transient a plugin raises, stacked by priority — dialogs waiting for an
- * answer (and non-overlay `ctx.ui.custom`) on top, then widgets (aboveEditor, belowEditor; the todo float is the todo
- * plugin's widget). Nothing replaces the composer. Overlay `ctx.ui.custom` floats on its own (position: fixed). Status
+ * answer (and non-overlay `ctx.ui.custom`) on top, then widgets (aboveEditor, belowEditor; the todo plugin's list goes
+ * to the monitor). Nothing replaces the composer. Overlay `ctx.ui.custom` floats on its own (position: fixed). Status
  * entries live under the composer (ExtensionStatus), notices as toasts (ExtensionToasts).
  */
 export const ExtensionUI = memo(function ExtensionUI({ actions }: { actions: ChatActions }) {

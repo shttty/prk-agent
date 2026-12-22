@@ -71,6 +71,18 @@ test("a sent message shows in the conversation at once, then in the SDK queue or
       await assertHandoff(f, last);
       await f.complete(sleeping, last.receipt);
     } finally { wake.resolve(); }
+    const summary = Promise.withResolvers();
+    f.provider.setResponses([() => summary.promise, fauxAssistantMessage("Next reply"), fauxAssistantMessage("Final reply")]);
+    try {
+      const compact = await f.send(sleeping, "/compact");
+      await f.page.locator('#operation-state[data-stage="compacting"]').waitFor();
+      const sent = await submit(f, sleeping, "compaction", "steer");
+      assert.deepEqual([sent.receipt.queued, sent.receipt.code], [true, "compacting"]);
+      await f.page.locator(`${transcript}[data-pending] [data-send-state="compacting"]`).waitFor();
+      summary.resolve(fauxAssistantMessage("Summary"));
+      await f.complete(sleeping, compact);
+      await assertHandoff(f, sent);
+    } finally { summary.resolve(fauxAssistantMessage("Summary")); }
   } finally {
     release.resolve();
   }

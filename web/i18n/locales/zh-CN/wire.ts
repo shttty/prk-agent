@@ -49,6 +49,7 @@ export default {
   "model-connection-other": "模型服务连接失败（{{phase}}阶段）：{{cause}}",
   "model-connection-other-transport": "模型服务连接失败（{{transport}} {{phase}}阶段）：{{cause}}",
   "unknown-error": "未知错误",
+  "memories-rejected_other": "记忆写入暂停，本批 {{count}} 项原文未动。拟写层 [范围] · 事实范围 → 建议归处：{{proposals}}。请核实后明确指示再提交。",
   "memories-disabled": "内置记忆已关闭。",
   "memories-usage": "用法：/memories readonly",
   "memories-busy": "会话忙，等空闲后再切换记忆模式。",
@@ -66,4 +67,4 @@ export default {
   "home-unsupported": "请使用绝对路径，不支持 ~。",
   "target-mismatch": "会话执行目标已改变，请刷新后重试。",
   "failed": "目标机操作失败。",
-} as const satisfies Record<Exclude<WireReason, "shake-applied"> | "shake-applied_other", string>;
+} as const satisfies Record<Exclude<WireReason, "shake-applied" | "memories-rejected"> | "memories-rejected_other" | "shake-applied_other", string>;

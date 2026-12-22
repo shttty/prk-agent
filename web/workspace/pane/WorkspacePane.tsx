@@ -2,14 +2,19 @@ import { useBackToClose } from "../../design-system/overlay/use-back-to-close.ts
 import { useTranslation } from "react-i18next";
 import type { ReactNode } from "react";
 import type { PageApi } from "../../shell/page/page-types.ts";
-import type { Engine } from "../editor-dock/engine/engine-types.ts";
 import type { DirEntry } from "../file-paths/path-types.ts";
 import type { DiffRequest, TerminalRequest } from "../session-workspace/workspace-types.ts";
 import { Box, Group } from "@mantine/core";
-import { useState } from "react";
-import { useRef } from "react";
-import { useCallback } from "react";
-import { useEffect } from "react";
+import { useEffect, useLayoutEffect, useReducer, useRef, useState } from "react";
+import { createEngine } from "../editor-dock/engine/assemble-engine.ts";
+import { mergeSavedLayout } from "../editor-layout/merge-saved-layout.ts";
+import { flexModel } from "../../shell/stage/grid/flex-model.ts";
+import { saveStage } from "../../shell/stage/grid/save-stage.ts";
+import { workspaceView } from "../../shell/stage/grid/workspace-view.ts";
+import { StageLayout } from "../../shell/stage/StageLayout.tsx";
+import "flexlayout-react/style/light.css";
+import "../../shell/stage/flex-layout.css";
+import "../editor-dock/editor-dock.css";
 import { useLayout } from "../../shell/layout/use-layout.ts";
 import { editorLayoutKey } from "../editor-layout/editor-layout-key.ts";
 import FileTree from "../file-tree/FileTree.tsx";
@@ -19,12 +24,6 @@ import { IconFolder } from "@tabler/icons-react";
 import { IconTerminal2 } from "@tabler/icons-react";
 import { EditorContext } from "../file-editor/editor-context.ts";
 import { TerminalContext } from "../terminal/terminal-context.ts";
-import { EditorDock } from "../editor-dock/EditorDock.tsx";
-import { FilePanel } from "../file-editor/FilePanel.tsx";
-import { FileTab } from "../file-editor/FileTab.tsx";
-import { DiffPanel } from "../diff-view/DiffPanel.tsx";
-import { DiffTab } from "../diff-view/DiffTab.tsx";
-import { TerminalTab } from "../terminal/TerminalTab.tsx";
 import TerminalDockPanel from "../terminal/TerminalDockPanel.tsx";
 import { nextShellName } from "../terminal/next-shell-name.ts";
 import { DebugToolsMenu } from "../debug-tools/DebugToolsMenu.tsx";
@@ -44,9 +43,12 @@ type WorkspacePaneProps = {
  * chunk before the first open, and a lazy part would still hold the shell back for React's Suspense reveal throttle. */
 export default function WorkspacePane({ api, sessionId, target, cwd, hidden, controls, place, refreshKey, terminalEnabled, onEditorOpen, diffRequest, onDiffServed, terminalRequest, onTerminalServed, onQuote }: WorkspacePaneProps) {
   const { t } = useTranslation();
-  const [engine, setEngine] = useState<Engine | null>(null);
-  const [activePath, setActivePath] = useState<string | null>(null);
-  const [hasTabs, setHasTabs] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  const [dock, setDock] = useState<{ model: ReturnType<typeof flexModel>; engine: ReturnType<typeof createEngine>; save: () => void } | null>(null);
+  const [, redraw] = useReducer((i: number) => i + 1, 0);
+  const engine = dock?.engine ?? null;
+  const hasTabs = Boolean(engine?.count());
+  const activePath = engine?.activePath() ?? null;
   const { treeOpen, resets } = useLayout();
   // The overlay opens on the directory sheet, unless a terminal can open (then its tab is what shows).
   const [sheet, setSheet] = useState(!terminalEnabled);
@@ -55,20 +57,29 @@ export default function WorkspacePane({ api, sessionId, target, cwd, hidden, con
   const work = useSessionWorkspace({ api, sessionId, target, engine, place, terminalEnabled, hidden, refreshKey, terminalRequest, onTerminalServed, onQuote, onShown: () => setSheet(false) });
   const { store, metadata } = work;
 
-  const onReady = useCallback((created: Engine) => {
+  useLayoutEffect(() => {
+    const element = box.current;
+    if (!element) return;
     const key = editorLayoutKey(sessionId);
-    const raw = window.localStorage.getItem(key);
-    store.markRestored(raw ? created.restore(raw) : []);
-    setActivePath(created.activePath());
-    setHasTabs(created.count() > 0);
-    created.listen();
-    created.onChange((json: string | null) => {
-      setHasTabs(Boolean(json));
-      if (json) window.localStorage.setItem(key, json); else window.localStorage.removeItem(key);
-    });
-    created.onActivePath(setActivePath);
-    created.onPanelRemoved((path: string | null) => { if (path) store.forget(path); });
-    setEngine(created);
+    const saved = mergeSavedLayout(window.localStorage.getItem(key) ?? "");
+    const singleGroup = saved?.activeGroup ?? "1";
+    const model = flexModel(saved ?? {
+      activeGroup: singleGroup, panels: {},
+      grid: { orientation: "HORIZONTAL", width: element.clientWidth, height: element.clientHeight,
+        root: { type: "leaf", data: { id: singleGroup, views: [] } } },
+    }, "phone");
+    const created = createEngine(workspaceView({ model, singleGroup }, store.forget));
+    store.markRestored(created.paths());
+    const save = () => {
+      if (created.count()) {
+        const grid = saveStage(model, { width: element.clientWidth, height: element.clientHeight });
+        window.localStorage.setItem(key, JSON.stringify(grid));
+      } else window.localStorage.removeItem(key);
+      redraw();
+    };
+    model.addChangeListener(save);
+    setDock({ model, engine: created, save });
+    return () => model.removeChangeListener(save);
   }, [store, sessionId]);
 
   useEffect(() => { onEditorOpen?.(hasTabs); }, [hasTabs, onEditorOpen]);
@@ -79,12 +90,12 @@ export default function WorkspacePane({ api, sessionId, target, cwd, hidden, con
     setSheet(false);
     onDiffServed?.();
   }, [engine, diffRequest, sessionId, onDiffServed]);
-  // The layout reset puts every open tab back into one group (nothing closes, unsaved text and shells stay).
+  // The live pane is already one group. Commit that shape on reset even for an untouched legacy split.
   useEffect(() => {
-    if (resets === resetsSeen.current) return;
+    if (!dock || resets === resetsSeen.current) return;
     resetsSeen.current = resets;
-    engine?.mergeGroups();
-  }, [resets, engine]);
+    dock.save();
+  }, [resets, dock]);
 
   const newTerminal = () => {
     engine?.openTerminal(nextShellName([...engine.terminalNames(), ...Object.keys(metadata)]), true);
@@ -106,8 +117,8 @@ export default function WorkspacePane({ api, sessionId, target, cwd, hidden, con
     <div className="pi-pane-body">
       <EditorContext.Provider value={work.editor}>
         <TerminalContext.Provider value={work.terminal}>
-          <div className="pi-editor" id="editor-area">
-            <EditorDock FilePanel={FilePanel} FileTab={FileTab} DiffPanel={DiffPanel} DiffTab={DiffTab} TerminalPanel={TerminalDockPanel} TerminalTab={TerminalTab} onReady={onReady} />
+          <div className="pi-editor" id="editor-area" ref={box}>
+            {dock && <StageLayout model={dock.model} TerminalPanel={TerminalDockPanel} />}
           </div>
         </TerminalContext.Provider>
       </EditorContext.Provider>

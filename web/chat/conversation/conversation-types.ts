@@ -50,7 +50,7 @@ export type MessageCustom = {
   extensionNotification?: ExtensionNotification;
   memoryNotice?: MemoryNoticeDetails;
   terminalEvents?: TerminalEvent[];
-  kernelEvent?: KernelEvent;
+  turnActions?: false | Pick<MessageCustom, "copyText" | "entryId" | "entrySessionId">;
   sdkTimestamp?: number;
   turnStartedAt?: number;
   answerAt?: number;

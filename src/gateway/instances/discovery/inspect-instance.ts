@@ -2,7 +2,7 @@ import type { HostContext } from "../../host/host-state.ts";
 import type { TargetConnection, InspectTargetResult } from "../instance-types.ts";
 import { discoveryConnection } from "../resolve-discovery-connection.ts";
 import { createTargetEnvironments } from "../../../target-environment/connection/assemble-environments.ts";
-import { executeProbe } from "./execute-probe.ts";
+import { executeProbe } from "../../../target-environment/connection/execute-probe.ts";
 import { WireError } from "../../wire/create-error.ts";
 import type { TargetEnvironmentLease } from "../../../target-environment/connection/connection-types.ts";
 import { TargetUnreachableError } from "../../../target-channel/connection-error/create-target-unreachable-error.ts";
@@ -50,11 +50,7 @@ export async function inspectTarget(ctx: HostContext, { connection }: { connecti
     const [hostname = "", ...candidates] = output.split("\n");
     let python: InspectTargetResult["python"];
     if (connection.python !== undefined) {
-      const version = await executeProbe(lease, [connection.python, "-I", "-c", "import sys; print('.'.join(map(str, sys.version_info[:3])))"], timeout);
-      const match = /^(\d+)\.(\d+)\.(\d+)$/.exec(version);
-      if (!match || Number(match[1]) < 3 || (Number(match[1]) === 3 && Number(match[2]) < 9)) {
-        throw new WireError("INVALID_REQUEST", "Python 3.9 or newer is required.", { reason: "python-version", version });
-      }
+      const { pythonVersion: version } = await lease.inspectPython(connection.python, timeout);
       python = { path: connection.python, version };
     }
     if (failure) throw failure;

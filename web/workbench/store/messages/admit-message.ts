@@ -15,6 +15,8 @@ import { postJson } from "../requests/post-json.ts";
 import { nativeActionResult } from "../native-actions/native-action-result.ts";
 import { applyNativeActionResult } from "../native-actions/apply-native-action-result.ts";
 import { safeText } from "../../payloads/safe-text.ts";
+import { nativeCodeText } from "../../payloads/native-code-text.ts";
+import { nativeRequestFailure } from "../native-actions/native-request-failure.ts";
 import { patch } from "../updates/patch.ts";
 import { mergeEntry } from "../updates/merge-entry.ts";
 import { addActivity } from "../notices/add-activity.ts";
@@ -25,6 +27,7 @@ import { confirmUnknownSends } from "./confirm-unknown-sends.ts";
 import { watchSendProgress } from "../session-stream/watch-send-progress.ts";
 import { markLocalSendFailed } from "./mark-local-send-failed.ts";
 import { draftObjects } from "../drafts/draft-objects.ts";
+import { projectMessage } from "../drafts/project-message.ts";
 
 const COMPLETED_OR_RUNNING = ["completed", "running"];
 const REJECTED_HEADLINES = { wake: "send.rejected.wake", runtime: "send.rejected.runtime", kernel: "send.rejected.kernel" } as const;
@@ -34,9 +37,16 @@ export async function admitMessage(ctx: StoreContext, message: string, queue: Se
   const name = ctx.state.selectedSessionId;
   if (!name) return false;
   const { attachments, references } = sendOptions;
-  const parts = draftObjects(sendOptions).map((object) => "id" in object
-    ? { type: "browser-upload", source: "browser", path: object.path, offset: object.offset } : object);
-  if (message.length > 262144) {
+  const mode = sendOptions.mode ?? "auto";
+  const control = isControlInput(message, mode);
+  // A comment prefix must not turn a slash command into an ordinary message.
+  const { text: body, objects } = control ? { text: message, objects: draftObjects(sendOptions) } : projectMessage(message, sendOptions);
+  const parts = objects.map((object) => {
+    if ("id" in object) return { type: "browser-upload", source: "browser", path: object.path, offset: object.offset };
+    const { note, ...part } = object;
+    return part;
+  });
+  if (body.length > 262144) {
     setNotice(ctx, t("send.tooLong"), "error");
     return false;
   }
@@ -51,10 +61,10 @@ export async function admitMessage(ctx: StoreContext, message: string, queue: Se
     setNotice(ctx, t("send.tooManyObjects"), "error");
     return false;
   }
-  const mode = sendOptions.mode === "plain" ? "plain" : "auto";
-  const payload = { requestId: id, message, mode, ...(parts.length ? { references: parts } : {}), ...(busy ? { queue: queue === "followUp" ? "followUp" : "steer" } : {}) };
+  const payload = { requestId: id, message: body, mode, ...(parts.length ? { references: parts } : {}), ...(busy ? { queue: queue === "followUp" ? "followUp" : "steer" } : {}) };
   // The stream this send went out on tells the Gateway whether its record can settle an unknown result.
-  const local: LocalMessage = { status: "sending", text: message, streamId: ctx.state.session.streamId, ...(isControlInput(message, mode) ? {} : { optimistic: { sentAt: Date.now(), attachments, references, mode } }) };
+  // Receipts retain the editable draft; retries and retrieval start with the same uncombined text.
+  const local: LocalMessage = { status: "sending", text: message, streamId: ctx.state.session.streamId, ...(control ? {} : { optimistic: { sentAt: Date.now(), attachments, references, mode } }) };
   const localMessages = new Map(ctx.state.session.localMessages);
   if (retryOf) localMessages.delete(retryOf);
   localMessages.set(id, local);
@@ -88,10 +98,21 @@ export async function admitMessage(ctx: StoreContext, message: string, queue: Se
         session: { ...ctx.state.session, localMessages, transcriptRevision: ctx.state.session.transcriptRevision + 1 },
       });
       persistCurrentSession(ctx);
-      if (!COMPLETED_OR_RUNNING.includes(feedback.status)) setNotice(ctx, feedback.message || t("send.nativeStatus", { status: feedback.status }), feedback.status === "cancelled" ? "warning" : "error");
+      if (!COMPLETED_OR_RUNNING.includes(feedback.status)) setNotice(ctx, nativeCodeText(feedback.code, feedback.params) || t("send.nativeStatus", { status: feedback.status }), feedback.status === "cancelled" ? "warning" : "error");
       return COMPLETED_OR_RUNNING.includes(feedback.status);
     }
     const reply: Record<string, unknown> = isRecord(result) ? result : {};
+    if (reply.accepted === true && reply.queued === true && (reply.code === "starting" || reply.code === "compacting")) {
+      settleWatch(true);
+      const current = matches() && ctx.state.session.localMessages.get(id);
+      // The stream can already have admitted or rejected this request before its queue receipt arrived.
+      if (current && current.status === "sending") {
+        const localMessages = mergeEntry(ctx.state.session.localMessages, id, { status: reply.code });
+        patch(ctx, { ...(local.optimistic ? {} : clearedDraft()), session: { ...ctx.state.session, localMessages, transcriptRevision: ctx.state.session.transcriptRevision + 1 } });
+        persistCurrentSession(ctx);
+      }
+      return true;
+    }
     const operationId = reply.accepted === true && typeof reply.operationId === "string" ? reply.operationId : null;
     if (!matches()) { settleWatch(false); return operationId !== null; }
     if (operationId) {
@@ -104,17 +125,18 @@ export async function admitMessage(ctx: StoreContext, message: string, queue: Se
         patch(ctx, { ...draftChanges, session: { ...ctx.state.session, localMessages: new Map(ctx.state.session.localMessages).set(id, { ...current, status: "accepted", operationId }), operations, ...(ctx.state.session.banner?.kind === "send-rejected" ? { banner: null } : {}), transcriptRevision: ctx.state.session.transcriptRevision + 1 } });
       } else if (draftChanges) patch(ctx, draftChanges);
       if (current || draftChanges) persistCurrentSession(ctx);
-      addActivity(ctx, { title: t("send.activity.accepted"), time: new Date().toISOString(), meta: `${operationId} · ${id}`, tone: "notice" });
+      addActivity(ctx, { title: t("send.activity.accepted"), time: new Date().toISOString(), meta: "", tone: "notice" });
       return true;
     }
     settleWatch(false);
+    // The composer offers plain send for an unknown command from the catalog and the input; nothing else is shown.
     if (reply.plainSendAvailable === true) {
-      patchSession(ctx, { localMessages: withoutSend(ctx, id), banner: { text: safeText(reply.error) || t("send.unknownCommand"), tone: "warning", kind: "send-rejected", plainSendAvailable: true }, transcriptRevision: ctx.state.session.transcriptRevision + 1 });
+      patchSession(ctx, { localMessages: withoutSend(ctx, id), transcriptRevision: ctx.state.session.transcriptRevision + 1 });
       persistCurrentSession(ctx);
       return false;
     }
     if (reply.accepted !== false) throw new Error(t("send.unacknowledged"));
-    const reason = safeText(reply.error) || t("send.failure.failed");
+    const reason = nativeCodeText(reply.code, reply.params) || t("send.failure.failed");
     markLocalSendFailed(ctx, id, reason);
     addActivity(ctx, { title: t("send.activity.refused"), time: new Date().toISOString(), meta: reason, tone: "error" });
     if (!local.optimistic) setNotice(ctx, reason, "error");
@@ -132,19 +154,19 @@ export async function admitMessage(ctx: StoreContext, message: string, queue: Se
     }
     if (error instanceof RequestError && error.details?.submitted === false) {
       const issue = isRecord(error.details.configurationIssue) ? { code: safeText(error.details.configurationIssue.code) } : null;
-      const reason = issue ? t("send.completeSettings", { issue: issueLabel(issue) }) : error.message;
+      const reason = issue ? t("send.completeSettings", { issue: issueLabel(issue) }) : requestFailureText(error);
       const stage = error.details.stage === "wake" || error.details.stage === "runtime" ? error.details.stage : "kernel";
       const headline = error.code === "DEPLOYMENT_FAILED" ? t("send.rejected.deployment") : t(REJECTED_HEADLINES[stage]);
       markLocalSendFailed(ctx, id, reason || headline);
       if (!local.optimistic) setNotice(ctx, reason || headline, "error");
       // A failed start leaves the session unavailable; show that state instead of the stale one.
       if (stage !== "wake") void getJson(`${ctx.apiRoot}/sessions/${encodeURIComponent(name)}`).then((value) => { if (matches() && isCurrent()) ingestSnapshot(ctx, value); }, () => {});
-      addActivity(ctx, { title: headline, time: new Date().toISOString(), meta: reason || error.message, tone: "error" });
+      addActivity(ctx, { title: headline, time: new Date().toISOString(), meta: reason, tone: "error" });
       persistCurrentSession(ctx);
       return false;
     }
     if (current?.status === "failed" || (error instanceof RequestError && error.status >= 400 && error.status < 500 && error.status !== 408)) {
-      const reason = current?.error || (error instanceof RequestError ? error.message : t("send.failure.failed"));
+      const reason = current?.error || requestFailureText(error) || t("send.failure.failed");
       markLocalSendFailed(ctx, id, reason);
       if (!local.optimistic) setNotice(ctx, reason, "error");
       persistCurrentSession(ctx);
@@ -157,7 +179,7 @@ export async function admitMessage(ctx: StoreContext, message: string, queue: Se
       transcriptRevision: ctx.state.session.transcriptRevision + 1,
     });
     if (!local.optimistic) setNotice(ctx, reason, "warning");
-    addActivity(ctx, { title: t("send.activity.unknown"), time: new Date().toISOString(), meta: error instanceof Error ? error.message : reason, tone: "error" });
+    addActivity(ctx, { title: t("send.activity.unknown"), time: new Date().toISOString(), meta: reason, tone: "error" });
     persistCurrentSession(ctx);
     confirmUnknownSends(ctx);
     return false;
@@ -167,6 +189,12 @@ export async function admitMessage(ctx: StoreContext, message: string, queue: Se
 /** Control input (`/name`) runs as a command, not a message, so the transcript gets no copy of it. Matches the Gateway's parseSlash. */
 function isControlInput(message: string, mode: "plain" | "auto") {
   return mode === "auto" && message.trimStart().startsWith("/");
+}
+
+/** What the Gateway named in `details.reason`, as Web text; "" when it named nothing. */
+function requestFailureText(error: unknown) {
+  const { code, params } = nativeRequestFailure(error);
+  return nativeCodeText(code, params);
 }
 
 function withoutSend(ctx: StoreContext, id: string) {

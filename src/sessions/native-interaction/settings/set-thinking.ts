@@ -15,7 +15,7 @@ export async function setThinking(ctx: NativeContext, target: NativeTarget, requ
   const persisted = session ? undefined : readNativeSessionState(target.manager, ctx.limits);
   const activeModel = session?.model ?? (persisted?.model ? availableModel(target, persisted.model) : undefined);
   const level = argumentText(request.args, "level");
-  if (!activeModel || !level || !THINKING_LEVELS.has(level) || !(getSupportedThinkingLevels(activeModel) as readonly string[]).includes(level)) throw new WireError("INVALID_REQUEST", "Thinking action requires a level supported by the active model.");
+  if (!activeModel || !level || !THINKING_LEVELS.has(level) || !(getSupportedThinkingLevels(activeModel) as readonly string[]).includes(level)) throw new WireError("INVALID_REQUEST", "Thinking action requires a level supported by the active model.", { reason: "thinking-level-unsupported", ...(level ? { thinkingLevel: level } : {}), ...(activeModel ? { model: `${activeModel.provider}/${activeModel.id}` } : {}) });
   if (session) {
     session.setThinkingLevel(level as AgentSession["thinkingLevel"], { persist });
     appendNativeSessionState(target, session);

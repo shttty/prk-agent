@@ -2,7 +2,7 @@ export default {
   layer: {
     soft: "Only warn when over capacity",
     explicitOnly: "Write only on explicit request",
-    review: "Allow writes during review",
+    review: "Include in reminders",
     name: "Name",
     up: "Move up",
     down: "Move down",
@@ -14,9 +14,9 @@ export default {
   config: {
     shared: "Shared",
     projectsDirectory: "Projects directory",
-    review: "Background review",
-    userTurns: "Review: user input count",
-    toolCalls: "Review: tool call count",
+    review: "Memory reminders",
+    userTurns: "Reminder: user input count",
+    toolCalls: "Reminder: tool call count",
     add: "Add layer",
     collapse: "Collapse source",
     expand: "View source",
@@ -63,11 +63,11 @@ export default {
     follow: "Use shared setting",
     allow: "Allow",
     deny: "Disallow",
-    userTurns: "Review: user input count",
-    toolCalls: "Review: tool call count",
+    userTurns: "Reminder: user input count",
+    toolCalls: "Reminder: tool call count",
     enabled: "Enable {{name}}",
     capacity: "Capacity (characters)",
-    review: "Review",
+    review: "Memory reminders",
     add: "Add PRK-only layer",
   }
 } as const;

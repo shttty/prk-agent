@@ -11,6 +11,7 @@ import { toolEnabled } from "../capabilities/is-tool-enabled.ts";
 import { capabilityCatalog } from "../capabilities/get-catalog.ts";
 import { kernelCapabilities } from "../kernel/kernel-capabilities.ts";
 import { toolDeclarations } from "../tools/project-declarations.ts";
+import { refreshToolDeclarations } from "../tools/refresh-declarations.ts";
 import { prepareDeclarations } from "../tools/prepare-declarations.ts";
 import { toolTitleEnabled } from "../configuration/read-tool-title.ts";
 
@@ -36,7 +37,7 @@ export function assembleClosingPlugins(ctx: RuntimeContext, conversation: Conver
     }) },
     { name: TOOL_LIBRARY_PLUGIN_NAME, factory: assembleToolLibraryPlugin(ctx.dependencies.toolLibrary, {
       target: ctx.target.id, python: () => ctx.python, sessionId: () => sessionManager.getSessionId(),
-      allowed: (name) => toolEnabled(ctx, name), saved: () => { ctx.learningReview?.saved(); }, registered: (registration) => { ctx.disposeLibrary = registration; },
+      allowed: (name) => toolEnabled(ctx, name), saved: () => { ctx.learningReview?.saved(); }, redeclare: () => { if (ctx.active) refreshToolDeclarations(ctx); }, registered: (registration) => { ctx.disposeLibrary = registration; },
     }) },
     { name: TOOL_SEARCH_PLUGIN_NAME, factory: assembleToolSearchPlugin({
       declarations: () => toolDeclarations(ctx),

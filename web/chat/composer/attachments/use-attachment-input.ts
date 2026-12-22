@@ -18,14 +18,20 @@ type AttachmentInput = { actions: ChatActions; sessionId: string; target: string
  */
 export function useAttachmentInput({ actions, sessionId, target }: AttachmentInput) {
   const inputRef = useRef<HTMLInputElement>(null);
+  const replacement = useRef<string | undefined>(undefined);
   const [error, setError] = useState("");
-  const add = useCallback(async (files: Iterable<File> | ArrayLike<File>) => {
+  const add = useCallback(async (files: Iterable<File> | ArrayLike<File>, replaceId?: string) => {
     const picked = Array.from(files);
     if (!picked.length) return;
     if (!sessionId || !target) { setError(t("composer.attachment.noTarget")); return; }
     setError("");
     const uploads = picked.map((file) => ({ file, attachment: { id: requestId(), name: file.name, type: file.type, size: file.size, loaded: 0 } satisfies StoredAttachment }));
-    actions.setAttachments((current) => [...current, ...uploads.map(({ attachment }) => attachment)]);
+    actions.setAttachments((current) => {
+      const next = [...current];
+      const index = replaceId ? current.findIndex(({ id }) => id === replaceId) : -1;
+      next.splice(index < 0 ? next.length : index, index < 0 ? 0 : 1, ...uploads.map(({ attachment }) => attachment));
+      return next;
+    });
     await Promise.all(uploads.map(async ({ file, attachment: { id } }) => {
       const url = `${actions.api.root}/sessions/${encodeURIComponent(sessionId)}/files/upload?${new URLSearchParams({ target, attachment: file.name })}`;
       try {
@@ -35,14 +41,17 @@ export function useAttachmentInput({ actions, sessionId, target }: AttachmentInp
       } catch (cause) { actions.updateAttachment(sessionId, id, { loaded: 0, error: cause instanceof Error ? cause.message : t("composer.attachment.failed") }); }
     }));
   }, [actions, sessionId, target]);
-  const open = () => inputRef.current?.click();
+  const open = (replaceId?: string) => {
+    replacement.current = replaceId;
+    inputRef.current?.click();
+  };
   const inputProps = {
     ref: inputRef,
     type: "file",
     hidden: true,
     multiple: true,
     onChange: (event: ChangeEvent<HTMLInputElement>) => {
-      void add(event.target.files ?? []);
+      void add(event.target.files ?? [], replacement.current);
       event.target.value = "";
     },
   };

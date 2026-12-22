@@ -10,7 +10,7 @@
 }
 .management-session-row:hover,
 .management-session-row:focus-within { background: var(--pi-sidebar-hover); }
-.management-session-row.is-selected { background: var(--pi-sidebar-active); }
+.management-session-row.is-selected { background: linear-gradient(105deg, var(--pi-accent-soft), var(--pi-sidebar-active)); }
 .management-session-row[draggable="true"] .management-session-select { cursor: grab; }
 .management-session-row.is-dragging { opacity: .48; }
 .management-session-row.is-dragging .management-session-select { cursor: grabbing; }
@@ -24,9 +24,9 @@
 .management-session-menu[aria-expanded="true"] { opacity: 1; }
 .management-session-row:is(:hover, :focus-within, .is-selected):has(> .management-session-menu),
 .management-session-row:has(> .management-session-menu[aria-expanded="true"]) { padding-inline-end: 30px; }
-.management-session-title { color: var(--pi-ink); font-size: 13px; font-weight: 450; line-height: 18px; }
+.management-session-title { color: var(--pi-ink-2); font-size: 14px; font-weight: 450; line-height: 21px; letter-spacing: .013em; }
 .management-session-title:has(+ [data-unread]) { font-weight: 700; }
-.management-session-row.is-child .management-session-title { color: var(--pi-ink-2); font-size: 12.5px; }
+.management-session-row.is-child .management-session-title { color: var(--pi-ink-2); font-size: 13.2px; }
 .management-session-row.is-temporary .management-session-title { color: var(--pi-ink-2); font-size: 12px; }
 .management-session-row.is-selected .management-session-title { color: var(--pi-ink); font-weight: 600; }
 /* Closed rows read quieter by their hollow dot and a muted title, never by opacity. */

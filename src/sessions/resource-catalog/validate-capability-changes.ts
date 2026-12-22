@@ -9,13 +9,13 @@ export function validateCapabilityChanges(catalog: CapabilityCatalog, changes: r
     if (id.startsWith("load:package:")) { validatePackageLoadChange(packages, change); continue; }
     const entry = catalog.entries.find((entry) => entry.id === id || entry.lazy?.id === id);
     const group = catalog.groups.find((group) => group.id === id || group.lazy?.id === id);
-    if (!entry && !group) throw new WireError("NOT_FOUND", "Capability is not present in the inventory.");
+    if (!entry && !group) throw new WireError("NOT_FOUND", "Capability is not present in the inventory.", { reason: "capability-not-found", id });
     const lazy = entry?.lazy?.id === id ? entry.lazy : group?.lazy?.id === id ? group.lazy : undefined;
     if (lazy) {
-      if (!lazy.available) throw new WireError("INVALID_REQUEST", "Lazy loading is unavailable for this capability.");
+      if (!lazy.available) throw new WireError("INVALID_REQUEST", "Lazy loading is unavailable for this capability.", { reason: "capability-lazy-unavailable", id });
     } else {
-      if (entry?.locked && (session || enabled !== true)) throw new WireError("INVALID_REQUEST", "This capability is required by the active tool mode.");
-      if ((entry?.available === false || group?.available === false) && enabled === true) throw new WireError("INVALID_REQUEST", entry?.error ?? "This capability is unavailable on this instance.");
+      if (entry?.locked && (session || enabled !== true)) throw new WireError("INVALID_REQUEST", "This capability is required by the active tool mode.", { reason: "capability-locked", id });
+      if ((entry?.available === false || group?.available === false) && enabled === true) throw new WireError("INVALID_REQUEST", entry?.error ?? "This capability is unavailable on this instance.", { reason: "capability-unavailable", id, ...(entry?.error ? { detail: entry.error } : {}) });
     }
   }
 }

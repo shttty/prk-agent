@@ -6,6 +6,7 @@
 export type { PeerDelivery, PeerMessage } from "../../../shared/session-messages/message-types.ts";
 export type { ThemeDocument, ThemeEntry, ThemeImport, ThemeLibrary, ThemeMode, ThemePreview, ThemeWarning } from "../../../shared/themes.ts";
 export type { TurnOutline, TurnOutlineEntry } from "../../../shared/turn-outline/turn-outline-types.ts";
+export type { UiReplayChain } from "../../http/replays/handle-replay-request.ts";
 export type { CapabilitySwitches } from "../../config/capabilities/capability-types.ts";
 export type { DerivationSettings } from "../../config/derivation/derivation-types.ts";
 export type { ConfigurationIssue } from "../../config/execution-target/configuration-issue.ts";
@@ -22,8 +23,7 @@ export type { ProviderAuthEntry, ProviderAuthEvent, ProviderAuthInfoLink, Provid
 export type { EntryRecord, EntryChangedEvent } from "../../../shared/entry-bindings/entry-types.ts";
 export type { CreatedSession, RecoverSessionRequest, SessionSnapshot, WorkbenchSnapshot } from "../session-views/session-view-types.ts";
 export type { ToolContent, ToolContentPreview } from "../tool-content/content-types.ts";
-export type { NativeActionResult } from "./wire-types.ts";
-export type { UiTelemetryEvent, UiTelemetryReason } from "../../http/workbench-routes/ui-telemetry-schema.ts";
+export type { NativeActionResult, WireParams } from "./wire-types.ts";
 export type { KernelSnapshot } from "../../kernel/kernel-types.ts";
 export type { MetricView } from "../../monitor/custom-metrics/custom-metrics-types.ts";
 export type { MonitorHistory } from "../../monitor/sample-history/sample-history-types.ts";
@@ -36,6 +36,7 @@ export type { ManagedSessionSnapshot, SessionRecovery, SessionState } from "../.
 export type { HostedExtensionUiSnapshot, HostedNode } from "../../sessions/extension-ui/ui-types.ts";
 export type { SessionReadIssue } from "../../sessions/history/history-types.ts";
 export type { KernelCellDelivery } from "../../sessions/history/kernel-cells/delivery-types.ts";
+export type { QueueCode } from "../native-interactions/send-records/send-record-types.ts";
 export type { HostState, SessionHostEvent, SessionHostSnapshot } from "../../sessions/host/host-types.ts";
 export type { HostOperationSnapshot, OperationCompletion } from "../../sessions/host/operations/operation-types.ts";
 export type { MemoryChange } from "../../sessions/memory/memory-types.ts";
@@ -44,6 +45,7 @@ export type { CapturedRequest, Delta, MessageChange, MessageOutline, PromptDiff,
 export type { TerminalControl, TerminalEvent, TerminalSnapshot } from "../../workspace/terminals/terminals-types.ts";
 
 export type { WireReason } from "./wire-reason.ts";
+export type { NativeCode } from "./native-code.ts";
 export type { BuiltinCapabilityGroupId } from "../../config/capabilities/capability-types.ts";
 export type { BuiltinDelegationId } from "../../config/session/delegation-levels.ts";
 export type { ThemeContrastId } from "../themes/inspect-contrast.ts";

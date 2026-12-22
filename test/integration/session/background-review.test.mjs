@@ -6,7 +6,7 @@ import { fauxAssistantMessage, fauxToolCall, getCurrentTools } from "@earendil-w
 import { gatewayFixture, text, tool } from "../../fixtures/gateway/assemble-gateway.mjs";
 import { until } from "../../fixtures/until.mjs";
 
-test("child with disabled memory skips memory review and runs non-blocking detached skill/tool review on session_result", async (t) => {
+test("child with disabled memory skips reminders and runs non-blocking detached skill/tool review on session_result", async (t) => {
   const childReviewStarted = Promise.withResolvers();
   const releaseChildReview = Promise.withResolvers();
   t.after(() => releaseChildReview.resolve());
@@ -15,7 +15,6 @@ test("child with disabled memory skips memory review and runs non-blocking detac
 
   const f = await gatewayFixture(t, {
     config: {
-      memory: { review: true },
       learning: { review: true, reviewToolCalls: 40, reviewOnResult: true },
       derivation: {
         roles: {
@@ -31,10 +30,6 @@ test("child with disabled memory skips memory review and runs non-blocking detac
       const body = text(last);
       const declared = getCurrentTools(context.messages).map((item) => item.name);
 
-      if (body.startsWith("PRK background memory review")) {
-        reviewCalls.push({ kind: "memory", sessionId: options?.sessionId, cacheRetention: options?.cacheRetention, tools: declared });
-        return fauxAssistantMessage("Nothing to save.");
-      }
       if (body.startsWith("PRK background skill/tool review")) {
         reviewCalls.push({ kind: "learning", sessionId: options?.sessionId, cacheRetention: options?.cacheRetention, tools: declared });
         childReviewStarted.resolve();
@@ -53,6 +48,7 @@ test("child with disabled memory skips memory review and runs non-blocking detac
       if (last?.role === "toolResult" && (last.toolName === "skill_manage" || last.toolName === "prk_library_save")) {
         return fauxAssistantMessage("Crystallized.");
       }
+      if (context.messages.some((message) => text(message).includes("<memory_reminder>"))) reviewCalls.push({ kind: "reminder", sessionId: options?.sessionId });
       if (body.includes("# Your assignment\nHEAVY_CHILD")) {
         childTurn++;
         return tool("session_list", {});
@@ -82,9 +78,7 @@ test("child with disabled memory skips memory review and runs non-blocking detac
   const savedTool = await until(async () => (await f.request("toolsList")).tools.find((entry) => entry.name === "clean_tag"), "staging tool persisted");
   assert.equal(savedTool.status, "staging");
 
-  const childMemoryReviews = reviewCalls.filter((call) => call.kind === "memory" && call.sessionId === archived.sessionId);
-  assert.equal(childMemoryReviews.length, 0, "child with disabled memory group must never run memory review");
-
+  assert.ok(!reviewCalls.some((call) => call.kind === "reminder" && call.sessionId === archived.sessionId));
   const childLearningReviews = reviewCalls.filter((call) => call.kind === "learning" && call.sessionId === archived.sessionId);
   assert.equal(childLearningReviews.length, 1, "child runs at most one learning review");
   assert.equal(childLearningReviews[0].cacheRetention, "none");
@@ -93,11 +87,11 @@ test("child with disabled memory skips memory review and runs non-blocking detac
   assert(!childLearningReviews[0].tools.includes("memory"));
 });
 
-test("top-level session triggers memory review and learning review independently with cacheRetention none and notices", async (t) => {
+test("memory reminds on normal requests while learning runs independently", async (t) => {
+  const reminders = [];
   const reviewCalls = [];
   const f = await gatewayFixture(t, {
     config: {
-      memory: { review: true },
       learning: { review: true, reviewToolCalls: 2, reviewOnResult: true },
     },
     answer(context, options) {
@@ -105,12 +99,7 @@ test("top-level session triggers memory review and learning review independently
       const body = text(last);
       const declared = getCurrentTools(context.messages).map((item) => item.name);
 
-      if (body.startsWith("PRK background memory review")) {
-        reviewCalls.push({ kind: "memory", sessionId: options?.sessionId, cacheRetention: options?.cacheRetention, tools: declared, messages: context.messages.map(text) });
-        return fauxAssistantMessage([fauxToolCall("memory", {
-          operations: [{ target: "memory", action: "add", content: "Fixture note from review." }],
-        })], { stopReason: "toolUse" });
-      }
+      if (!body.startsWith("PRK background skill/tool review") && last?.toolName !== "skill_manage") reminders.push(context.messages.filter((message) => text(message).includes("<memory_reminder>")).length);
       if (body.startsWith("PRK background skill/tool review")) {
         reviewCalls.push({ kind: "learning", sessionId: options?.sessionId, cacheRetention: options?.cacheRetention, tools: declared });
         return fauxAssistantMessage([fauxToolCall("skill_manage", {
@@ -119,7 +108,7 @@ test("top-level session triggers memory review and learning review independently
           evidence: "Observed in main session.", procedure: ["Run check."], pitfalls: [], verification: ["Pass check."],
         })], { stopReason: "toolUse" });
       }
-      if (last?.role === "toolResult" && (last.toolName === "memory" || last.toolName === "skill_manage")) {
+      if (last?.role === "toolResult" && last.toolName === "skill_manage") {
         return fauxAssistantMessage("Saved.");
       }
       return fauxAssistantMessage("Turn done.");
@@ -135,21 +124,21 @@ test("top-level session triggers memory review and learning review independently
   await toggle();
   await f.complete(id, await f.send(id, "Read-only marker"));
   await toggle();
-  assert.equal((await f.complete(id, await f.send(id, `TOOL ${JSON.stringify({ name: "session_list", args: {} })}`))).status, "completed");
-  await until(() => reviewCalls.some((c) => c.kind === "memory" && c.sessionId === id), "memory review triggered at toolCall 1");
-  await until(() => f.state(id).messages.some((m) => m.role === "custom" && m.customType === "memory-notice"), "memory-notice emitted");
+  const run = async (message) => assert.equal((await f.complete(id, await f.send(id, message))).status, "completed");
+  const listTool = `TOOL ${JSON.stringify({ name: "session_list", args: {} })}`;
+  await run(listTool);
+  assert.equal(reminders.at(-1), 0, "the tool call counts toward the next run");
+  await run("Plain turn");
+  assert.equal(reminders.at(-1), 1, "the reminder is saved and replayed with the history");
   assert.equal(reviewCalls.filter((c) => c.kind === "learning").length, 0, "learning review waits for higher threshold");
 
-  assert.equal((await f.complete(id, await f.send(id, `TOOL ${JSON.stringify({ name: "session_list", args: {} })}`))).status, "completed");
+  await run(listTool);
+  await run("Another plain turn");
+  assert.equal(reminders.at(-1), 2, "each reminder stays in the history");
   await until(() => reviewCalls.some((c) => c.kind === "learning" && c.sessionId === id), "learning review triggered at toolCall 2");
   await until(() => f.state(id).messages.some((m) => m.role === "custom" && m.customType === "learning-notice"), "learning-notice emitted");
 
-  const memCall = reviewCalls.find((c) => c.kind === "memory" && c.sessionId === id);
   const learnCall = reviewCalls.find((c) => c.kind === "learning" && c.sessionId === id);
-  assert.equal(memCall.cacheRetention, "none");
-  assert.deepEqual(memCall.tools, ["memory"]);
-  assert(!memCall.messages.some((body) => body.includes("Read-only marker")));
-  assert(memCall.messages.some((body) => body.includes("session_list")));
   assert.equal(learnCall.cacheRetention, "none");
   assert(!learnCall.tools.includes("memory"));
   assert(learnCall.tools.includes("skill_manage"));

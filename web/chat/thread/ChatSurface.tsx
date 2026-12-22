@@ -1,18 +1,11 @@
 import { useTranslation } from "react-i18next";
 import "../composer/composer.css";
 import "../transcript/transcript.css";
-import { useState } from "react";
-import { useRef } from "react";
-import { useCallback } from "react";
-import { useLayoutEffect } from "react";
-import { useEffect } from "react";
-import { useEffectEvent } from "react";
-import { Box } from "@mantine/core";
-import { Group } from "@mantine/core";
-import { Text } from "@mantine/core";
-import { Button } from "@mantine/core";
-import { Stack } from "@mantine/core";
-import { Loader } from "@mantine/core";
+import { useState, useRef, useCallback, useLayoutEffect, useEffect, useEffectEvent } from "react";
+import { Box, Group, Text, Button, Stack, Loader } from "@mantine/core";
+import { MonitorActivity } from "../../monitor/panel/MonitorActivity.tsx";
+import { selectedText } from "../transcript/messages/quotes/selected-text.ts";
+import { useRevealSource } from "../transcript/messages/quotes/use-reveal-source.ts";
 import InlineAlert from "../../design-system/inline-alert/InlineAlert.tsx";
 import { useAui, useAuiState } from "@assistant-ui/react";
 import { ThreadPrimitive } from "@assistant-ui/react";
@@ -37,7 +30,6 @@ import { noteScrollIntent as noteScrollIntentBody } from "../transcript/note-scr
 import { revealKernelCell as moveToKernelCell } from "../transcript/tool-calls/kernel-cell/reveal-kernel-cell.ts";
 import { SearchMatchContext } from "../transcript/search-match-context.ts";
 import { useTranscriptSearch } from "../transcript/use-transcript-search.ts";
-import { TranscriptSearch } from "../transcript/TranscriptSearch.tsx";
 import { ComposerFeedback } from "../composer/ComposerFeedback.tsx";
 import { ComposerDock } from "../composer/ComposerDock.tsx";
 import { QuoteSelection } from "../transcript/messages/quotes/QuoteSelection.tsx";
@@ -119,15 +111,8 @@ export function ChatSurface({ actions, messageCount, onViewTerminal, onOpenSetti
   const revealKernelCell = useCallback((event: { preventDefault: () => void }, cell: KernelEvent) => {
     moveToKernelCell(event, cell, aui.thread().getState().messages.map(projectedMessage), revealMessage);
   }, [aui, revealMessage]);
-  const [source, setSource] = useState<{ sessionId: string; entryId: string }>();
-  const revealSource = useCallback(async (sessionId: string, entryId?: string) => {
-    if (sessionId !== snapshotSessionId && !await actions.selectSession(sessionId)) {
-      actions.setNotice(t("chat.surface.unavailable"), "warning");
-      return;
-    }
-    if (entryId) setSource({ sessionId, entryId });
-  }, [actions, snapshotSessionId, t]);
-  const presentationValue = usePresentationValue({ actions, preserveDisclosure, revealKernelCell, revealSource });
+  const { source, setSource, revealSource } = useRevealSource({ actions, snapshotSessionId, revealMessage, turnJumpRef });
+  const presentationValue = usePresentationValue({ actions, preserveDisclosure, revealSource });
   useLayoutEffect(() => { return anchorDisclosureBody({ listRef, disclosureRef, viewportRef, lastScrollTopRef, setAwayFromBottom }); }, [disclosureRevision]);
   const history = useHistoryPagination({ actions, beforePrepend, setFollowing, scrollReady });
   const { loadMore, page: { error: historyError } } = history;
@@ -164,16 +149,23 @@ export function ChatSurface({ actions, messageCount, onViewTerminal, onOpenSetti
   }, [pin, setFollowing]);
   return (
     <PresentationContext.Provider value={presentationValue}>
+      <MonitorActivity />
       <Box className="pi-chat">
         <ThreadPrimitive.Root className="pi-thread">
-          {!archived && <QuoteSelection actions={actions} />}
+          {!archived && <QuoteSelection key={snapshotSessionId} actions={actions} />}
           <ExtensionRegion actions={actions} placement="header" />
           <ExtensionToasts />
-          <TranscriptSearch model={searchModel} />
           <div className="pi-transcript-stage">
             <div id="transcript" ref={viewportRef} className="pi-transcript transcript" onScroll={(event) => { saveScroll(event); loadAtTop(event.currentTarget); }}
             onWheel={noteScrollIntent} onTouchStart={noteScrollIntent} onTouchMove={noteScrollIntent} onPointerDown={noteScrollIntent}>
-            <Stack id="messages" ref={messagesRef} className="pi-messages messages" gap={8}>
+            <Stack id="messages" ref={messagesRef} className="pi-messages messages" gap={8} onCopy={event => {
+              const selection = window.getSelection();
+              if (!selection || selection.isCollapsed) return;
+              const text = selectedText(selection);
+              if (text === selection.toString()) return;
+              event.preventDefault();
+              event.clipboardData.setData("text/plain", text);
+            }}>
               <SearchMatchContext.Provider value={searchMatches[searchIndex] ?? null}>
                 <ImageViewerProvider identity={`${snapshotSessionId}:${streamId}:${presentationRevision}`}>
                   <TranscriptList key={snapshotSessionId} ref={listRef} viewportRef={viewportRef} history={history} following={scrollReady && followOutput && !searchOpen} mayFollow={mayFollow} />
@@ -187,10 +179,10 @@ export function ChatSurface({ actions, messageCount, onViewTerminal, onOpenSetti
               </ThreadPrimitive.Empty>
             </Stack>
             </div>
-            <TurnNavigator source={source} clearSource={setSource} actions={actions} viewportRef={viewportRef} listRef={listRef} revealMessage={revealMessage} setFollowing={setFollowing} scrollReady={scrollReady} sessionId={snapshotSessionId} streamId={streamId} messageCount={renderedMessageCount} historyRevision={history.revision} turnJumpRef={turnJumpRef} />
+            <TurnNavigator search={searchOpen ? searchModel : undefined} source={source} clearSource={setSource} actions={actions} viewportRef={viewportRef} listRef={listRef} revealMessage={revealMessage} setFollowing={setFollowing} scrollReady={scrollReady} sessionId={snapshotSessionId} streamId={streamId} messageCount={renderedMessageCount} historyRevision={history.revision} turnJumpRef={turnJumpRef} />
           </div>
           <Box className="pi-composer-wrap">
-            <ComposerFeedback ref={composerOverlaysRef} actions={actions} sessionId={snapshotSessionId} archived={archived}
+            <ComposerFeedback ref={composerOverlaysRef} actions={actions} archived={archived}
               showJump={scrollReady && awayFromBottom} newMessages={newMessages} onJump={followLatest}>
               {snapshotSessionId && <BackgroundTasks key={snapshotSessionId} sessionId={snapshotSessionId} actions={actions} onViewTerminal={onViewTerminal} onRevealKernel={revealKernelCell} />}
             </ComposerFeedback>

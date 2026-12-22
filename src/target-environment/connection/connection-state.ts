@@ -1,4 +1,5 @@
 import type { Server, Socket } from "node:net";
+import type { ExecutionTargetFacts } from "../../config/execution-target/target-types.ts";
 import type { Connection, RemoteInfo } from "@earendil-works/pi-env";
 import type { TargetConnectionInput, TargetEnvironmentOptions } from "./connection-types.ts";
 
@@ -13,6 +14,7 @@ export interface EnvironmentRecord {
   connection: Connection;
   server: Server;
   directory: string;
+  inspection?: { python: string; result: Promise<ExecutionTargetFacts> };
   ready: Promise<RemoteInfo>;
   closing?: Promise<void>;
   failure?: Error;

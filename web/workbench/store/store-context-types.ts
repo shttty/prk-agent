@@ -28,6 +28,7 @@ export type StoreContext = {
   disposed: boolean;
   referenceRequestToken: number;
   locationListenerInstalled: boolean;
+  unwatchRecording?: () => void;
   draftRevision: number;
   renderTimer: ReturnType<typeof setTimeout> | undefined;
   renderPending: ExtensionUiRenderRequest | null;

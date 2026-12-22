@@ -1,0 +1,30 @@
+export default {
+  search: {
+    heading: "Page replay",
+    from: "From",
+    to: "To",
+    page: "Page ID",
+    marked: "Marked recordings only",
+    submit: "Search",
+    failed: "Could not load recordings. Search again.",
+    loading: "Searching recordings…",
+    empty: "No matching recordings.",
+    pick: "Select a recording (latest 100)",
+  },
+  load: {
+    loading: "Loading replay…",
+    missing: "Batch {{seq}} is missing. The recording may have expired. Search again.",
+    failed: "Could not read batch {{seq}}.",
+    invalid: "Cannot replay damaged batch {{seq}}.",
+    unavailable: "Could not open the replay.",
+  },
+  player: {
+    frame: "Recorded page",
+    play: "Play",
+    pause: "Pause",
+    mark: "Mark",
+    seekMark: "Mark +{{time}} s",
+    position: "Replay position",
+    timeline: "PRK events (seconds)",
+  },
+} as const;

@@ -12,19 +12,22 @@ export async function verifyPeerMessages(f, parent, child) {
   await f.open(parent);
   const rows = f.page.locator(".pi-message-peer");
   const result = rows.filter({ has: f.page.locator('[data-peer-report="result"]') });
-  await result.getByText("Result line 1").waitFor();
-  await rows.locator('[data-peer-report="failure"]').first().waitFor();
   const plain = rows.filter({ hasText: "Progress line 1" });
-  await plain.locator(".pi-message-fold[data-folded]").waitFor();
-  assert(await plain.locator(".pi-message-fold").evaluate((node) => node.clientHeight < 100), "peer preview stays a few lines high");
-
-  const fold = result.locator(".pi-message-fold");
-  await fold.and(f.page.locator("[data-folded]")).waitFor();
-  assert.equal(await result.locator(".pi-peer-artifacts").count(), 0, "artifacts wait for expansion");
-  await result.locator('[data-action="toggle-message-fold"]').click();
-  await result.locator('[data-action="toggle-message-fold"][aria-expanded="true"]').waitFor();
+  const failure = rows.filter({ has: f.page.locator('[data-peer-report="failure"]') }).first();
+  for (const message of [result, plain, failure]) {
+    const batch = f.page.locator('[data-arrival="batch"]').filter({ has: message }).first();
+    await batch.waitFor();
+    if (!await batch.evaluate(node => node.open)) {
+      assert.equal(await message.isVisible(), false);
+      assert(await batch.evaluate(node => node.getBoundingClientRect().height <= 48), "closed peer batch occupies one row");
+      await batch.locator('[data-action="toggle-arrivals"]').click();
+    }
+    await message.waitFor();
+  }
+  await failure.locator('[data-peer-report="failure"]').waitFor();
+  await plain.getByText("Progress line 8").waitFor();
+  await result.getByText("Result line 8").waitFor();
   await result.locator(".pi-peer-artifacts").getByText("notes/result.md").waitFor();
-  assert.equal(await fold.getAttribute("data-folded"), null);
 
   const shown = await f.page.locator("#messages").innerText();
   for (const raw of ["[派生会话", "session_send", "No reply expected", "\"summary\""]) assert(!shown.includes(raw), `protocol text ${raw} is not displayed`);

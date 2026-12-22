@@ -37,7 +37,7 @@ Tool / skill / kernel / workspace 方法按 [HTTP topic index](http.md#topical-e
 | `sessionPrompt` | `{sessionId}` | `{sessionId,latest,previousAt,diff}`，见 [prompt](#prompt)；只读，不唤醒 |
 | `sessionPromptPart` | `{sessionId,part:"tools"\|"messages"\|"raw",offset?,limit?}` | 最近一次请求的完整一部分，见 [prompt](#prompt)；只读，不唤醒，没有记录时 `NOT_FOUND` |
 | `send` | `{sessionId,requestId,message,queue?,mode?,references?}` | admission / native result |
-| `sendStatus` | `{sessionId,requestId,streamId}` | `{requestId,status:"accepted",operationId}` \| `{requestId,status:"handled"\|"refused"\|"unknown"}`，见 [send status](#send-status) |
+| `sendStatus` | `{sessionId,requestId,streamId}` | `{requestId,status:"queued",code}` \| `{requestId,status:"accepted",operationId}` \| `{requestId,status:"handled"\|"refused"\|"unknown"}`，见 [send status](#send-status) |
 | `cancel` | `{sessionId,operationId,cell?:{kernelId,cellId}}` | `{operationId,status:"requested"\|"already_complete"\|"not_found",returnedMessages}` |
 | `kernelInterrupt` | `{sessionId,kernelId,cellId,cellOnly?}` | `{kernelId,cellId,status:"requested"\|"not_found",returnedMessages}`；`cellOnly:true` 不停止模型轮次或清除输入队列 |
 | `kernelResult` | `{sessionId,cellId,imageIndex?}` | `{sessionId,...cellDelivery,result?}`，[字段与对账](kernel.md#execution-and-callbacks) |
@@ -64,6 +64,7 @@ Gateway 启动时加载 `<projectsDirectory>/*/project.json` 并仅补写缺失�
 
 活动会话的 `requiresReload` 也比较启动时与当前的项目 `{id,name}`。项目变更通过集合行更新该标志，不自动重载，也不插入消息。重载后项目与记忆层一起生效。
 普通 send admission：`{accepted:true,requestId,operationId,sessionId}`。
+[REQ-47](../contract.md) 等待准入：`{accepted:true,queued:true,code:"compacting"|"starting",requestId,sessionId}`。手动压缩或无操作且 SDK 在压缩为 `compacting`，无操作且 SDK 忙于启动为 `starting`。此时无操作 ID，不属于可取回的 SDK 队列。`sendStatus` 同期答 `queued` 和原码；后续 `request_accepted` 以相同 `requestId` 给出实际 `operationId`，等待失败发 `request_rejected`（`details.code` 为拒绝原因码，见 [结果与可用性代码](native.md#result-and-availability-codes)），无重放。
 拒绝：`{accepted:false,requestId,error}`。
 
 ### Prompt
@@ -113,8 +114,8 @@ Gateway 启动时加载 `<projectsDirectory>/*/project.json` 并仅补写缺失�
 ### Send status
 
 规则：[REQ-6](../contract.md)、[REQ-7](../contract.md)、[REQ-8](../contract.md)。
-Gateway 进程在内存里按会话记下每个 send `requestId` 的去向：在途、`accepted`（输入被接纳，带 `operationId`）、`handled`（斜线命令已作答，未作为输入接纳）、`refused`（拒绝或抛错；send 只在接纳前抛错）。记录跨休眠、唤醒和宿主换代保留，随 Gateway 进程结束；每会话最多 1024 条，超出丢最早的一条。
-同一 `requestId` 已在途、已接纳或已作答时，再次 `send` 不执行，返回 `{accepted:false,requestId,error}`；只有 `refused` 的可以重试。
+Gateway 进程在内存里按会话记下每个 send `requestId` 的去向：在途、`queued`（原请求等待 SDK 准入）、`accepted`（输入被接纳，带 `operationId`）、`handled`（斜线命令已作答，未作为输入接纳）、`refused`（拒绝或抛错；send 只在接纳前抛错）。记录跨休眠、唤醒和宿主换代保留，随 Gateway 进程结束；每会话最多 1024 条，超出丢最早的一条。
+同一 `requestId` 已在途、排队、已接纳或已作答时，再次 `send` 不执行，返回 `{accepted:false,requestId,error}`；只有 `refused` 的可以重试。
 `sendStatus` 回答发送端未收到回执的 send：在途的等它结算后再答。本进程没见过的 `requestId` 先记为撤销再答 `refused`，此后该 `requestId` 的 `send` 一律拒绝，所以 `refused` 不会再变；`streamId` 是发送时所看的会话流，不属于本进程（Gateway 重启过，旧进程可能已接纳）或该会话丢过记录时答 `unknown`，不撤销。查询不唤醒会话。
 浏览器保留未确认的发送，先比对快照中的当前操作和最近终态；没有证据才查 `sendStatus`。旧流返回 `accepted` 时直接撤下旧气泡；同流返回 `accepted` 但操作 ID 与当前快照不符时，只重开会话订阅。权威快照到达后，已接纳气泡只保留给仍在运行的操作，不等旧终态出现在有限的 `recentOperations` 窗口。`unknown` 仍保留供手动处理；「重新发送」先查 `sendStatus`，只有 `refused` 才用新 `requestId` 发送同一文本。
 `cancel` 只接受仍为当前的 `operationId`；省略 `cell` 则只取消该轮，不代选后台 cell。指定 `cell` 时，仅在代次和 ID 均匹配的情况下定向停止该项。后台 cell 的 ask 不随 SDK 整轮取消一起关闭。
@@ -126,7 +127,7 @@ References：`{type,source,target,sessionId,path,...}`。Target-file reference �
 
 ### 编辑器引用
 
-`send.message` 只含用户正文。Web 的 `@` 选目标文件，`@@` 选会话，引用和上传路径按编辑顺序放在 `references`。`offset` 从零起，文本按 UTF-16 码元计，每个先前对象占一位；省略表示追加到末尾。不得越界、倒序或切开代理对。正文、引用与附件沿用同一份会话草稿和发送回执。
+`send.message` 只含用户正文。直接发送与运行中补充均允许只发引用或已上传附件，此时 `message` 为 `""`；没有引用或附件时，正文必须含非空白字符。Web 的 `@` 选目标文件，`@@` 选会话，引用和上传路径按编辑顺序放在 `references`。`offset` 从零起，文本按 UTF-16 码元计，每个先前对象占一位；省略表示追加到末尾。不得越界、倒序或切开代理对。正文、引用与附件沿用同一份会话草稿和发送回执。
 
 整条和划词引用均为 `{type:"message",source:"user",text,name?,sessionId?,entryId?,offset?}`；`text` 是用户提交的内容，没有修改前副本。`sessionId` 和 `entryId` 同时出现，定位源会话的原生条目；尚无持久条目时只保留引文，不提供回跳。定位只读当前分支，不改变来源会话的叶节点。
 
@@ -202,6 +203,7 @@ The session tools are `session_spawn`, `session_send`, `session_result`, `sessio
 
 - `session_spawn({context,tasks:[{task,label,role?,target?,cwd?,lifecycle?,...}]})` returns `{children:[{index,sessionId,sessionName?,taskId}],errors:[{index,error}]}`. Omitted `role` selects `task`; [role and depth checks](native.md#session-tools-and-control) apply to every task. Admission is not completion. sessionId is the only routing identity; sessionName is display text; taskId identifies the submitted task. Retain admitted children after partial failure and never replay the batch. Children use the selected instance's Python; no per-session interpreter selection exists. Main sessions follow their effective delegation policy's `spawns` list (default `triage`: `small`/`research`; empty list disables `session_spawn`), and still cannot accept transferred external children.
 - `session_send({to,message,delivery?,replyTo?,expectReply?})`: `to` is a native `sessionId`. `delivery` is `steer`, `followUp`, or `abort`; when omitted, reporting from a subordinate to a strict superior (`canControl(to,from) && !isMain(from)`) defaults to `followUp`, while superior-to-subordinate and peer-to-peer default to `steer`. Explicit `delivery` always wins. Admission returns `{id,to,accepted:true,pending,delivery:"delivered"|"queued",expectReply}` without waiting for execution or a reply. This return `delivery` is admission status, not the requested scheduling mode or proof that the message was saved. `delivered` means PRK admitted an idle recipient’s custom operation; `queued` means it accepted the message into the peer inbox. `pending` counts all inbox members not yet committed, including an initial batch whose native entry has not been written.
+  New messages to uncontrolled sessions require `expectReply:true` (the default). A `replyTo` must identify a question from the target to the caller, still in the Gateway’s bounded `rememberedRepliesMax` window and not yet answered. Only successful admission consumes the reply. Restart or eviction expires the ID.
 - Busy `steer` enters at `turn_end`; `followUp` uses the SDK whole-run boundary; `abort` cancels the current operation/tool, preserves the kernel, and admits the message plus accumulated peers as a new run. Idle recipients start a new run in all modes. Only abort requires control.
 - `session_list({})` returns reachable sessions, including the caller, with `{sessionId,sessionName?,state,parentSessionId,pendingParentSessionId?,self?:true,main?:true,subscribed?:true}`. Only the caller has `self: true`. The parent is the current owner's native ID, or null for top-level sessions; the pending parent is omitted when absent. Only main sessions have `main:true` in `session_list`; `space_status().sessions[]` carries the managed row’s `main` boolean. The compact list does not include a worker routing name, capability, creator, project or derivation object.
 - `session_list({sessionId,limit?,beforeEntryId?})` returns `{sessionId,sessionName?,state,parentSessionId,main?:true,subscribed?:true,attention?,kernel?,phase?,role?,result?,recent,nextBeforeEntryId?}` from the authoritative branch (`getBranch()`) plus in-progress `streamingMessage` without waking sleeping targets. `limit` defaults to 6 (max 50) grouped by native entry with `beforeEntryId` backward paging; each `recent` item carries `{role,text,entryId?,toolCallId?,toolName?,isError?,truncated?:true,status?:"running"}`.
@@ -268,7 +270,7 @@ SDK custom records 承载 target、cwd、model、thinking、project、toolMode�
 - `gateway/session-lifecycle` 负责配置／运行时／输入准入、休眠与 kernel 恢复；`session-hosts` 保持稳定路由和每路由的原宿主订阅；`session-views` 只读投影 SDK 历史和当前流。跨 await 的请求局部值仍留在该次调用，不读取后继代次替代旧捕获。
 - `gateway/instances`、`models`、`capabilities`、`remote-packages` 与各资源接线对象共享原来的唯一存储／通道／库。方法视图只是原闭包协作接线，不登记第二套 SDK 队列、历史或恢复状态。
 - `src/sessions/` 按对象划分：`host` 关联单个 SDK 会话的请求与终态，`native-interaction` 分派原生命令和输入，`extension-ui` 投影同一宿主流的界面，`extension-invocation` 管理一次扩展调用的取消作用域。
-- `history` 管理 SDK 历史文件及 PRK 元数据；`peer-messaging`、`ask`、`background-review`、`memory`／`memory-review`、`learning-review`、`plugin-config`、`skill-library` 分别拥有其业务适配。`global-catalog`／`resource-catalog`、`session-settings`、`native-coding`、`target-files`／`target-resources`／`target-skills` 提供资源、设置与目标机能力接入。
+- `history` 管理 SDK 历史文件及 PRK 元数据；`peer-messaging`、`ask`、`background-review`、`memory`、`learning-review`、`plugin-config`、`skill-library` 分别拥有其业务适配。`global-catalog`／`resource-catalog`、`session-settings`、`native-coding`、`target-files`／`target-resources`／`target-skills` 提供资源、设置与目标机能力接入。
 - 跨对象只引用对象目录直接公开的文件；对象内部按稳定职责引用具名实现，显式上下文只持有原来的存储与注入能力。装配保留原有急切初始化、订阅顺序与清理归属，不另建 SDK 历史或执行队列。
 - 会话上下文只持有 SDK `AgentSession` 和运行时销毁操作，不暴露可替换会话身份的 `AgentSessionRuntime`。
 - 保留现有空文件创建接线：公开 `SessionManager.open` 在 Pi 1.4.0 的实现中初始化空文件并生成原生 sessionId；文件名只用于存储，不作为路由身份。隔离运行已验证 header.id、`getSessionId()` 与重新打开的 ID 一致，且自定义元数据持久化；声明只描述打开文件，不保证此空文件细节跨版本不变。
@@ -276,7 +278,7 @@ SDK custom records 承载 target、cwd、model、thinking、project、toolMode�
 - 原生 `name` 仅适配名称参数和结果，调用注入的 Gateway `renameSession`；不直接修改 SDK 名称或追加原生设置记录，不要求 idle。直接原生动作不经过输入唤醒准入；auto send 保留原来的运行时恢复与输入准入次序，两者均不增加空闲条件。
 - 每个对象自身的具名类型集中定义在唯一的领域 `*-types.ts` 中，方法文件一次导入所需的对象类型；类型文件不作再导出壳。运行类保留在实现入口，实例接口在类型文件定义。
 - 200 行上限按有效行计算，不计空行、注释与 import；依赖仍通过普通 import 明示，不为缩行隐藏到上下文中。
-- 系统提示词主题各有自己的渲染目录：运行时主题在 `src/sessions/runtime/prompt/<topic>/`，`sessions` 在 `src/plugins/sessions/prompt/`；各自的公开 `context_with_system` 钩子只把非空内容写入同名 `sections`，内容以同名 XML 标签包裹，不保留总括能力节。
+- 系统提示词主题各有自己的渲染目录：运行时主题在 `src/sessions/runtime/prompt/<topic>/`，`sessions` 在 `src/plugins/sessions/prompt/`；各自的公开 `before_agent_start` 钩子只把非空内容写入 `systemPromptOptions.sections` 的同名键（Pi 以同名 XML 标签包裹），不保留总括能力节；头部在会话建立或唤醒后的首次运行定稿，此后的变化由 Pi 的节差异以更新消息追加。
 - `<skills>` 使用 Pi 筛选及转义后的目录；任务匹配时的先读要求与本次请求可用的 `skill_read` 路径紧挨目录。代码模式按 kernel 语言发回调读法，直接模式按声明发直接或按需调用读法；缺少路径只保留目录。`<skill_tools>` 只放共享库写入指引。
 - `src/plugins/sessions/assemble-sessions-plugin.ts` 是进程内 Pi 扩展工厂，由 `extensionFactories` 对所有顶层、派生及远程目标会话加载，公开 `registerTool` 注册五工具并在 `turn_end` flush 所属收件箱；其他运行时钩子留在独立 runtime 工厂，不留 peer-inbox 空壳。
 - `SessionsGateway` 只暴露 schemas／消息参数配置及绑定调用：`spawn`、`submit`、`destroy`、`transfer`、`accept`、`setProject`、`setSupervisor`、`list`、`send`、`identity`；Gateway 在 `create-sessions-plugin-gateway.ts` 注入，插件不 import 其他对象内部。运行时闭包提供 `enabled`、`callableTools`、`delegation`、`flushInbox`，只投影当前状态，不另存身份、控制权或队列。

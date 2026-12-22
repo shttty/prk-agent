@@ -34,6 +34,13 @@
 
 逐条对照新版本的 `dist/modes/rpc/rpc-types.d.ts`、`rpc-mode.js` 和 PRK 的实际分派：有对应能力就标 `mapped` 并指向现有 Gateway 方法；不承载就标 `excluded` 并写明原因。键不变也要复核参数、结果和副作用，类型检查只验证覆盖，不验证行为等价。这张表不参与运行时分派。
 
+## 请求历史只追加（2026-12-22）
+
+- 系统提示各节（`kernel`、`sessions`、`memory`、`skills` 等）由各插件在公开 `before_agent_start` 里写入 `event.systemPromptOptions.sections`（内容不带标签，Pi 加同名标签）；Pi 用 `diffSystemPromptSections` 与转录回放的当前提示比较，只把变化作为系统更新消息追加并落盘。PRK 不再在 `context_with_system` 里改写已有系统消息。`systemPromptOptions.skills` 置空，避免 Pi 自带的 `skills` 节与 PRK 的同名节重复。
+- 记忆复审提醒由 `before_agent_start` 返回 `message`（`customType:"memory-reminder"`，`display:false`），Pi 落盘为自定义消息并随历史原样重放；做法同 pi-context-guard。
+- `context_with_system` 仍用于把工具标题声明写进请求内的 `toolsAdded`（`tool-title`、`kernel_code` 的必填标题）；这两处只随会话设置变化，设置不变时头部工具字节不变。
+- 库工具删除：隐藏投影按当前 `hiddenDeclarations` 集合过滤整份转录，曾在转录里声明、之后离开激活集合的隐藏工具会重新露出；PRK 不依赖该实现细节去隐藏未激活工具。库工具（`prk_saved_*`）删除后仍保持注册和声明，本会话的 loadout 与头部 tools 不变；模型调用时由工具自身的 `execute` 拦截，返回 `Saved tool <name> was deleted and is unavailable.`。唤醒或新会话按当前库重建声明。库每次注册新工具后由 `redeclare` 重新应用 PRK 的 loadout，因为 Pi 会在 `registerTool` 时激活 `model-only` 的 `tool_search`/`tool_call`，不收回会在转录里留下之后被改变可见性的声明。
+
 ## Pi 1.10.0 核对（2026-12-13）
 
 对照 npm 安装的 1.9.0 与 1.10.0 声明和 JS。根目录直接依赖的 `chord`、`pi-agent-core`、`pi-ai`、`pi-codemode`、`pi-coding-agent`、`pi-env` 均精确锁定 1.10.0。

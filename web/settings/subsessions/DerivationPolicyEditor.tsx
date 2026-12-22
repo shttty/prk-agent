@@ -18,16 +18,18 @@ import type { DelegationPolicyEditorState } from "./subsession-types.ts";
 
 type DerivationPolicyEditorProps = {
   editor: DelegationPolicyEditorState;
+  builtin: boolean;
   policies: Readonly<Record<string, DelegationPolicy>>;
   roles: string[];
   onApply: (id: string, policy: DelegationPolicy) => void;
   onCancel: () => void;
 };
 
-export function DerivationPolicyEditor({ editor, policies, roles, onApply, onCancel }: DerivationPolicyEditorProps) {
+export function DerivationPolicyEditor({ editor, builtin, policies, roles, onApply, onCancel }: DerivationPolicyEditorProps) {
   const { t } = useTranslation();
   const original = editor.id === undefined ? undefined : editor.policy;
   const [id, setId] = useState(editor.id ?? "");
+  const [scope, setScope] = useState<DelegationPolicy["scope"]>(original?.scope ?? "session");
   const [description, setDescription] = useState(original?.description ?? "");
   const [prompt, setPrompt] = useState(original?.prompt ?? "");
   const [limited, setLimited] = useState(original?.spawns !== undefined);
@@ -42,7 +44,7 @@ export function DerivationPolicyEditor({ editor, policies, roles, onApply, onCan
     if (editor.id === undefined && Object.hasOwn(policies, name)) return setError(t("subsessions.policy.duplicate", { name }));
     if (!prompt.trim()) return setError(t("subsessions.policy.missingPrompt"));
     const summary = description.trim();
-    onApply(name, { prompt, ...(summary || original?.description !== undefined ? { description: summary } : {}), ...(limited ? { spawns } : {}) });
+    onApply(name, { scope, prompt, ...(summary || original?.description !== undefined ? { description: summary } : {}), ...(limited ? { spawns } : {}) });
   };
 
   return <Stack component="section" gap="md" id="delegation-policy-editor" data-mode={original ? "edit" : "create"}>
@@ -61,6 +63,9 @@ export function DerivationPolicyEditor({ editor, policies, roles, onApply, onCan
     <Stack gap="sm" p="md" className="subsession-card">
       <TextInput id="delegation-policy-id" label={t("subsessions.policy.id")} placeholder={t("subsessions.policy.example")} required value={id} readOnly={Boolean(original)}
         onChange={(event) => { setError(""); setId(event.currentTarget.value); }} />
+      <SettingsSelect id="delegation-policy-scope" label={t("subsessions.policy.scope")} value={scope} disabled={builtin}
+        options={[{ value: "session", label: t("subsessions.policy.session") }, { value: "main", label: t("subsessions.policy.main") }]}
+        onChange={(next) => setScope(next === "main" ? "main" : "session")} />
       <TextInput id="delegation-policy-description" label={t("subsessions.policy.description")} placeholder={builtinDescription(id) ?? t("subsessions.policy.optional")} value={description}
         onChange={(event) => setDescription(event.currentTarget.value)} />
       <Textarea id="delegation-policy-prompt" label={t("subsessions.policy.prompt")} required autosize minRows={3} maxRows={10} value={prompt}

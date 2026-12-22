@@ -63,6 +63,9 @@ export function createPythonTool(configuration: KernelConfiguration, hooks: Pyth
     raiseMemoryLimit: raiseMemoryLimit.bind(undefined, ctx),
     executeForeground: execute.bind(null, ctx, true, undefined),
     executeOwned: execute.bind(null, ctx, false),
+    yieldForeground() {
+      for (const cell of ctx.cells.values()) cell.yieldForeground?.();
+    },
     prepareHandoff: prepareHandoff.bind(null, ctx),
     resumeAfterHandoff() { ctx.handoff = false; },
     handoffInProgress: () => ctx.handoff === true,

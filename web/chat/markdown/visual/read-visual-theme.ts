@@ -63,7 +63,7 @@ const DARK_FALLBACK: VisualThemeTokens = {
 };
 
 const DEFAULT_UI_FONT = "\"Figtree Variable\", \"Noto Sans SC Variable\", sans-serif";
-const DEFAULT_MONO_FONT = "\"PRK Maple Mono CN\", \"Noto Sans SC Variable\", monospace";
+const DEFAULT_MONO_FONT = "\"PRK Maple Mono Code\", \"Noto Sans SC Variable\", monospace";
 
 const TOKEN_VARS: ReadonlyArray<readonly [keyof VisualThemeTokens, string]> = [
   ["bg", "--pi-bg"],

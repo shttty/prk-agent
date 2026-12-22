@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { IconPlayerStopFilled } from "@tabler/icons-react";
+import { IconArrowUpRight, IconPlayerStopFilled } from "@tabler/icons-react";
 import StatusDot from "../../design-system/status-dot/StatusDot.tsx";
 import { RunTime } from "../../sessions/children/RunTime.tsx";
 import type { ChildSession } from "../readings/child-sessions.ts";
@@ -40,8 +40,8 @@ export function ChildSessionRow({ child, now, stoppable, phase, onSelect, onArm,
         <button type="button" className="pi-monitor-child-select" data-action="select-child" data-child={child.sessionId} data-state={child.state.key} onClick={() => { if (phase === "armed") onDisarm(child.sessionId); onSelect?.(child.sessionId); }}>
           <StatusDot tone={child.state.tone} size={6} />
           <span className="pi-monitor-path">{child.label}</span>
-          <span className="pi-monitor-counts">{child.place}</span>
           <span className="pi-monitor-child-state">{status}</span>
+          <IconArrowUpRight size={14} stroke={1.6} />
         </button>
       </MonitorDetails>
       {stoppable ? (

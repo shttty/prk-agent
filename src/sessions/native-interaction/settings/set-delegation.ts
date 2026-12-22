@@ -6,13 +6,13 @@ import { actionFailure } from "../dispatch/action-failure.ts";
 
 export function setDelegation(_ctx: NativeContext, target: NativeTarget, request: NativeActionRequest): NativeActionResult {
   const level = request.args?.level;
-  if (Object.keys(request.args ?? {}).some((key) => key !== "level") || typeof level !== "string" || !target.delegationPolicies || !Object.hasOwn(target.delegationPolicies, level)) {
-    throw new WireError("INVALID_REQUEST", "Delegation level must reference a configured delegation policy.");
+  if (Object.keys(request.args ?? {}).some((key) => key !== "level") || typeof level !== "string" || !target.delegationScope || target.delegationPolicies?.[level]?.scope !== target.delegationScope) {
+    throw new WireError("INVALID_REQUEST", "Delegation level must reference a configured delegation policy for this session.", { reason: "delegation-invalid" });
   }
   try {
-    if (target.readOnly) throw new WireError("UNAVAILABLE", "Delegation requires a writable session.");
-    if (!target.setDelegation) throw new WireError("UNAVAILABLE", "This session cannot change delegation.");
+    if (target.readOnly) throw new WireError("UNAVAILABLE", "Delegation requires a writable session.", { reason: "read-only" });
+    if (!target.setDelegation) throw new WireError("UNAVAILABLE", "This session cannot change delegation.", { reason: "setting-unsupported", setting: "delegation" });
     target.setDelegation(level);
-    return result(request, "completed", "Delegation updated.", { delegation: level });
+    return result(request, "completed", { delegation: level });
   } catch (error) { return actionFailure(request, error); }
 }

@@ -1,12 +1,14 @@
 import type { ReactNode } from "react";
 import type { PopoverProps } from "@mantine/core";
-import { Flex, Popover } from "@mantine/core";
+import { IconSearch } from "@tabler/icons-react";
+import { useTranslation } from "react-i18next";
+import { ActionIcon, Flex, Popover } from "@mantine/core";
 import { useContext } from "react";
 import type { CssVars, PageActions } from "./page-types.ts";
 import { MonitorPill } from "../../monitor/button/MonitorPill.jsx";
 import Chat from "../../chat/thread/Chat.jsx";
 import Crossfade from "../../design-system/crossfade/Crossfade.tsx";
-import { TelemetryMark } from "./chrome/TelemetryMark.tsx";
+import { ReplayMark } from "./chrome/ReplayMark.tsx";
 import { SessionHeading } from "./chrome/SessionHeading.tsx";
 import { HEADING_ROOM } from "./page-constants.ts";
 import { StageCorner } from "../stage/stage-corner.ts";
@@ -24,24 +26,28 @@ const PANEL_PLACEMENT: PopoverProps["middlewares"] = { flip: false, size: { padd
 } } };
 
 type ChatColumnProps = {
-  mobile: boolean; actions: PageActions; sessionRow: SelectedRow; selectedSessionId: string | null; banners: ReactNode; bannerBottom: number;
+  titleMenu: ReactNode; mobile: boolean; actions: PageActions; sessionRow: SelectedRow; selectedSessionId: string | null; banners: ReactNode; bannerBottom: number;
   chatWidth: number; monitor: "chip" | "panel" | "overlay"; monitorUnfolded: boolean; monitorPanel: ReactNode;
   onToggleMonitor: () => void; onViewTerminal: (sessionId: string, terminal: TerminalTask) => void; onOpenSettings: (section: string) => void;
 };
 
-/** The conversation column. Desktop: a card whose top is one control strip, a row laid out by Flex: the
+/** The conversation column. Desktop: the top control strip lays out the
  * session heading when there is room, the monitor pill
  * (the panel unfolds from it) and, while the chat holds the stage's top-right corner, the stage's buttons (StageCorner).
  * Phone: the bare column. `chatWidth` is the column's width as laid out; `monitor` is the folding state ("chip" |
  * "panel" | "overlay"). */
-export function ChatColumn({ mobile, actions, sessionRow, selectedSessionId, banners, bannerBottom, chatWidth, monitor, monitorUnfolded, monitorPanel, onToggleMonitor, onViewTerminal, onOpenSettings }: ChatColumnProps) {
+export function ChatColumn({ titleMenu, mobile, actions, sessionRow, selectedSessionId, banners, bannerBottom, chatWidth, monitor, monitorUnfolded, monitorPanel, onToggleMonitor, onViewTerminal, onOpenSettings }: ChatColumnProps) {
+  const { t } = useTranslation();
   const corner = useContext(StageCorner);
   const style: CssVars = { "--pi-banner-bottom": `${bannerBottom}px` };
   return <div className={`pi-chatcol${mobile ? "" : " has-float"}`} style={style} data-monitor={mobile ? undefined : monitor}>
     {banners}
-    {!mobile && <Flex className="pi-chat-strip" h={36} pl={10} pr={8} gap={6} align="center" wrap="nowrap" flex="none">
-      {chatWidth >= HEADING_ROOM ? <SessionHeading sessionRow={sessionRow} /> : null}
-      <TelemetryMark />
+    {!mobile && <Flex className="pi-chat-strip" h="var(--pi-chat-top)" pl={chatWidth >= HEADING_ROOM ? 24 : 8} pr={8} gap={6} align="center" wrap="nowrap" flex="none">
+      {chatWidth >= HEADING_ROOM ? <SessionHeading titleMenu={titleMenu} sessionRow={sessionRow} /> : null}
+      {chatWidth >= HEADING_ROOM && <ActionIcon className="pi-quiet-icon" variant="subtle" size={34} aria-label={t("composer.menu.find")} title={t("composer.menu.find")} data-action="find-current-page" onClick={() => document.dispatchEvent(new Event("prk:find-current-page"))}>
+        <IconSearch size={19} stroke={1.6} />
+      </ActionIcon>}
+      <ReplayMark />
       <Popover opened={monitorUnfolded} position="bottom-end" offset={7} width="var(--pi-monitor-w)" zIndex="var(--pi-z-monitor-panel)" middlewares={PANEL_PLACEMENT} transitionProps={{ duration: 0 }} unstyled>
         <Popover.Target><MonitorPill sessionRow={sessionRow} opened={monitorUnfolded} onToggle={onToggleMonitor} /></Popover.Target>
         <Popover.Dropdown className="pi-monitor-dropdown">{monitorPanel}</Popover.Dropdown>

@@ -3,11 +3,11 @@
    decorative rules placed from those values (nothing is measured): each child gets a rounded L from its parent's guide
    to its own middle, and every child but the last carries the guide on past itself. */
 .management-sidebar {
-  --tree-label-gap: 6px;
-  --tree-row-height: 30px;
+  --tree-label-gap: 9px;
+  --tree-row-height: 41px;
 }
 .management-tree-node { position: relative; min-width: 0; }
-.management-tree-node.is-temporary { --tree-row-height: 26px; }
+.management-tree-branch, .management-tree-node.is-temporary { --tree-row-height: 35px; }
 .management-tree-branch { position: relative; }
 .management-tree-branch > .management-tree-node::before,
 .management-tree-branch > .management-tree-node:not(:last-child)::after {
@@ -31,6 +31,6 @@
 .management-tree-toggle svg { transition: transform var(--pi-motion-slow) var(--pi-motion-ease-spring); }
 .management-tree-toggle[aria-expanded="true"] svg { transform: rotate(90deg); }
 @media (max-width: 48em), (hover: none) {
-  .management-sidebar { --tree-row-height: 38px; }
-  .management-tree-node.is-temporary { --tree-row-height: 34px; }
+  .management-sidebar { --tree-row-height: 44px; }
+  .management-tree-branch, .management-tree-node.is-temporary { --tree-row-height: 40px; }
 }

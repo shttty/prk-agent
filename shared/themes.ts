@@ -1,5 +1,5 @@
 import { oneLight } from "./one-light-palette.ts";
-import { palette, type Scheme } from "./palette.ts";
+import { palette, tide, type Scheme } from "./palette.ts";
 
 export type ThemeMode = "light" | "dark";
 export type ThemeDocument = {
@@ -18,7 +18,11 @@ const nordLight: BuiltinScheme = { id: "builtin-nord-light", name: "Nord Light",
 const nord: BuiltinScheme = { id: "builtin-nord", name: "Nord", mode: "dark", scheme: palette.dark };
 
 /** Read-only themes; Nord Light and Nord are their modes' defaults. */
-export const builtinSchemes: BuiltinScheme[] = [nordLight, { id: "builtin-one-light", name: "One Light", mode: "light", scheme: oneLight }, nord];
+export const builtinSchemes: BuiltinScheme[] = [
+  nordLight, { id: "builtin-one-light", name: "One Light", mode: "light", scheme: oneLight }, nord,
+  { id: "builtin-tide-light", name: "Tide Light", mode: "light", scheme: tide.light },
+  { id: "builtin-tide-dark", name: "Tide Dark", mode: "dark", scheme: tide.dark },
+];
 
 const entryOf = ({ id, name, mode, scheme }: BuiltinScheme): ThemeEntry => ({
   id,

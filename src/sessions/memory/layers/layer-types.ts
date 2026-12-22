@@ -8,15 +8,15 @@ export interface LayerSpec {
   readonly soft: boolean;
   /** Written only on an explicit user instruction to set or change a rule. */
   readonly explicitOnly: boolean;
-  /** Background review may write it. */
+  /** Include this layer in the conversation reminder. */
   readonly review: boolean;
 }
 
 export interface ReviewSettings {
   readonly enabled: boolean;
-  /** Review after this many user inputs since the last review… */
+  /** Remind after this many user inputs since the last reminder… */
   readonly userTurns: number;
-  /** …or after this many tool calls, whichever comes first; both counters reset after a review. */
+  /** …or after this many tool calls, whichever comes first; both counters reset after a reminder. */
   readonly toolCalls: number;
 }
 
@@ -32,5 +32,5 @@ export interface LayerSettings {
 /** Values the `{instance}` / `{project}` path variables resolve against, fixed per session. */
 export interface LayerScope {
   readonly instance: string;
-  readonly project?: string;
+  readonly project?: string | undefined;
 }

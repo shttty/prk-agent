@@ -9,7 +9,7 @@ import { readDelegation } from "../delegation/read-level.ts";
 import type { RuntimeContext } from "../runtime-state.ts";
 
 export function toolEnabled(ctx: RuntimeContext, name: string): boolean {
-    if (name === MEMORY_TOOL_NAME && ctx.memoryStore && readNativeSettings(ctx.sessionManager, ctx.dependencies.limits).memoryMode?.readOnly) return false;
+    if (name === MEMORY_TOOL_NAME && ctx.memoryStore && readNativeSettings(ctx.sessionManager, ctx.dependencies.limits).memoryReadOnly) return false;
     if (isLibraryCallback(name)) return true;
     if (workspaceFileName(name)) return false;
     if (name === "session_spawn" && ctx.dependencies.sessions?.isMain()) {

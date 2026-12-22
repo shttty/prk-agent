@@ -14,7 +14,6 @@ export const staticCommands: readonly StaticCommand[] = [
   { name: "session", description: "Show sanitized SDK session statistics and context usage.", source: "builtin", effect: "read", risk: "none" },
   { name: "changelog", description: "Show the installed Pi release notes and version.", source: "builtin", effect: "read", risk: "none" },
   { name: "hotkeys", description: "Show complete semantic Web/native action help.", source: "builtin", effect: "presentation", risk: "none" },
-  { name: "fork", description: "Use the fork icon below an assistant reply to create a new conversation.", source: "builtin", effect: "session", risk: "low" },
   { name: "clone", description: "Clone the current SDK history into an independent managed session without copying execution or task ownership.", source: "builtin", effect: "session", risk: "low" },
   { name: "trust", description: "Project trust changes are disabled from chat.", source: "builtin", effect: "external", risk: "sensitive" },
   { name: "login", description: "Credential changes require the dedicated authorized auth flow.", source: "builtin", effect: "external", risk: "sensitive" },

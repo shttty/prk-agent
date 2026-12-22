@@ -14,10 +14,11 @@ type DialogRoutingOptions = {
 export function useDialogRouting({ sessionRequest, setDialog, actions, setSidebarOpen, setSettingsSection, setSettingsOpen, setDialogSerial, store, setReloadWarning }: DialogRoutingOptions) {
   return useMemo(() => {
     const selectSession = (name: string) => { sessionRequest.current += 1; setDialog(null); void actions.selectSession(name); setSidebarOpen(false); };
-    const showSettings = (section: string | null) => { setSidebarOpen(false); setSettingsSection(section); setSettingsOpen(true); void actions.syncTelemetry(); };
+    const showSettings = (section: string | null) => { setSidebarOpen(false); setSettingsSection(section); setSettingsOpen(true); };
     // `project` ({id,name} | null) rides along for project-scoped dialogs; omitted for the rest.
     const open = (type: string, targetName?: string | null, project?: { id: string; name: string } | null) => {
       sessionRequest.current += 1;
+      if (type === "archive-list") { showSettings("archive"); return; }
       if (type === "targets") { showSettings("targets"); return; }
       if (type === "add-target") { showSettings("targets:add"); return; }
       setSidebarOpen(false);
@@ -34,8 +35,8 @@ export function useDialogRouting({ sessionRequest, setDialog, actions, setSideba
       const current = store.getSnapshot();
       if (request !== sessionRequest.current || current.selectedSessionId !== name || !current.sessions.has(name)) return;
       if (type === "recover") { await actions.recoverSession("auto"); return; }
-      if (type === "clone") { await actions.executeNativeAction("clone", {}, { transcript: false }); return; }
-      if (type === "export-html" || type === "export-jsonl") { await actions.executeNativeAction("export", { format: type.slice("export-".length) }, { transcript: false }); return; }
+      if (type === "clone") { await actions.executeNativeAction("clone", {}); return; }
+      if (type === "export-html" || type === "export-jsonl") { await actions.executeNativeAction("export", { format: type.slice("export-".length) }); return; }
       setDialogSerial((value) => value + 1);
       setDialog({ type, targetName: name, sessionId: name });
     };

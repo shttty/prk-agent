@@ -5,7 +5,7 @@ import type { TaskPart } from "../../../shared/task-input/task-input-types.ts";
  */
 export type StoredAttachment = { id: string; name: string; type: string; size: number; loaded: number; path?: string; error?: string; offset?: number };
 
-export type StoredReference = TaskPart;
+export type StoredReference = TaskPart & { note?: string };
 export type TaskDraft = Pick<SavedSessionState, "draft" | "attachments" | "references">;
 
 /** Where the transcript was scrolled to: the row at the viewport top and the offset into it. */

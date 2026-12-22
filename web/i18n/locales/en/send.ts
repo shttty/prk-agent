@@ -6,7 +6,6 @@ export default {
   linkNotRestored: "Connection not restored. Message not sent.",
   receiptUnconfirmed: "Can’t confirm delivery yet.",
   nativeStatus: "Native command returned status: {{status}}.",
-  unknownCommand: "Unknown command. You can send it as plain text.",
   unacknowledged: "The service didn’t confirm the send result.",
   completeSettings: "{{issue}}: Complete the instance settings before sending.",
   failure: { failed: "Send failed", timedOut: "Send timed out", disconnected: "Disconnected" },

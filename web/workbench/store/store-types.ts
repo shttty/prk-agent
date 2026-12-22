@@ -1,6 +1,6 @@
 import type {
   ArchiveGroup, ArchivedSession, DelegationPolicy, EntryRecord, HostedExtensionUiSnapshot, ModelCatalog, NativeActionResult, NativeCatalog, NativeReferenceCandidate, OperationCompletion,
-  ProjectSnapshot, SessionHostSnapshot, SessionSnapshot, SessionState, ToolContent, TurnOutline,
+  ProjectSnapshot, QueueCode, SessionHostSnapshot, SessionSnapshot, SessionState, ToolContent, TurnOutline,
 } from "../../../src/gateway/wire/web-types.ts";
 import type { Presentation, SavedSend, StoredAttachment, StoredReference } from "../session-storage/session-storage-types.ts";
 import type { ToolRun } from "../payloads/tool-runs/tool-run-types.ts";
@@ -50,7 +50,6 @@ export type Banner = {
   stage?: "wake" | "runtime" | "kernel";
   code?: string;
   detail?: string;
-  plainSendAvailable?: true;
   submitted?: false;
 };
 export type BannerTags = Omit<Banner, "text" | "tone">;
@@ -59,7 +58,7 @@ export type Notice = { text: string; tone: Tone };
 
 /** One local send until the Gateway and SDK take over its display, or the user retries/edits it. */
 export type LocalMessage = Omit<SavedSend, "status"> & {
-  status: "sending" | "accepted" | "unknown" | "failed";
+  status: "sending" | "accepted" | "unknown" | "failed" | QueueCode;
   operationId?: string;
 };
 
@@ -83,7 +82,7 @@ export type ActivityTone = "" | "notice" | "error";
 export type Activity = { id: string; title: string; time: string | undefined; meta: string; tone: ActivityTone };
 
 /** The Gateway's answer to a native action, or the page's own failure standing in for one. */
-export type NativeActionReply = Pick<NativeActionResult, "requestId" | "action" | "status" | "command" | "data"> & { message?: string };
+export type NativeActionReply = Pick<NativeActionResult, "requestId" | "action" | "status" | "command" | "code" | "params" | "data">;
 export type NativeFeedback = NativeActionReply & { sessionId?: string | null; cancellable?: boolean };
 
 export type ReferenceFailure = { reason: string; text: string };
@@ -140,6 +139,7 @@ export type SelectedSessionState = {
 };
 
 export type ViewMode = "instances" | "projects";
+export type RecordingFailure = { error: string; enabled: boolean };
 
 export type WorkbenchState = {
   service: "loading" | "ready" | "error";
@@ -158,8 +158,8 @@ export type WorkbenchState = {
   selectedSessionId: string | null;
   session: SelectedSessionState;
   extensionUiRenderIntervalMs: number | null;
-  telemetryReports: number | "loading" | "failed" | null;
-  telemetry: ReturnType<typeof import("./telemetry/start-ui-telemetry.ts").startUiTelemetry> | null;
+  recording: AbortController | RecordingFailure | null;
+  recordingEvents: ReturnType<typeof import("./recording/start-recording-events.ts").startRecordingEvents> | null;
   gatewayRestartUnit: string | null;
   authEnabled: boolean;
   /** Count of workbench-stream losses (a waiting page compares it with the value it started under) and whether the

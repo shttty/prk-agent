@@ -16,8 +16,8 @@
 - `clear` 常连续输出 `CSI 2 J` 与 `CSI 3 J`；两端处理遵循 [TGT-54](../contract.md)。清屏后可向上翻阅，命令中途清屏也不截断 `terminal_read(command,offset)` 的保留输出；仍受各自历史容量与命令轮换限制，不改变重连回放容量。
 - D6 接受 daemon PTY 输入无界入队风险；PRK 限单次输入并串行调用原版 handle.write，不建输入队列。openTerminal 不公开 request id/session，无法合法 await 入队应答；不复制其装配、不读私有状态、不另造确认机制。write 返回不表示消费。
 - 浏览器终端宿主以实际组内容器为尺寸来源，使用自身 `ResizeObserver` 和可见性恢复通知 fit，再发送同代 PTY resize；不能把旧 overlay 尺寸当作几何权威。组内裁剪不能代替正确 cols/rows；布局与隐藏切换不得丢失终端状态、generation、文件草稿或持久布局。
-- HTTP 结束回执与 WebSocket closed 可交错到达；视图关闭复用公开 dockview registry/engine 的幂等入口，并校验终端代次。旧终态不能删除同名新代视图，也不能误关其他终端或文件。
-- 新建与恢复的终端 panel 统一使用公开 `onlyWhenVisible` renderer，直接依附组 content，不再依赖滞后 overlay。隐藏时仅移出 DOM，React/xterm/WebSocket 不卸载；显示后立即重新 fit，保留 generation、回放与文件草稿。旧持久布局中的终端 renderer 在恢复时归一化。
+- HTTP 结束回执与 WebSocket closed 可交错到达。终端层校验代次，工作区引擎按面板 ID 查找仍存在的标签，再通过 `Actions.deleteTab` 关闭。旧终态不能误关同名新代终端或其他面板。
+- FlexLayout 设置 `tabEnableRenderOnDemand: false`。`StageContent` 按面板 ID 订阅当前模型，将标签选中且聊天未最大化作为可见条件。切到其他标签或收起桌面工作区时保留已挂载的终端，显示后重新 fit。存档里的 `renderer` 只属原有格式。
 - 浏览器 xterm 加载 Unicode 11 宽度、可点击链接（新标签打开）与搜索插件。搜索最多高亮 100 处（`highlightLimit`），长日志或单行压缩 JSON 搜索不卡页面；入口为右键菜单「查找」和 Ctrl+Shift+F。字号存于本浏览器 localStorage `pi-terminal-font-size`（与配色主题同处，所有终端共用），设置页与 Ctrl/⌘ + `+`/`-`/`0` 改同一值；改后重新 fit，cols/rows 走既有 resize 同步 PTY。缩放按 `event.key` 判断，不占 Ctrl+Shift+`-`（Shift 下 key 为 `_`）：xterm.js 对 Ctrl+`-` 本不发字节，`^_` 来自 Ctrl+Shift+`-` 与 Ctrl+`/`，仍可用于 readline/emacs 撤销。
 - 图片：`@xterm/addon-image` 开 Sixel、iTerm2 IIP 与 Kitty 图形；图片画在插件自己的 2D canvas 层，DOM 渲染器下即可用，不需要 GPU/WebGL（无 GPU 的环境也能用）。Kitty 图形只在 xterm 6.1 beta 线（addon-image 0.10 beta）里有，`web/package.json` 因此精确钉 `@xterm/xterm 6.1.0-beta.339` 与同批插件；6.0.0 也没有 Kitty 键盘协议。Kitty 键盘协议以 `vtExtensions.kittyKeyboard` 打开，只在程序推入 flags 后生效（如 Shift+Enter → `CSI 13;2u`）；PRK 自己的键（Ctrl+Shift+C/V/A/F、缩放）在 xterm 编码前截走，程序拿不到。PRK 不合批输出，>16 KB 图像按 daemon 分块逐帧写入，xterm 解析器跨 write 拼接；单个 APC 载荷受 xterm 10 MB 上限。
 - 右键菜单「引用到输入框」（有选区才可用）把选中文本按回复菜单「引用」同一格式（`> ` 逐行，接在现有草稿后空一行）写进当前会话的输入框并聚焦；手机先关工作区浮层。这是用户主动插入的文本，模型仍不读取人类终端 tab。
@@ -66,11 +66,10 @@ D7前local/office原版close反例保留于当时的任务记录（未随仓库�
 
 ## 桌面舞台与布局预设
 
-纯浏览器内布局，不跨进程；代码在 `web/shell/stage/`。手机仍是 `web/workspace/pane/` 的全屏工作区。
+布局只在浏览器内生效。桌面舞台（`web/shell/stage/`）和手机全屏工作区（`web/workspace/pane/`）共用 FlexLayout。手机只在单组内切换标签，保留触摸操作。
 
-- 桌面只有一个 dockview 网格：聊天是 locked、无组头的一组，文件、diff、终端 tab 可停在聊天左、右、下或彼此之间，不可在聊天上方和舞台顶边。目录（浮层或钉列）与监控浮卡在网格外。
-- 主区吸收舞台尺寸变化（窗口、会话栏、钉住的目录列），其他组保持尺寸：变化期间用公开 `setConstraints` 钉住它们 200ms，方向从 `toJSON()` 的分割树推出。主区默认是聊天，布局 2 是工作区组，自定义布局记保存当时的主区。
-- 每个非主区组有偏好尺寸：只在拖分割线、拖放或增删组、应用预设、恢复存档时更新；舞台变小造成的被动挤压不改它（变化期间及松开后的重排都算被动，松开时把"已排好的尺寸"记下，dockview 迟到的布局事件与之相同就不算用户改动）。松开时按偏好尺寸重排（`fitPreferred`）：变小时主区先缩到下限（聊天卡 360），之后其他组按偏好尺寸成比例让出；变大时先补回被压的组，剩下的给主区。重排用 reuse `fromJSON`，焦点留在原处。
-- 每会话网格存 `pi.layout.grid.<sessionId>`（dockview JSON + `main` + `preferred`）；预设存 `pi.layout.presets`（各组尺寸取偏好尺寸），最后应用的预设存 `pi.layout.lastPreset`，全部登记在 `layout-store.js`。预设只记分割树、尺寸、每组的面板种类、主区和工作区开合，不记具体文件或终端。
-- 应用预设用 dockview 的 `fromJSON(..., { reuseExistingPanels: true })`，面板不重建：shell、未保存文本、滚动位置都保留。按种类把现有面板分进预设的组，组内 tab 顺序和选中不变；没有面板的组丢掉。新开的 tab 按最后应用的预设落位。
-- dockview 8.5.1 在从嵌套根的网格做 reuse `fromJSON` 后 `api.width` 可能停在旧值，舞台一律用网格元素自身尺寸。
+- 桌面由一个 `Model` 管理分割树和标签。聊天固定在无标签栏的独立组；收起工作区时用 `Actions.maximizeToggle` 最大化聊天。目录浮层、钉列和监控浮卡在网格外。
+- `Model.setOnAllowDrop` 控制落点。文件、Diff 和提示查看器同属文件类，终端单独一类。组中心只合并同类，边缘可分屏；聊天只接受左、右、下分屏，舞台顶边不接受停靠。恢复存档或应用预设时，混合组就地按类拆分，保留类内顺序，原组 ID 跟随原选中项。
+- 舞台用 `ResizeObserver` 读取容器尺寸。`fitPreferred` 先让主区吸收窗口、会话栏和目录列带来的尺寸变化；主区到下限后其余组按比例缩小，空间恢复时优先补回偏好尺寸。`refitPreferred` 用 `Actions.group` 批量提交 `Actions.adjustWeights`，标记为 `fit`，避免被动挤压覆盖用户偏好。默认主区是聊天，布局 2 是工作区，自定义预设沿用保存时的主区。
+- `saveStage` 按模型节点权重还原分割尺寸，聊天最大化时也能保存隐藏组。`pi.layout.grid.<sessionId>` 沿用原网格存档（分割树、面板、活动组、`main` 和 `preferred`）。`pi.layout.presets` 只记布局、偏好尺寸、组内面板种类、主区和工作区开合，不记具体文件或终端。
+- 应用预设时按种类分配已有面板，略过空组；`Model.fromJson(json, previousModel)` 以稳定的面板 ID 复用视图，保留终端、文件草稿和滚动位置。新标签按最后应用的预设 `pi.layout.lastPreset` 落位。

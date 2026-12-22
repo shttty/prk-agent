@@ -55,6 +55,8 @@ export default function ThemeSettings({ api }: { api: PageApi }) {
     setConfirm(false);
     choose(current.mode, defaultThemes[current.mode].id);
   });
+  const themeName = (entry: ThemeEntry) => entry.id === "builtin-tide-light" ? t("theme.library.tideLight")
+    : entry.id === "builtin-tide-dark" ? t("theme.library.tideDark") : entry.name;
   const themeJson = () => {
     const { name, mode, tokens } = current;
     return `${JSON.stringify({ name, mode, tokens }, null, 2)}\n`;
@@ -67,10 +69,10 @@ export default function ThemeSettings({ api }: { api: PageApi }) {
         onChange={(next) => { setColorScheme(SCHEMES.find((item) => item.value === next)?.value ?? "auto"); }} options={SCHEMES.map(({ value, label }) => ({ value, label: t(label) }))} />
       {MODES.map(({ mode: item, label }) => <SettingsSelect key={item} id={`settings-${item}-theme`} label={t(label)} value={chosen[item].id} disabled={busy}
         onChange={(next) => { setConfirm(false); choose(item, next); }}
-        options={themes.filter((entry) => entry.mode === item).map((entry) => ({ value: entry.id, label: entry.builtin ? t("theme.library.builtin", { name: entry.name }) : entry.name }))} />)}
+        options={themes.filter((entry) => entry.mode === item).map((entry) => ({ value: entry.id, label: entry.builtin ? t("theme.library.builtin", { name: themeName(entry) }) : entry.name }))} />)}
       <Group gap="xs" data-theme-target={current.id}>
         <DownloadTrigger data={themeJson} fileName={`${current.name}.json`} mimeType="application/json" onError={reportError}>
-          {({ download }) => <Button id="theme-export" variant="default" size="compact-sm" onClick={download}>{t("theme.library.export", { name: current.name })}</Button>}
+          {({ download }) => <Button id="theme-export" variant="default" size="compact-sm" onClick={download}>{t("theme.library.export", { name: themeName(current) })}</Button>}
         </DownloadTrigger>
         {!current.builtin && <Button id="theme-delete" variant="subtle" color="gray" size="compact-sm" disabled={busy} onClick={() => setConfirm(true)}>{t("theme.library.remove", { name: current.name })}</Button>}
       </Group>

@@ -3,7 +3,7 @@ import { useWorkbench } from "../../workbench/subscription/use-workbench.ts";
 import type { ChatActions } from "../thread/chat-actions-types.ts";
 import { nativeWidget } from "./widgets/native-widget.ts";
 import { ExtensionNode } from "./ExtensionNode.tsx";
-/** Header/footer, or the widgets of one placement: each in its own tray card, unless plugin-renderers.js draws it natively. */
+/** Header/footer, or the widgets of one placement: each in its own tray card, except the todo list the monitor draws. */
 export const ExtensionRegion = memo(function ExtensionRegion({ actions, placement }: { actions: ChatActions; placement: string }) {
   const region = useWorkbench((state) => {
     const render = state.session.extensionUiRender ?? state.session.cachedDisplay?.extensionUiRender;
@@ -12,9 +12,6 @@ export const ExtensionRegion = memo(function ExtensionRegion({ actions, placemen
   const act = (args: { nodeId: string; componentOperation: string; value?: unknown }) => { void actions.extensionUiAction("component", args); };
   if (!region) return null;
   if (!Array.isArray(region)) return <ExtensionNode node={region} onAction={act} className={`extension-ui-${placement}`} />;
-  return region.filter((widget) => widget.placement === placement).map((widget) => {
-    const native = nativeWidget(widget.key, widget.node);
-    if (native) return <native.Component key={widget.key} data={native.data} />;
-    return <div key={widget.key} className="extension-ui-widget" data-placement={placement} data-widget-key={widget.key}><ExtensionNode node={widget.node} onAction={act} /></div>;
-  });
+  return region.filter((widget) => widget.placement === placement && !nativeWidget(widget.key, widget.node)).map((widget) =>
+    <div key={widget.key} className="extension-ui-widget" data-placement={placement} data-widget-key={widget.key}><ExtensionNode node={widget.node} onAction={act} /></div>);
 });

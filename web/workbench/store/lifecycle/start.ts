@@ -2,6 +2,7 @@ import type { StoreContext } from "../store-context-types.ts";
 import { openWorkbenchEventSource } from "../workbench-snapshot/open-workbench-event-source.ts";
 import { loadModelCatalog } from "../workbench-snapshot/load-model-catalog.ts";
 import { loadUiConfig } from "../workbench-snapshot/load-ui-config.ts";
+import { watchRecording } from "../recording/watch-recording.ts";
 import { patch } from "../updates/patch.ts";
 
 /** Open the collection subscription; its first snapshot is the workbench base and restores the selection. */
@@ -16,6 +17,7 @@ export function start(ctx: StoreContext): boolean {
     globalThis.addEventListener("pagehide", flushScroll);
     globalThis.document?.addEventListener("visibilitychange", flushScroll);
     ctx.locationListenerInstalled = true;
+    if (typeof window !== "undefined") ctx.unwatchRecording = watchRecording(ctx);
   }
   if (ctx.workbenchSource) return true;
   patch(ctx, { service: "loading", session: { ...ctx.state.session, error: null } });

@@ -15,30 +15,30 @@ function pathTo(node: GridNode<Slot>, test: (data: Slot) => boolean): number[] |
   return null;
 }
 
-/** Where a new `kind` ("files" | "terminal") tab goes under the last applied `layout`. Its group there is the first one
- * taking that kind, else the layout's largest workspace group. A live workspace group that can be it (it already holds
- * that kind, or only kinds that group takes) gets the tab: one already holding that kind first, the active one first. Otherwise a new group opens beside
- * the chat on that group's side, at that group's size (the side's extent where the group shares it with others).
- * `live`: the stage's groups; `size`: the stage's `{ width, height }`. Returns dockview addPanel
- * position options. */
+/** Join the active group of the same kind, otherwise split at the preset's first divergence
+ * from the existing workspace. A single mixed slot becomes files above terminals. */
 export function placeByPreset(layout: Preset, kind: PresetKind | undefined, live: LiveStage, size: { width: number; height: number }): PanelPlacement {
   const plan = planSlots(layout, size.width, size.height);
   const slots = slotLeaves(plan.root).filter((leaf) => !isChatSlot(leaf.data));
   const areas = slotAreas(plan);
   const target = slots.find((leaf) => kind && leaf.data.kinds.includes(kind)) ?? [...slots].sort((a, b) => (areas.get(b.data.slot) ?? 0) - (areas.get(a.data.slot) ?? 0))[0];
-  const fits = target ? live.groups.filter((group) => (kind && group.kinds.includes(kind)) || group.kinds.every((other) => target.data.kinds.includes(other))) : live.groups;
-  const holding = fits.filter((group) => kind && group.kinds.includes(kind));
-  const pool = holding.length ? holding : fits;
+  const pool = live.groups.filter((group) => kind && group.kinds.includes(kind));
   const chosen = pool.find((group) => group.id === live.active) ?? pool[0];
   if (chosen) return { position: { referenceGroup: chosen.id } };
+  const existing = live.groups.find((group) => group.id === live.active) ?? live.groups[0];
+  const other = slots.find((leaf) => existing?.kinds.some((value) => leaf.data.kinds.includes(value)));
+  if (existing && (!other || !target || other === target)) {
+    return { position: { referenceGroup: existing.id, direction: kind === "terminal" ? "below" : "above" } };
+  }
   const toSlot = pathTo(plan.root, (data) => data.slot === target?.data.slot);
-  const toChat = pathTo(plan.root, isChatSlot);
-  if (!toSlot || !toChat) return { position: { referenceGroup: live.chat, direction: "right" } };
+  const reference = other && existing ? existing.id : live.chat;
+  const toAnchor = pathTo(plan.root, other ? (data) => data.slot === other.data.slot : isChatSlot);
+  if (!toSlot || !toAnchor) return { position: { referenceGroup: live.chat, direction: "right" } };
   let depth = 0;
   let node = plan.root;
-  while (toSlot[depth] === toChat[depth] && node.type === "branch") node = node.data[toSlot[depth++] ?? 0] ?? node;
+  while (toSlot[depth] === toAnchor[depth] && node.type === "branch") node = node.data[toSlot[depth++] ?? 0] ?? node;
   const horizontal = (plan.orientation !== "VERTICAL") === (depth % 2 === 0);
-  const before = (toSlot[depth] ?? 0) < (toChat[depth] ?? 0);
+  const before = (toSlot[depth] ?? 0) < (toAnchor[depth] ?? 0);
   const extent = node.type === "branch" ? node.data[toSlot[depth] ?? 0]?.size : undefined;
-  return { position: { referenceGroup: live.chat, direction: horizontal ? (before ? "left" : "right") : (before ? "above" : "below") }, ...(horizontal ? { initialWidth: extent } : { initialHeight: extent }) };
+  return { main: target?.data.main, position: { referenceGroup: reference, direction: horizontal ? (before ? "left" : "right") : (before ? "above" : "below") }, ...(horizontal ? { initialWidth: extent } : { initialHeight: extent }) };
 }

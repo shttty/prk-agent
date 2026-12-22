@@ -98,7 +98,7 @@ type WorkbenchSnapshot = {
   archive: ArchiveGroup[]; // 见 sessions.md#archive
   unreadableSessions: SessionReadIssue[]; // 总是存在；健康时为空
   entries: EntryRecord[]; // 见 entries.md
-  delegationPolicies: Record<string, { description?: string; prompt: string; spawns?: string[] }>;
+  delegationPolicies: Record<string, { scope: "main" | "session"; description?: string; prompt: string; spawns?: string[] }>;
 };
 
 type SessionReadIssue = {
@@ -145,7 +145,7 @@ type SessionLifecycleEvent = {
 
 `historyPage {sessionId,before}` 返回 `messages` 和下方三个历史字段，不含 `before` 条目；游标不在当前分支或不是用户／同伴输入条目时返回 `NOT_FOUND`。`historyPage {sessionId,through}` 则返回截至该原生条目（含）的最新一页；锚点离开当前分支返回 `NOT_FOUND`，`through:null` 表示空分支。追加 `throughEntryId`（可单传，或与 `before`／非空 `through` 组合）则取消 50 轮上限，一次性回溯拉齐至该轮（含），仍遵守单页字节预算，超预算时从新到旧装入整轮并通过 `historyBefore` 续拉；目标不在当前分支、不是轮次起点或不早于 `before` 时返回 `NOT_FOUND`。历史消息保留原文，不插入压缩或 `/shake` 分隔线。
 
-`turnOutline {sessionId}` 只读返回当前原生分支的轻量轮次目录 `{historyThrough: string | null, turns: {turn: number, entryId: string, prompt: string, response: string}[]}`（`turn` 从 1 递增；`prompt` ≤ 50 字、`response` 取本轮最后一条含文本助手消息 ≤ 120 字；跳过 `toolResult`、`thinking` 与 `compaction`，按 `SessionManager` 的 `(entryCount, leafId)` 复用缓存，不唤醒休眠会话）。
+`turnOutline {sessionId}` 只读返回当前原生分支的轻量轮次目录 `{historyThrough: string | null, turns: {turn: number, entryId: string, prompt: string, response: string}[]}`。与分页不同，只有原生 `message` 中的 `role: "user"` 开启一轮，`entryId` 指向该条目，`turn` 从 1 递增。同伴来信不拆轮，首次用户输入前的内容不入目录。`prompt` ≤ 50 字，`response` 取下一条用户输入前本轮最后一条含文本助手消息 ≤ 120 字；跳过 `toolResult`、`thinking` 与 `compaction`，按 `SessionManager` 的 `(entryCount, leafId)` 复用缓存，不唤醒休眠会话。
 
 补充 snapshot 字段：
 
@@ -161,7 +161,7 @@ type SessionPresentation = {
   requiresReload?: boolean;
   extensionUi?: unknown; // extension-ui.md
   toolMode?: "code" | "direct";                 // 有效工具档位（活动会话取运行时，否则取原生会话状态或宿主默认）
-  delegation?: "gated" | "restrained" | "eager"; // 有效子会话档位，取值来源同上
+  delegation?: string; // 目标会话当前有效档位
 };
 ```
 

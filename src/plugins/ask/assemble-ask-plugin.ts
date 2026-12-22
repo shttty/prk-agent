@@ -9,11 +9,9 @@ export function assembleAskPlugin(env: AskEnvironment, runtime: {
 }): ExtensionFactory {
   return (pi) => {
     pi.registerTool(createAskTool(env));
-    pi.on("context_with_system", (event) => {
+    pi.on("before_agent_start", (event) => {
       const content = runtime.enabled() ? renderAsk(runtime.callableTools()) : "";
-      return { messages: event.messages.map((message) => message.role !== "system" ? message : {
-        ...message, sections: { ...message.sections, ask: content ? `<ask>\n${content}\n</ask>` : null },
-      }) };
+      if (content) event.systemPromptOptions.sections.ask = content;
     });
   };
 }

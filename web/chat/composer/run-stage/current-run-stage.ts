@@ -8,9 +8,6 @@ export function currentRunStage(state: WorkbenchState): { stage: string; text: s
   const { session, selectedSessionId } = state;
   const row = selectedSessionId ? state.sessions.get(selectedSessionId) : undefined;
   const busy = isBusy(state);
-  if (session.connection === "connecting" && !session.pending.has("reconnecting") && (busy || row?.asking || row?.blocked || session.nativeFeedback.some((item) => item.status === "running"))) {
-    return { stage: "connecting", text: t("composer.stage.connecting") };
-  }
   if (session.snapshot?.state === "cancel_requested") return { stage: "cancelling", text: t("composer.stage.cancelling") };
   if (row?.asking && row.blocked) return { stage: "asking", text: t("composer.stage.asking") };
   if (row?.blocked) return { stage: "blocked", text: t("composer.stage.blocked") };
@@ -30,5 +27,13 @@ export function currentRunStage(state: WorkbenchState): { stage: string; text: s
     return { stage: record.stage, text: t("composer.stage.tool", { title: tool?.title || toolTitle(tool?.name ?? "") }) };
   }
   if (record?.stage === "retry") return { stage: record.stage, text: record.attempt ? t("composer.stage.attempt", { count: record.attempt }) : t("composer.stage.retry") };
+  // Snapshot replacement clears stream segments. Their absence cannot establish a wait for first output.
+  const operation = session.snapshot?.operation;
+  if (row?.retryPending || session.snapshot?.retryPending) return { stage: "retry", text: t("composer.stage.retry") };
+  if (operation) {
+    for (const run of session.toolRuns.values()) {
+      if (run.operationId === operation.operationId && !run.ended && !run.unknown) return { stage: "tool", text: t("composer.stage.tool", { title: toolTitle(run.toolName) }) };
+    }
+  }
   return { stage: "processing", text: t("composer.stage.processing") };
 }

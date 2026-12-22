@@ -29,8 +29,8 @@ export function parseMainConfig(
     invalid("main contains an unsupported field");
   }
   const delegation = value.delegation === undefined ? DEFAULT_MAIN_DELEGATION_LEVEL : value.delegation;
-  if (typeof delegation !== "string" || !Object.hasOwn(policies, delegation)) {
-    invalid("main.delegation must reference a configured delegation policy");
+  if (typeof delegation !== "string" || policies[delegation]?.scope !== "main") {
+    invalid("main.delegation must reference a configured delegation policy with scope main");
   }
   if (value.defaultCwd !== undefined) {
     if (typeof value.defaultCwd !== "string" || value.defaultCwd.trim().length === 0

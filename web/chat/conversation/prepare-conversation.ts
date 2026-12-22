@@ -55,9 +55,7 @@ export function prepareConversation(state: ConversationHistory) {
     const tail: TranscriptMessage[] = [];
     appendLiveOperations(tail, session, live, label);
     tail.push(...afterLive, ...pending);
-    const { output: merged, boundary: end } = mergeTurns(tail, boundary);
-    if (end.assistant) merged.push(end.assistant);
-    merged.push(...end.heldNotices);
+    const { output: merged } = mergeTurns(tail, boundary);
     const lastIndex = lastAdmittedIndex(merged);
     const last = merged[lastIndex];
     if (running && last?.role === "assistant" && last.metadata.custom.toolUse

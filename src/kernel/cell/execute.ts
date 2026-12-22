@@ -58,6 +58,9 @@ export async function execute(ctx: KernelContext, foregroundOnly: boolean, owner
   cell.runCallback = owner?.runCallback;
   cell.sdk = sdk;
   cell.onUpdate = onUpdate;
+  // A user steer can arrive while the kernel starts. Yield only once the runner confirms admission.
+  let yieldOnAdmission = yieldMs === 0;
+  if (asynchronous) cell.yieldForeground = () => { yieldOnAdmission = true; };
   ctx.cells.set(cell.id, cell);
   let imageOwner: KernelProcess | undefined;
   let cancelYield: (() => void) | undefined;
@@ -80,7 +83,8 @@ export async function execute(ctx: KernelContext, foregroundOnly: boolean, owner
     if (yielded && yieldMs !== undefined) {
       cell.startForegroundWait = (admittedAt) => {
         cell.foregroundDue = admittedAt + yieldMs;
-        if (yieldMs === 0) yielded.resolve();
+        cell.yieldForeground = yielded.resolve;
+        if (yieldOnAdmission) yielded.resolve();
         else cancelYield = ctx.clock.schedule(yielded.resolve, Math.max(0, Math.ceil(cell.foregroundDue - ctx.clock.now())));
       };
     }
@@ -89,6 +93,7 @@ export async function execute(ctx: KernelContext, foregroundOnly: boolean, owner
     if (!yielded) return await settled;
     const winner = await Promise.race([cell.done.then(() => "done" as const), yielded.promise]);
     cancelYield?.();
+    cell.yieldForeground = undefined;
     cell.foregroundDue = undefined;
     if (winner === "done" || cell.outcome !== undefined || process.retired || ctx.handoff || ctx.closed) return await settled;
     const identity = { cellId: cell.id, kernelId: generation, toolCallId, startedAt: cell.startedAt, language: "python" };

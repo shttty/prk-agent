@@ -71,6 +71,7 @@ export interface SessionRuntimeDependencies {
   readonly traceOptions?: TraceOptions;
   readonly codemodeOptions?: CodeModeOptions;
   readonly targetCacheRoot?: string;
+  readonly targetRequestTimeoutMs?: number;
   readonly namespaceOptions?: NamespaceOptions;
   readonly kernelModuleConfig?: KernelModuleConfig;
   readonly limits?: LimitsOptions;

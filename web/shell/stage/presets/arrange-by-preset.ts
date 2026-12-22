@@ -1,11 +1,9 @@
-import type { SerializedDockview } from "dockview-react";
-import type { SavedGroup } from "../../../workspace/editor-layout/editor-layout-types.ts";
+import type { SavedLayout, SavedGroup } from "../../../workspace/editor-layout/editor-layout-types.ts";
 import type { GridNode } from "../grid/grid-types.ts";
 import type { AskedSize, Preset, Slot } from "./preset-types.ts";
 import { CHAT_ID } from "../grid/stage-constants.ts";
 import { holdsChat } from "../grid/stage-constants.ts";
 import { fitGrid } from "../grid/fit-grid.ts";
-import { stageGrid } from "../grid/grid-of.ts";
 import { mainTests } from "../grid/main-tests.ts";
 import { KINDS } from "./preset-kinds.ts";
 import { WORK_KINDS } from "./preset-kinds.ts";
@@ -17,19 +15,19 @@ import { slotAreas } from "./slot-areas.ts";
 import { slotLeaves } from "./slot-leaves.ts";
 import { askedSizes } from "./asked-sizes.ts";
 
-type Arranged = { dockview: SerializedDockview; main: string | null; asked: Record<string, AskedSize> };
+type Arranged = { saved: SavedLayout; main: string | null; asked: Record<string, AskedSize> };
 
 const groupsOf = (node: GridNode): SavedGroup[] => (node.type === "leaf" ? [node.data] : node.data.flatMap(groupsOf));
 
-/** The current stage (dockview `toJSON()`, `current`) re-arranged by `layout`: `{ dockview, main, asked }`, dockview JSON
- * to load with `reuseExistingPanels` (so no panel is rebuilt: shells and unsaved text stay), the main area's group id
+/** The current stage (`current`) re-arranged by `layout`: `{ saved, main, asked }`, the saved grid
+ * to load with matching panel IDs (so shells and unsaved text stay), the main area's group id
  * (null: the chat's) and the sizes the layout asks of each group (its preferred sizes, see askedSizes). Every open panel goes, by kind, to the layout's groups of that kind: the n-th current group holding that
  * kind to the n-th such group (the last one takes the rest); a kind the layout has no group for goes to its largest
  * group. Within a group the tabs keep their order and the shown tab stays shown. Groups left without a panel are
  * dropped (a dropped main area leaves the chat as main). Sizes are fitted to `width` x `height` (see fitGrid). A layout
  * with no group besides the chat arranges like built-in layout 1. */
-export function arrangeByPreset(layout: Preset, current: SerializedDockview, width: number, height: number): Arranged {
-  const all = groupsOf(stageGrid(current.grid).root);
+export function arrangeByPreset(layout: Preset, current: SavedLayout, width: number, height: number): Arranged {
+  const all = groupsOf(current.grid.root);
   const work = all.filter((group) => !holdsChat(group));
   const chat = all.find(holdsChat);
   if (!chat) throw new Error("The stage grid has no chat group.");
@@ -64,5 +62,5 @@ export function arrangeByPreset(layout: Preset, current: SerializedDockview, wid
   const first = shown[0];
   const activeGroup = groups.find((group) => first !== undefined && group.views.includes(first))?.id ?? chat.id;
   const asked = Object.fromEntries([...askedSizes(layout)].map(([slot, size]) => [`layout-${slot}`, size]));
-  return { dockview: { grid: fitGrid({ ...grid, width, height }, width, height, mainTests(main)), panels: current.panels, activeGroup }, main, asked };
+  return { saved: { grid: fitGrid({ ...grid, width, height }, width, height, mainTests(main)), panels: current.panels, activeGroup }, main, asked };
 }

@@ -1,6 +1,6 @@
 import { sessionTitle } from "../../../../sessions/session-title.ts";
 import { useTranslation } from "react-i18next";
-import type { TFunction } from "i18next";
+import { peerOutcome } from "./peer-outcome.ts";
 import "./peer-message.css";
 import { useContext, useState } from "react";
 import { Code, Group, UnstyledButton } from "@mantine/core";
@@ -18,8 +18,7 @@ export function PeerMessageHeader({ peer, raw }: PeerMessageHeaderProps) {
   const { t } = useTranslation();
   const [expanded, setExpanded] = useState(false);
   const { report } = peer;
-  const outcome = report.kind === "result" ? t("transcript.sender.delivered") : report.kind === "status" ? report.outcome
-    : report.kind === "failure" ? failureLabel(t, report.status) : "";
+  const outcome = peerOutcome(t, report);
   const context = useContext(PresentationContext);
   const known = useWorkbench((state) => state.sessions.get(peer.sender));
   const name = known ? sessionTitle(known) : peer.label || shortSessionId(peer.sender);
@@ -42,10 +41,4 @@ export function PeerMessageHeader({ peer, raw }: PeerMessageHeaderProps) {
     </Group>
     {expanded ? <Code block className="pi-peer-source-text">{raw}</Code> : null}
   </>;
-}
-
-function failureLabel(t: TFunction, status: string) {
-  if (status === "cancelled") return t("transcript.sender.cancelled");
-  if (status === "unknown") return t("transcript.sender.unknown");
-  return t("transcript.sender.failed");
 }

@@ -53,9 +53,7 @@ button.pi-peer-sender:focus-visible { outline: 2px solid var(--pi-accent-ring); 
 
 .pi-peer-failure-summary > span {
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .pi-peer-report .mantine-Accordion-item { border-bottom: 0; }
@@ -106,7 +104,34 @@ button.pi-peer-artifact:hover { text-decoration: underline; text-underline-offse
 
 .pi-peer-meta { color: var(--pi-faint); }
 
+.pi-arrival[data-revealing]::details-content { transition: none; }
+.pi-arrival > summary {
+  display: flex;
+  align-items: center;
+  gap: .55rem;
+  min-height: 2.1rem;
+  list-style: none;
+  cursor: pointer;
+  font-size: .81rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: var(--pi-muted);
+  border-radius: var(--pi-radius-sm);
+}
+.pi-arrival > summary:hover { background: var(--pi-hover); }
+.pi-arrival > summary::-webkit-details-marker { display: none; }
+.pi-arrival > summary > svg { flex: none; }
+.pi-arrival > summary > svg:first-child { color: var(--pi-accent-strong); }
+.pi-arrival[open] > summary > svg:last-child { transform: rotate(90deg); }
+.pi-arrival > summary > :is(strong, span) { overflow: hidden; text-overflow: ellipsis; }
+.pi-arrival > summary > strong { max-width: 36%; font-weight: 550; color: var(--pi-ink-2); }
+.pi-arrival-failure { color: var(--pi-danger); }
+.pi-arrival-preview { flex: 1; min-width: 0; }
+.pi-arrival[open] .pi-arrival-preview { visibility: hidden; }
+.pi-arrival > summary > time { font-size: .73rem; }
+.pi-arrival > [data-arrival=letter] { padding-top: .65rem; }
 @media (pointer: coarse) {
+  .pi-arrival > summary { min-height: 44px; gap: .42rem; }
   button.pi-peer-source,
   button.pi-peer-sender { min-height: 44px; padding-inline: .25rem; }
 }

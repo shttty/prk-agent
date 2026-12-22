@@ -27,8 +27,8 @@ export function FoldSection({ name, title, summary, details, children, ...props 
     <SectionTitle flush={!open}>
       <MonitorDetails heading={title} rows={details}>
         <button type="button" className="pi-monitor-fold" data-action="toggle-monitor-fold" aria-expanded={open} onClick={() => toggle(name)}>
-          <IconChevronRight className="pi-monitor-fold-icon" size={12} stroke={2} aria-hidden="true" />
           <span className="pi-monitor-fold-title">{title}</span><span className="pi-monitor-summary">{summary}</span>
+          <IconChevronRight className="pi-monitor-fold-icon" size={15} stroke={1.6} aria-hidden="true" />
         </button>
       </MonitorDetails>
     </SectionTitle>

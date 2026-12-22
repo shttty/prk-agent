@@ -7,7 +7,7 @@ export function lastNotifiableEntry(snapshot: Pick<SessionHostSnapshot, "message
   if (!ids) return undefined;
   const index = ids.findLastIndex((id, index) => {
     const message: unknown = snapshot.messages[index];
-    return Boolean(id) && isPayload(message) && (message.role === "user" || message.role === "assistant" || message.role === "system" || (message.role === "custom" && message.display !== false));
+    return Boolean(id) && isPayload(message) && (message.role === "user" || message.role === "assistant" || message.role === "system" || (message.role === "custom" && message.customType !== "kernel-event" && message.display !== false));
   });
   return ids[index] ?? undefined;
 }

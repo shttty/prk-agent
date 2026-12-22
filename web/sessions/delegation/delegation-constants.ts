@@ -14,6 +14,10 @@ export function builtinDescription(id: string) {
   return hasResourceKey(delegationText.builtin, id) ? t(`delegation.builtin.${id}`) : undefined;
 }
 
+export function policiesForScope(policies: Readonly<Record<string, DelegationPolicy>>, scope: DelegationPolicy["scope"]) {
+  return Object.fromEntries(Object.entries(policies).filter(([, policy]) => policy.scope === scope));
+}
+
 export function delegationOptions(policies: Readonly<Record<string, DelegationPolicy>>) {
   const builtIn = BUILT_IN_ORDER.filter((id) => Object.hasOwn(policies, id));
   const custom = Object.keys(policies).filter((id) => !BUILT_IN_ORDER.includes(id)).sort();

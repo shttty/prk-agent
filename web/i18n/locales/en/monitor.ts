@@ -1,7 +1,7 @@
 export default {
   button: {
     label: "Monitor",
-    title: "Monitor",
+    title: "Monitor: 1-minute load {{load}} · Memory {{memory}}",
   },
   alerts: {
     exited: "Kernel exited",
@@ -73,6 +73,7 @@ export default {
     clear: "Clear variables",
   },
   machine: {
+    now: "Now",
     label: "Machine",
     cores_one: "{{count}} core",
     cores_other: "{{count}} cores",
@@ -93,6 +94,10 @@ export default {
     usage: "Memory usage",
   },
   panel: {
+    todo: "Task list",
+    letters: "Inbox this turn",
+    more: "Show details",
+    less: "Hide details",
     sleeping: "Session sleeping. Showing the last sample.",
     label: "Monitor",
     title: "Monitor",
@@ -163,6 +168,11 @@ export default {
   },
   facts: {
     memory: "Memory",
+  },
+  tasks: {
+    todo: "Task list {{done}}/{{total}}",
+    running_one: "{{count}} child session running",
+    running_other: "{{count}} child sessions running",
   },
   processSummary: {
     detached_one: "{{count}} detached",

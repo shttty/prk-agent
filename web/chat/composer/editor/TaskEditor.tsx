@@ -1,11 +1,11 @@
-import { useEffectEvent, useImperativeHandle, useLayoutEffect } from "react";
+import { useEffectEvent, useImperativeHandle, useLayoutEffect, useRef } from "react";
 import type { ComponentProps } from "react";
 import { HistoryExtension } from "@lexical/history";
 import { PlainTextExtension } from "@lexical/plain-text";
 import { ContentEditable } from "@lexical/react/LexicalContentEditable";
 import { LexicalExtensionComposer } from "@lexical/react/LexicalExtensionComposer";
 import { useLexicalComposerContext } from "@lexical/react/LexicalComposerContext";
-import { $getRoot, $getSelection, $isRangeSelection, $isTextNode, CLEAR_HISTORY_COMMAND, defineExtension, HISTORY_PUSH_TAG } from "lexical";
+import { $getRoot, $getSelection, $isElementNode, $isRangeSelection, $isTextNode, $setSelection, CLEAR_HISTORY_COMMAND, defineExtension, HISTORY_PUSH_TAG, type RangeSelection } from "lexical";
 import { referenceToken } from "../references/reference-token.ts";
 import { dequal } from "dequal";
 import type { ComposerModel } from "../composer-model-types.ts";
@@ -26,6 +26,7 @@ export function TaskEditor(props: TaskEditorProps) {
 
 function EditorSurface({ model, ...props }: TaskEditorProps) {
   const [editor] = useLexicalComposerContext();
+  const lastSelection = useRef<RangeSelection | null>(null);
   const { composerText, attachedReferences, attachments, selectedSessionId, submitting, nextCursor } = model;
   useImperativeHandle(model.completeReference, () => (value) => {
     editor.update(() => {
@@ -44,6 +45,7 @@ function EditorSurface({ model, ...props }: TaskEditorProps) {
   const update = useEffectEvent((dirty: boolean) => {
     const selection = $getSelection();
     if ($isRangeSelection(selection)) {
+      lastSelection.current = selection;
       const before = selection.clone();
       before.anchor.set($getRoot().getKey(), 0, "element");
       model.setExtensionCursor(before.getTextContent().length);
@@ -52,7 +54,7 @@ function EditorSurface({ model, ...props }: TaskEditorProps) {
       const prefix = selection.isCollapsed() && $isTextNode(node) ? node.getTextContent().slice(0, focus.offset) : "";
       const token = referenceToken(prefix);
       model.setTrigger(token ? prefix.slice(token.start) : "");
-    }
+    } else if (dirty) lastSelection.current = null;
     if (dirty) {
       const draft = $readEditorDraft();
       draft.attachments.push(...attachments.filter((item) => !item.path));
@@ -68,7 +70,22 @@ function EditorSurface({ model, ...props }: TaskEditorProps) {
     const cursor = nextCursor.current;
     nextCursor.current = undefined;
     // Store publishes are the serializable draft, not a second editor. Do not replace Lexical's selection or IME on echo.
-    if (cursor === undefined && editor.getEditorState().read(() => dequal($readEditorDraft(), draft))) return;
+    const current = editor.getEditorState().read($readEditorDraft);
+    if (cursor === undefined && dequal(current, draft)) return;
+    const added = attachedReferences.at(-1);
+    // A quote lives on the rail. Append its atomic object without replacing the nodes under the saved caret.
+    const selection = lastSelection.current;
+    if (selection && added?.text !== undefined && added.offset === composerText.length + current.references.length + current.attachments.length &&
+      dequal(current, { ...draft, references: attachedReferences.slice(0, -1) })) {
+      editor.update(() => {
+        const paragraph = $getRoot().getLastChild();
+        if (!$isElementNode(paragraph)) return $restoreEditorDraft(draft);
+        paragraph.append(TaskObjectNode.create(added));
+        $setSelection(selection.clone());
+      }, { discrete: true, tag: [RESTORE, HISTORY_PUSH_TAG] });
+      return;
+    }
+    lastSelection.current = null;
     const focused = document.activeElement === editor.getRootElement() || cursor !== undefined;
     editor.update(() => $restoreEditorDraft(draft, cursor, focused), { discrete: true, tag: [RESTORE, HISTORY_PUSH_TAG] });
     if (submitting) editor.dispatchCommand(CLEAR_HISTORY_COMMAND, undefined);

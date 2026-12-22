@@ -2,11 +2,7 @@ import type { AgentSession } from "@earendil-works/pi-coding-agent";
 import { bindHostedExtensions } from "../../host/bind-extensions.ts";
 import { createSessionHost } from "../../host/assemble-host.ts";
 import { createHostedExtensionUI } from "../../extension-ui/assemble-extension-ui.ts";
-import { createMemoryReview } from "../../memory-review/assemble-memory-review.ts";
 import { createLearningReview } from "../../learning-review/assemble-learning-review.ts";
-import { readNativeSettings } from "../../history/read-native-settings.ts";
-import { toolEnabled } from "../capabilities/is-tool-enabled.ts";
-import { MEMORY_TOOL_NAME } from "../../../plugins/memory/tool-metadata.ts";
 import { SKILL_TOOLS_PLUGIN_GROUP } from "../../../plugins/skill-tools/plugin-identity.ts";
 import { TOOL_LIBRARY_PLUGIN_GROUP } from "../../../plugins/tool-library/plugin-identity.ts";
 import { readDerivedSession } from "../../derivation/read-derived-session.ts";
@@ -22,19 +18,6 @@ import { registrationFileVersions } from "../resources/registration/read-file-ve
 export async function attachHost(ctx: RuntimeContext, conversation: ConversationContext, session: AgentSession): Promise<RuntimeConversation> {
   const extensionUi = await createHostedExtensionUI(session, ctx.dependencies.agentDir);
   ctx.hostedUi = extensionUi;
-  const project = ctx.dependencies.projectId?.();
-  const review = reviewSettings(ctx);
-  if (ctx.memoryStore && ctx.memoryOptions.review && review?.enabled) {
-    ctx.memoryReview = createMemoryReview(
-      session,
-      ctx.dependencies.modelRuntime,
-      ctx.memoryStore,
-      { sessionId: ctx.sessionManager.getSessionId(), instance: ctx.target.id, ...(project === undefined ? {} : { project }) },
-      review,
-      () => toolEnabled(ctx, MEMORY_TOOL_NAME),
-      () => readNativeSettings(ctx.sessionManager, ctx.dependencies.limits).memoryMode?.entryId,
-    );
-  }
   if (ctx.learningOptions.review && (ctx.dependencies.skillLibrary || ctx.dependencies.toolLibrary)) {
     ctx.learningReview = createLearningReview(
       session,
@@ -65,6 +48,13 @@ export async function attachHost(ctx: RuntimeContext, conversation: Conversation
     extensionHandlers: conversation.extensionHandlers,
     sessionOptions: ctx.dependencies.sessionOptions,
     kernel: ctx.python,
+    onUserSteer: ctx.dependencies.sessions?.isMain() ? () => {
+      if (session.state.streamingMessage?.role === "assistant") {
+        conversation.discardPartial = true;
+        // Stop only the low-level stream. AgentSession owns the queued continuation and settlement.
+        session.agent.abort();
+      } else ctx.python.yieldForeground();
+    } : undefined,
     terminals: ctx.modelTerminals,
     activeChildren: ctx.dependencies.activeChildren,
     promptCapture: ctx.promptCapture,
@@ -79,9 +69,4 @@ export async function attachHost(ctx: RuntimeContext, conversation: Conversation
   if (conversation.persisted.toolMode === undefined) ctx.sessionManager.appendCustomEntry("gateway-native-session-state", { version: 1, toolMode: ctx.toolMode });
   if (conversation.persisted.delegation === undefined) ctx.sessionManager.appendCustomEntry("gateway-native-session-state", { version: 1, delegation: ctx.delegation });
   return { session, host: conversation.host, extensionUi, loadedProject: conversation.loadedProject };
-}
-
-// A misconfigured store disables review with memory itself; the store already logged why.
-function reviewSettings(ctx: RuntimeContext) {
-  try { return ctx.memoryStore?.settings().review; } catch { return undefined; }
 }

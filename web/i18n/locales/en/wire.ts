@@ -49,6 +49,8 @@ export default {
   "model-connection-other": "Model connection failed ({{phase}} phase): {{cause}}",
   "model-connection-other-transport": "Model connection failed ({{transport}} {{phase}} phase): {{cause}}",
   "unknown-error": "Unknown error",
+  "memories-rejected_one": "Memory write stopped. {{count}} change left unapplied. Target [scope] · fact scope → suggested home: {{proposals}}. Confirm how to proceed before resubmitting.",
+  "memories-rejected_other": "Memory write stopped. {{count}} changes left unapplied. Targets [scope] · fact scope → suggested home: {{proposals}}. Confirm how to proceed before resubmitting.",
   "memories-disabled": "Built-in memory is disabled.",
   "memories-usage": "Usage: /memories readonly",
   "memories-busy": "Wait until the session is idle to change memory mode.",
@@ -67,4 +69,4 @@ export default {
   "home-unsupported": "Use an absolute path. ~ is not expanded.",
   "target-mismatch": "Session target changed. Refresh and try again.",
   "failed": "Target operation failed.",
-} as const satisfies Record<Exclude<WireReason, "shake-applied"> | "shake-applied_other" | "shake-applied_one", string>;
+} as const satisfies Record<Exclude<WireReason, "shake-applied" | "memories-rejected"> | "memories-rejected_other" | "shake-applied_other" | "memories-rejected_one" | "shake-applied_one", string>;

@@ -20,11 +20,11 @@ export default {
   feedback: {
     completed: "已完成",
     cancelled: "已取消",
-    failed: "失败",
-    unavailable: "失败",
-    running: "执行中",
+    failed: "操作失败",
+    unavailable: "现在不能执行",
+    running: "正在执行",
     unknown: "结果未知",
-    heading: "/{{command}} · {{status}}",
+    compact: { completed: "已压缩上下文", cancelled: "已取消压缩", failed: "压缩上下文失败", running: "正在压缩上下文" },
   },
   printable: { failed: "[结果无法显示]" },
 } as const;

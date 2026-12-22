@@ -6,14 +6,9 @@ import { useLayoutEffect } from "react";
 import type { ReactNode } from "react";
 import { Button } from "@mantine/core";
 import { PresentationContext } from "../presentation-context.ts";
-/**
- * Height-capped message content with a fade and a toggle. `compact` uses the short peer-message cap;
- * `more` is shown only while expanded and keeps the toggle available even when the content fits.
- * `revision` re-measures when the content changes without resizing the capped box.
- */
-type FoldedContentProps = { compact?: boolean; more?: ReactNode; revision: unknown; children: ReactNode };
+type FoldedContentProps = { revision: unknown; children: ReactNode };
 
-export function FoldedContent({ compact = false, more = null, revision, children }: FoldedContentProps) {
+export function FoldedContent({ revision, children }: FoldedContentProps) {
   const { t } = useTranslation();
   const contentRef = useRef<HTMLDivElement>(null);
   const context = useContext(PresentationContext);
@@ -33,6 +28,12 @@ export function FoldedContent({ compact = false, more = null, revision, children
     return () => observer.disconnect();
   }, [expanded, revision]);
 
+  useLayoutEffect(() => {
+    const node = contentRef.current;
+    const reveal = () => setExpanded(true);
+    node?.addEventListener("prk:reveal-quote", reveal);
+    return () => node?.removeEventListener("prk:reveal-quote", reveal);
+  }, []);
   const toggleExpanded = () => {
     context?.preserveDisclosure(contentRef.current);
     setExpanded((current) => !current);
@@ -40,12 +41,11 @@ export function FoldedContent({ compact = false, more = null, revision, children
   const collapsed = overflowing && !expanded;
   return (
     <>
-      <div ref={contentRef} className={`pi-message-fold${compact ? " is-compact" : ""}${expanded ? " is-expanded" : ""}${collapsed ? " is-collapsed" : ""}`} data-folded={collapsed || undefined}>
+      <div ref={contentRef} className={`pi-message-fold${expanded ? " is-expanded" : ""}${collapsed ? " is-collapsed" : ""}`} data-folded={collapsed || undefined}>
         {children}
       </div>
-      {expanded ? more : null}
-      {overflowing || more ? <Button className="pi-message-fold-toggle" data-action="toggle-message-fold" variant="subtle" size="compact-xs" type="button" onClick={toggleExpanded} aria-expanded={expanded}>
-        {expanded ? t("transcript.fold.collapse") : compact ? t("transcript.fold.expand") : t("transcript.fold.more")}
+      {overflowing ? <Button className="pi-message-fold-toggle" data-action="toggle-message-fold" variant="subtle" size="compact-xs" type="button" onClick={toggleExpanded} aria-expanded={expanded}>
+        {expanded ? t("transcript.fold.collapse") : t("transcript.fold.more")}
       </Button> : null}
     </>
   );

@@ -40,7 +40,7 @@ export function useTerminalAppearance({ host, term, fit, active, fontSize, curso
     const element = host.current;
     if (!active || !element?.isConnected) return undefined;
     let stale = false;
-    const stack = css(element, "--pi-font-mono");
+    const stack = css(element, "--pi-font-terminal");
     const remeasure = () => { if (!stale && term.current && fit.current) refont(term.current, fit.current, stack); };
     document.fonts.addEventListener("loadingdone", remeasure);
     void Promise.all([

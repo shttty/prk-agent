@@ -11,8 +11,8 @@ export function setScopedModels(ctx: NativeContext, target: NativeTarget, reques
   const session = target.state === "sleeping" && !target.readOnly ? undefined : requireIdle(target);
   const raw = request.args?.models;
   const models = Array.isArray(raw) ? raw : typeof raw === "string" ? raw.split(/\s+/u) : [];
-  if (!models.length || models.some((value) => typeof value !== "string" || !value.includes("/"))) throw new WireError("INVALID_REQUEST", "scoped-models requires one or more PROVIDER/MODEL values.");
-  if (models.length > limits.scopedModelsMax) throw new WireError("INVALID_REQUEST", `scoped-models supports at most ${limits.scopedModelsMax} models; no scope was changed.`);
+  if (!models.length || models.some((value) => typeof value !== "string" || !value.includes("/"))) throw new WireError("INVALID_REQUEST", "scoped-models requires one or more PROVIDER/MODEL values.", { reason: "scoped-models-invalid" });
+  if (models.length > limits.scopedModelsMax) throw new WireError("INVALID_REQUEST", `scoped-models supports at most ${limits.scopedModelsMax} models; no scope was changed.`, { reason: "scoped-models-too-many", max: limits.scopedModelsMax });
   const selected = models.map((value) => ({ model: availableModel(target, value as string) }));
   if (session) {
     session.setScopedModels(selected);

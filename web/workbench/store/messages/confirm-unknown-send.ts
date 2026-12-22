@@ -1,3 +1,4 @@
+import { awaitingSendStatus } from "./awaiting-send-status.ts";
 import type { StoreContext } from "../store-context-types.ts";
 import type { SendStatus } from "./message-types.ts";
 import { querySendStatus } from "./query-send-status.ts";
@@ -10,10 +11,10 @@ export function confirmUnknownSend(ctx: StoreContext, requestId: string): Promis
   if (inFlight) return inFlight;
   const sessionId = ctx.state.selectedSessionId;
   const entry = ctx.state.session.localMessages.get(requestId);
-  if (!sessionId || entry?.status !== "unknown" || entry.unconfirmable || !entry.streamId) return Promise.resolve(null);
+  if (!sessionId || !entry || !awaitingSendStatus(entry) || entry.unconfirmable || !entry.streamId) return Promise.resolve(null);
   const query = querySendStatus(ctx, sessionId, requestId, entry.streamId).then((result) => {
     if (!result) return null;
-    if (!ctx.disposed && ctx.state.selectedSessionId === sessionId && ctx.state.session.localMessages.get(requestId)?.status === "unknown") {
+    if (!ctx.disposed && ctx.state.selectedSessionId === sessionId && ctx.state.session.localMessages.get(requestId)?.status === entry.status) {
       const { snapshot, streamId } = ctx.state.session;
       const sameStream = entry.streamId === streamId;
       const completed = snapshot?.recentOperations?.some(({ requestIds }) => requestIds.includes(requestId));

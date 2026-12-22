@@ -11,7 +11,7 @@ import { assemblePluginConfigPlugin } from "../../../plugins/plugin-config/assem
 import { PLUGIN_CONFIG_PLUGIN_NAME } from "../../../plugins/plugin-config/plugin-identity.ts";
 import { assembleTerminalsPlugin } from "../../../plugins/terminals/assemble-terminals-plugin.ts";
 import { TERMINALS_PLUGIN_NAME } from "../../../plugins/terminals/plugin-identity.ts";
-import { sendMemoryNotice } from "../../memory-review/send-memory-notice.ts";
+import { sendMemoryNotice } from "../../../plugins/memory/send-memory-notice.ts";
 import { explicitLayerNames } from "../../memory/layers/explicit-layer-names.ts";
 import type { RuntimeContext } from "../runtime-state.ts";
 import { capabilityEnabled } from "../capabilities/is-capability-enabled.ts";
@@ -42,21 +42,19 @@ export function assembleBusinessPlugins(ctx: RuntimeContext, sessionManager: Ses
     }) },
     { name: MEMORY_PLUGIN_NAME, factory: assembleMemoryPlugin(ctx.memoryStore, {
       sessionId: ctx.sessionManager.getSessionId(), instance: ctx.target.id, source: "model",
-      ...(ctx.dependencies.projectId?.() === undefined ? {} : { project: ctx.dependencies.projectId()! }),
+      get project() { return ctx.dependencies.projectId?.(); },
     }, {
       enabled: () => capabilityEnabled(ctx, MEMORY_PLUGIN_GROUP) && capabilityEnabled(ctx, `tool:${MEMORY_TOOL_NAME}`, MEMORY_PLUGIN_GROUP), callableTools,
       ui: () => ctx.hostedUi,
+      sessions: ctx.dependencies.sessions,
       writable: () => toolEnabled(ctx, MEMORY_TOOL_NAME),
       toggleReadOnly: () => {
-        const memoryReadOnly = !readNativeSettings(sessionManager, ctx.dependencies.limits).memoryMode?.readOnly;
+        const memoryReadOnly = !readNativeSettings(sessionManager, ctx.dependencies.limits).memoryReadOnly;
         sessionManager.appendCustomEntry("gateway-native-session-state", { version: 1, memoryReadOnly });
-        if (memoryReadOnly) ctx.memoryReview?.interrupt();
         if (ctx.active) refreshToolDeclarations(ctx);
         return memoryReadOnly;
       },
-      input: (source) => { ctx.memoryReview?.input(source); },
       saved: async (result) => {
-        ctx.memoryReview?.saved();
         const explicit = ctx.memoryStore ? explicitLayerNames(ctx.memoryStore) : new Set<string>();
         const changes = result.changes.filter((change) => explicit.has(change.target));
         if (changes.length && ctx.callbackSession) await sendMemoryNotice(ctx.callbackSession, { source: "control", changes });

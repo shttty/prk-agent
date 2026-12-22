@@ -49,7 +49,7 @@ export async function openSession(ctx: HostContext, actor: string, { project, la
     throw new Error(`Session ${sessionId} was created but its subscription could not be saved: ${String(error)}. Inspect it before retrying.`, { cause: error });
   }
   try {
-    await ctx.peerMessages.messaging.send(actor, { to: sessionId, message: body, expectReply: false });
+    await ctx.peerMessages.messaging.notify(actor, sessionId, body);
   } catch (error) {
     if (shouldSubscribe) {
       try { ctx.methods.manageSubscription(actor, { action: "unsubscribe", sessionId }); }

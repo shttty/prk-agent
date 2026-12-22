@@ -1,10 +1,11 @@
 import { useContext, useCallback, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { ThreadPrimitive, unstable_useThreadMessageIds, useAui, useAuiState } from "@assistant-ui/react";
+import { unstable_useThreadMessageIds, useAui, useAuiState } from "@assistant-ui/react";
 import { defaultRangeExtractor, useVirtualizer } from "@tanstack/react-virtual";
 import { useScrollTelemetry } from "./use-scroll-telemetry.ts";
 import { useWorkbench } from "../../workbench/subscription/use-workbench.ts";
 import { PresentationContext } from "./presentation-context.ts";
-import { MessageView } from "./MessageView.tsx";
+import { TranscriptRow } from "./TranscriptRow.tsx";
+import { groupArrivals } from "./messages/peer/group-arrivals.ts";
 import { HistoryPagination } from "./HistoryPagination.tsx";
 import { AnswerAnchor } from "./AnswerAnchor.tsx";
 import { estimateMessageHeight } from "./estimate-message-height.ts";
@@ -26,18 +27,14 @@ type PrependState = { firstId: string | undefined; anchor: PresentationAnchor | 
 const PAGE_KEY = -1;
 const SIZE = { width: 720, margin: 32, gap: 15.2 };
 
-function TranscriptMessage() {
-  const message = useAuiState((state) => state.message);
-  return <MessageView message={projectedMessage(message)} />;
-}
-const COMPONENTS = { Message: TranscriptMessage };
 
 export function TranscriptList({ ref, viewportRef, history, following, mayFollow }: TranscriptListProps) {
   const display = useContext(PresentationContext)?.transcriptDisplay;
   const cells = useWorkbench((state) => state.session.snapshot?.kernelCells);
   const imageCounts = useMemo(() => new Map(cells?.filter(({ imageCount }) => imageCount > 0).map(({ toolCallId, imageCount }) => [toolCallId, imageCount])), [cells]);
-  const ids = unstable_useThreadMessageIds();
+  const messageIds = unstable_useThreadMessageIds();
   const aui = useAui();
+  const { keys: ids, rows, batches, indices } = useMemo(() => groupArrivals(messageIds, aui.thread().getState().messages), [messageIds, aui]);
   const [prepend, setPrepend] = useState<PrependState | null>(null);
   const firstId = ids[0];
   const prepended = prepend && firstId !== prepend.firstId;
@@ -51,7 +48,7 @@ export function TranscriptList({ ref, viewportRef, history, following, mayFollow
   const container = useRef<HTMLDivElement | null>(null);
   const pendingReveal = useRef<{ id: string; options?: RevealOptions } | null>(null);
   const aligningPrepend = useRef<PresentationAnchor | null>(null);
-  const prependIndex = prepended ? ids.indexOf(prepend.anchor?.key ?? "") : -1;
+  const prependIndex = prepended ? rows.get(prepend.anchor?.key ?? "") ?? -1 : -1;
   const heights = useRef(new Map<string | number | undefined, RowHeight>());
   const [geometry, setGeometry] = useState(SIZE);
   const getItemKey = useCallback((index: number) => pageRows && index === 0 ? PAGE_KEY : ids[index - pageRows] ?? index, [ids, pageRows]);
@@ -62,7 +59,9 @@ export function TranscriptList({ ref, viewportRef, history, following, mayFollow
       if (pageRows && index === 0) return 22;
       const measured = heights.current.get(getItemKey(index));
       if (measured?.width === geometry.width && measured.display === display) return measured.height;
-      const row = aui.thread().getState().messages[index - pageRows];
+      const position = indices[index - pageRows];
+      if (batches.has(String(getItemKey(index)))) return 36;
+      const row = position === undefined ? undefined : aui.thread().getState().messages[position];
       return estimateMessageHeight(row && projectedMessage(row), geometry.width, display, imageCounts);
     },
     // measure() clears TanStack's cache on geometry/display changes. Reuse only matching boxes for estimates.
@@ -136,7 +135,7 @@ export function TranscriptList({ ref, viewportRef, history, following, mayFollow
   }, [geometry.width, display, virtualizer, measureMounted]);
 
   const revealMounted = useCallback((id: string, options?: RevealOptions) => {
-    const offset = messageScrollOffset(viewportRef.current, id, options);
+    const offset = messageScrollOffset(viewportRef.current, id, options, virtualizer.measureElement);
     if (offset === undefined) return false;
     if (offset === null) return true;
     command("reveal", () => virtualizer.scrollToOffset(offset, { behavior: options?.behavior ?? "instant" }));
@@ -160,7 +159,7 @@ export function TranscriptList({ ref, viewportRef, history, following, mayFollow
     revealMessage(id, options) {
       pendingReveal.current = null;
       if (id === undefined) return false;
-      const index = ids.indexOf(id);
+      const index = rows.get(id) ?? -1;
       if (index < 0) return false;
       if (!revealMounted(id, options)) {
         pendingReveal.current = { id, options };
@@ -173,8 +172,9 @@ export function TranscriptList({ ref, viewportRef, history, following, mayFollow
       const viewport = viewportRef.current;
       // At the pager (including its gap), TanStack sees the pager key rather
       // than the old first message. Retain the first visible message instead.
-      const onPager = viewport && pageRows && virtualizer.getVirtualItemForOffset(viewport.scrollTop)?.key === PAGE_KEY;
-      setPrepend({ firstId, anchor: viewport && onPager ? visiblePresentationAnchor(viewport) : null });
+      const top = viewport && pageRows ? virtualizer.getVirtualItemForOffset(viewport.scrollTop)?.key : null;
+      const rekeys = top === firstId && firstId && batches.has(firstId);
+      setPrepend({ firstId, anchor: viewport && (top === PAGE_KEY || rekeys) ? visiblePresentationAnchor(viewport) : null });
     },
   }));
   useLayoutEffect(() => {
@@ -196,14 +196,14 @@ export function TranscriptList({ ref, viewportRef, history, following, mayFollow
   }, [command, prepended, prepend, viewportRef, virtualizer]);
   useLayoutEffect(() => {
     const reveal = pendingReveal.current;
-    if (reveal && (!ids.includes(reveal.id) || revealMounted(reveal.id, reveal.options))) pendingReveal.current = null;
+    if (reveal && (!rows.has(reveal.id) || revealMounted(reveal.id, reveal.options))) pendingReveal.current = null;
     // A live row can replace the optimistic row without changing the item count.
     if (mayFollow()) command("follow", () => pinToEnd(virtualizer, tail, viewportRef.current));
-  }, [command, items, ids, revealMounted, mayFollow, virtualizer, tail, viewportRef]);
+  }, [command, items, rows, revealMounted, mayFollow, virtualizer, tail, viewportRef]);
 
   return <div className="pi-transcript-list" ref={setContainer} hidden={count === 0}>
     {items.map(({ index, key }) => <div key={key === PAGE_KEY ? "history-pagination" : `message:${key}`} className="pi-transcript-item" data-index={index} ref={virtualizer.measureElement}>
-      {key === PAGE_KEY ? <HistoryPagination page={history.page} loadMore={history.loadMore} ready={history.ready} /> : <ThreadPrimitive.Unstable_MessageById messageId={String(key)} components={COMPONENTS} />}
+      {key === PAGE_KEY ? <HistoryPagination page={history.page} loadMore={history.loadMore} ready={history.ready} /> : <TranscriptRow id={String(key)} messages={batches.get(String(key))} />}
     </div>)}
     <AnswerAnchor viewportRef={viewportRef} following={following} tailId={tailId} tail={tail} running={running} measureMounted={measureMounted} />
   </div>;

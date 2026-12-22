@@ -8,8 +8,8 @@ export type MemoryOperation = { target: MemoryTarget } & (
   | { action: "replace"; content: string; old_text: string }
   | { action: "remove"; old_text: string }
 );
-/** Who writes and for which session scope; review may only write `review` layers. */
-export interface MemoryContext extends LayerScope { sessionId: string; source: "model" | "review" | "human" }
+/** Who writes and which scope was explicitly selected by main. */
+export interface MemoryContext extends LayerScope { sessionId: string; source: "model" | "human"; selected?: "project" | "instance" }
 export interface MemoryUsage { target: MemoryTarget; instance?: string; project?: string; chars: number; limit: number; soft: boolean; overLimit: boolean }
 export interface MemoryChange { target: MemoryTarget; instance?: string; project?: string; action: MemoryOperation["action"]; before?: string; after?: string }
 export interface MemoryDocument extends MemoryUsage { entries: string[]; deleted?: boolean; projectName?: string }
@@ -37,6 +37,7 @@ export interface MemoryStore {
   apply(request: unknown, context: MemoryContext): MemoryResult;
   /** Frozen prompt text for a session scope; "" when disabled or misconfigured. */
   render(scope: LayerScope & { projectName?: string }): string;
+  listProjects(): import("./projects/project-record-types.ts").StoredProjectRecord[];
   list(instances: readonly string[]): MemoryListing;
   deleteInstance(instance: string): void;
   config(file: LayerConfigFile): LayerConfigView;

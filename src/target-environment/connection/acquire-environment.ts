@@ -6,6 +6,7 @@ import type { EnvironmentsContext, EnvironmentRecord } from "./connection-state.
 import { observeWrapper } from "./observe-wrapper.ts";
 import { startEnvironment } from "./start-environment.ts";
 import { retireEnvironment } from "./retire-environment.ts";
+import { inspectPython } from "./inspect-python.ts";
 
 export async function acquireEnvironment(ctx: EnvironmentsContext, id: string): Promise<TargetEnvironmentLease> {
   let record = ctx.records.get(id);
@@ -43,8 +44,16 @@ export async function acquireEnvironment(ctx: EnvironmentsContext, id: string): 
   try { info = await current.ready; }
   catch (error) { current.consumers--; throw error; }
   let released = false;
-  return {
+
+  const lease: TargetEnvironmentLease = {
     connection: current.connection, info, generation: current.generation, signal: current.abort.signal,
+    inspectPython(python, timeoutMs) {
+      if (current.inspection?.python === python) return current.inspection.result;
+      const result = inspectPython(lease, python, timeoutMs);
+      current.inspection = { python, result };
+      void result.catch(() => { if (current.inspection?.result === result) delete current.inspection; });
+      return result;
+    },
     retire: (reason) => retireEnvironment(ctx, current, reason),
     release: async () => {
       if (released) return current.closing;
@@ -52,4 +61,5 @@ export async function acquireEnvironment(ctx: EnvironmentsContext, id: string): 
       if (--current.consumers === 0) await retireEnvironment(ctx, current, new Error("Last target consumer released"));
     },
   };
+  return lease;
 }

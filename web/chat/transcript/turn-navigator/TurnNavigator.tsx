@@ -15,12 +15,14 @@ import type { TurnNavigatorProps } from "./turn-navigator-types.ts";
 import { useFisheyeRail } from "./use-fisheye-rail.ts";
 import { useTouchScrub } from "./use-touch-scrub.ts";
 import { useTurnNavigation } from "./use-turn-navigation.ts";
+import { TranscriptSearch } from "../TranscriptSearch.tsx";
+import type { TranscriptSearchModel } from "../use-transcript-search.ts";
 
 const OVERSCAN = 6;
 const PILL_EDGE_PAD_PX = 18;
 
 /** Right-edge virtualized turn rail with unified soft-fisheye arc, compact single-line pill, and touch scrubbing. */
-export const TurnNavigator = memo(function TurnNavigator(props: TurnNavigatorProps) {
+export const TurnNavigator = memo(function TurnNavigator(props: TurnNavigatorProps & { search?: TranscriptSearchModel }) {
   const { t } = useTranslation();
   const { items, activeTurn, busyTurn, navigate } = useTurnNavigation(props);
   const navRef = useRef<HTMLElement>(null);
@@ -54,7 +56,8 @@ export const TurnNavigator = memo(function TurnNavigator(props: TurnNavigatorPro
     scrubOffsetY,
   });
 
-  if (items.length < 2) return null;
+  const search = props.search && <TranscriptSearch model={props.search} turns={items} navigate={navigate} />;
+  if (items.length < 2) return search ?? null;
 
   const effectiveHeight = viewHeight > 0 ? viewHeight : layout.totalSize;
   const visible = layout.visibleIndexes(scrollOffset, effectiveHeight, OVERSCAN, shownIndex ?? undefined);
@@ -72,6 +75,7 @@ export const TurnNavigator = memo(function TurnNavigator(props: TurnNavigatorPro
   if (viewHeight > 0 && scrollOffset < layout.totalSize - viewHeight - 1) scrollerClasses.push("has-bottom-fade");
 
   return (
+    <>{search}
     <nav
       ref={navRef}
       className={navClasses.join(" ")}
@@ -158,5 +162,6 @@ export const TurnNavigator = memo(function TurnNavigator(props: TurnNavigatorPro
         </div>
       )}
     </nav>
+    </>
   );
 });

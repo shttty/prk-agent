@@ -15,13 +15,14 @@ function cpuReading(percent: number | null) {
   return percent === null ? "—" : `${percent.toFixed(1)}%`;
 }
 
-type ProcessesSectionProps = { processes: readonly MonitoredProcess[] | undefined; truncated: boolean | undefined };
+type ProcessesSectionProps = { detailed: boolean; processes: readonly MonitoredProcess[] | undefined; truncated: boolean | undefined };
 
 /** The folded summary excludes roots and runner helpers; the expanded tree includes them. */
-export function ProcessesSection({ processes, truncated }: ProcessesSectionProps) {
+export function ProcessesSection({ detailed, processes, truncated }: ProcessesSectionProps) {
   const { t } = useTranslation();
   if (!processes) return null;
   const { count, detached, text, cpuPercent: totalCpu, cpuCount } = processSummary(processes, truncated);
+  if (!count && !detailed) return null;
   if (!count) return <section className="pi-monitor-section" id="monitor-processes" data-count={0} aria-label={t("monitor.processes.emptyLabel")}><SectionTitle flush>{t("monitor.processes.emptyTitle")} <span className="pi-monitor-summary">{t("monitor.processes.none")}</span></SectionTitle></section>;
   return <FoldSection name="processes" title={t("monitor.processes.title")} summary={text} id="monitor-processes" data-count={count} data-detached={detached} aria-label={t("monitor.processes.label")} details={[
     [t("monitor.processes.total"), truncated ? t("monitor.processes.partialCount", { count }) : t("monitor.processes.count", { count })], [t("monitor.processes.detachedLabel"), t("monitor.processes.detachedCount", { count: detached })],

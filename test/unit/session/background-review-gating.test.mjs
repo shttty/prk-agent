@@ -4,8 +4,6 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { fauxAssistantMessage, fauxProvider, fauxToolCall, getCurrentTools } from "@earendil-works/pi-ai";
-import { MemoryStore } from "../../../src/sessions/memory/assemble-memory.ts";
-import { createMemoryReview } from "../../../src/sessions/memory-review/assemble-memory-review.ts";
 import { createLearningReview } from "../../../src/sessions/learning-review/assemble-learning-review.ts";
 import { SkillLibrary } from "../../../src/sessions/skill-library/assemble-skill-library.ts";
 import { ToolLibrary } from "../../../src/codemode/tool-library/assemble-tool-library.ts";
@@ -33,32 +31,6 @@ function runtimeFrom(responses) {
   }));
   return { model: provider.getModel("faux"), runtime: { streamSimple: (model, context, options) => provider.provider.streamSimple(model, context, options) }, calls };
 }
-
-test("memory review skips disabled sessions and passes cacheRetention none when enabled", async (t) => {
-  const root = mkdtempSync(join(tmpdir(), "prk-mem-rev-"));
-  t.after(() => rmSync(root, { recursive: true, force: true }));
-  const store = new MemoryStore({ directory: root, enabled: true });
-  const { model, runtime, calls } = runtimeFrom([() => fauxAssistantMessage("Nothing to save.")]);
-  const notices = [];
-  const session = fakeSession("sess-mem", model, notices);
-  let enabled = false;
-  const review = createMemoryReview(session, runtime, store, { sessionId: "sess-mem", instance: "box" }, { userTurns: 1, toolCalls: 1 }, () => enabled);
-
-  review.input("interactive");
-  session.emit({ type: "tool_execution_end", toolName: "bash" });
-  session.emit({ type: "agent_settled", aborted: false });
-  await new Promise((resolve) => setTimeout(resolve, 20));
-  assert.equal(calls.length, 0, "disabled memory capability must never trigger review");
-
-  enabled = true;
-  session.emit({ type: "tool_execution_end", toolName: "bash" });
-  session.emit({ type: "agent_settled", aborted: false });
-  await until(() => calls.length === 1, "enabled memory review runs");
-  assert.equal(calls[0].sessionId, "sess-mem");
-  assert.equal(calls[0].cacheRetention, "none");
-  assert.deepEqual(calls[0].tools, ["memory"]);
-  await review.close();
-});
 
 test("learning review gates tools by capability, writes staging skill/tool, and sends notice only on change", async (t) => {
   const root = mkdtempSync(join(tmpdir(), "prk-learn-rev-"));

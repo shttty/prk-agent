@@ -14,6 +14,11 @@ import { startSDKRuntime } from "../conversation/start-sdk-runtime.ts";
 export async function createConversation(ctx: RuntimeContext): Promise<RuntimeConversation> {
   const conversation = { extensionHandlers: createExtensionHandlerScope(), host: undefined } as ConversationContext;
   await discoverResources(ctx, conversation);
+  const environment = await ctx.environments.acquire(ctx.target.id);
+  try {
+    const facts = await environment.inspectPython(ctx.pythonRuntime.python, ctx.dependencies.targetRequestTimeoutMs);
+    conversation.target = { ...ctx.target, facts };
+  } finally { await environment.release(); }
   conversation.persisted = readNativeSessionState(ctx.sessionManager, ctx.dependencies.limits);
   conversation.selectedModel = selectModel(ctx, conversation.persisted);
   conversation.selectedThinkingLevel = conversation.persisted.thinkingLevel ?? ctx.dependencies.thinkingLevel;

@@ -65,7 +65,7 @@ export interface SessionRetarget {
 
 
 export interface NativeSessionState {
-  readonly memoryMode?: { readonly readOnly: boolean; readonly entryId: string };
+  readonly memoryReadOnly?: boolean;
   readonly model?: string;
   readonly thinkingLevel?: PersistedThinkingLevel;
   readonly speed?: { readonly model: string; readonly level: SpeedLevel };

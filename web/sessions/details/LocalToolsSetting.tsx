@@ -24,6 +24,6 @@ export function LocalToolsSetting({ actions, blocked }: LocalToolsSettingProps) 
     description={t("sessionDetails.localToolsSetting.hint")}
     checked={localTools === true}
     disabled={blocked || !action || action.enabled === false}
-    onChange={(event) => void actions.executeNativeAction("local-tools", { enabled: event.currentTarget.checked }, { transcript: false })}
+    onChange={(event) => void actions.executeNativeAction("local-tools", { enabled: event.currentTarget.checked })}
   />;
 }

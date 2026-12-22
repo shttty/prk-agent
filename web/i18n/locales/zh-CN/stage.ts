@@ -1,4 +1,11 @@
 export default {
+  dock: {
+    move: "移动标签组",
+    more: "更多标签",
+    resize: "调整分屏大小",
+    failed: "无法显示面板",
+    retry: "重试"
+  },
   controls: {
     collapse: "收起工作区",
     expand: "展开工作区",

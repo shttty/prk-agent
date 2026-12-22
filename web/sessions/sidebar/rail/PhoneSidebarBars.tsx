@@ -9,7 +9,7 @@ type PhoneSidebarTopProps = { creating: boolean; onCreate: () => void; onCreateP
 /** Phone drawer: the one top row (view tabs, new session/project menu, close); the drawer itself has no title bar. */
 export function PhoneSidebarTop({ creating, onCreate, onCreateProject, onAddTarget, onClose, viewSwitch }: PhoneSidebarTopProps) {
   const { t } = useTranslation();
-  return <Flex align="center" gap={6} h={50} pl={10} pr={8} flex="none" className="management-phone-bar">
+  return <Flex align="center" gap={6} h={58} pl={10} pr={8} flex="none" className="management-phone-bar">
     {viewSwitch}
     <Box flex={1} />
     <CreateMenu mobile creating={creating} onCreate={onCreate} onCreateProject={onCreateProject} onAddTarget={onAddTarget} />

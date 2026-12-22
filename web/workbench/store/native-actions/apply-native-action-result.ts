@@ -23,6 +23,7 @@ import { clearSessionState } from "../selection/clear-session-state.ts";
 import { replaceViewQuery } from "../selection/replace-view-query.ts";
 import { upsertNativeFeedback } from "./upsert-native-feedback.ts";
 import { setError } from "../notices/set-error.ts";
+import { nativeCodeText } from "../../payloads/native-code-text.ts";
 import { addActivity } from "../notices/add-activity.ts";
 import { lightSettingChanges } from "./light-setting-changes.ts";
 import { LIGHT_SETTINGS, updateLightSetting } from "./update-light-setting.ts";
@@ -33,11 +34,21 @@ const QUIET_NOTICES = {
   clone: "nativeActions.result.clone",
 } as const;
 
+const ACTIVITY_TITLE_KEYS = {
+  completed: "nativeActions.activity.completed",
+  running: "nativeActions.activity.running",
+  failed: "nativeActions.activity.failed",
+  cancelled: "nativeActions.activity.cancelled",
+  unavailable: "nativeActions.activity.unavailable",
+  unknown: "nativeActions.activity.unknown",
+} as const;
+const ACTIVITY_TITLES: Partial<Record<string, (typeof ACTIVITY_TITLE_KEYS)[keyof typeof ACTIVITY_TITLE_KEYS]>> = ACTIVITY_TITLE_KEYS;
+
 /** Show a native action's outcome: the transcript feedback and every page effect its `data` asks for. */
-export async function applyNativeActionResult(ctx: StoreContext, result: unknown, fallback: NativeFallback, { transcript = true, preserveDraft = false }: { transcript?: boolean; preserveDraft?: boolean } = {}): Promise<NativeFeedback> {
+export async function applyNativeActionResult(ctx: StoreContext, result: unknown, fallback: NativeFallback, { transcript = true, preserveDraft = false, reportFailure = true }: { transcript?: boolean; preserveDraft?: boolean; reportFailure?: boolean } = {}): Promise<NativeFeedback> {
   const feedback: NativeFeedback = nativeActionResult(result)
     ? { ...result, requestId: safeText(result.requestId) || fallback.requestId, action: safeText(result.action) || fallback.action }
-    : { ...fallback, status: "failed", message: fallback.message || t("nativeActions.result.invalid") };
+    : { ...fallback, status: "failed" };
   const completed = feedback.status === "completed";
   const isCurrent = sessionRequestCurrent(ctx);
   const data = isRecord(feedback.data) ? feedback.data : {};
@@ -102,8 +113,11 @@ export async function applyNativeActionResult(ctx: StoreContext, result: unknown
     const quiet = feedback.action === "export" ? t("nativeActions.result.exported", { filename: safeText(data.filename) || t("nativeActions.result.sessionFile") }) : key ? t(key) : undefined;
     if (quiet) setNotice(ctx, quiet, "notice");
   }
+  const outcome = nativeCodeText(feedback.code, feedback.params);
   if (transcript && !(feedback.action === "compact" && feedback.status === "running")) upsertNativeFeedback(ctx, feedback);
-  else if (!["completed", "running"].includes(feedback.status)) setError(ctx, feedback.message || t("nativeActions.result.failed"));
-  addActivity(ctx, { title: t("nativeActions.result.activity", { status: feedback.status }), time: new Date().toISOString(), meta: feedback.message || feedback.action, tone: ["completed", "running"].includes(feedback.status) ? "" : "error" });
+  else if (reportFailure && !["completed", "running"].includes(feedback.status)) setError(ctx, outcome || t("nativeActions.result.failed"));
+  const succeeded = ["completed", "running"].includes(feedback.status);
+  // A control's successful change is visible on the control itself; the activity log keeps typed commands and failures.
+  if (transcript || !succeeded) addActivity(ctx, { title: t(ACTIVITY_TITLES[feedback.status] ?? ACTIVITY_TITLE_KEYS.unknown), time: new Date().toISOString(), meta: outcome, tone: succeeded ? "" : "error" });
   return feedback;
 }

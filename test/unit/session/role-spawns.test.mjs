@@ -107,7 +107,7 @@ test("derived sessions render delegation policy only when their role explicitly 
 });
 
 test("saving roles from the settings page preserves valid delegation and omits blank values", () => {
-  const custom = { prompt: "Let the lead coordinate." };
+  const custom = { scope: "session", prompt: "Let the lead coordinate." };
   const draft = { ...defaultsDraft, delegation: "custom", delegationPolicies: { custom } };
   const { roles } = buildDerivationPayload(draft, { lead: { delegation: "custom" }, plain: { delegation: "" } }, {});
   assert.deepEqual(roles, { lead: { delegation: "custom" }, plain: {} });
@@ -125,18 +125,18 @@ test("peer etiquette and deep observation are gated on the relevant tools, not s
 
 test("persist custom policies and only changed factory fields, preserving omitted and empty spawns", () => {
   const builtinPolicies = {
-    always: { description: "Factory summary", prompt: "Factory prompt" },
-    eager: { prompt: "Eager prompt" },
+    always: { scope: "session", description: "Factory summary", prompt: "Factory prompt" },
+    eager: { scope: "session", prompt: "Eager prompt" },
   };
-  const custom = { prompt: "Only use the lead", spawns: ["task"] };
+  const custom = { scope: "session", prompt: "Only use the lead", spawns: ["task"] };
   const derivation = buildDerivationPayload({ ...defaultsDraft, delegationPolicies: {
     ...builtinPolicies,
     always: { ...builtinPolicies.always, description: "", spawns: [] },
     custom,
-    open: { prompt: "May spawn any role" },
+    open: { scope: "session", prompt: "May spawn any role" },
   } }, {}, builtinPolicies);
   assert.deepEqual(derivation.delegationPolicies, {
-    always: { description: "", spawns: [] }, custom, open: { prompt: "May spawn any role" },
+    always: { description: "", spawns: [] }, custom, open: { scope: "session", prompt: "May spawn any role" },
   });
   assert.deepEqual(parseDerivationConfig({ derivation }).delegationPolicies.custom, custom);
   assert.equal(Object.hasOwn(buildDerivationPayload({ ...defaultsDraft, delegationPolicies: builtinPolicies }, {}, builtinPolicies), "delegationPolicies"), false);
@@ -145,12 +145,12 @@ test("persist custom policies and only changed factory fields, preserving omitte
 test("main prompt drops hardcoded 10s/no-children copy and appends optional instructions", () => {
   const base = renderMain();
   assert.doesNotMatch(base, /timeout=10|10 seconds|Main has no child sessions/);
-  assert.match(renderMain("Prefer small for quick checks."), /Prefer small for quick checks\.\n<\/main>$/);
+  assert.match(renderMain("Prefer small for quick checks."), /Prefer small for quick checks\.$/);
   assert.equal(renderMain("   "), base);
 });
 
 test("main enables session_spawn according to its delegation policy spawns list", () => {
-  const policies = { ...DEFAULT_DELEGATION_POLICIES, closed: { prompt: "No children.", spawns: [] } };
+  const policies = { ...DEFAULT_DELEGATION_POLICIES, closed: { scope: "main", prompt: "No children.", spawns: [] } };
   const check = (delegation) => toolEnabled({
     delegation,
     toolMode: "direct",
@@ -159,7 +159,7 @@ test("main enables session_spawn according to its delegation policy spawns list"
     sessionOptions: { delegation: "eager" },
     dependencies: {
       capabilityDefaults: () => ({ capabilities: {}, localTools: false }),
-      sessions: { isMain: () => true, isUserSession: () => true, delegationSettings: () => ({ delegation: "triage", delegationPolicies: policies }) },
+      sessions: { isMain: () => true, isUserSession: () => true, delegationSettings: () => ({ scope: "main", delegation: "triage", delegationPolicies: policies }) },
     },
     target: { capabilities: {} },
     sessionManager: { getSessionId: () => "main-1" },

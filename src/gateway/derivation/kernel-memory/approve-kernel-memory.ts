@@ -21,12 +21,12 @@ export async function approveKernelMemory(ctx: HostContext, pending: PendingKern
   pending.set(requestId, { owner, resolve });
   signal.addEventListener("abort", cancel, { once: true });
   try {
-    void ctx.peerMessages.messaging.send(sessionId, { to: owner, expectReply: false, message: [
+    void ctx.peerMessages.messaging.notify(sessionId, owner, [
       `Child session ${label} requests a temporary kernel memory increase from ${current} bytes to ${max}.`,
       `requestId: ${requestId}`,
       "Use kernel_memory_decide with the request_id above. If unsure, ask your parent first.",
       `Reason: ${reason}`,
-    ].join("\n") }).catch(reject);
+    ].join("\n")).catch(reject);
     return await promise;
   } finally {
     signal.removeEventListener("abort", cancel);

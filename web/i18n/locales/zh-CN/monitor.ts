@@ -1,7 +1,7 @@
 export default {
   button: {
     label: "监控",
-    title: "监控",
+    title: "监控：1 分钟负载 {{load}} · 内存 {{memory}}",
   },
   alerts: {
     exited: "kernel 已退出",
@@ -69,6 +69,7 @@ export default {
     clear: "清空变量",
   },
   machine: {
+    now: "现在",
     label: "机器",
     cores_other: "{{count}} 核",
     memory: "内存",
@@ -85,6 +86,10 @@ export default {
     usage: "内存占用",
   },
   panel: {
+    todo: "任务清单",
+    letters: "本轮信箱",
+    more: "详细监控",
+    less: "收起详细监控",
     sleeping: "会话休眠，显示最后一次采集。",
     label: "监控",
     title: "监控",
@@ -150,6 +155,10 @@ export default {
   },
   facts: {
     memory: "内存",
+  },
+  tasks: {
+    todo: "任务清单 {{done}}/{{total}}",
+    running_other: "{{count}} 个子会话运行中",
   },
   processSummary: {
     detached_other: "{{count}} 脱管",

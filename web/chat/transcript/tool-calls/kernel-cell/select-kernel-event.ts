@@ -7,8 +7,7 @@ export type KernelEventMessage = {
   outputPreview?: { preview?: string };
   details: { sessionId: string; kernelId?: string; cellId: string; toolCallId: string; kind: string; eventId: string; step?: number; startedAt?: number; outcome?: string; finishedAt?: number; reason?: string; cause?: string; elapsedMs?: number; activeMs?: number; truncated?: boolean; imageCount?: number;
     kernelFooter?: unknown;
-    kernelResults?: unknown;
-    lateCallbacks?: readonly { name: string }[] };
+    kernelResults?: unknown };
 };
 
 function isKernelEventMessage(message: unknown): message is KernelEventMessage {

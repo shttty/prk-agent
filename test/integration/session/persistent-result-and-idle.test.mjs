@@ -126,7 +126,7 @@ test("waking and recovering an owner scan durable child history", async (t) => {
   manager.appendCustomEntry("kernel-cell-result", { ...cell, finishedAt: 20, outcome: "aborted", reason: "kernel 重启",
     result: { content: [], details: { outcome: "aborted", reason: "kernel 重启", cause: "reset", affectedCells: [] } } });
 
-  const config = parsePrkConfig({ monitor: { enabled: false }, memory: { review: false }, targetCacheRoot: join(f.root, "target"),
+  const config = parsePrkConfig({ monitor: { enabled: false }, targetCacheRoot: join(f.root, "target"),
     targetUploadsRoot: join(f.root, "uploads"), session: { workerTools: "direct" } }, {
     instances: [{ id: f.target, label: "Owned fixture", cwd: f.cwd, python: process.env.PI_TEST_PYTHON, local: true }],
   });

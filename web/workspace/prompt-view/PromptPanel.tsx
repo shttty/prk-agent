@@ -1,9 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { Button, DownloadTrigger, Group, Loader, Stack, Text } from "@mantine/core";
 import { IconDownload, IconRefresh } from "@tabler/icons-react";
-import type { DockviewPanelApi } from "dockview-react";
 import InlineAlert from "../../design-system/inline-alert/InlineAlert.tsx";
-import { useVisible } from "../editor-dock/use-visible.ts";
 import { useEditorContext } from "../file-editor/use-editor-context.ts";
 import { PromptMessages } from "./PromptMessages.tsx";
 import { PromptSystem } from "./PromptSystem.tsx";
@@ -13,9 +11,9 @@ import "../file-editor/file-editor.css";
 import "./prompt-view.css";
 
 /** The debug tool that shows what the session last sent to its model: system sections, tools and messages, each compared with the request before it. Read when first shown and on refresh. */
-export function PromptPanel({ api }: { api: DockviewPanelApi }) {
+export function PromptPanel({ visible }: { visible: boolean }) {
   const { t } = useTranslation();
-  const { state, reload } = usePromptReport(useVisible(api));
+  const { state, reload } = usePromptReport(visible);
   const { loadPromptPart } = useEditorContext();
   const report = state.status === "ok" ? state.report : null;
   const latest = report?.latest ?? null;

@@ -31,7 +31,7 @@ test("the inline shake group switches off both the command and entry_read withou
   const rejected = await f.send(id, "/shake keep=0");
   assert.equal(rejected.accepted, false);
   assert.equal(rejected.executed, false);
-  assert.match(rejected.error, /plugin group is disabled/u);
+  assert.equal(rejected.code, "plugin-group-disabled");
   assert.equal(f.provider.state.callCount, callCount);
   assert.equal((await catalog()).target.current.requiresReload, false);
 

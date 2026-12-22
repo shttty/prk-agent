@@ -16,6 +16,8 @@ export default {
     secondary: "Secondary text / {{surface}}",
   },
   library: {
+    tideLight: "Tide Light",
+    tideDark: "Tide Dark",
     lightTheme: "Light theme",
     darkTheme: "Dark theme",
     auto: "Use system setting",

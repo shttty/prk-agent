@@ -9,6 +9,6 @@ export function parseDerivationChange(request: unknown): DerivationChange<Resolv
     invalid("settings require exactly {derivation: object, delegation}");
   }
   const derivation = parseDerivationConfig(request);
-  if (typeof request.delegation !== "string" || !Object.hasOwn(derivation.delegationPolicies, request.delegation)) invalid("delegation must reference a configured delegation policy");
+  if (typeof request.delegation !== "string" || derivation.delegationPolicies[request.delegation]?.scope !== "session") invalid("delegation must reference a configured delegation policy with scope session");
   return { derivation, delegation: request.delegation };
 }

@@ -15,7 +15,7 @@ export function SettingChoices({ kind, actions }: { kind: SettingKind; actions: 
   const { modelValue, selectedModel, speed, speedDisabled, thinkingLevel, thinkingLevels, thinkingDisabled, thinkingPlaceholder, toolMode, toolModeDisabled } = useComposerSettings();
   if (kind === "speed") {
     if (!selectedModel?.supportsSpeed) return null;
-    const choose = (level: string) => { void actions.executeNativeAction("speed", { model: modelValue, level }, { transcript: false }); };
+    const choose = (level: string) => { void actions.executeNativeAction("speed", { model: modelValue, level }); };
     return (
       <div id="chat-speed-menu" data-setting-value={speed}>
         {Object.entries(SPEED_LABELS).map(([level, label]) => (
@@ -27,7 +27,7 @@ export function SettingChoices({ kind, actions }: { kind: SettingKind; actions: 
     );
   }
   if (kind === "thinking") {
-    const choose = (level: string) => { if (level !== thinkingLevel) void actions.executeNativeAction("thinking", { level }, { transcript: false }); };
+    const choose = (level: string) => { if (level !== thinkingLevel) void actions.executeNativeAction("thinking", { level }); };
     return (
       <div id="chat-thinking-menu" data-setting-value={thinkingLevel || ""}>
         {thinkingLevels.length ? thinkingLevels.map((level) => (
@@ -36,7 +36,7 @@ export function SettingChoices({ kind, actions }: { kind: SettingKind; actions: 
       </div>
     );
   }
-  const choose = (mode: string) => { if (mode !== toolMode) void actions.executeNativeAction("tool-mode", { mode }, { transcript: false }); };
+  const choose = (mode: string) => { if (mode !== toolMode) void actions.executeNativeAction("tool-mode", { mode }); };
   return (
     <div id="chat-tool-mode-menu" data-setting-value={toolMode || ""}>
       {TOOL_MODES.map((mode) => (

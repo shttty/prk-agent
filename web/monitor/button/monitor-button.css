@@ -1,26 +1,30 @@
-/* Monitor button (desktop pill / phone icon) and session-row marks. The panel itself: monitor-panel.css (lazy). */
+/* Phone readings share a column so samples leave the title in place. */
+.mantine-ActionIcon-root.pi-monitor-toggle { border: 0; }
+.pi-monitor-readings { font-variant-numeric: tabular-nums; }
 
-/* Phone icon: grows to the right when it carries a `+N`. */
-.mantine-ActionIcon-root.pi-monitor-toggle { width: auto; padding-inline: 5px; gap: 3px; }
-.pi-monitor-toggle .pi-monitor-delta { font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1; }
-
-/* Desktop pill: the panel's anchor in the chat column's top right (position: shell/page/page.css). Clear inside with a
-   1px accent ring that darkens while pressed (panel unfolded); labels use muted ink and readings use body text. */
-.pi-monitor-pill {
-  --pi-pill-ring: var(--pi-accent);
+/* Monitor readings remain available in the panel when the strip has room only for the pulse. */
+.pi-monitor-pill, .mantine-ActionIcon-root.pi-monitor-toggle {
   border-radius: var(--pi-radius-pill);
-  box-shadow: inset 0 0 0 1px var(--pi-pill-ring);
-  color: var(--pi-text);
-  transition: box-shadow var(--pi-motion-fast) ease;
+  background: var(--pi-hover);
+  color: var(--pi-ink-2);
+  transition: background-color var(--pi-motion-fast) ease, color var(--pi-motion-fast) ease;
 }
-.pi-monitor-pill:hover, .pi-monitor-pill[aria-pressed="true"] { --pi-pill-ring: var(--pi-accent-strong); }
+.pi-monitor-pill:is(:hover, [aria-pressed="true"]), .mantine-ActionIcon-root.pi-monitor-toggle[aria-pressed="true"] { color: var(--pi-accent-strong); background: var(--pi-accent-soft); }
+@container pi-strip (width < 920px) { .pi-monitor-pill .pi-monitor-pill-fact { display: none; } }
 .pi-monitor-pill:focus-visible { outline: 2px solid var(--pi-accent-ring); outline-offset: 1px; }
 .pi-monitor-pill-fact { font-size: 11px; white-space: nowrap; }
 .pi-monitor-pill-fact > span { color: var(--pi-muted); }
-.pi-monitor-pill-fact b { font: 800 12.5px/1 var(--pi-font-monitor); font-variant-numeric: tabular-nums; color: var(--pi-text); }
-.pi-monitor-pill .pi-monitor-delta { font-size: 11.5px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1; }
+.pi-monitor-pill-fact b { font: 600 12.5px/1 var(--pi-font-ui); font-variant-numeric: tabular-nums; color: var(--pi-ink-2); }
+.pi-monitor-pill .pi-monitor-delta { font-size: 13px; font-weight: 560; font-variant-numeric: tabular-nums; line-height: 1; }
+
+/* Todo progress and running children: as compact as the readings, icons a step quieter. */
+.pi-monitor-tasks { font-size: 12px; font-weight: 560; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--pi-ink-2); }
+.pi-monitor-tasks svg { flex: none; color: var(--pi-muted); }
+.pi-monitor-toggle .pi-monitor-tasks { margin-left: 7px; padding-left: 7px; border-left: 1px solid var(--pi-line-strong); font-size: 11.5px; line-height: 14px; }
 
 .pi-monitor-dot { width: 7px; height: 7px; flex: 0 0 7px; border-radius: 50%; background: var(--pi-danger); box-shadow: 0 0 0 1.5px var(--pi-bg); }
 .pi-monitor-delta { color: var(--pi-ok); }
 .pi-monitor-marks .pi-monitor-dot { box-shadow: none; }
 .pi-monitor-marks .pi-monitor-delta { font-size: 10.5px; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+.pi-chatcol[data-monitor], .pi-monitor-dropdown { --pi-monitor-w: 310px; }

@@ -15,6 +15,7 @@ import InlineAlert from "../../design-system/inline-alert/InlineAlert.tsx";
 import { delegationSelectOptions } from "../select/delegation-select-options.ts";
 import { modelSelectOptions } from "../select/model-select-options.ts";
 import { ALL_THINKING } from "../select/thinking-constants.ts";
+import { policiesForScope } from "../../sessions/delegation/delegation-constants.ts";
 import { DelegationHint } from "../../sessions/delegation/DelegationHint.tsx";
 import { CapabilityOverrides } from "./CapabilityOverrides.tsx";
 
@@ -34,8 +35,9 @@ type DerivationRoleEditorProps = {
   onSave: (name: string, role: RoleConfig, originalName: string) => void; onCancel: () => void;
 };
 
-export function DerivationRoleEditor({ editor, existingNames, models, policies, catalog, busy, saving, error, onSave, onCancel }: DerivationRoleEditorProps) {
+export function DerivationRoleEditor({ editor, existingNames, models, policies: allPolicies, catalog, busy, saving, error, onSave, onCancel }: DerivationRoleEditorProps) {
   const { t } = useTranslation();
+  const policies = policiesForScope(allPolicies, "session");
   const [draft, setDraft] = useState<RoleDraft>(() => ({
     name: editor.name || "",
     description: editor.role?.description || "",

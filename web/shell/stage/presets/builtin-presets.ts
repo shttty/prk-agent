@@ -1,4 +1,3 @@
-import { Orientation } from "dockview-react";
 import type { Preset, PresetKind, PresetLeaf } from "./preset-types.ts";
 import { FIRST_GROUP_WIDTH } from "../grid/stage-constants.ts";
 import { CARD_GAP } from "../../layout/layout-table.ts";
@@ -16,6 +15,6 @@ const leaf = (kinds: PresetKind[], size: number | null, main = false): PresetLea
 type BuiltinPreset = { id: string; nameKey: "layout.builtin.first" | "layout.builtin.second"; layout: Preset };
 
 export const BUILTIN_PRESETS: [BuiltinPreset, BuiltinPreset] = [
-  { id: "builtin:1", nameKey: "layout.builtin.first", layout: { orientation: Orientation.HORIZONTAL, workspaceOpen: true, root: { type: "branch", size: null, data: [leaf(["chat"], null, true), leaf(["files", "terminal"], FIRST_GROUP_WIDTH)] } } },
-  { id: "builtin:2", nameKey: "layout.builtin.second", layout: { orientation: Orientation.HORIZONTAL, workspaceOpen: true, root: { type: "branch", size: null, data: [leaf(["files", "terminal"], null, true), leaf(["chat"], CHAT_COLUMN)] } } },
+  { id: "builtin:1", nameKey: "layout.builtin.first", layout: { orientation: "HORIZONTAL", workspaceOpen: true, root: { type: "branch", size: null, data: [leaf(["chat"], null, true), leaf(["files", "terminal"], FIRST_GROUP_WIDTH)] } } },
+  { id: "builtin:2", nameKey: "layout.builtin.second", layout: { orientation: "HORIZONTAL", workspaceOpen: true, root: { type: "branch", size: null, data: [leaf(["files", "terminal"], null, true), leaf(["chat"], CHAT_COLUMN)] } } },
 ];

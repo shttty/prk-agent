@@ -26,6 +26,20 @@ export interface ExecutionTargetEdit extends Omit<ExecutionTargetConfig, "cwd" |
   readonly cwd?: string;
 }
 
+export interface ExecutionTargetFacts {
+  readonly hostname: string;
+  readonly username: string;
+  readonly home: string;
+  readonly shell: string;
+  readonly distribution: string;
+  readonly architecture: string;
+  readonly pythonVersion: string;
+  readonly executable: string;
+}
+
+export interface ConnectedExecutionTarget extends ExecutionTarget {
+  readonly facts: ExecutionTargetFacts;
+}
 export interface ExecutionTarget {
   readonly id: string;
   readonly label: string;

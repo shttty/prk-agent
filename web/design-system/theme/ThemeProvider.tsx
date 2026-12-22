@@ -14,16 +14,22 @@ import { ThemeLibraryContext, type ThemeApi } from "./use-theme-library.ts";
 type ThemeProviderProps = { api: ThemeApi; children: ReactNode };
 type Appearance = { theme: MantineThemeOverride; resolver: CSSVariablesResolver };
 
+const builtinIds = new Set(builtinThemes.map(({ id }) => id));
+
 export default function ThemeProvider({ api, children }: ThemeProviderProps) {
   const [lightId, setLightId] = useLocalStorage<string>({ key: "pi-session-light-theme", defaultValue: defaultThemes.light.id, getInitialValueInEffect: false });
   const [darkId, setDarkId] = useLocalStorage<string>({ key: "pi-session-dark-theme", defaultValue: defaultThemes.dark.id, getInitialValueInEffect: false });
-  const [themes, setThemes] = useState<ThemeEntry[]>(builtinThemes);
+  const [gatewayThemes, setThemes] = useState<ThemeEntry[]>([]);
+  const themes = useMemo(() => [
+    ...builtinThemes,
+    ...gatewayThemes.filter((entry) => !entry.builtin && !builtinIds.has(entry.id)),
+  ], [gatewayThemes]);
   const [error, setError] = useState("");
   const refresh = useCallback(async () => {
     try { const result = await api.post("/themes/list"); setThemes(result.themes); setError(""); }
     catch (failure) { setError(failure instanceof Error ? failure.message : String(failure)); }
   }, [api]);
-  const imported = [lightId, darkId].some((id) => !builtinThemes.some((entry) => entry.id === id));
+  const imported = [lightId, darkId].some((id) => !builtinIds.has(id));
   useEffect(() => { if (imported) void refresh(); }, [imported, refresh]);
   const ids = useMemo(() => ({ light: lightId, dark: darkId }), [lightId, darkId]);
   const chosen = useMemo(() => ({ light: shown(themes, "light", lightId), dark: shown(themes, "dark", darkId) }), [themes, lightId, darkId]);
