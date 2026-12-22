@@ -114,7 +114,7 @@ POST `/api/themes/list` (`{}`) and `/api/themes/delete` (`{id,confirm:true}`) re
 
 读取和写入沿用现有 HTTP 访问策略；关闭应用登录时，能访问该实例的其他人也能检索和读取。录制包含页面正文、输入和交互，密码及指定凭据控件除外。回放使用禁网、禁脚本的隔离文档。
 
-- POST `{pageId,chainId,seq,start,end,version,marks,payload}`。页面与快照链分别用 UUID v4；`seq` 自 0 连续。`start/end` 及标记数组 `marks` 为 Unix 毫秒，`version` 为前端版本。`payload` 为 rrweb 事件数组（UTF-8 JSON → gzip → Base64），首批含 Meta 和完整快照，增量、性能和 PRK 自定义事件沿同一时间线。每个新快照独立开链。
+- POST `{pageId,chainId,seq,start,end,version,marks,payload}`。页面与快照链分别用 UUID v4；`seq` 自 0 连续。`start/end` 及标记数组 `marks` 为 Unix 毫秒，`version` 为前端版本。`payload` 为 rrweb 事件数组（UTF-8 JSON → gzip → Base64），链开头为 Meta 和完整快照，增量、性能和 PRK 自定义事件沿同一时间线。每个新快照独立开链。单批编码后超过 1 MiB 时，Web 按序拆成多批；单个事件仍超限时，把它的 JSON 文本切成有序的 `prk-part` 自定义事件（payload `{id,index,count,text}`，时间戳沿用原事件），每片独立一批，由 Web 播放器按序重组；服务端不感知分片。
 - 整包上限取 1 MiB 和 HTTP 请求上限较小值；消息格式错误 400、断序 409、超限 413。HTTP 端校验包络，不解压回放内容，SQLite 事务提交后才确认。只有对应标记批次回执才表示标记已保存。
 - 列表以 `end` 倒序返回最多 100 链，按时间段相交、页面及有标记过滤。条目 `{pageId,chainId,start,end,version,marks,bytes,lastSeq}`。按 `0..lastSeq` 分批读取；缺批或已淘汰返回 404，不能跨链补接。
 - `${home}/ui-replays.sqlite` 按最后接收时间保留 24 小时，压缩载荷总量最多 256 MiB，先淘汰最旧整链。过期立即不可读，写入和每分钟清理；文件和 WAL 的实际占用另计。
