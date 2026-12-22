@@ -6,7 +6,6 @@ export default {
   linkNotRestored: "连接未恢复，消息未发送。",
   receiptUnconfirmed: "暂时无法确认是否送达。",
   nativeStatus: "原生命令返回状态：{{status}}。",
-  unknownCommand: "未知命令；可作为普通文本发送。",
   unacknowledged: "服务未确认发送结果。",
   completeSettings: "{{issue}}：补全实例设置后再发送。",
   failure: { failed: "发送失败", timedOut: "发送超时", disconnected: "连接中断" },

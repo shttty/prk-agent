@@ -129,7 +129,7 @@ export async function admitMessage(ctx: StoreContext, message: string, queue: Se
     }
     settleWatch(false);
     if (reply.plainSendAvailable === true) {
-      patchSession(ctx, { localMessages: withoutSend(ctx, id), banner: { text: t("send.unknownCommand"), tone: "warning", kind: "send-rejected", plainSendAvailable: true }, transcriptRevision: ctx.state.session.transcriptRevision + 1 });
+      patchSession(ctx, { localMessages: withoutSend(ctx, id), banner: { text: "", tone: "warning", kind: "send-rejected", plainSendAvailable: true }, transcriptRevision: ctx.state.session.transcriptRevision + 1 });
       persistCurrentSession(ctx);
       return false;
     }
