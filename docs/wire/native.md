@@ -4,10 +4,10 @@
 
 规则：[WEB-5](../contract.md)、[GEN-7](../contract.md)、[WEB-7](../contract.md)、[模块约定](native.md#约定)。
 - `nativeCapabilities {sessionId}` → versioned command/action/resource/prefix/reference metadata。
-- `nativeAction {sessionId,requestId,action,args}` → transient native result，`status:completed|running|cancelled|failed|unavailable|unknown`，另有 `message`、可选 `code`、`params`、`data`（见 [结果与可用性代码](native.md#result-and-availability-codes)）。
+- `nativeAction {sessionId,requestId,action,args}` → transient native result，`status:completed|running|cancelled|failed|unavailable|unknown`，另有可选 `code`、`params`、`data`（见 [结果与可用性代码](native.md#result-and-availability-codes)）。
 
 `new` 返回独立新会话的 `session`、`snapshot` 与 `selected:true`；来源会话保留，项目归属沿用。准入与发送规则见 [WEB-48](../contract.md)。
-关闭会话保留可用的只读动作；休眠会话另可修改模型、思考档、速度、工具档、委派、本机工具、capabilities 和 scoped models。disabled controls 附 `reason`、`code` 与可选 `params`。
+关闭会话保留可用的只读动作；休眠会话另可修改模型、思考档、速度、工具档、委派、本机工具、capabilities 和 scoped models。disabled controls 附 `code` 与可选 `params`。
 Gateway 不发布 `resume` 动作，已有会话直接通过其路由选择。
 
 `cancel-native` 使用 `args.requestId` 指原操作；ack data 为 `{acknowledged:true,outcomePending:true}`。
@@ -17,12 +17,12 @@ tree 的原控制调用返回实际结果。手动压缩结构化调用立即返
 
 ## Result and availability codes
 
-规则：[WEB-71](../contract.md)。用户可见文案只由网页按 `code` 与 `params` 渲染；`message`、`reason` 是英文诊断文本，网页切换期间保留。
+规则：[WEB-71](../contract.md)。用户可见文案只由网页按 `code` 与 `params` 渲染；结果和可用性不带英文文本。
 
 ```ts
 type WireParams = Readonly<Record<string, string | number>>;
-interface NativeActionResult { requestId; action; command?; status; message: string; code?: NativeCode; params?: WireParams; data? }
-interface NativeAvailability { enabled: boolean; reason?: string; code?: NativeCode; params?: WireParams }
+interface NativeActionResult { requestId; action; command?; status; code?: NativeCode; params?: WireParams; data? }
+interface NativeAvailability { enabled: boolean; code?: NativeCode; params?: WireParams }
 ```
 
 - `NativeCode`（`src/gateway/wire/native-code.ts`）为 kebab-case，包含全部 `WireReason`。
@@ -31,6 +31,8 @@ interface NativeAvailability { enabled: boolean; reason?: string; code?: NativeC
 - `extension-ui` 的 `unavailable` 结果同样带 `code`（如 `dialog-inactive`、`selection-invalid`）；`ask-answers-invalid` 的 `params.detail` 为英文校验原文。
 - 带 `code` 的可用性对象：`commands[].availability`、`actions[]`、`inputPrefixes[]`、思考档 `candidates[]`、`resources[]`、`references.targetFile`、`references.browserUpload`。
 - `resources[]` 的 provider 策略条目保留 `code:"PROVIDER_POLICY"`，`params.detail` 为策略原文；扩展加载失败为 `extension-load-failed`，`params.detail` 为上游原文。
+- `send` 遇到不可用的扩展或技能命令时回执 `{accepted:false,error,executed:false,code,params}`，`code`/`params` 取自该命令的可用性，`error` 为固定英文诊断。
+- `session_settings` 改模型或思考档失败时抛 `INVALID_REQUEST`，`details.reason` 为结果 `code`（缺省 `unexpected`），其余为 `params`；给模型的英文消息由这两者拼出。
 - 目录不发布 `fork` 命令；Web `auto` 模式下的 `/fork` 与其他未知斜杠命令一样被拒，回复分支仍用 `fork-reply`。
 
 ## External hook trigger
@@ -49,7 +51,7 @@ Hook 进入 Pi 的 `gateway-internal-notification` 自定义消息，`details` �
 
 ## Provider ownership diagnostics
 
-`nativeCapabilities.resources[]` 的 extension 条目可附 `providers:string[]`，值来自 Gateway 识别结果。策略错误条目附 `code:"PROVIDER_POLICY"`、`providerId`、`operation:"register"|"unregister"` 与 `reason`；`loaded` 仍反映插件实际加载状态，策略拒绝不等于插件被禁用。网页在会话详情的资源列表显示 provider ID 与原因。
+`nativeCapabilities.resources[]` 的 extension 条目可附 `providers:string[]`，值来自 Gateway 识别结果。策略错误条目附 `code:"PROVIDER_POLICY"`、`providerId`、`operation:"register"|"unregister"` 与 `params.detail`；`loaded` 仍反映插件实际加载状态，策略拒绝不等于插件被禁用。网页在会话详情的资源列表显示 provider ID 与原因。
 
 全局、实例及会话 `CapabilityCatalog` 可附 `providerErrors:ProviderPolicyError[]`，不把这类错误变成整个目录加载失败；既有真实加载错误语义不变。结构为：
 

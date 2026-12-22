@@ -13,6 +13,6 @@ export function setDelegation(_ctx: NativeContext, target: NativeTarget, request
     if (target.readOnly) throw new WireError("UNAVAILABLE", "Delegation requires a writable session.", { reason: "read-only" });
     if (!target.setDelegation) throw new WireError("UNAVAILABLE", "This session cannot change delegation.", { reason: "setting-unsupported", setting: "delegation" });
     target.setDelegation(level);
-    return result(request, "completed", "Delegation updated.", { delegation: level });
+    return result(request, "completed", { delegation: level });
   } catch (error) { return actionFailure(request, error); }
 }

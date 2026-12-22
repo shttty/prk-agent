@@ -12,6 +12,6 @@ export function setToolMode(ctx: NativeContext, target: NativeTarget, request: N
     const mode = request.args?.mode;
     if (Object.keys(request.args ?? {}).some((key) => key !== "mode") || !(TOOL_MODES as readonly unknown[]).includes(mode)) throw new WireError("INVALID_REQUEST", "Tool mode must be code or direct.", { reason: "tool-mode-invalid" });
     target.setToolMode(mode as ToolMode);
-    return result(request, "completed", "Tool mode updated.", { toolMode: mode });
+    return result(request, "completed", { toolMode: mode });
   } catch (error) { return actionFailure(request, error); }
 }

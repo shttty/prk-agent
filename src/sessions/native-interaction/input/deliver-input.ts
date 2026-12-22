@@ -79,7 +79,7 @@ export async function send(ctx: NativeContext, target: NativeTarget, request: Ex
         }
         return native;
       }
-      if (!command.availability.enabled) return { accepted: false, requestId: request.requestId, error: command.availability.reason ?? `/${command.name} is unavailable.`, executed: false };
+      if (!command.availability.enabled) return { accepted: false, requestId: request.requestId, error: `/${command.name} is unavailable.`, executed: false, code: command.availability.code, params: command.availability.params };
       extensionCommand = command.source === "extension";
     }
     return admitSdk ? admitSdk((target) => submit(target, extensionCommand)) : submit(current, extensionCommand);

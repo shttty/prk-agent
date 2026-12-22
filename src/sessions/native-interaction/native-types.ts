@@ -10,10 +10,9 @@ import type { CapabilityCatalog, CapabilityChange } from "../../config/capabilit
 import type { DelegationLevel, DelegationPolicy } from "../../config/session/delegation-levels.ts";
 import type { ModelProviderOwnership, ProviderPolicyError } from "../model-providers/provider-types.ts";
 
-/** `reason` is English diagnostic text; clients render `code` and `params`. */
+/** Clients render the text from `code` and `params`. */
 export interface NativeAvailability {
   readonly enabled: boolean;
-  readonly reason?: string;
   readonly code?: NativeCode;
   readonly params?: WireParams;
 }
@@ -23,7 +22,6 @@ export interface NativeCandidate {
   readonly label?: string;
   readonly description?: string;
   readonly available?: boolean;
-  readonly reason?: string;
   readonly code?: NativeCode;
 }
 export interface NativeActionDescriptor extends NativeAvailability {
@@ -35,7 +33,6 @@ export interface NativeInputPrefix {
   readonly prefix: "/" | "!" | "!!";
   readonly enabled: boolean;
   readonly kind: "native-command" | "shell" | "shell-detached";
-  readonly reason?: string;
   readonly code?: NativeCode;
 }
 export interface NativeReferenceCandidate {
@@ -101,14 +98,13 @@ export interface NativeResource {
   readonly name: string;
   readonly source?: string;
   readonly providers?: string[];
-  /** `PROVIDER_POLICY` for provider policy errors, otherwise the code of `reason`. */
+  /** `PROVIDER_POLICY` for provider policy errors, otherwise why the resource is not loaded or disabled. */
   readonly code?: ProviderPolicyError["code"] | NativeCode;
   readonly params?: WireParams;
   readonly providerId?: string;
   readonly operation?: ProviderPolicyError["operation"];
   readonly loaded: boolean;
   readonly disabled?: boolean;
-  readonly reason?: string;
 }
 export interface NativeCatalog {
   readonly version: 1;
@@ -126,7 +122,7 @@ export interface NativeCatalog {
   readonly resources: readonly NativeResource[];
   readonly diagnostics: readonly string[];
   readonly references: {
-    readonly targetFile: NativeAvailability & { readonly reason: string; readonly candidates: readonly NativeReferenceCandidate[] };
+    readonly targetFile: NativeAvailability & { readonly candidates: readonly NativeReferenceCandidate[] };
     readonly browserUpload: NativeAvailability;
   };
 }

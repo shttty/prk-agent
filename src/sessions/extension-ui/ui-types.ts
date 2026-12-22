@@ -99,10 +99,9 @@ export type HostedExtensionUiSnapshot = {
 
 export type UserWait = { readonly blocked?: true; readonly asking?: true };
 
-/** Outcome of a non-render UI action; `message` is English diagnostic text, clients render `code` and `params`. */
+/** Outcome of a non-render UI action; clients render `code` and `params`. */
 export type ExtensionUiOutcome = {
   readonly status?: "completed" | "cancelled" | "unavailable";
-  readonly message?: string;
   readonly code?: NativeCode;
   readonly params?: WireParams;
   readonly data?: unknown;

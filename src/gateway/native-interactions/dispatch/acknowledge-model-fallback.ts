@@ -8,5 +8,5 @@ export function acknowledgeModelFallback(ctx: HostContext, sessionId: string, re
   if (Object.keys(request.args ?? {}).length) throw new WireError("INVALID_REQUEST", "acknowledge-model-fallback requires empty args.");
   ctx.models.modelFallbacks.delete(sessionId);
   ctx.sessionHosts.hostBindings.get(sessionId)?.refresh(true);
-  return { requestId: request.requestId, action: request.action, status: "completed", message: "Model fallback acknowledged." };
+  return { requestId: request.requestId, action: request.action, status: "completed" };
 }

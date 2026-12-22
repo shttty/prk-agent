@@ -15,5 +15,5 @@ export function compact(ctx: NativeContext, target: NativeTarget, request: Nativ
     if (outcome.status !== "requested") throw new WireError("UNAVAILABLE", "Compaction is no longer running.", { reason: "compaction-not-running" });
   } });
   void completion.then(() => ctx.running.delete(key));
-  return result(request, "running", "Compaction accepted.", { operationId });
+  return result(request, "running", { operationId });
 }

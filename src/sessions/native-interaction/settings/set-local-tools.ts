@@ -11,6 +11,6 @@ export function setLocalTools(ctx: NativeContext, target: NativeTarget, request:
     const enabled = request.args?.enabled;
     if (Object.keys(request.args ?? {}).some((key) => key !== "enabled") || typeof enabled !== "boolean") throw new WireError("INVALID_REQUEST", "Local tools require exactly {enabled: boolean}.", { reason: "local-tools-args-invalid" });
     target.setLocalTools(enabled);
-    return result(request, "completed", "Local tools updated.", { localTools: enabled });
+    return result(request, "completed", { localTools: enabled });
   } catch (error) { return actionFailure(request, error); }
 }

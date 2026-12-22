@@ -24,6 +24,6 @@ export async function setSpeed(ctx: NativeContext, target: NativeTarget, request
     manager.appendCustomEntry("gateway-native-session-state", {
       version: 1, speed: { sessionId: target.sessionId, model, level },
     });
-    return result(request, "completed", "Speed preference saved.", { speed: level });
+    return result(request, "completed", { speed: level });
   } catch (error) { return actionFailure(request, error); }
 }

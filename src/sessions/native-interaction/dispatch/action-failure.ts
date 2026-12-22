@@ -6,10 +6,9 @@ import { isNativeCancellation } from "./is-cancellation.ts";
 export function actionFailure(request: NativeActionRequest, error: unknown): NativeActionResult {
   const status = isNativeCancellation(error, request.action) ? "cancelled" : "failed";
   const data = status === "cancelled" || !(error instanceof WireError) ? { outcomeUnknown: true } : { executed: false };
-  const message = error instanceof Error ? error.message : String(error);
-  if (error instanceof WireError && error.details?.reason) return result(request, status, message, data, error.details.reason, reasonParams(error));
-  if (status === "cancelled") return result(request, status, message, data, "operation-cancelled");
-  return result(request, status, message, data, "unexpected", { detail: message });
+  if (error instanceof WireError && error.details?.reason) return result(request, status, data, error.details.reason, reasonParams(error));
+  if (status === "cancelled") return result(request, status, data, "operation-cancelled");
+  return result(request, status, data, "unexpected", { detail: error instanceof Error ? error.message : String(error) });
 }
 
 /** Scalar detail fields next to `reason` are the code's parameters. */

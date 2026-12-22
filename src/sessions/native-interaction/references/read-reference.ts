@@ -11,5 +11,5 @@ export async function readReference(ctx: NativeContext, target: NativeTarget, re
   if (Object.keys(request.args).some((key) => !["target", "sessionId", "path"].includes(key)) || typeof path !== "string" || path.length > ctx.limits.cwdChars) throw new WireError("INVALID_REQUEST", "reference-read accepts only target, sessionId and a target path.", { reason: "reference-args-invalid" });
   validateHomePath(path);
   const data = await target.readReference(path);
-  return result(request, "completed", "Target reference loaded.", data);
+  return result(request, "completed", data);
 }

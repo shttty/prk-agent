@@ -60,7 +60,6 @@ export interface NativeActionResult {
   readonly action: string;
   readonly command?: string;
   readonly status: "running" | "completed" | "failed" | "cancelled" | "unavailable" | "unknown";
-  readonly message: string;
   readonly code?: NativeCode;
   readonly params?: WireParams;
   readonly data?: unknown;

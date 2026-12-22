@@ -9,5 +9,5 @@ export async function listReferences(ctx: NativeContext, target: NativeTarget, r
   const path = request.args.path;
   if (Object.keys(request.args).some((key) => !["target", "sessionId", "path"].includes(key)) || typeof path !== "string" || path.length > ctx.limits.cwdChars || /[\\\p{Cc}]/u.test(path)) throw new WireError("INVALID_REQUEST", "reference-candidates accepts only target, sessionId and a bounded path token.", { reason: "reference-args-invalid" });
   const data = await target.referenceCandidates(path);
-  return result(request, "completed", "Target reference candidates loaded.", data);
+  return result(request, "completed", data);
 }
