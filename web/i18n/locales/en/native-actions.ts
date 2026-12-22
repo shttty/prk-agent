@@ -9,7 +9,6 @@ export default {
   result: {
     sessionFile: "Session file",
     failed: "Action failed.",
-    activity: "Action · {{status}}",
     reload: "Reloaded.",
     tree: "Rolled back to before this message.",
     clone: "Cloned as a new session.",
@@ -22,6 +21,7 @@ export default {
     hidden: "Message images are now hidden in the browser.",
     exported: "Exported {{filename}}."
   },
+  activity: { completed: "Command finished", running: "Command running", failed: "Action failed", cancelled: "Action canceled", unavailable: "Can’t run this now", unknown: "Outcome unknown" },
   cancel: {
     requested: "Cancellation requested.",
     failed: "Couldn’t cancel."

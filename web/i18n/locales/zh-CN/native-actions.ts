@@ -9,7 +9,6 @@ export default {
   result: {
     sessionFile: "会话文件",
     failed: "操作失败。",
-    activity: "操作 · {{status}}",
     reload: "已重新加载。",
     tree: "已回到这条消息之前。",
     clone: "已复制为新会话。",
@@ -22,6 +21,7 @@ export default {
     hidden: "已在浏览器中隐藏消息图片。",
     exported: "已导出 {{filename}}。"
   },
+  activity: { completed: "命令已完成", running: "命令执行中", failed: "操作失败", cancelled: "操作已取消", unavailable: "现在不能执行", unknown: "结果未知" },
   cancel: {
     requested: "已请求取消。",
     failed: "取消失败。"
