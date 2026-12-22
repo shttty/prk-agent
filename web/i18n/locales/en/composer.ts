@@ -4,10 +4,10 @@ export default {
     source: "Original", visit: "Open session", failed: "Failed", unknown: "Unknown",
   },
   stage: {
-    reconnecting: "Reconnecting to session", disconnected: "Session disconnected", total: "Run {{time}}",
+    total: "Run {{time}}",
     tool: "Running tool · {{title}}",
     attempt_one: "Retrying · Attempt {{count}}", attempt_other: "Retrying · Attempt {{count}}",
-    connecting: "Connecting to session", cancelling: "Stopping…",
+    cancelling: "Stopping…",
     asking: "Waiting for your answer", blocked: "Waiting for your action",
     sending: "Sending…", compacting: "Compacting",
     preparing: "Preparing", waiting: "Waiting for the model’s first output",

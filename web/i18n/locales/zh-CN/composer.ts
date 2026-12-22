@@ -4,10 +4,10 @@ export default {
     source: "原文", visit: "进入会话", failed: "失败", unknown: "结果未知",
   },
   stage: {
-    reconnecting: "正在重连会话", disconnected: "会话已断开", total: "本轮 {{time}}",
+    total: "本轮 {{time}}",
     tool: "执行工具 · {{title}}",
     attempt_other: "正在重试 · 第 {{count}} 次",
-    connecting: "正在连接会话", cancelling: "正在停止…",
+    cancelling: "正在停止…",
     asking: "等待你回答", blocked: "等待你处理",
     sending: "发送中…", compacting: "压缩中",
     preparing: "准备中", waiting: "等待模型首个输出",

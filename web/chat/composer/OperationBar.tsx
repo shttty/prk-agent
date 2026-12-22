@@ -19,7 +19,7 @@ import { useTicker } from "../transcript/tool-calls/use-ticker.ts";
 import { currentRunStage } from "./run-stage/current-run-stage.ts";
 import { revealUserPrompt } from "./reveal-user-prompt.ts";
 
-// Model-side stages without a running tool, including the reconnect fallback, read as one label; the popover keeps the detail.
+// Model-side stages without a running tool read as one label; the popover keeps the detail.
 const THINKING_STAGES = new Set(["preparing", "waiting", "thinking", "output", "processing"]);
 
 export const OperationBar = memo(function OperationBar({ actions }: { actions: ChatActions }) {
@@ -38,7 +38,7 @@ export const OperationBar = memo(function OperationBar({ actions }: { actions: C
   const runningNative = feedback.findLast((item) => item.status === "running");
   const waiting = stage === "asking" || stage === "blocked";
   const cancelling = stage === "cancelling";
-  const showWorking = stage && connected && stage !== "compacting" && stage !== "retry" && !cancelling && !waiting;
+  const showWorking = stage && stage !== "compacting" && stage !== "retry" && !cancelling && !waiting;
   const visible = stage && (!showWorking || working?.visible !== false);
   const detail = stageText || t("composer.operation.running", { action: safeText(runningNative?.action) || t("composer.operation.native") });
   const text = stage && THINKING_STAGES.has(stage) ? t("composer.operation.thinking") : detail;
@@ -49,20 +49,20 @@ export const OperationBar = memo(function OperationBar({ actions }: { actions: C
         <Text span size="xs">{text}</Text>
       </UnstyledButton> : visible || runningNative ? <ActivityPopover name="running" label={text} trigger={<>
         {stage === "retry" ? <StatusDot tone="warn" size={7} />
-          : !connected || stage === "processing" ? <StatusDot tone="idle" size={7} />
+          : stage === "processing" ? <StatusDot tone="idle" size={7} />
           : <WorkingIndicator indicator={showWorking ? working?.indicator : undefined} />}
         <Text span id="operation-state" size="xs" role="status" data-stage={stage} title={text}>
           {text}{showWorking && working?.message ? <>{t("composer.operation.separator")}<AnsiText text={working.message} /></> : null}
         </Text>
-        {connected && startedAt !== undefined && <StageElapsed key={startedAt} startedAt={startedAt} total={!Number.isFinite(stageClock)} />}
+        {startedAt !== undefined && <StageElapsed key={startedAt} startedAt={startedAt} total={!Number.isFinite(stageClock)} />}
       </>}>
         {() => <>
           <Group className="pi-stage-detail" gap={8} align="baseline">
             <Text size="sm" fw={500}>{detail}</Text>
-            {connected && Number.isFinite(stageClock) && operationStart !== undefined && <StageElapsed key={operationStart} startedAt={operationStart} total />}
+            {Number.isFinite(stageClock) && operationStart !== undefined && <StageElapsed key={operationStart} startedAt={operationStart} total />}
           </Group>
           {cancelling && <Text id="operation-detail" size="xs" c="dimmed">{t("composer.operation.waiting")}</Text>}
-          {connected && !cancelling && <RunningTools />}
+          {!cancelling && <RunningTools />}
         </>}
       </ActivityPopover> : null}
       {runningNative ? <Button type="button" size="compact-xs" variant="subtle" color="red" disabled={!connected || runningNative.cancellable !== true} onClick={() => void actions.cancelNativeAction(runningNative.requestId)}>{t("composer.operation.cancel")}</Button> : null}

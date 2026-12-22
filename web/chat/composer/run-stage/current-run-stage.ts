@@ -8,11 +8,6 @@ export function currentRunStage(state: WorkbenchState): { stage: string; text: s
   const { session, selectedSessionId } = state;
   const row = selectedSessionId ? state.sessions.get(selectedSessionId) : undefined;
   const busy = isBusy(state);
-  if (session.connection !== "connected" && (busy || row?.asking || row?.blocked || session.pending.has("reconnecting") || session.nativeFeedback.some((item) => item.status === "running"))) {
-    if (session.pending.has("reconnecting")) return { stage: "reconnecting", text: t("composer.stage.reconnecting") };
-    if (session.connection === "disconnected") return { stage: "disconnected", text: t("composer.stage.disconnected") };
-    return { stage: "connecting", text: t("composer.stage.connecting") };
-  }
   if (session.snapshot?.state === "cancel_requested") return { stage: "cancelling", text: t("composer.stage.cancelling") };
   if (row?.asking && row.blocked) return { stage: "asking", text: t("composer.stage.asking") };
   if (row?.blocked) return { stage: "blocked", text: t("composer.stage.blocked") };
