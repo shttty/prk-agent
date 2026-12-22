@@ -8,7 +8,7 @@ import { setting } from "./parse-setting-value.ts";
 export function setSettings(ctx: NativeContext, target: NativeTarget, request: NativeActionRequest) {
   const session = requireIdle(target);
   const args = request.args ?? {};
-  if (Object.keys(args).some((key) => !["autoCompaction", "autoRetry", "showImages"].includes(key))) throw new WireError("INVALID_REQUEST", "Settings keys are autoCompaction, autoRetry, or showImages.");
+  if (Object.keys(args).some((key) => !["autoCompaction", "autoRetry", "showImages"].includes(key))) throw new WireError("INVALID_REQUEST", "Settings keys are autoCompaction, autoRetry, or showImages.", { reason: "settings-key-invalid" });
   const autoCompaction = setting(args, "autoCompaction");
   const autoRetry = setting(args, "autoRetry");
   const showImages = setting(args, "showImages");

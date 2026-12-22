@@ -7,7 +7,7 @@ import type { SessionManager } from "@earendil-works/pi-coding-agent";
 export async function runNativeLifecycle(ctx: HostContext, target: NativeTarget, action: "new" | "clone" | "fork", args?: Record<string, unknown>): Promise<unknown> {
   const entry = ctx.methods.storedSession(target.sessionId);
   const entryId = action === "fork" && typeof args?.entryId === "string" ? args.entryId.trim() : undefined;
-  if (action === "fork" && !entryId) throw new WireError("INVALID_REQUEST", "Fork requires a persisted assistant reply entry ID.");
+  if (action === "fork" && !entryId) throw new WireError("INVALID_REQUEST", "Fork requires a persisted assistant reply entry ID.", { reason: "fork-entry-required" });
   const cloneSource = action === "clone" || action === "fork" ? entry : undefined;
   const { forkLabelChars, labelChars } = ctx.host.config.limits;
   const label = action === "fork" && typeof args?.label === "string" ? args.label.slice(0, Math.min(forkLabelChars, labelChars)) : undefined;

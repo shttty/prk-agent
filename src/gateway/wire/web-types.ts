@@ -23,7 +23,7 @@ export type { ProviderAuthEntry, ProviderAuthEvent, ProviderAuthInfoLink, Provid
 export type { EntryRecord, EntryChangedEvent } from "../../../shared/entry-bindings/entry-types.ts";
 export type { CreatedSession, RecoverSessionRequest, SessionSnapshot, WorkbenchSnapshot } from "../session-views/session-view-types.ts";
 export type { ToolContent, ToolContentPreview } from "../tool-content/content-types.ts";
-export type { NativeActionResult } from "./wire-types.ts";
+export type { NativeActionResult, WireParams } from "./wire-types.ts";
 export type { KernelSnapshot } from "../../kernel/kernel-types.ts";
 export type { MetricView } from "../../monitor/custom-metrics/custom-metrics-types.ts";
 export type { MonitorHistory } from "../../monitor/sample-history/sample-history-types.ts";
@@ -45,6 +45,7 @@ export type { CapturedRequest, Delta, MessageChange, MessageOutline, PromptDiff,
 export type { TerminalControl, TerminalEvent, TerminalSnapshot } from "../../workspace/terminals/terminals-types.ts";
 
 export type { WireReason } from "./wire-reason.ts";
+export type { NativeCode } from "./native-code.ts";
 export type { BuiltinCapabilityGroupId } from "../../config/capabilities/capability-types.ts";
 export type { BuiltinDelegationId } from "../../config/session/delegation-levels.ts";
 export type { ThemeContrastId } from "../themes/inspect-contrast.ts";

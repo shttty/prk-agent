@@ -1,4 +1,5 @@
 import type { methods } from "./method-parameters/method-constants.ts";
+import type { NativeCode } from "./native-code.ts";
 
 /**
  * Every session-scoped method carries an explicit routing identity. The Gateway
@@ -60,8 +61,12 @@ export interface NativeActionResult {
   readonly command?: string;
   readonly status: "running" | "completed" | "failed" | "cancelled" | "unavailable" | "unknown";
   readonly message: string;
+  readonly code?: NativeCode;
+  readonly params?: WireParams;
   readonly data?: unknown;
 }
+/** Values for a result or availability code; user-facing text is rendered by the client. */
+export type WireParams = Readonly<Record<string, string | number>>;
 export type Method = typeof methods[number];
 export interface Request { v: 1; id: number; method: Method; params: Record<string, unknown> }
 export type Response = { v: 1; id: number | null; ok: true; result: unknown }

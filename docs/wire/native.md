@@ -4,16 +4,34 @@
 
 规则：[WEB-5](../contract.md)、[GEN-7](../contract.md)、[WEB-7](../contract.md)、[模块约定](native.md#约定)。
 - `nativeCapabilities {sessionId}` → versioned command/action/resource/prefix/reference metadata。
-- `nativeAction {sessionId,requestId,action,args}` → transient native result，`status:completed|running|cancelled|failed|unavailable|unknown`。
+- `nativeAction {sessionId,requestId,action,args}` → transient native result，`status:completed|running|cancelled|failed|unavailable|unknown`，另有 `message`、可选 `code`、`params`、`data`（见 [结果与可用性代码](native.md#result-and-availability-codes)）。
 
 `new` 返回独立新会话的 `session`、`snapshot` 与 `selected:true`；来源会话保留，项目归属沿用。准入与发送规则见 [WEB-48](../contract.md)。
-关闭会话保留可用的只读动作；休眠会话另可修改模型、思考档、速度、工具档、委派、本机工具、capabilities 和 scoped models。disabled controls 附 `reason`。
+关闭会话保留可用的只读动作；休眠会话另可修改模型、思考档、速度、工具档、委派、本机工具、capabilities 和 scoped models。disabled controls 附 `reason`、`code` 与可选 `params`。
 Gateway 不发布 `resume` 动作，已有会话直接通过其路由选择。
 
 `cancel-native` 使用 `args.requestId` 指原操作；ack data 为 `{acknowledged:true,outcomePending:true}`。
 tree 的原控制调用返回实际结果。手动压缩结构化调用立即返回 `status:"running",data:{operationId}`，斜线输入返回普通 `send` 接纳回执；两者均以匹配 `operation_completed` 为终态，可用普通 `cancel` 或 `cancel-native` 请求取消。`args.instructions` 和 `/compact` 后缀都是给模型的可选摘要指令。
 
 用户输入遇手动压缩或 SDK 在操作外忙时，`send` 即回 `accepted:true,queued:true` 和 `code`，原请求等压缩操作完成或 SDK 空闲后准入。按原 `requestId` 查状态，见 [REQ-47](../contract.md)。运行中的自动压缩仍使用 SDK 队列。仅 main 的用户 `steer` 在实际入队后中断正在输出的模型流或提前结束异步 cell 的前台等待；工具批次、显式 `followUp` 和主动停止仍各走原路径。见 [REQ-1](../contract.md)、[REQ-46](../contract.md)。
+
+## Result and availability codes
+
+规则：[WEB-71](../contract.md)。用户可见文案只由网页按 `code` 与 `params` 渲染；`message`、`reason` 是英文诊断文本，网页切换期间保留。
+
+```ts
+type WireParams = Readonly<Record<string, string | number>>;
+interface NativeActionResult { requestId; action; command?; status; message: string; code?: NativeCode; params?: WireParams; data? }
+interface NativeAvailability { enabled: boolean; reason?: string; code?: NativeCode; params?: WireParams }
+```
+
+- `NativeCode`（`src/gateway/wire/native-code.ts`）为 kebab-case，包含全部 `WireReason`。
+- 失败结果的 `code` 取自 `WireError` 的 `details.reason`，`params` 为其余字符串或数值字段；没有 reason 的上游异常为 `unexpected`，`params.detail` 为原文；未带 reason 的取消为 `operation-cancelled`。
+- 普通成功不带 `code`；需要提示用户的成功或空结果带 `code`：`capabilities-updated`、`cancel-requested`、`queue-empty`。
+- `extension-ui` 的 `unavailable` 结果同样带 `code`（如 `dialog-inactive`、`selection-invalid`）；`ask-answers-invalid` 的 `params.detail` 为英文校验原文。
+- 带 `code` 的可用性对象：`commands[].availability`、`actions[]`、`inputPrefixes[]`、思考档 `candidates[]`、`resources[]`、`references.targetFile`、`references.browserUpload`。
+- `resources[]` 的 provider 策略条目保留 `code:"PROVIDER_POLICY"`，`params.detail` 为策略原文；扩展加载失败为 `extension-load-failed`，`params.detail` 为上游原文。
+- 目录不发布 `fork` 命令；Web `auto` 模式下的 `/fork` 与其他未知斜杠命令一样被拒，回复分支仍用 `fork-reply`。
 
 ## External hook trigger
 

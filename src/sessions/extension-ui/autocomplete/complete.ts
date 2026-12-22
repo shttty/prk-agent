@@ -5,7 +5,7 @@ import { CombinedAutocompleteProvider } from "@earendil-works/pi-tui";
 
 export async function complete(ctx: UiContext, args: Record<string, unknown>): Promise<unknown> {
       const { lines, cursorLine, cursorCol, clientId } = args;
-      if (typeof clientId !== "string" || !Array.isArray(lines) || !lines.every((line): line is string => typeof line === "string") || typeof cursorLine !== "number" || !Number.isInteger(cursorLine) || cursorLine < 0 || cursorLine >= lines.length || typeof cursorCol !== "number" || !Number.isInteger(cursorCol) || cursorCol < 0 || cursorCol > lines[cursorLine]!.length) return { status: "unavailable", message: "Autocomplete cursor is invalid." };
+      if (typeof clientId !== "string" || !Array.isArray(lines) || !lines.every((line): line is string => typeof line === "string") || typeof cursorLine !== "number" || !Number.isInteger(cursorLine) || cursorLine < 0 || cursorLine >= lines.length || typeof cursorCol !== "number" || !Number.isInteger(cursorCol) || cursorCol < 0 || cursorCol > lines[cursorLine]!.length) return { status: "unavailable", message: "Autocomplete cursor is invalid.", code: "autocomplete-cursor-invalid" };
       if (!ctx.autocompleteProvider) {
         const commands = ctx.session.extensionRunner.getRegisteredCommands().map((command) => ({ name: command.invocationName, description: command.description, getArgumentCompletions: command.getArgumentCompletions }));
         // Pi has no public switch for CombinedAutocompleteProvider's file/path part (`@` attachments, `./`, `~/`, and an

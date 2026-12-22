@@ -71,7 +71,7 @@ export async function send(ctx: NativeContext, target: NativeTarget, request: Ex
         const nativeRequest = { sessionId: current.sessionId, requestId: request.requestId, action: parsed.name, args: actionArguments(parsed.name, parsed.args) };
         // Only this resolved builtin turns external message text into a session label.
         if (parsed.name === "name" && (!parsed.args || parsed.args.length > limits.labelChars || /\p{Cc}/u.test(parsed.args))) {
-          return actionFailure(nativeRequest, new WireError("INVALID_REQUEST", `Session name must be 1–${limits.labelChars} characters without control characters.`));
+          return actionFailure(nativeRequest, new WireError("INVALID_REQUEST", `Session name must be 1–${limits.labelChars} characters without control characters.`, { reason: "session-name-invalid", max: limits.labelChars }));
         }
         const native = await (ctx.options.dispatchAction ? ctx.options.dispatchAction(nativeRequest) : action(ctx, current, nativeRequest, true));
         if (native.action === "compact" && native.status === "running" && object(native.data) && typeof native.data.operationId === "string") {

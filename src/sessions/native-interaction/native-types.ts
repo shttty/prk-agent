@@ -1,7 +1,8 @@
 import type { AgentSession, SessionManager } from "@earendil-works/pi-coding-agent";
 import type { saveModelDefault } from "../session-settings/save-model-default.ts";
 import type { SessionHost, SubmitMessageRequest } from "../host/host-types.ts";
-import type { ExtendedSendRequest, NativeActionRequest, NativeActionResult } from "../../gateway/wire/wire-types.ts";
+import type { ExtendedSendRequest, NativeActionRequest, NativeActionResult, WireParams } from "../../gateway/wire/wire-types.ts";
+import type { NativeCode } from "../../gateway/wire/native-code.ts";
 import type { LimitsOptions } from "../../config/limits/limits-options.ts";
 import type { SessionOptions, ToolMode } from "../../config/session/session-options.ts";
 import type { ReferencesOptions } from "../../config/references/references-options.ts";
@@ -9,6 +10,13 @@ import type { CapabilityCatalog, CapabilityChange } from "../../config/capabilit
 import type { DelegationLevel, DelegationPolicy } from "../../config/session/delegation-levels.ts";
 import type { ModelProviderOwnership, ProviderPolicyError } from "../model-providers/provider-types.ts";
 
+/** `reason` is English diagnostic text; clients render `code` and `params`. */
+export interface NativeAvailability {
+  readonly enabled: boolean;
+  readonly reason?: string;
+  readonly code?: NativeCode;
+  readonly params?: WireParams;
+}
 export type NativeState = "idle" | "running" | "background" | "cancel_requested" | "sleeping" | "unavailable" | "closing" | "closed";
 export interface NativeCandidate {
   readonly value: string;
@@ -16,19 +24,19 @@ export interface NativeCandidate {
   readonly description?: string;
   readonly available?: boolean;
   readonly reason?: string;
+  readonly code?: NativeCode;
 }
-export interface NativeActionDescriptor {
+export interface NativeActionDescriptor extends NativeAvailability {
   readonly name: string;
   readonly effect: NativeCommand["effect"];
   readonly risk: NativeCommand["risk"];
-  readonly enabled: boolean;
-  readonly reason?: string;
 }
 export interface NativeInputPrefix {
   readonly prefix: "/" | "!" | "!!";
   readonly enabled: boolean;
   readonly kind: "native-command" | "shell" | "shell-detached";
   readonly reason?: string;
+  readonly code?: NativeCode;
 }
 export interface NativeReferenceCandidate {
   readonly type: "target-file";
@@ -84,7 +92,7 @@ export interface NativeCommand {
   readonly source: "builtin" | "hidden" | "extension" | "skill" | "template";
   readonly hidden?: boolean;
   readonly arguments?: readonly NativeCommandArgument[];
-  readonly availability: { readonly enabled: boolean; readonly reason?: string };
+  readonly availability: NativeAvailability;
   readonly effect: "read" | "context" | "model" | "session" | "external" | "presentation";
   readonly risk: "none" | "low" | "model" | "external" | "sensitive";
 }
@@ -93,7 +101,9 @@ export interface NativeResource {
   readonly name: string;
   readonly source?: string;
   readonly providers?: string[];
-  readonly code?: ProviderPolicyError["code"];
+  /** `PROVIDER_POLICY` for provider policy errors, otherwise the code of `reason`. */
+  readonly code?: ProviderPolicyError["code"] | NativeCode;
+  readonly params?: WireParams;
   readonly providerId?: string;
   readonly operation?: ProviderPolicyError["operation"];
   readonly loaded: boolean;
@@ -116,8 +126,8 @@ export interface NativeCatalog {
   readonly resources: readonly NativeResource[];
   readonly diagnostics: readonly string[];
   readonly references: {
-    readonly targetFile: { readonly enabled: boolean; readonly reason: string; readonly candidates: readonly NativeReferenceCandidate[] };
-    readonly browserUpload: { readonly enabled: boolean; readonly reason?: string };
+    readonly targetFile: NativeAvailability & { readonly reason: string; readonly candidates: readonly NativeReferenceCandidate[] };
+    readonly browserUpload: NativeAvailability;
   };
 }
 export type NativeInputAdmission = (deliver: (target: NativeTarget) => Promise<unknown>) => Promise<unknown>;

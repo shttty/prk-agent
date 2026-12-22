@@ -1,0 +1,30 @@
+import type { WireReason } from "./wire-reason.ts";
+
+/** Codes of native action results and availability, including wire error reasons that reach them; clients render the text from `code` and `params`. */
+export type NativeCode =
+  | "unexpected"
+  | "routing-mismatch" | "unknown-command" | "send-only" | "request-active" | "no-chat-effect"
+  | "tree-cancelled" | "operation-cancelled" | "cancel-request-id-required" | "cancel-not-running" | "cancel-requested"
+  | "queue-empty" | "capabilities-updated" | "compaction-not-running"
+  | "read-only" | "no-active-runtime" | "no-active-host" | "no-active-session" | "no-active-model"
+  | "session-busy" | "session-sleeping" | "session-not-idle" | "source-not-idle" | "source-closing"
+  | "export-requires-active" | "export-format-invalid" | "export-too-large"
+  | "rename-unavailable" | "session-name-invalid" | "lifecycle-unavailable" | "fork-entry-required"
+  | "tree-entry-invalid" | "tree-label-invalid" | "kernel-cell-running"
+  | "reload-needs-runtime" | "reload-needs-idle" | "llama-not-loaded" | "sensitive-disabled" | "shell-disabled"
+  | "reference-unavailable" | "reference-mismatch" | "reference-args-invalid"
+  | "target-file-target-only" | "target-file-unavailable"
+  | "setting-value-invalid" | "settings-key-invalid" | "setting-unsupported"
+  | "model-unavailable" | "model-spec-invalid" | "model-auth-missing"
+  | "scoped-models-invalid" | "scoped-models-too-many"
+  | "capabilities-inactive" | "capabilities-args-invalid" | "delegation-invalid" | "local-tools-args-invalid"
+  | "speed-args-invalid" | "speed-unsupported" | "tool-mode-invalid"
+  | "capability-not-found" | "capability-lazy-unavailable" | "capability-locked" | "capability-unavailable"
+  | "package-not-installed" | "provider-package-locked"
+  | "resources-read-only" | "plugin-group-disabled" | "extension-load-failed" | "skill-commands-disabled" | "resource-class-empty"
+  | "extension-ui-inactive" | "custom-ui-inactive" | "extension-ui-operation-unavailable" | "extension-ui-operation-unsupported"
+  | "autocomplete-item-invalid" | "autocomplete-cursor-invalid" | "component-gone" | "component-operation-unsupported"
+  | "setting-submenu-missing" | "setting-change-invalid" | "setting-value-unsupported"
+  | "selection-invalid" | "selection-missing" | "selection-callback-missing"
+  | "dialog-inactive" | "ask-answers-invalid" | "confirm-value-invalid" | "text-input-invalid"
+  | WireReason;

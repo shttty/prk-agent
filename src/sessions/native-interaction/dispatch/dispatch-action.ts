@@ -37,7 +37,7 @@ import { leaveView } from "../presentation/leave-view.ts";
 
 export async function action(ctx: NativeContext, target: NativeTarget, request: NativeActionRequest, persistModelDefaults: boolean): Promise<NativeActionResult> {
   const { activeRequests, running } = ctx;
-  if (request.sessionId !== target.sessionId) return { requestId: request.requestId, action: request.action, status: "failed", message: "Native action routing identity does not match the selected Gateway session.", data: { executed: false, streamId: target.streamId } };
+  if (request.sessionId !== target.sessionId) return { requestId: request.requestId, action: request.action, status: "failed", message: "Native action routing identity does not match the selected Gateway session.", code: "routing-mismatch", data: { executed: false, streamId: target.streamId } };
   if (request.action === "tool-mode") return setToolMode(ctx, target, request);
   if (request.action === "speed") return setSpeed(ctx, target, request);
   if (request.action === "delegation") return setDelegation(ctx, target, request);
@@ -52,13 +52,13 @@ export async function action(ctx: NativeContext, target: NativeTarget, request: 
   const command = request.action === replyForkAction.name
     ? { ...replyForkAction, availability: commandAvailability(replyForkAction, target) }
     : findCommand(target, request.action);
-  if (!command) return result(request, "unavailable", `Unknown native command /${request.action}; nothing was executed.`, { executed: false });
+  if (!command) return result(request, "unavailable", `Unknown native command /${request.action}; nothing was executed.`, { executed: false }, "unknown-command", { command: request.action });
   if (command.source === "skill" || command.source === "template" || target.session?.extensionRunner.getCommand(command.name)) {
-    return result(request, "unavailable", "Invoke this SDK resource through slash-command send, not nativeAction.", { executed: false });
+    return result(request, "unavailable", "Invoke this SDK resource through slash-command send, not nativeAction.", { executed: false }, "send-only", { command: request.action });
   }
-  if (!command.availability.enabled) return result(request, "unavailable", command.availability.reason ?? `/${request.action} is unavailable.`, { executed: false });
+  if (!command.availability.enabled) return result(request, "unavailable", command.availability.reason ?? `/${request.action} is unavailable.`, { executed: false }, command.availability.code, command.availability.params);
   const requestKey = operationKey(target, request.requestId);
-  if (activeRequests.has(requestKey) || running.has(requestKey)) return result(request, "unavailable", "This native request is already active; it was not replayed.", { executed: false, active: true });
+  if (activeRequests.has(requestKey) || running.has(requestKey)) return result(request, "unavailable", "This native request is already active; it was not replayed.", { executed: false, active: true }, "request-active");
   activeRequests.add(requestKey);
   const operation: NativeActionContext = {};
   try {
@@ -88,7 +88,7 @@ export async function action(ctx: NativeContext, target: NativeTarget, request: 
       return compact(ctx, target, request);
     } else if (request.action === "tree") {
       const navigation = await navigateTree(ctx, target, request, operation);
-      if (navigation.cancelled) return result(request, "cancelled", "Native tree navigation was cancelled; the prior branch remains active. Model work already performed is not undone.", navigation);
+      if (navigation.cancelled) return result(request, "cancelled", "Native tree navigation was cancelled; the prior branch remains active. Model work already performed is not undone.", navigation, "tree-cancelled");
       data = navigation;
     } else if (request.action === "new" || request.action === "clone" || request.action === "fork-reply") {
       data = await changeLifecycle(ctx, target, request, request.action);
@@ -99,7 +99,7 @@ export async function action(ctx: NativeContext, target: NativeTarget, request: 
     } else if (request.action === "quit") {
       data = leaveView(ctx, target, request);
     } else {
-      throw new WireError("UNAVAILABLE", "This command is exposed for truthful capability discovery but has no chat-side side effect.");
+      throw new WireError("UNAVAILABLE", "This command is exposed for truthful capability discovery but has no chat-side side effect.", { reason: "no-chat-effect", command: request.action });
     }
     return result(request, "completed", `/${request.action} completed.`, data);
   } catch (error) {
