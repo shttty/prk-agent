@@ -17,6 +17,7 @@ export function RerunMessageButtons({ message, actions, onError }: RerunMessageB
   const connected = useWorkbench((state) => state.session.connection === "connected");
   const nativePending = useWorkbench((state) => state.session.pending.has("nativeActionPending"));
   const [retrying, setRetrying] = useState(false);
+  const [editing, setEditing] = useState(false);
   const [rerun, setRerun] = useState<RerunRequest | null>(null);
   const [dialogMounted, setDialogMounted] = useState(false);
   // Rerun moves this session or forks it. A sleeping session wakes on rerun, as on a new message.
@@ -31,11 +32,14 @@ export function RerunMessageButtons({ message, actions, onError }: RerunMessageB
   const confirm = async (destination: "new" | "here") => {
     if (!rerun) return;
     setRerun(null);
-    if (!await actions.rerunMessage(message, { mode: rerun.mode, destination })) onError(destination === "new" ? t("transcript.rerun.forkFailed") : t("transcript.rerun.rollbackFailed"));
+    setEditing(true);
+    try {
+      if (!await actions.rerunMessage(message, { mode: rerun.mode, destination })) onError(destination === "new" ? t("transcript.rerun.forkFailed") : t("transcript.rerun.rollbackFailed"));
+    } finally { setEditing(false); }
   };
   return <>
     {(liveIdle || retrying) && <ActionIcon data-action="retry-message" variant="subtle" size="sm" onClick={() => void retry()} loading={retrying} aria-label={t(RERUN_LABELS.retry)} title={t(RERUN_LABELS.retry)}><IconRefresh size={15} /></ActionIcon>}
-    {liveIdle && <ActionIcon data-action="edit-message" variant="subtle" size="sm" onClick={() => { setDialogMounted(true); setRerun({ mode: "edit", canFork: Boolean(message.metadata.custom.forkBeforeEntryId) }); }} aria-label={t(RERUN_LABELS.edit)} title={t(RERUN_LABELS.edit)}><IconPencil size={15} /></ActionIcon>}
+    {(liveIdle || editing) && <ActionIcon data-action="edit-message" variant="subtle" size="sm" loading={editing} onClick={() => { setDialogMounted(true); setRerun({ mode: "edit", canFork: Boolean(message.metadata.custom.forkBeforeEntryId) }); }} aria-label={t(RERUN_LABELS.edit)} title={t(RERUN_LABELS.edit)}><IconPencil size={15} /></ActionIcon>}
     {dialogMounted ? <RerunDialog request={rerun} onClose={() => setRerun(null)} onConfirm={(destination) => void confirm(destination)} /> : null}
   </>;
 }

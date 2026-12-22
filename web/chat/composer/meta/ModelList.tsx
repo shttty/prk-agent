@@ -10,7 +10,7 @@ export function ModelList({ actions }: { actions: ChatActions }) {
   const { t } = useTranslation();
   const { models, modelValue, modelDisabled, modelCatalog } = useComposerSettings();
   const groups = Map.groupBy(models, (model) => model.provider);
-  const choose = (value: string) => { if (value !== modelValue) void actions.executeNativeAction("model", { model: value }, { transcript: false }); };
+  const choose = (value: string) => { if (value !== modelValue) void actions.executeNativeAction("model", { model: value }); };
   return (
     <div className="pi-model-list" data-setting-value={modelValue}>
       {[...groups].map(([provider, entries]) => (

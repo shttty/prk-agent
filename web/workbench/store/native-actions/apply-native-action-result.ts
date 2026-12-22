@@ -34,7 +34,7 @@ const QUIET_NOTICES = {
 } as const;
 
 /** Show a native action's outcome: the transcript feedback and every page effect its `data` asks for. */
-export async function applyNativeActionResult(ctx: StoreContext, result: unknown, fallback: NativeFallback, { transcript = true, preserveDraft = false }: { transcript?: boolean; preserveDraft?: boolean } = {}): Promise<NativeFeedback> {
+export async function applyNativeActionResult(ctx: StoreContext, result: unknown, fallback: NativeFallback, { transcript = true, preserveDraft = false, reportFailure = true }: { transcript?: boolean; preserveDraft?: boolean; reportFailure?: boolean } = {}): Promise<NativeFeedback> {
   const feedback: NativeFeedback = nativeActionResult(result)
     ? { ...result, requestId: safeText(result.requestId) || fallback.requestId, action: safeText(result.action) || fallback.action }
     : { ...fallback, status: "failed", message: fallback.message || t("nativeActions.result.invalid") };
@@ -103,7 +103,7 @@ export async function applyNativeActionResult(ctx: StoreContext, result: unknown
     if (quiet) setNotice(ctx, quiet, "notice");
   }
   if (transcript && !(feedback.action === "compact" && feedback.status === "running")) upsertNativeFeedback(ctx, feedback);
-  else if (!["completed", "running"].includes(feedback.status)) setError(ctx, feedback.message || t("nativeActions.result.failed"));
+  else if (reportFailure && !["completed", "running"].includes(feedback.status)) setError(ctx, feedback.message || t("nativeActions.result.failed"));
   addActivity(ctx, { title: t("nativeActions.result.activity", { status: feedback.status }), time: new Date().toISOString(), meta: feedback.message || feedback.action, tone: ["completed", "running"].includes(feedback.status) ? "" : "error" });
   return feedback;
 }

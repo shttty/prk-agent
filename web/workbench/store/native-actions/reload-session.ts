@@ -29,7 +29,7 @@ export function reloadSession(ctx: StoreContext, sessionId: string, warn: (text:
 
   function sendReload(token: number) {
     const streamId = ctx.state.session.streamId;
-    void executeNativeAction(ctx, "reload", {}, { transcript: false }).then((ok) => {
+    void executeNativeAction(ctx, "reload").then((ok) => {
       if (ctx.disposed || token !== ctx.selectionToken || ctx.state.selectedSessionId !== sessionId) return;
       // Reload can publish the replacement stream before its HTTP reply. Native feedback is scoped to the old stream.
       if (streamId !== ctx.state.session.streamId) {

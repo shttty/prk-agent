@@ -33,7 +33,7 @@ export function SessionReloadNotice({ actions, sessionId }: SessionReloadNoticeP
   const reload = async () => {
     setReloading(true);
     try {
-      await actions.executeNativeAction("reload", {}, { transcript: false });
+      await actions.executeNativeAction("reload", {});
     } finally {
       setReloading(false);
     }

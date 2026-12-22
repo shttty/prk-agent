@@ -9,7 +9,7 @@ export async function change(ctx: Pick<CapabilityCtx, "generation" | "setSaving"
   setSaving(true); setError("");
   try {
     if (session) {
-      if (!await actions.executeNativeAction("capabilities", { changes }, { transcript: false })) throw new Error(t("capabilities.change.failed"));
+      if (!await actions.executeNativeAction("capabilities", { changes })) throw new Error(t("capabilities.change.failed"));
     } else await actions.api.post("/capabilities", instance ? { instance, changes } : { changes });
     if (current === generation.current) await load();
   } catch (cause) { if (current === generation.current) setError(pageErrorMessage(cause)); }

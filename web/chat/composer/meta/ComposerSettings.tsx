@@ -44,7 +44,7 @@ export const ComposerSettings = memo(function ComposerSettings({ actions, phone 
           data={thinkingLevels.map((level) => ({ value: level, label: tier === "folded" ? level : t("composer.settings.thinkingLevel", { level }) }))}
           renderOption={({ option }) => <span data-thinking-option={option.value}>{option.value}</span>}
           value={thinkingLevel && thinkingLevels.includes(thinkingLevel) ? thinkingLevel : null}
-          onChange={(value) => { if (value && value !== thinkingLevel) void actions.executeNativeAction("thinking", { level: value }, { transcript: false }); }}
+          onChange={(value) => { if (value && value !== thinkingLevel) void actions.executeNativeAction("thinking", { level: value }); }}
           onKeyDown={keepDraft}
           disabled={settings.thinkingDisabled}
           allowDeselect={false}
@@ -62,7 +62,7 @@ export const ComposerSettings = memo(function ComposerSettings({ actions, phone 
           data={TOOL_MODES.map((mode) => ({ value: mode, label: tier === "tight" ? mode : t("composer.settings.toolMode", { mode }) }))}
           renderOption={({ option }) => <span data-tool-mode={option.value}>{option.value}</span>}
           value={toolMode || null}
-          onChange={(value) => { if (value && value !== toolMode) void actions.executeNativeAction("tool-mode", { mode: value }, { transcript: false }); }}
+          onChange={(value) => { if (value && value !== toolMode) void actions.executeNativeAction("tool-mode", { mode: value }); }}
           onKeyDown={keepDraft}
           disabled={settings.toolModeDisabled}
           allowDeselect={false}

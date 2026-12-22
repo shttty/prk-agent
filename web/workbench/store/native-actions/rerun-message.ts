@@ -12,9 +12,9 @@ export async function rerunMessage(ctx: StoreContext, message: NativeMessageRef,
   let moved: boolean;
   if (destination === "new") {
     if (!custom.forkBeforeEntryId) return false;
-    moved = await executeNativeAction(ctx, "fork-reply", { entryId: custom.forkBeforeEntryId }, { transcript: false });
+    moved = await executeNativeAction(ctx, "fork-reply", { entryId: custom.forkBeforeEntryId }, { callerReports: true });
   } else {
-    moved = await executeNativeAction(ctx, "tree", { entryId: custom.entryId }, { transcript: false });
+    moved = await executeNativeAction(ctx, "tree", { entryId: custom.entryId }, { callerReports: true });
   }
   if (!moved) return false;
   const { draft, attachments, references } = unpackDraft(custom.rerunText);

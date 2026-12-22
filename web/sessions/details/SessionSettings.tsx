@@ -49,7 +49,7 @@ export function SessionSettings({ actions, sessionId, opened }: SessionSettingsP
   const change = async (key: keyof SettingValues, checked: boolean) => {
     setSaving(key);
     try {
-      const ok = await actions.executeNativeAction("settings", { [key]: checked ? "on" : "off" }, { transcript: false });
+      const ok = await actions.executeNativeAction("settings", { [key]: checked ? "on" : "off" });
       if (ok) setLoaded((prev) => ({ key: sessionKey, data: { ...((prev?.key === sessionKey ? prev.data : values) || {}), [key]: checked } }));
     } finally { setSaving(""); }
   };

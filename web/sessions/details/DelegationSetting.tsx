@@ -26,7 +26,7 @@ export function DelegationSetting({ level, policies, disabled, actions }: Delega
       renderOption={({ option }) => <span data-delegation={option.value}>{option.label}</span>}
       value={current ? level : null}
       placeholder={current ? undefined : level}
-      onChange={(value) => { if (value && value !== level) void actions.executeNativeAction("delegation", { level: value }, { transcript: false }); }}
+      onChange={(value) => { if (value && value !== level) void actions.executeNativeAction("delegation", { level: value }); }}
       disabled={disabled || options.length === 0}
       allowDeselect={false}
       comboboxProps={{ withinPortal: true }}
